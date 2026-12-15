@@ -160,3 +160,26 @@
   padding-top: 8px;
   border-top: 1px solid var(--ui-border);
 }
+
+.hub-banner--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.hub-banner__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.hub-banner__row--end {
+  justify-content: flex-end;
+}
+
+.hub-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ui-muted);
+}
