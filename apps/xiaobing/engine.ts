@@ -99,7 +99,7 @@ const FOE_BASE: Record<Kind, { name: string; hp: number; atk: number; def: numbe
   spear: { name: '步兵', hp: 20, atk: 10, def: 4, move: 2, range: [1, 1], xp: 10 },
   bow: { name: '弓兵', hp: 15, atk: 9, def: 2, move: 1, range: [1, 2], xp: 10 },
   horse: { name: '骑兵', hp: 22, atk: 11, def: 5, move: 3, range: [1, 1], xp: 14 },
-  general: { name: '敌将', hp: 48, atk: 14, def: 8, move: 2, range: [1, 1], xp: 40 },
+  general: { name: '部将', hp: 48, atk: 14, def: 8, move: 2, range: [1, 1], xp: 40 },
 };
 
 export const xpNeeded = (level: number) => 20 + level * 10;
@@ -166,7 +166,7 @@ export class Game {
         id: `foe${i}`,
         side: 'red',
         kind: f.kind,
-        name: b.name,
+        name: def.faction + b.name,
         x: f.x,
         y: f.y,
         hp,
@@ -567,7 +567,7 @@ export class Game {
     const me = this.units.find((u) => u.id === 'me')!;
     if (result === 'won') {
       me.pose = 'cheer';
-      this.log = STAGES[this.stage + 1] ? '敌人全部击退！' : '敌将已被斩，天下闻名！';
+      this.log = '敌人全部击退！';
     } else {
       this.log = '你被击倒了。';
     }
