@@ -2,13 +2,15 @@
 :root {
   --hl-paper: #f4ecdc;
   --hl-paper-2: #ebe0c9;
-  --hl-ink: #2b2925;
-  --hl-ink-soft: #6b6559;
-  --hl-line: #d6c8aa;
+  --hl-ink: #1f1d1a;
+  --hl-ink-soft: #544e45;
+  --hl-line: #cbbb98;
   --hl-red: #a8322a;
   --hl-red-soft: #e9cfc6;
   --hl-green: #4f6b4a;
-  --hl-serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  --hl-serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', serif;
+  /* Body text uses the system sans-serif: thin Song faces blur at small sizes on phones. */
+  --hl-sans: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, sans-serif;
   --ui-bg: var(--hl-paper);
   --ui-surface: #fbf6ea;
   --ui-text: var(--hl-ink);
@@ -21,8 +23,8 @@
   :root {
     --hl-paper: #1b1916;
     --hl-paper-2: #24211c;
-    --hl-ink: #e9e2d2;
-    --hl-ink-soft: #a89f8c;
+    --hl-ink: #f2ece0;
+    --hl-ink-soft: #c2b9a6;
     --hl-line: #3b362d;
     --hl-red: #d9665b;
     --hl-red-soft: #43231f;
@@ -32,7 +34,22 @@
 }
 
 body {
+  font-family: var(--hl-sans);
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Titles, names and verses keep the serif look, at sizes where it stays crisp. */
+.hl-hero__title,
+.hl-drawer__name,
+.hl-event__title,
+.hl-ending__title,
+.hl-ending__verse,
+.hl-mini__title,
+.hl-card.is-open,
+.ui-shell__title {
   font-family: var(--hl-serif);
+  font-weight: 700;
 }
 
 .hl-page {
@@ -115,7 +132,7 @@ body {
 }
 .hl-drawer__mech {
   margin-top: auto;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: var(--hl-ink-soft);
 }
 .hl-drawer__seal {
@@ -126,7 +143,7 @@ body {
   border-radius: 3px;
   background: var(--hl-red);
   color: var(--hl-paper);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 .hl-subhead {
@@ -172,7 +189,7 @@ body {
   border: 1px solid var(--hl-red);
   border-radius: 3px;
   color: var(--hl-red);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -264,13 +281,14 @@ body {
 }
 .hl-event__chapter {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--hl-ink-soft);
   white-space: nowrap;
 }
 .hl-event__text {
   margin: 0 0 14px;
-  line-height: 1.9;
+  font-size: 1.06rem;
+  line-height: 1.85;
   text-indent: 2em;
 }
 
@@ -395,7 +413,7 @@ body {
   font-weight: 600;
 }
 .hl-slot__hint {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--hl-ink-soft);
 }
 .hl-slot__ctrl {
@@ -460,7 +478,7 @@ body {
 }
 .hl-lines__from {
   margin-left: 6px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--hl-ink-soft);
 }
 
@@ -474,12 +492,13 @@ body {
 }
 .hl-ending__basis {
   margin: 0 0 14px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--hl-ink-soft);
 }
 .hl-ending__text {
   margin: 0 0 16px;
-  line-height: 2;
+  font-size: 1.06rem;
+  line-height: 1.9;
   text-align: left;
   text-indent: 2em;
 }
