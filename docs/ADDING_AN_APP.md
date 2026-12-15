@@ -1,41 +1,48 @@
 # Adding a mini app
 
 1. **Pick an id**: short, lowercase, hyphenated, e.g. `color-mixer`. It is the folder name
-   and the `id` in `app.json`.
-2. **Create the folder** `apps/<id>/` with at least:
-   - `index.html`: the entry point. Include a small link back to the hub (`../../`).
-   - `app.json`: metadata, see [ARCHITECTURE.md](ARCHITECTURE.md#app-metadata-appjson).
-   - `icon.svg`: a square icon (SVG preferred; PNG 192×192 or larger is fine).
-3. **Build the app** with plain HTML/CSS/JS. ES modules are fine. Keep all code and assets
-   inside the app folder; shared helpers may be copied in rather than imported from
-   another app.
-4. **List every file** the app needs in `app.json` → `files`.
-5. **Register it**: add `{ "id": "<id>", "path": "apps/<id>/" }` to `apps/registry.json`.
-6. **Update the README** apps table.
-7. **Test** with a local server (see README):
-   - The app opens from the hub and works.
-   - Download it for offline, turn the network off in DevTools, reload: it still works.
-   - It looks right on a phone-sized screen (about 375px wide) and on desktop.
-   - The browser console shows no errors.
-8. **Open a PR** for the app alone, then merge it.
+   and `meta.id`.
+2. **Create `apps/<id>/`** with:
+   - `index.html`: a minimal page with `<div id="root"></div>` and
+     `<script type="module" src="./main.tsx"></script>`. Set `<title>` and the viewport meta.
+   - `main.tsx`: `createRoot(document.getElementById('root')!).render(<App />)`.
+   - `App.tsx`: the app. Wrap it in `AppShell` from `shared/ui` to get the back-to-hub
+     link, or provide your own link to `import.meta.env.BASE_URL`.
+   - `meta.ts`: metadata, see [ARCHITECTURE.md](ARCHITECTURE.md#app-metadata-metats).
+   - `icon.svg`: a square icon.
+3. **Build the app.** Keep code and assets inside the folder. Import assets (images,
+   sounds, JSON) through `import` or `new URL(..., import.meta.url)` so Vite bundles them
+   and they end up in the offline manifest. Do not fetch from other origins.
+4. **Persist data** only through `shared/storage.ts` with the app's own id.
+5. **Add a row** to the README apps table.
+6. **Test:**
+   - `npm run lint && npm run typecheck`
+   - `npm run build && npm run preview`, open the hub, open the app.
+   - Download it for offline, set DevTools to offline, reload the app: it still works.
+   - Phone-sized screen (about 375px wide) and desktop; touch and keyboard.
+   - No console errors.
+7. **Open a PR** for this app alone. Merge it once CI passes.
 
 ## Checklist
 
-- [ ] Folder name, `app.json` `id` and registry entry match
-- [ ] `files` lists every file; nothing is loaded from another origin
-- [ ] Only relative paths
-- [ ] Storage keys use the `ideas:<id>:` prefix
-- [ ] Works offline after download
+- [ ] Folder name equals `meta.id`
+- [ ] `meta.ts` imports nothing heavy (it ships in the hub bundle)
+- [ ] All assets imported through Vite; nothing loaded from another origin
+- [ ] URLs built from `import.meta.env.BASE_URL` or relative imports, never a leading `/`
+- [ ] Storage only through `createStorage(id)` / `openAppDB(id)`
+- [ ] Works offline after download (tested with `npm run preview`)
 - [ ] Usable on touch screens and with a keyboard
 - [ ] Back link to the hub
 - [ ] README apps table updated
+- [ ] CI green
 
 ## Changing an app later
 
-Any change to an app's files must bump `version` in its `app.json`, otherwise users who
-downloaded it keep the old copy. Update `files` if files were added, renamed or removed.
+Just change it. File hashes change, so the offline manifest `hash` changes and users who
+downloaded the app see **Update** in the hub. If stored data changes shape, version it
+inside the app (e.g. a `schema` key) and migrate old data.
 
 ## Removing or archiving an app
 
-- Archive: set `status` to `archived`. It stays in the repo but is hidden from the main list.
-- Remove: delete the folder, its registry entry and its README row.
+- Archive: set `status: 'archived'`. It is hidden from the main list but still built.
+- Remove: delete the folder and its README row.

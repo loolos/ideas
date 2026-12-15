@@ -10,59 +10,73 @@ which it keeps working with no network connection. The hub itself is a Progressi
 > Status: the repository is just getting started. The guides below describe the structure
 > every new piece of work should follow.
 
+## Stack
+
+- **React 19** + **TypeScript** (strict) + **Vite**
+- **vite-plugin-pwa** (Workbox) for the service worker and install support
+- Vite **multi-page** build: the hub and every mini app are separate pages, so the hub stays
+  small and each app can be downloaded for offline use on its own
+- **GitHub Actions**: typecheck, lint and build on every PR; deploy to GitHub Pages from `main`
+
 ## Goals
 
 - **Many small ideas, one home.** Each idea is a self-contained mini app in its own folder.
 - **Works offline.** Every app can be saved to the device from the hub and used without a network.
-- **No build step.** Plain HTML, CSS and JavaScript (ES modules), served as static files.
-  Clone the repo, serve the folder, and it runs.
-- **Easy to throw away.** Apps are experiments. Removing one is deleting a folder and a
-  registry entry.
+- **Small hub.** The hub page never bundles app code; apps load only when opened or downloaded.
+- **Easy to throw away.** Apps are experiments. Removing one is deleting its folder.
 
 ## Repository layout
 
 ```
 /
-├── index.html              Hub page: lists apps, install/offline controls
-├── manifest.webmanifest    PWA manifest for the hub
-├── sw.js                   Service worker: caching and offline support
-├── hub/                    Hub scripts, styles and icons
+├── index.html                 Hub entry page
+├── hub/                       Hub source (React): app list, offline controls, install prompt
 ├── apps/
-│   ├── registry.json       List of all mini apps shown in the hub
-│   └── <app-id>/           One folder per mini app
-│       ├── index.html      App entry point
-│       ├── app.json        App metadata and its list of files for offline download
-│       ├── icon.svg        App icon
-│       └── ...             The app's own scripts, styles and assets
-├── tools/                  Small Node scripts for maintenance (optional, never required to run the site)
-└── docs/                   Guides
+│   └── <app-id>/              One folder per mini app
+│       ├── index.html         App entry page (a Vite multi-page input)
+│       ├── main.tsx           Mounts the app
+│       ├── App.tsx            The app itself
+│       ├── meta.ts            App metadata shown in the hub
+│       └── icon.svg           App icon
+├── shared/
+│   ├── ui/                    Tiny shared UI kit (layout shell, buttons, back-to-hub link)
+│   ├── storage.ts             Namespaced localStorage / IndexedDB helpers
+│   └── offline.ts             Download / update / remove an app for offline use
+├── sw.ts                      Service worker source (built by vite-plugin-pwa)
+├── public/                    Static files copied as-is (hub icons, robots.txt)
+├── vite.config.ts             Multi-page inputs (auto-discovered), PWA plugin, offline manifest plugin
+├── .github/workflows/         CI and Pages deploy
+└── docs/                      Guides
 ```
 
-## Running locally
+## Getting started
 
-Any static file server works. Service workers need `http://localhost` or HTTPS, so do not
-open the files with `file://`.
+Requires the current Node.js LTS and npm.
 
 ```sh
-# from the repository root, pick one
-python3 -m http.server 8000
-npx serve .
+npm install
+npm run dev        # dev server with hot reload (service worker disabled)
+npm run build      # typecheck + production build into dist/
+npm run preview    # serve dist/ locally, with the service worker, to test offline
+npm run lint
 ```
 
-Then open <http://localhost:8000>.
+Offline behaviour can only be tested against `npm run preview` (or the deployed site),
+not the dev server.
 
 ## Deployment
 
-The site is deployed as static files with GitHub Pages from the `main` branch. All paths
-are relative, so the site works under a sub-path such as `https://<user>.github.io/ideas/`.
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes
+`dist/` to GitHub Pages. The Vite `base` is set from the `BASE_PATH` environment variable
+(`/ideas/` on Pages, `/` locally).
 
 ## Guides
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the hub, the service worker and offline
-  downloads work.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): hub, multi-page build, service worker and
+  per-app offline downloads.
 - [docs/ADDING_AN_APP.md](docs/ADDING_AN_APP.md): step-by-step guide and checklist for a new
   mini app.
-- [docs/CONVENTIONS.md](docs/CONVENTIONS.md): code style, language, naming, storage and
+- [docs/CONVENTIONS.md](docs/CONVENTIONS.md): languages, code style, storage, shared UI and
   workflow rules.
 - [CLAUDE.md](CLAUDE.md): working notes for AI coding agents in this repository.
 
@@ -71,5 +85,3 @@ are relative, so the site works under a sub-path such as `https://<user>.github.
 | App | Description | Language |
 | --- | --- | --- |
 | _none yet_ | | |
-
-Keep this table in sync with `apps/registry.json`.
