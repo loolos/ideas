@@ -27,4 +27,9 @@ export default tseslint.config(
     files: ['**/*.{js,mjs}'],
     extends: [js.configs.recommended],
   },
+  {
+    // Parts of this script run inside the page under test.
+    files: ['tools/check-mobile.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 );

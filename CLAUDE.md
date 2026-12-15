@@ -11,6 +11,9 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
 
 ## Rules that are easy to miss
 
+- **Phone first is a hard rule.** Every page must fit a 320–414px wide phone screen in
+  every state: no sideways scroll, touch targets ≥ 40px, text ≥ 12px, safe areas, `100dvh`.
+  `npm run check:mobile` must pass (CI runs it). Details in docs/CONVENTIONS.md.
 - An app is a folder `apps/<id>/` (example: `apps/tally`) with `index.html`, `main.tsx`, `App.tsx`, `meta.ts`,
   `icon.svg`. The folder is the registration; there is no registry file.
 - `meta.ts` ships in the hub bundle: keep it tiny, no heavy imports.
@@ -27,7 +30,8 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
 
 ## Verifying a change
 
-`npm run check:apps && npm run lint && npm run build` (build includes typecheck), then `npm run preview`: open the hub,
+`npm run check:apps && npm run lint && npm run build` (build includes typecheck), then `npm run preview`
+and `npm run check:mobile` in a second terminal. Then open the hub,
 open the app, download it for offline, switch DevTools to offline, reload, and check the
-console. The dev server has no service worker, so offline must be tested on the preview
+console, at phone width first. The dev server has no service worker, so offline must be tested on the preview
 build. A headless Playwright script doing the same is a good substitute.

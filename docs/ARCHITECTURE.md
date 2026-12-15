@@ -120,6 +120,8 @@ Keep `shared/` small. If something is only used by one app, it belongs in that a
 
 - `.github/workflows/ci.yml` on every pull request: `npm ci`, `npm run check:apps`
   (`tools/check-apps.mjs`: required files present, `meta.ts` id matches the folder),
-  `npm run lint`, and `npm run build` (which runs `npm run typecheck` first).
+  `npm run lint`, `npm run build` (which runs `npm run typecheck` first), and
+  `npm run check:mobile` against a preview build (`tools/check-mobile.mjs`, Playwright:
+  phone-width layout check of the hub and every app).
 - `.github/workflows/deploy.yml` on push to `main`: build with `BASE_PATH=/ideas/` and
   publish `dist/` with the official Pages actions.
