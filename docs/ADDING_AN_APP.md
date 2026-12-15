@@ -14,7 +14,7 @@
    sounds, JSON) through `import` or `new URL(..., import.meta.url)` so Vite bundles them
    and they end up in the offline manifest. Do not fetch from other origins.
 4. **Persist data** only through `shared/storage.ts` with the app's own id.
-5. **Add a row** to the README apps table.
+5. **Add a row** to the README apps table, with a play link `https://loolos.github.io/ideas/apps/<id>/`.
 6. **Test:**
    - `npm run check:apps && npm run lint && npm run typecheck`
    - `npm run build && npm run preview`, open the hub, open the app.
@@ -33,7 +33,7 @@
 - [ ] Works offline after download (tested with `npm run preview`)
 - [ ] Usable on touch screens and with a keyboard
 - [ ] Back link to the hub
-- [ ] README apps table updated
+- [ ] README apps table updated, with play link
 - [ ] CI green
 
 ## Changing an app later
