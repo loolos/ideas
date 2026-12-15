@@ -7,6 +7,7 @@ import { AppShell, Button, Stack } from '../shared/ui';
 import { AppCard } from './AppCard';
 import { apps } from './apps';
 import { strings } from './strings';
+import { UpdateResult, applyHubUpdate, findHubUpdate, type CheckResult } from './updates';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useOffline } from './useOffline';
 import './hub.css';
@@ -24,14 +25,34 @@ export function Hub() {
   const [showArchived, setShowArchived] = useState(false);
   const install = useInstallPrompt();
 
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const {
     needRefresh: [needRefresh],
     offlineReady: [offlineReady, setOfflineReady],
-    updateServiceWorker,
-  } = useRegisterSW({ immediate: true });
+  } = useRegisterSW({
+    immediate: true,
+    onRegisteredSW: (_url, r) => {
+      if (r) setRegistration(r);
+    },
+  });
 
   const ids = useMemo(() => apps.map((a) => a.id), []);
   const offline = useOffline(ids);
+  const [check, setCheck] = useState<CheckResult | null>(null);
+
+  const checkForUpdates = async () => {
+    setOfflineReady(false);
+    if (!navigator.onLine) return setCheck({ kind: 'offline' });
+    setCheck({ kind: 'checking' });
+    try {
+      const hub = registration ? await findHubUpdate(registration) : false;
+      const outdated = await offline.refresh();
+      if (outdated === null) return setCheck({ kind: registration ? 'failed' : 'unavailable' });
+      setCheck({ kind: 'done', hub: hub || needRefresh, apps: outdated });
+    } catch {
+      setCheck({ kind: 'failed' });
+    }
+  };
 
   const tags = useMemo(() => [...new Set(apps.flatMap((a) => a.tags))].sort(), []);
   const visible = apps.filter((a) => {
@@ -57,7 +78,7 @@ export function Hub() {
       actions={
         <>
           {install && (
-            <Button variant="primary" onClick={install}>
+            <Button variant="primary" onClick={install} title={t('installHint')} aria-describedby="install-hint">
               {t('install')}
             </Button>
           )}
@@ -68,10 +89,22 @@ export function Hub() {
       }
     >
       <Stack gap={16}>
-        {needRefresh && (
+        {check && (
+          <UpdateResult
+            result={check}
+            lang={lang}
+            onReload={() => applyHubUpdate(registration)}
+            onUpdateAll={(list) => {
+              list.forEach((id) => void offline.download(id));
+              setCheck(null);
+            }}
+            onDismiss={() => setCheck(null)}
+          />
+        )}
+        {needRefresh && check?.kind !== 'done' && (
           <div className="hub-banner" role="status">
             <span>{t('newVersion')}</span>
-            <Button variant="primary" onClick={() => void updateServiceWorker(true)}>
+            <Button variant="primary" onClick={() => applyHubUpdate(registration)}>
               {t('reload')}
             </Button>
           </div>
@@ -96,6 +129,9 @@ export function Hub() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <Button onClick={() => void checkForUpdates()} disabled={check?.kind === 'checking'}>
+            {t('checkUpdates')}
+          </Button>
           {offline.manifest && pending.length > 0 && (
             <Button onClick={() => pending.forEach((a) => void offline.download(a.id))}>{t('downloadAll')}</Button>
           )}
@@ -135,6 +171,12 @@ export function Hub() {
             />
           ))}
         </div>
+
+        {install && (
+          <p id="install-hint" className="hub-hint">
+            {t('installHint')}
+          </p>
+        )}
 
         <footer className="hub-footer">
           {offline.usage !== null && (

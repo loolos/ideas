@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   downloadApp,
   getStatus,
@@ -31,27 +31,36 @@ export function useOffline(ids: string[]) {
     setUsage(est?.usage ?? null);
   }, []);
 
+  const manifestRef = useRef<OfflineManifest | null>(null);
   const idsKey = ids.join(',');
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const m = await loadManifest();
-      const entries = await Promise.all(
-        idsKey.split(',').filter(Boolean).map(async (id) => [id, { status: await getStatus(id, m?.apps[id]) }] as const),
-      );
-      if (cancelled) return;
-      setManifest(m);
-      setStates(Object.fromEntries(entries));
-      void refreshUsage();
-    })();
-    return () => {
-      cancelled = true;
-    };
+
+  /** Reloads the offline manifest and every app's status. Returns the ids with a newer version. */
+  const refresh = useCallback(async (): Promise<string[] | null> => {
+    const m = await loadManifest();
+    const entries = await Promise.all(
+      idsKey
+        .split(',')
+        .filter(Boolean)
+        .map(async (id) => [id, await getStatus(id, m?.apps[id])] as const),
+    );
+    manifestRef.current = m;
+    setManifest(m);
+    setStates((prev) =>
+      Object.fromEntries(entries.map(([id, status]) => [id, { ...prev[id], status, error: undefined }])),
+    );
+    void refreshUsage();
+    return m ? entries.filter(([, status]) => status === 'outdated').map(([id]) => id) : null;
   }, [idsKey, refreshUsage]);
+
+  useEffect(() => {
+    // refresh() only sets state after awaiting the network and Cache Storage.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refresh();
+  }, [refresh]);
 
   const download = useCallback(
     async (id: string) => {
-      const entry = manifest?.apps[id];
+      const entry = manifestRef.current?.apps[id];
       if (!entry) return;
       patch(id, { progress: 0, error: undefined });
       try {
@@ -62,7 +71,7 @@ export function useOffline(ids: string[]) {
       }
       void refreshUsage();
     },
-    [manifest, patch, refreshUsage],
+    [patch, refreshUsage],
   );
 
   const remove = useCallback(
@@ -74,5 +83,5 @@ export function useOffline(ids: string[]) {
     [patch, refreshUsage],
   );
 
-  return { manifest, states, usage, download, remove };
+  return { manifest, states, usage, download, remove, refresh };
 }

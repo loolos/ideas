@@ -96,8 +96,15 @@ The service worker is disabled in `npm run dev`; test offline behaviour with
 
 The hub (`hub/`) renders a card per app with name, icon, description, language and tags,
 and per-app controls: **Open**, **Download for offline**, **Update**, **Remove**. It also
-has **Download all**, a search/tag filter, the PWA install button
-(`beforeinstallprompt`), and the update banner. UI text is English with Chinese, chosen
+has **Download all**, **Check for updates**, a search/tag filter, the **Install app**
+button (`beforeinstallprompt`, with a one-line explanation under the list), and the update
+banner.
+
+**Check for updates** (`hub/updates.tsx`) calls `registration.update()` and waits for a new
+service worker to install, then reloads `offline-manifest.json` and compares every
+downloaded app's hash. It reports "up to date", or offers **Reload** for a new hub (posts
+`SKIP_WAITING` to the waiting worker and reloads on `controllerchange`) and **Update all**
+for downloaded apps with a new version. Offline, it says so instead. UI text is English with Chinese, chosen
 from `navigator.language` with a manual switch.
 
 ## Shared code
