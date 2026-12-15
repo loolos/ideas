@@ -1,0 +1,273 @@
+import type { Localized } from '../../shared/i18n';
+import { H, W, cell, settleWater, type Goal, type Tool, type World } from './engine';
+import type { Mat } from './rocks';
+
+/** One move of a reference solution: a tool and a cell (row from top, column). */
+export type Move = [Tool, number?, number?];
+
+export interface Level {
+  id: string;
+  title: Localized;
+  intro: Localized;
+  tools: Tool[];
+  goals: Goal[];
+  /** Builds the starting section. */
+  start: () => World;
+  /** A known solution: drawn as the target picture, and its length is par. */
+  solution: Move[];
+}
+
+type Layers = Array<[Mat, number]>;
+
+/** Builds a world from column specs: layers from the bottom up, and water on top. */
+function build(spec: (col: number) => { layers: Layers; water?: number }): World {
+  const w: World = { eras: 0, cols: [] };
+  for (let i = 0; i < W; i++) {
+    const { layers, water = 0 } = spec(i);
+    const solid = layers.flatMap(([m, n]) => Array.from({ length: n }, () => cell(m, { a: 5 })));
+    w.cols.push({ solid, water, regime: 'calm' });
+  }
+  settleWater(w);
+  return w;
+}
+
+/** Row (from the top) of the cell with index `i` from the bottom. */
+const row = (i: number) => H - 1 - i;
+
+export const LEVELS: Level[] = [
+  {
+    id: 'sand',
+    title: { zh: '风化与沉积', en: 'Weathering and sediment' },
+    intro: {
+      zh: '岩石露在地表，风吹日晒会碎成砂。有水的话，砂会被冲进海里，一层层沉积，经过漫长时间变成砂岩。先「风化」海边的花岗岩，再让「时间」流逝。',
+      en: 'Rock at the surface breaks down into sand. Water washes the sand into the sea, where it settles and, given time, becomes sandstone. Weather the granite by the shore, then let time pass.',
+    },
+    tools: ['weather', 'time'],
+    goals: [{ kind: 'count', m: 'sandstone', n: 2 }],
+    start: () => build((c) => (c < 5 ? { layers: [['granite', 7]] } : { layers: [['granite', 3]], water: 4 })),
+    solution: [['weather', 0, 4], ['weather', 0, 3], ['time'], ['time']],
+  },
+  {
+    id: 'shale',
+    title: { zh: '引水成湖', en: 'Make a lake' },
+    intro: {
+      zh: '这里没有水，风化出的泥无处可去。先用「水流」在低地积成湖，再风化玄武岩：玄武岩风化成细泥，泥在静水中沉积，成为页岩。',
+      en: 'There is no water, so weathered mud has nowhere to go. Bring water to fill the lowland first, then weather the basalt: it turns into fine mud, which settles in still water and becomes shale.',
+    },
+    tools: ['water', 'weather', 'time'],
+    goals: [
+      { kind: 'count', m: 'shale', n: 2 },
+      { kind: 'depth', n: 1 },
+    ],
+    start: () => build((c) => (c < 4 ? { layers: [['basalt', 8]] } : { layers: [['basalt', 4]] })),
+    solution: [['water', 0, 7], ['water', 0, 7], ['weather', 0, 3], ['weather', 0, 2], ['time'], ['time']],
+  },
+  {
+    id: 'limestone',
+    title: { zh: '海底的贝壳', en: 'Shells on the sea floor' },
+    intro: {
+      zh: '在深海里放置「生物」，它们的贝壳沉到海底。贝壳的主要成分是碳酸钙，日积月累就成了含化石的石灰岩。',
+      en: 'Put life in the deep sea: shells sink to the floor. Shells are calcium carbonate, and over time they pile up into fossil-rich limestone.',
+    },
+    tools: ['life', 'time'],
+    goals: [
+      { kind: 'count', m: 'limestone', n: 3 },
+      { kind: 'fossil', m: 'limestone' },
+    ],
+    start: () => build((c) => (c < 2 ? { layers: [['sandstone', 8]] } : { layers: [['sandstone', 3]], water: 5 })),
+    solution: [['life', 0, 5], ['life', 0, 6], ['life', 0, 7], ['time'], ['time']],
+  },
+  {
+    id: 'volcano',
+    title: { zh: '火山喷发', en: 'Eruption' },
+    intro: {
+      zh: '「火山」点在地表会喷发：熔岩冷却成玄武岩，两旁落下火山灰；火山灰被掩埋后成为凝灰岩。在海里喷发，熔岩被水急冷，形成枕状玄武岩。',
+      en: 'A volcano on the surface erupts: lava cools into basalt and ash falls on both sides. Buried ash becomes tuff. Erupt in the sea and the lava is quenched into pillow basalt.',
+    },
+    tools: ['volcano', 'time'],
+    goals: [
+      { kind: 'surface', m: 'basalt' },
+      { kind: 'count', m: 'tuff', n: 2 },
+      { kind: 'count', m: 'pillow', n: 1 },
+    ],
+    start: () => build((c) => (c < 6 ? { layers: [['granite', 6]] } : { layers: [['granite', 3]], water: 3 })),
+    solution: [['volcano', 0, 3], ['volcano', 0, 3], ['volcano', 0, 8], ['time']],
+  },
+  {
+    id: 'intrusion',
+    title: { zh: '岩浆侵入', en: 'Magma intrusion' },
+    intro: {
+      zh: '把「火山」点在地下深处，岩浆不会喷出，而是侵入岩层，慢慢冷却成粗粒的花岗岩。它的热量会烤变身边的岩石：石灰岩变大理岩，页岩变角岩（接触变质）。',
+      en: 'Put the volcano deep underground and the magma stays there, cooling slowly into coarse granite. Its heat bakes the rock around it: limestone turns to marble, shale to hornfels (contact metamorphism).',
+    },
+    tools: ['volcano', 'time', 'look'],
+    goals: [
+      { kind: 'buried', m: 'granite' },
+      { kind: 'count', m: 'marble', n: 3 },
+      { kind: 'count', m: 'hornfels', n: 1 },
+    ],
+    start: () =>
+      build(() => ({
+        layers: [
+          ['shale', 2],
+          ['limestone', 3],
+          ['sandstone', 2],
+        ],
+      })),
+    solution: [['volcano', row(2), 4], ['time']],
+  },
+  {
+    id: 'superposition',
+    title: { zh: '地层叠覆律', en: 'Law of superposition' },
+    intro: {
+      zh: '先沉积的地层在下，后沉积的在上。玄武岩风化成泥，花岗岩风化成砂。请让砂岩压在页岩之上，想想先后顺序。',
+      en: 'Layers laid down first lie at the bottom; later ones on top. Basalt weathers to mud, granite to sand. Get sandstone on top of shale: think about the order.',
+    },
+    tools: ['weather', 'time'],
+    goals: [{ kind: 'above', top: 'sandstone', bottom: 'shale' }],
+    start: () =>
+      build((c) =>
+        c < 3 ? { layers: [['granite', 7]] } : c < 6 ? { layers: [['basalt', 7]] } : { layers: [['granite', 2]], water: 5 },
+      ),
+    solution: [['weather', 0, 3], ['time'], ['weather', 0, 2], ['time'], ['time']],
+  },
+  {
+    id: 'fossil',
+    title: { zh: '快速掩埋', en: 'Buried in a hurry' },
+    intro: {
+      zh: '动物死在陆地上，骨骼必须尽快被掩埋才能保存成化石，否则会被风化、被吃掉。试试用火山灰把它盖住，就像庞贝城那样。',
+      en: 'An animal that dies on land only becomes a fossil if it is buried fast, before it rots or is scattered. Try covering it with volcanic ash, as at Pompeii.',
+    },
+    tools: ['life', 'volcano', 'time'],
+    goals: [{ kind: 'fossil', m: 'shale' }],
+    start: () => build((c) => (c < 7 ? { layers: [['sandstone', 5]] } : { layers: [['sandstone', 2]], water: 3 })),
+    solution: [['life', 0, 3], ['volcano', 0, 4], ['time']],
+  },
+  {
+    id: 'coal',
+    title: { zh: '沼泽变煤', en: 'From swamp to coal' },
+    intro: {
+      zh: '在浅水沼泽里放置「生物」，植物堆成泥炭。泥炭必须被沉积物掩埋，经过时间才能变成煤。',
+      en: 'Put life in the shallow swamp and plants pile up as peat. The peat must be buried under sediment, then given time, to become coal.',
+    },
+    tools: ['life', 'weather', 'time'],
+    goals: [
+      { kind: 'count', m: 'coal', n: 1 },
+      { kind: 'above', top: 'sandstone', bottom: 'coal' },
+    ],
+    start: () => build((c) => (c < 4 ? { layers: [['granite', 7]] } : { layers: [['sandstone', 4]], water: 2 })),
+    solution: [['life', 0, 4], ['weather', 0, 3], ['time'], ['time']],
+  },
+  {
+    id: 'mountain',
+    title: { zh: '造山运动', en: 'Building mountains' },
+    intro: {
+      zh: '两个板块相撞，地壳被「挤压」隆起成山。埋在深处的岩石受到高压，发生区域变质：页岩 → 板岩 → 片岩 → 片麻岩。',
+      en: 'When plates collide the crust is compressed and rises into mountains. Deeply buried rock is squeezed and changes (regional metamorphism): shale → slate → schist → gneiss.',
+    },
+    tools: ['compress', 'time', 'look'],
+    goals: [
+      { kind: 'peak', h: 11 },
+      { kind: 'count', m: 'schist', n: 3 },
+    ],
+    start: () =>
+      build(() => ({
+        layers: [
+          ['granite', 2],
+          ['shale', 3],
+          ['sandstone', 2],
+        ],
+      })),
+    solution: [['compress', 0, 4], ['compress', 0, 4]],
+  },
+  {
+    id: 'two-kinds',
+    title: { zh: '两种变质', en: 'Two kinds of metamorphism' },
+    intro: {
+      zh: '挤压造成区域变质（页岩变板岩），岩浆的热造成接触变质（页岩变角岩）。两种都要做到。',
+      en: 'Compression causes regional metamorphism (shale to slate); the heat of magma causes contact metamorphism (shale to hornfels). Do both.',
+    },
+    tools: ['compress', 'volcano', 'time', 'look'],
+    goals: [
+      { kind: 'count', m: 'quartzite', n: 2 },
+      { kind: 'count', m: 'slate', n: 2 },
+      { kind: 'count', m: 'marble', n: 2 },
+      { kind: 'count', m: 'hornfels', n: 1 },
+    ],
+    start: () =>
+      build(() => ({
+        layers: [
+          ['shale', 1],
+          ['limestone', 2],
+          ['sandstone', 2],
+          ['shale', 2],
+        ],
+      })),
+    solution: [['compress', 0, 2], ['volcano', row(1), 8], ['time']],
+  },
+  {
+    id: 'rift',
+    title: { zh: '大陆裂谷', en: 'Continental rift' },
+    intro: {
+      zh: '地壳被「延展」拉薄，中间断陷成裂谷，积水成湖（如东非大裂谷、贝加尔湖）。裂谷下的岩浆是玄武质的：喷出成玄武岩，在地下冷却成辉长岩。',
+      en: 'Stretch the crust and the middle drops into a rift that fills with water (like the East African Rift or Lake Baikal). Rift magma is basaltic: erupted it makes basalt, cooled underground it makes gabbro.',
+    },
+    tools: ['extend', 'water', 'volcano', 'time'],
+    goals: [
+      { kind: 'depth', n: 3 },
+      { kind: 'count', m: 'gabbro', n: 1 },
+      { kind: 'surface', m: 'basalt' },
+    ],
+    start: () => build(() => ({ layers: [['granite', 7]] })),
+    solution: [['extend', 0, 4], ['extend', 0, 4], ['water', 0, 4], ['volcano', row(1), 4], ['volcano', 0, 8], ['time']],
+  },
+  {
+    id: 'arc',
+    title: { zh: '安第斯山', en: 'Andes' },
+    intro: {
+      zh: '在挤压隆起的山脉上喷发的火山，熔岩是黏稠的安山岩。高山上风化出的是粗大的砾石，被冲进海里会形成砾岩。',
+      en: 'Volcanoes on squeezed, rising mountains erupt sticky andesite. High peaks weather into coarse gravel, which washes into the sea and becomes conglomerate.',
+    },
+    tools: ['compress', 'volcano', 'weather', 'time'],
+    goals: [
+      { kind: 'count', m: 'andesite', n: 1 },
+      { kind: 'count', m: 'conglomerate', n: 1 },
+    ],
+    start: () => build((c) => (c < 6 ? { layers: [['granite', 6]] } : { layers: [['granite', 3]], water: 3 })),
+    solution: [['compress', 0, 3], ['volcano', 0, 3], ['volcano', 0, 3], ['time'], ['weather', 0, 3], ['time'], ['time']],
+  },
+  {
+    id: 'gneiss',
+    title: { zh: '造山带的根', en: 'Roots of mountains' },
+    intro: {
+      zh: '一次挤压只能让岩石变一级。反复挤压同一个地方，让页岩一路变成片麻岩。',
+      en: 'Each squeeze changes rock one grade. Compress the same place again and again to take shale all the way to gneiss.',
+    },
+    tools: ['compress', 'weather', 'time', 'look'],
+    goals: [
+      { kind: 'count', m: 'gneiss', n: 2 },
+      { kind: 'count', m: 'schist', n: 2 },
+      { kind: 'count', m: 'slate', n: 2 },
+    ],
+    start: () => build(() => ({ layers: [['shale', 6]] })),
+    solution: [['compress', 0, 3], ['compress', 0, 3], ['compress', 0, 3], ['compress', 0, 7], ['compress', 0, 7], ['compress', 0, 0]],
+  },
+];
+
+export const SANDBOX: Level = {
+  id: 'sandbox',
+  title: { zh: '自由沙盒', en: 'Sandbox' },
+  intro: {
+    zh: '所有工具都可以用，没有目标。随便造一片大地吧。',
+    en: 'Every tool, no goals. Build any landscape you like.',
+  },
+  tools: ['look', 'volcano', 'water', 'weather', 'life', 'compress', 'extend', 'time'],
+  goals: [],
+  start: () =>
+    build((c) =>
+      c < 5
+        ? { layers: [['granite', 3], ['shale', 2], ['sandstone', 2]] }
+        : { layers: [['granite', 3], ['shale', 1]], water: 3 },
+    ),
+  solution: [],
+};
