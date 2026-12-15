@@ -127,7 +127,7 @@
 
 .xb-board {
   position: relative;
-  width: min(100%, 440px, max(280px, calc((100dvh - 290px) * 7 / 8)));
+  width: min(100%, 440px, max(280px, calc((100dvh - 350px) * 7 / 8)));
   aspect-ratio: 7 / 8;
   margin: 0 auto;
   border-radius: 10px;
@@ -380,25 +380,102 @@
 .xb-controls {
   position: sticky;
   bottom: 0;
-  display: flex;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'pad attack'
+    'pad guard';
+  gap: 8px 12px;
+  align-items: stretch;
   padding: 6px 0 max(6px, env(safe-area-inset-bottom));
   background: var(--ui-bg);
 }
 
 .xb-ctl {
-  min-height: 56px;
+  min-height: 48px;
   font-size: 1.15rem;
   font-weight: 700;
   border-radius: 14px;
 }
 
 .xb-ctl--guard {
-  flex: 1;
+  grid-area: guard;
+}
+
+.xb-pad {
+  grid-area: pad;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  grid-template-areas:
+    '. up .'
+    'left . right'
+    '. down .';
+  gap: 2px;
+}
+
+.xb-pad__btn {
+  appearance: none;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border-radius: 10px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.xb-pad__btn:active:not(:disabled) {
+  background: var(--ui-border);
+}
+
+.xb-pad__btn:disabled {
+  opacity: 0.45;
+}
+
+.xb-pad__btn:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.xb-pad__btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.xb-pad__btn--up {
+  grid-area: up;
+}
+
+.xb-pad__btn--down {
+  grid-area: down;
+}
+
+.xb-pad__btn--down svg {
+  transform: rotate(180deg);
+}
+
+.xb-pad__btn--left {
+  grid-area: left;
+}
+
+.xb-pad__btn--left svg {
+  transform: rotate(-90deg);
+}
+
+.xb-pad__btn--right {
+  grid-area: right;
+}
+
+.xb-pad__btn--right svg {
+  transform: rotate(90deg);
 }
 
 .xb-ctl--attack {
-  flex: 2;
+  grid-area: attack;
   background: #c8372d;
   border-color: #c8372d;
   color: #fff;

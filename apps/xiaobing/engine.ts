@@ -331,11 +331,21 @@ export class Game {
     }
   }
 
-  /** Arrow keys: step one cell. */
+  /** Direction pad and arrow keys: step one cell, or attack an enemy standing there. */
   step(dx: number, dy: number) {
     const me = this.me();
     if (!me || this.phase !== 'player') return;
-    this.tapCell(me.x + dx, me.y + dy);
+    const x = me.x + dx;
+    const y = me.y + dy;
+    if (x < 0 || y < 0 || x >= W || y >= H) {
+      me.facing = dirOf(dx, dy);
+      this.log = '前面是战场边缘，走不过去。';
+      this.emit();
+      return;
+    }
+    this.mode = 'move';
+    this.targets = [];
+    this.tapCell(x, y);
   }
 
   pressAttack() {
