@@ -1,0 +1,1252 @@
+/**
+ * Ant colony simulation on a vertical cross-section grid.
+ *
+ * The world is W columns by H rows. Rows above G are air (with a dirt mound that grows as
+ * diggers dump soil); rows from G down are soil. Ants walk through dug cells
+ * underground and along the top of the ground above it.
+ *
+ * Colony logic, in short:
+ * - Founding: a mated queen lands, digs a shaft and a chamber, seals herself in, lays a
+ *   few eggs and raises the first (smaller) workers from her own body reserves.
+ * - Brood: egg -> larva (must be fed several times) -> pupa -> worker.
+ * - Division of labour uses a response-threshold model: each task has a stimulus
+ *   (hungry larvae, low food stock, nest too small) and each ant a threshold that depends
+ *   on its age (young ants nurse, middle-aged ants dig, old ants forage).
+ * - The nest grows by a plan: when the colony needs more space, a new chamber and its
+ *   tunnel are planned; diggers remove planned soil next to open cells and carry it out.
+ * - Foragers search the surface, and ants carrying food home lay a pheromone trail that
+ *   recruits others to the same spot.
+ */
+
+export const W = 48;
+export const SKY = 12;
+export const H = SKY + 72;
+/** First soil row. */
+export const G = SKY;
+export const TICKS_PER_SEC = 20;
+/** Ticks in one day; the last part of each day is night. */
+export const DAY = 2400;
+export const NIGHT_FROM = 0.72;
+
+export const C_SOIL = 0;
+export const C_DUG = 1;
+export const C_AIR = 2;
+export const C_MOUND = 3;
+
+export type RoomKind = 'queen' | 'nursery' | 'food' | 'rest';
+export interface Room {
+  id: number;
+  kind: RoomKind;
+  cx: number;
+  cy: number;
+  cells: number[];
+}
+
+/** 0 seed, 1 crumb, 2 sugar, 3 insect */
+export type FoodKind = 0 | 1 | 2 | 3;
+export const FOOD_AMOUNT: Record<FoodKind, number> = { 0: 3, 1: 6, 2: 10, 3: 16 };
+
+export interface Item {
+  id: number;
+  x: number;
+  kind: FoodKind;
+  amount: number;
+  max: number;
+  /** Dropped by the player (vs. found naturally). */
+  user: boolean;
+  found: boolean;
+}
+
+export type Task = 'idle' | 'eat' | 'forage' | 'dig' | 'nurse' | 'rest';
+
+export interface Ant {
+  id: number;
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  /** Ticks since the last action, for interpolation. */
+  mt: number;
+  ang: number;
+  age: number;
+  life: number;
+  energy: number;
+  size: number;
+  task: Task;
+  phase: string;
+  timer: number;
+  target: number;
+  /** 0 nothing, 1 dirt, 2 food, 3 brood */
+  carry: number;
+  carryKind: number;
+  carryId: number;
+  dir: number;
+  dead: number;
+}
+
+export interface Brood {
+  id: number;
+  /** 0 egg, 1 larva, 2 pupa */
+  stage: number;
+  t: number;
+  fed: number;
+  lastFed: number;
+  cell: number;
+  carrier: number;
+  claim: number;
+  small: boolean;
+}
+
+export interface Queen {
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  mt: number;
+  ang: number;
+  phase: 'land' | 'dig' | 'found' | 'reign';
+  energy: number;
+  reserve: number;
+  layT: number;
+  feedT: number;
+  digIdx: number;
+  laid: number;
+  claim: number;
+}
+
+export interface LogEntry {
+  tick: number;
+  key: string;
+  arg?: string;
+}
+
+export interface Stats {
+  day: number;
+  night: boolean;
+  workers: number;
+  eggs: number;
+  larvae: number;
+  pupae: number;
+  stock: number;
+  roles: Record<'forage' | 'dig' | 'nurse' | 'rest', number>;
+  dug: number;
+  rooms: number;
+  phase: Queen['phase'];
+}
+
+const ENERGY = 6000;
+const LARVA_MEALS = 3;
+const MAX_POP = 240;
+const MOUND_MAX = 8;
+const PERIOD_WORKER = 4;
+const PERIOD_CARRY = 5;
+const PERIOD_QUEEN = 7;
+
+const idx = (x: number, y: number) => y * W + x;
+const rnd = (n: number) => Math.floor(Math.random() * n);
+const sign = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : 0);
+const NB = [-1, 1, -W, W];
+
+type Goal = 'surface' | 'entrance' | 'dig' | 'food' | 'store' | 'nursery' | 'queen' | 'rest' | number;
+
+export class Sim {
+  tick = 0;
+  E = 24;
+  cells = new Uint8Array(W * H);
+  planned = new Uint8Array(W * H);
+  roomOf = new Int16Array(W * H).fill(-1);
+  food = new Uint8Array(W * H);
+  foodKind = new Uint8Array(W * H);
+  mound = new Int16Array(W);
+  pher = new Float32Array(W);
+  rooms: Room[] = [];
+  ants: Ant[] = [];
+  brood: Brood[] = [];
+  items: Item[] = [];
+  queen!: Queen;
+  log: LogEntry[] = [];
+  nextId = 1;
+  foundingPlan: number[] = [];
+  spawnT = 600;
+  opened = false;
+  firstWorker = false;
+  /** Bumped when open cells change (paths); terrainVer also when the mound changes. */
+  ver = 0;
+  terrainVer = 0;
+  dynVer = 0;
+
+  private fields = new Map<string, Int16Array>();
+  private fieldsVer = -1;
+  private fieldsDyn = -1;
+  private toCell = new Map<number, Int16Array>();
+  private toCellVer = -1;
+  private cs = {
+    stock: 0,
+    hungryLarvae: 0,
+    looseBrood: 0,
+    queenHungry: false,
+    planLeft: 0,
+    items: 0,
+    byTask: { forage: 0, dig: 0, nurse: 0, rest: 0 } as Record<string, number>,
+    workers: 0,
+    hasNursery: false,
+  };
+
+  static create(): Sim {
+    const s = new Sim();
+    for (let y = 0; y < G; y++) for (let x = 0; x < W; x++) s.cells[idx(x, y)] = C_AIR;
+    s.E = 14 + rnd(W - 28);
+    s.planFounding();
+    const fromLeft = Math.random() < 0.5;
+    const qx = fromLeft ? 1 : W - 2;
+    s.queen = {
+      x: qx,
+      y: G - 1,
+      px: qx,
+      py: G - 1,
+      mt: 0,
+      ang: fromLeft ? 0 : Math.PI,
+      phase: 'land',
+      energy: 80,
+      reserve: 140,
+      layT: 120,
+      feedT: 0,
+      digIdx: 0,
+      laid: 0,
+      claim: 0,
+    };
+    s.say('land');
+    return s;
+  }
+
+  // ---------- geometry helpers ----------
+
+  surfY(x: number) {
+    return G - 1 - this.mound[x];
+  }
+
+  isNight() {
+    return (this.tick % DAY) / DAY >= NIGHT_FROM;
+  }
+
+  private open(i: number) {
+    return i >= G * W && i < W * H && this.cells[i] === C_DUG;
+  }
+
+  private say(key: string, arg?: string) {
+    this.log.push({ tick: this.tick, key, arg });
+    if (this.log.length > 30) this.log.shift();
+  }
+
+  private ellipse(cx: number, cy: number, rx: number, ry: number) {
+    const out: number[] = [];
+    for (let dy = -ry; dy <= ry; dy++)
+      for (let dx = -rx; dx <= rx; dx++) {
+        const v = (dx / (rx + 0.5)) ** 2 + (dy / (ry + 0.5)) ** 2;
+        if (v <= 1 && cy + dy >= G && cy + dy < H && cx + dx >= 0 && cx + dx < W) out.push(idx(cx + dx, cy + dy));
+      }
+    return out;
+  }
+
+  /** A jagged 4-connected path from (ax, ay) to (tx, ty), excluding the start. */
+  private path(ax: number, ay: number, tx: number, ty: number) {
+    const out: number[] = [];
+    let x = ax;
+    let y = ay;
+    while (x !== tx || y !== ty) {
+      const dx = tx - x;
+      const dy = ty - y;
+      if (Math.random() < Math.abs(dx) / (Math.abs(dx) + Math.abs(dy))) x += sign(dx);
+      else y += sign(dy);
+      out.push(idx(x, y));
+    }
+    return out;
+  }
+
+  private addRoom(kind: RoomKind, cx: number, cy: number, cells: number[]) {
+    const room: Room = { id: this.rooms.length, kind, cx, cy, cells };
+    this.rooms.push(room);
+    for (const c of cells) {
+      this.roomOf[c] = room.id;
+      if (this.cells[c] === C_SOIL) this.planned[c] = 1;
+    }
+    return room;
+  }
+
+  private planFounding() {
+    const E = this.E;
+    const shaft: number[] = [];
+    for (let y = G; y <= G + 6; y++) shaft.push(idx(E, y));
+    const cx = E + rnd(5) - 2;
+    const cy = G + 10;
+    const tunnel = this.path(E, G + 6, cx, cy - 2);
+    const room = this.addRoom('queen', cx, cy, this.ellipse(cx, cy, 3, 2));
+    const end = tunnel.length ? tunnel[tunnel.length - 1] : shaft[shaft.length - 1];
+    const ex = end % W;
+    const ey = Math.floor(end / W);
+    const roomCells = room.cells
+      .filter((c) => !tunnel.includes(c))
+      .sort((a, b) => Math.hypot((a % W) - ex, Math.floor(a / W) - ey) - Math.hypot((b % W) - ex, Math.floor(b / W) - ey));
+    this.foundingPlan = [...shaft, ...tunnel.filter((c) => !shaft.includes(c)), ...roomCells];
+    for (const c of this.foundingPlan) this.planned[c] = 1;
+  }
+
+  private nextKind(): RoomKind {
+    const count = (k: RoomKind) => this.rooms.filter((r) => r.kind === k).length;
+    if (!count('nursery')) return 'nursery';
+    if (!count('food')) return 'food';
+    const cellsOf = (k: RoomKind) => this.rooms.filter((r) => r.kind === k).reduce((n, r) => n + r.cells.length, 0);
+    if (cellsOf('nursery') * 2 < this.brood.length + 6) return 'nursery';
+    if (cellsOf('food') * 4 < this.cs.stock + 20) return 'food';
+    return (['rest', 'nursery', 'food'] as const)[this.rooms.length % 3];
+  }
+
+  /** Plans one new chamber plus the tunnel that reaches it. Returns its kind, or null. */
+  private expandPlan(): RoomKind | null {
+    const kind = this.nextKind();
+    const anchors: number[] = [];
+    for (let i = (G + 1) * W; i < W * H; i++) if (this.cells[i] === C_DUG || this.planned[i]) anchors.push(i);
+    if (!anchors.length) return null;
+    const pref = { queen: 10, nursery: 24, food: 14, rest: 30 }[kind] + G + this.rooms.length * 2;
+    let best: { cells: number[]; tunnel: number[]; cx: number; cy: number } | null = null;
+    let bestScore = -Infinity;
+    const rx = kind === 'rest' ? 3 : 4;
+    const ry = 2;
+    for (let k = 0; k < 80; k++) {
+      const a = anchors[rnd(anchors.length)];
+      const ax = a % W;
+      const ay = Math.floor(a / W);
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const cx = ax + dir * (rx + 2 + rnd(7));
+      const cy = ay + rnd(9) - 1;
+      if (cx - rx < 1 || cx + rx > W - 2 || cy - ry < G + 4 || cy + ry > H - 2) continue;
+      const cells = this.ellipse(cx, cy, rx, ry);
+      if (!this.clear(cells, 2)) continue;
+      const tunnel = this.path(ax, ay, cx - dir * rx, cy);
+      if (tunnel.some((c) => this.roomOf[c] >= 0 && !cells.includes(c) && this.roomOf[c] !== this.roomOf[a])) continue;
+      const score = -tunnel.length * 0.6 - Math.abs(cy - pref) * 0.35 + Math.random() * 3;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { cells, tunnel, cx, cy };
+      }
+    }
+    if (!best) return null;
+    for (const c of best.tunnel) if (this.cells[c] === C_SOIL) this.planned[c] = 1;
+    this.addRoom(kind, best.cx, best.cy, best.cells);
+    this.dynVer++;
+    return kind;
+  }
+
+  private clear(cells: number[], r: number) {
+    for (const c of cells) {
+      const x = c % W;
+      const y = Math.floor(c / W);
+      for (let dy = -r; dy <= r; dy++)
+        for (let dx = -r; dx <= r; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= W || ny < G || ny >= H) continue;
+          const n = idx(nx, ny);
+          if (this.cells[n] === C_DUG || this.planned[n]) return false;
+        }
+    }
+    return true;
+  }
+
+  private dig(c: number) {
+    this.cells[c] = C_DUG;
+    this.planned[c] = 0;
+    this.ver++;
+    this.terrainVer++;
+    if (c === idx(this.E, G) && this.queen.phase !== 'dig' && !this.opened) {
+      this.opened = true;
+      this.say('opened');
+    }
+  }
+
+  /** Drops one load of soil on the surface; it rolls down the mound until it rests. */
+  dropDirt(x: number) {
+    let c = Math.max(0, Math.min(W - 1, x));
+    if (c === this.E) c += Math.random() < 0.5 ? -1 : 1;
+    for (let k = 0; k < W; k++) {
+      const opts = [c - 1, c + 1].filter((n) => n >= 0 && n < W && n !== this.E && this.mound[n] < this.mound[c]);
+      if (!opts.length) break;
+      const low = Math.min(...opts.map((n) => this.mound[n]));
+      const pick = opts.filter((n) => this.mound[n] === low);
+      c = pick[rnd(pick.length)];
+    }
+    // A full column spills further away from the entrance.
+    const out = c < this.E ? -1 : 1;
+    while (this.mound[c] >= MOUND_MAX && c + out >= 0 && c + out < W) c += out;
+    if (this.mound[c] >= MOUND_MAX) return;
+    this.mound[c]++;
+    this.cells[idx(c, G - this.mound[c])] = C_MOUND;
+    this.terrainVer++;
+  }
+
+  // ---------- navigation ----------
+
+  private bfs(targets: number[]) {
+    const d = new Int16Array(W * H).fill(-1);
+    const q = new Int32Array(W * H);
+    let head = 0;
+    let tail = 0;
+    for (const t of targets)
+      if (this.open(t) && d[t] < 0) {
+        d[t] = 0;
+        q[tail++] = t;
+      }
+    while (head < tail) {
+      const c = q[head++];
+      const x = c % W;
+      for (const o of NB) {
+        const n = c + o;
+        if ((o === -1 && x === 0) || (o === 1 && x === W - 1)) continue;
+        if (this.open(n) && d[n] < 0) {
+          d[n] = d[c] + 1;
+          q[tail++] = n;
+        }
+      }
+    }
+    return d;
+  }
+
+  private roomCells(kind: RoomKind) {
+    const out: number[] = [];
+    for (const r of this.rooms) if (r.kind === kind) for (const c of r.cells) if (this.open(c)) out.push(c);
+    return out;
+  }
+
+  private broodAt() {
+    const m = new Map<number, number>();
+    for (const b of this.brood) if (!b.carrier) m.set(b.cell, (m.get(b.cell) ?? 0) + 1);
+    return m;
+  }
+
+  private field(name: Exclude<Goal, 'surface' | number>): Int16Array {
+    if (this.fieldsVer !== this.ver || this.fieldsDyn !== this.dynVer) {
+      this.fields.clear();
+      this.fieldsVer = this.ver;
+      this.fieldsDyn = this.dynVer;
+    }
+    let f = this.fields.get(name);
+    if (f) return f;
+    let t: number[] = [];
+    const queenRoom = this.roomCells('queen');
+    switch (name) {
+      case 'entrance':
+        t = [idx(this.E, G)];
+        break;
+      case 'dig':
+        for (let i = G * W; i < W * H; i++) {
+          if (this.cells[i] !== C_DUG) continue;
+          const x = i % W;
+          if (NB.some((o) => !((o === -1 && x === 0) || (o === 1 && x === W - 1)) && this.planned[i + o] && this.cells[i + o] === C_SOIL))
+            t.push(i);
+        }
+        break;
+      case 'food':
+        for (let i = G * W; i < W * H; i++) if (this.food[i] > 0 && this.open(i)) t.push(i);
+        break;
+      case 'store': {
+        const room = this.roomCells('food');
+        t = (room.length ? room : queenRoom).filter((c) => this.food[c] < 4);
+        break;
+      }
+      case 'nursery': {
+        const room = this.roomCells('nursery');
+        const at = this.broodAt();
+        t = (room.length ? room : queenRoom).filter((c) => (at.get(c) ?? 0) < 2);
+        break;
+      }
+      case 'queen':
+        t = [idx(this.queen.x, this.queen.y)];
+        break;
+      case 'rest':
+        t = this.roomCells('rest');
+        if (!t.length) for (const r of this.rooms) if (r.kind !== 'food') t.push(...r.cells.filter((c) => this.open(c)));
+        break;
+    }
+    f = this.bfs(t);
+    this.fields.set(name, f);
+    return f;
+  }
+
+  private fieldTo(cell: number) {
+    if (this.toCellVer !== this.ver) {
+      this.toCell.clear();
+      this.toCellVer = this.ver;
+    }
+    let f = this.toCell.get(cell);
+    if (!f) {
+      f = this.bfs([cell]);
+      if (this.toCell.size > 200) this.toCell.clear();
+      this.toCell.set(cell, f);
+    }
+    return f;
+  }
+
+  private place(a: { x: number; y: number }, x: number, y: number) {
+    a.x = x;
+    a.y = y;
+  }
+
+  /** One step toward a goal. Returns 1 when there, 0 when moving, -1 when unreachable. */
+  private go(a: Ant | Queen, goal: Goal): number {
+    const onSurf = a.y < G;
+    if (goal === 'surface') {
+      if (onSurf) return 1;
+      const f = this.field('entrance');
+      if (f[idx(a.x, a.y)] === 0) {
+        this.place(a, a.x, this.surfY(a.x));
+        return 0;
+      }
+      return this.descend(a, f);
+    }
+    if (onSurf) {
+      if (a.x !== this.E) {
+        const nx = a.x + sign(this.E - a.x);
+        this.place(a, nx, this.surfY(nx));
+        return 0;
+      }
+      if (this.cells[idx(this.E, G)] !== C_DUG) return -1;
+      this.place(a, this.E, G);
+      return goal === 'entrance' ? 1 : 0;
+    }
+    const f = typeof goal === 'number' ? this.fieldTo(goal) : this.field(goal);
+    return this.descend(a, f);
+  }
+
+  private descend(a: Ant | Queen, f: Int16Array) {
+    const i = idx(a.x, a.y);
+    const d = f[i];
+    if (d === 0) return 1;
+    if (d < 0) return -1;
+    const opts: number[] = [];
+    const x = i % W;
+    for (const o of NB) {
+      if ((o === -1 && x === 0) || (o === 1 && x === W - 1)) continue;
+      if (f[i + o] === d - 1) opts.push(i + o);
+    }
+    if (!opts.length) return -1;
+    const n = opts[rnd(opts.length)];
+    this.place(a, n % W, Math.floor(n / W));
+    return 0;
+  }
+
+  private surfaceStep(a: Ant, dir: number) {
+    const nx = Math.max(0, Math.min(W - 1, a.x + dir));
+    this.place(a, nx, this.surfY(nx));
+  }
+
+  private wander(a: Ant) {
+    const i = idx(a.x, a.y);
+    const x = a.x;
+    const opts = NB.filter((o) => !((o === -1 && x === 0) || (o === 1 && x === W - 1)) && this.open(i + o)).map((o) => i + o);
+    if (opts.length) {
+      const n = opts[rnd(opts.length)];
+      this.place(a, n % W, Math.floor(n / W));
+    }
+  }
+
+  // ---------- player ----------
+
+  dropFood(x: number, kind: FoodKind): boolean {
+    if (this.items.length >= 14) return false;
+    const amount = FOOD_AMOUNT[kind];
+    this.items.push({ id: this.nextId++, x: Math.max(0, Math.min(W - 1, x)), kind, amount, max: amount, user: true, found: false });
+    return true;
+  }
+
+  // ---------- simulation ----------
+
+  step() {
+    this.tick++;
+    const night = this.isNight();
+    if (this.tick % 20 === 1) this.updateColonyStats();
+    for (let x = 0; x < W; x++) this.pher[x] *= 0.997;
+
+    // Natural food shows up now and then during the day.
+    if (!night && --this.spawnT <= 0) {
+      this.spawnT = 300 + rnd(400);
+      if (this.items.length < 10) {
+        let x = rnd(W);
+        if (Math.abs(x - this.E) < 4) x = (x + W / 2) % W;
+        const kind: FoodKind = Math.random() < 0.15 ? 3 : 0;
+        const amount = kind === 3 ? 10 : 3 + rnd(4);
+        this.items.push({ id: this.nextId++, x, kind, amount, max: amount, user: false, found: false });
+      }
+    }
+
+    this.stepQueen();
+    this.stepBrood();
+    for (const a of this.ants) this.stepAnt(a, night);
+    if (this.ants.some((a) => a.dead === 1)) this.ants = this.ants.filter((a) => a.dead !== 1);
+  }
+
+  private updateColonyStats() {
+    const cs = this.cs;
+    let stock = 0;
+    for (let i = G * W; i < W * H; i++) stock += this.food[i];
+    cs.stock = stock;
+    const nurseryRoom = this.roomCells('nursery');
+    cs.hasNursery = nurseryRoom.length > 0;
+    const nset = new Set(nurseryRoom);
+    cs.hungryLarvae = this.brood.filter((b) => this.hungry(b) && !b.claim).length;
+    cs.looseBrood = cs.hasNursery ? this.brood.filter((b) => !b.carrier && !b.claim && !nset.has(b.cell)).length : 0;
+    cs.queenHungry = this.queen.phase === 'reign' && this.queen.energy < 60 && !this.queen.claim;
+    let left = 0;
+    for (let i = G * W; i < W * H; i++) if (this.planned[i] && this.cells[i] === C_SOIL) left++;
+    cs.planLeft = left;
+    cs.items = this.items.length;
+    const by = { forage: 0, dig: 0, nurse: 0, rest: 0 };
+    let workers = 0;
+    for (const a of this.ants) {
+      if (a.dead) continue;
+      workers++;
+      if (a.task in by) by[a.task as keyof typeof by]++;
+    }
+    cs.byTask = by;
+    cs.workers = workers;
+
+    if (this.opened && left === 0 && this.queen.phase === 'reign') {
+      let dug = 0;
+      for (let i = G * W; i < W * H; i++) if (this.cells[i] === C_DUG) dug++;
+      const need = 30 + workers * 4 + this.brood.length;
+      if (dug < need) {
+        const kind = this.expandPlan();
+        if (kind) this.say('room', kind);
+      }
+    }
+  }
+
+  private hungry(b: Brood) {
+    return b.stage === 1 && b.fed < LARVA_MEALS && this.tick - b.lastFed > 200;
+  }
+
+  private stepQueen() {
+    const q = this.queen;
+    q.mt++;
+    if (q.phase === 'reign') q.energy = Math.max(0, q.energy - 0.004);
+    if (q.phase === 'land' || q.phase === 'dig') {
+      if (q.mt < PERIOD_QUEEN) return;
+      q.mt = 0;
+      q.px = q.x;
+      q.py = q.y;
+      if (q.phase === 'land') {
+        if (q.x === this.E) {
+          q.phase = 'dig';
+          this.say('dig');
+        } else {
+          const nx = q.x + sign(this.E - q.x);
+          q.ang = nx > q.x ? 0 : Math.PI;
+          this.place(q, nx, this.surfY(nx));
+        }
+        return;
+      }
+      // Founding dig: one cell every few steps, soil pushed out onto the mound.
+      if (++q.feedT < 2) return;
+      q.feedT = 0;
+      const c = this.foundingPlan[q.digIdx++];
+      this.dig(c);
+      this.dropDirt(this.E + (Math.random() < 0.5 ? -1 : 1) * (1 + rnd(3)));
+      this.place(q, c % W, Math.floor(c / W));
+      if (q.x !== q.px || q.y !== q.py) q.ang = Math.atan2(q.y - q.py, q.x - q.px);
+      if (q.digIdx >= this.foundingPlan.length) {
+        const room = this.rooms[0];
+        this.place(q, room.cx, room.cy);
+        q.px = q.x;
+        q.py = q.y;
+        // Seal the entrance until the first workers dig it open again.
+        const ent = idx(this.E, G);
+        this.cells[ent] = C_SOIL;
+        this.planned[ent] = 1;
+        this.ver++;
+        this.terrainVer++;
+        q.phase = 'found';
+        q.layT = 100;
+        this.say('sealed');
+      }
+      return;
+    }
+
+    // Resting in the royal chamber: small fidgets.
+    if (q.mt >= 40) {
+      q.mt = 0;
+      q.px = q.x;
+      q.py = q.y;
+      q.ang += (Math.random() - 0.5) * 0.6;
+    }
+
+    const founding = q.phase === 'found';
+    if (q.reserve > 0) {
+      // Claustral founding: she lives on her reserves and feeds the first larvae herself.
+      if (++q.feedT >= 80) {
+        const larva = this.brood.find((b) => this.hungry(b));
+        if (larva) {
+          q.feedT = 0;
+          larva.fed++;
+          larva.lastFed = this.tick;
+          q.reserve -= 5;
+        }
+      }
+    }
+    if (--q.layT > 0) return;
+    q.layT = founding ? 100 : 120;
+    const cap = founding
+      ? 6
+      : Math.min(MAX_POP - this.ants.length, this.roomCells('nursery').length * 2 + 6, this.cs.workers * 1.5 + 6);
+    if (founding && q.laid >= 6) return;
+    if (this.brood.length >= cap) return;
+    if (founding) {
+      if (q.reserve < 5) return;
+      q.reserve -= 5;
+    } else {
+      if (q.energy < 20) return;
+      if (this.cs.stock === 0 && this.cs.hungryLarvae > 3) return;
+      q.energy -= 2;
+    }
+    q.laid++;
+    this.brood.push({
+      id: this.nextId++,
+      stage: 0,
+      t: 0,
+      fed: 0,
+      lastFed: this.tick,
+      cell: idx(q.x, q.y),
+      carrier: 0,
+      claim: 0,
+      small: founding,
+    });
+    if (q.laid === 1) this.say('eggs');
+  }
+
+  private stepBrood() {
+    let changed = false;
+    for (const b of this.brood) {
+      if (b.carrier) {
+        const c = this.ants.find((a) => a.id === b.carrier);
+        if (c && !c.dead) b.cell = idx(c.x, c.y);
+        else b.carrier = 0;
+      }
+      b.t++;
+      if (b.stage === 0 && b.t >= 500) {
+        b.stage = 1;
+        b.t = 0;
+        b.lastFed = this.tick - 150;
+        changed = true;
+      } else if (b.stage === 1) {
+        if (b.fed >= LARVA_MEALS && b.t >= 500) {
+          b.stage = 2;
+          b.t = 0;
+          changed = true;
+        } else if (this.tick - b.lastFed > 5000) {
+          b.t = -1; // starved
+          changed = true;
+        }
+      } else if (b.stage === 2 && b.t >= 600 && !b.carrier) {
+        this.hatch(b);
+        b.t = -1;
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.brood = this.brood.filter((b) => b.t >= 0);
+      this.dynVer++;
+    }
+  }
+
+  private hatch(b: Brood) {
+    const x = b.cell % W;
+    const y = Math.floor(b.cell / W);
+    this.ants.push({
+      id: this.nextId++,
+      x,
+      y,
+      px: x,
+      py: y,
+      mt: 0,
+      ang: Math.random() * Math.PI * 2,
+      age: 0,
+      life: DAY * (25 + rnd(20)),
+      energy: ENERGY * 0.8,
+      size: b.small ? 0.82 : 0.95 + Math.random() * 0.1,
+      task: 'idle',
+      phase: '',
+      timer: 0,
+      target: 0,
+      carry: 0,
+      carryKind: 0,
+      carryId: 0,
+      dir: Math.random() < 0.5 ? -1 : 1,
+      dead: 0,
+    });
+    if (!this.firstWorker) {
+      this.firstWorker = true;
+      this.queen.phase = 'reign';
+      this.queen.energy = 70;
+      this.say('worker');
+    }
+  }
+
+  private die(a: Ant) {
+    this.drop(a);
+    this.release(a);
+    a.dead = 400;
+    a.task = 'idle';
+  }
+
+  /** Puts down whatever the ant carries where it stands. */
+  private drop(a: Ant) {
+    const i = idx(a.x, a.y);
+    if (a.carry === 2 && this.open(i) && this.food[i] < 4) {
+      this.food[i]++;
+      this.foodKind[i] = a.carryKind;
+      this.dynVer++;
+    }
+    if (a.carry === 3) {
+      const b = this.brood.find((x) => x.id === a.carryId);
+      if (b) {
+        b.carrier = 0;
+        b.cell = i;
+      }
+      this.dynVer++;
+    }
+    a.carry = 0;
+  }
+
+  private release(a: Ant) {
+    for (const b of this.brood) if (b.claim === a.id) b.claim = 0;
+    if (this.queen.claim === a.id) this.queen.claim = 0;
+  }
+
+  private done(a: Ant) {
+    if (a.carry) this.drop(a);
+    this.release(a);
+    a.task = 'idle';
+    a.phase = '';
+    a.timer = 0;
+  }
+
+  private stepAnt(a: Ant, night: boolean) {
+    if (a.dead) {
+      a.dead--;
+      return;
+    }
+    a.age++;
+    a.energy--;
+    if (a.energy <= 0 || a.age > a.life) {
+      this.die(a);
+      if (a.energy <= 0 && this.log[this.log.length - 1]?.key !== 'starve') this.say('starve');
+      return;
+    }
+    a.mt++;
+    if (a.mt < (a.carry ? PERIOD_CARRY : PERIOD_WORKER)) return;
+    a.mt = 0;
+    a.px = a.x;
+    a.py = a.y;
+    if (a.y < G && a.y !== this.surfY(a.x)) a.y = this.surfY(a.x);
+    if (a.task === 'idle') this.chooseTask(a, night);
+    this.act(a, night);
+    if (a.x !== a.px || a.y !== a.py) a.ang = Math.atan2(a.y - a.py, a.x - a.px);
+  }
+
+  private act(a: Ant, night: boolean) {
+    switch (a.task) {
+      case 'eat':
+        return this.doEat(a);
+      case 'forage':
+        return this.doForage(a, night);
+      case 'dig':
+        return this.doDig(a);
+      case 'nurse':
+        return this.doNurse(a);
+      case 'rest':
+        return this.doRest(a);
+    }
+  }
+
+  private chooseTask(a: Ant, night: boolean) {
+    const cs = this.cs;
+    a.timer = 0;
+    if (a.energy < ENERGY * 0.4 && cs.stock > 0) {
+      a.task = 'eat';
+      a.phase = 'go';
+      return;
+    }
+    const ageD = a.age / DAY;
+    const thr = {
+      nurse: ageD < 2 ? 0.25 : ageD < 5 ? 0.8 : 1.6,
+      dig: ageD < 1 ? 0.9 : ageD < 6 ? 0.35 : 0.7,
+      forage: ageD < 2 ? 1.6 : ageD < 4 ? 0.6 : 0.2,
+    };
+    const target = 4 + cs.workers * 1.5 + this.brood.length;
+    const nurseNeed = (cs.stock > 0 ? cs.hungryLarvae : 0) + cs.looseBrood + (cs.queenHungry && cs.stock > 0 ? 2 : 0);
+    const stim = {
+      nurse: (nurseNeed * 1.5) / (1 + cs.byTask.nurse),
+      dig: !this.opened ? 3 : cs.planLeft > 0 ? Math.min(2, 0.3 + cs.planLeft / 40) / (1 + cs.byTask.dig * 0.25) : 0,
+      forage:
+        night || !this.opened
+          ? 0
+          : (cs.stock < target ? 0.4 + (1.6 * (target - cs.stock)) / target : 0.15) + (cs.items > 0 ? 0.3 : 0),
+    };
+    const order = (['nurse', 'dig', 'forage'] as const).slice().sort(() => Math.random() - 0.5);
+    for (const t of order) {
+      const s = stim[t];
+      const p = (s * s) / (s * s + thr[t] * thr[t]);
+      if (s > 0 && Math.random() < p) {
+        if (t === 'nurse' && !this.pickNurseJob(a)) continue;
+        a.task = t;
+        if (t === 'forage') a.phase = 'out';
+        if (t === 'dig') a.phase = 'go';
+        return;
+      }
+    }
+    a.task = 'rest';
+    a.phase = 'go';
+    a.timer = 10 + rnd(30);
+  }
+
+  private pickNurseJob(a: Ant): boolean {
+    const cs = this.cs;
+    if (cs.stock > 0 && this.queen.phase === 'reign' && this.queen.energy < 60 && !this.queen.claim) {
+      this.queen.claim = a.id;
+      a.phase = 'food';
+      a.target = -1;
+      return true;
+    }
+    if (cs.hasNursery) {
+      const nset = new Set(this.roomCells('nursery'));
+      const loose = this.brood.find((b) => !b.carrier && !b.claim && !nset.has(b.cell));
+      if (loose) {
+        loose.claim = a.id;
+        a.carryId = loose.id;
+        a.phase = 'fetch';
+        return true;
+      }
+    }
+    if (cs.stock > 0) {
+      const larva = this.brood.find((b) => this.hungry(b) && !b.claim);
+      if (larva) {
+        larva.claim = a.id;
+        a.carryId = larva.id;
+        a.target = larva.id;
+        a.phase = 'food';
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private takeFood(a: Ant) {
+    const i = idx(a.x, a.y);
+    if (this.food[i] <= 0) return false;
+    this.food[i]--;
+    a.carryKind = this.foodKind[i];
+    this.dynVer++;
+    return true;
+  }
+
+  private doEat(a: Ant) {
+    const r = this.go(a, 'food');
+    if (r === 1) {
+      if (this.takeFood(a)) a.energy = ENERGY;
+      this.done(a);
+    } else if (r < 0) this.done(a);
+  }
+
+  private doForage(a: Ant, night: boolean) {
+    switch (a.phase) {
+      case 'out': {
+        const r = this.go(a, 'surface');
+        if (r === 1) a.phase = 'search';
+        else if (r < 0) this.done(a);
+        return;
+      }
+      case 'search': {
+        if (night || ++a.timer > 160) {
+          a.phase = 'home';
+          return;
+        }
+        let best: Item | null = null;
+        for (const it of this.items)
+          if (Math.abs(it.x - a.x) <= 7 && (!best || Math.abs(it.x - a.x) < Math.abs(best.x - a.x))) best = it;
+        if (best) {
+          a.target = best.id;
+          a.phase = 'toFood';
+          return;
+        }
+        let dir = a.dir;
+        if (this.pher[a.x] > 0.3 && Math.random() < 0.85) {
+          dir = a.x === this.E ? (this.pher[Math.max(0, a.x - 1)] > this.pher[Math.min(W - 1, a.x + 1)] ? -1 : 1) : sign(a.x - this.E);
+        } else if (Math.random() < 0.12) dir = -dir;
+        if ((a.x === 0 && dir < 0) || (a.x === W - 1 && dir > 0)) dir = -dir;
+        a.dir = dir;
+        this.surfaceStep(a, dir);
+        return;
+      }
+      case 'toFood': {
+        const it = this.items.find((x) => x.id === a.target);
+        if (!it) {
+          a.phase = 'search';
+          return;
+        }
+        if (it.x !== a.x) {
+          a.dir = sign(it.x - a.x);
+          this.surfaceStep(a, a.dir);
+          return;
+        }
+        it.amount--;
+        if (it.user && !it.found) {
+          it.found = true;
+          this.say('found', String(it.kind));
+        }
+        if (it.amount <= 0) this.items = this.items.filter((x) => x !== it);
+        a.carry = 2;
+        a.carryKind = it.kind;
+        a.phase = 'home';
+        return;
+      }
+      case 'home': {
+        if (a.y < G && a.carry) this.pher[a.x] = Math.min(6, this.pher[a.x] + 1);
+        const r = this.go(a, 'entrance');
+        if (r === 1) {
+          if (a.carry) a.phase = 'store';
+          else this.done(a);
+        } else if (r < 0) this.done(a);
+        return;
+      }
+      case 'store': {
+        const r = this.go(a, 'store');
+        if (r === 1) {
+          const i = idx(a.x, a.y);
+          if (this.food[i] < 4) {
+            this.food[i]++;
+            this.foodKind[i] = a.carryKind;
+            a.carry = 0;
+            this.dynVer++;
+          }
+          this.done(a);
+        } else if (r < 0) this.done(a);
+        return;
+      }
+    }
+  }
+
+  private doDig(a: Ant) {
+    switch (a.phase) {
+      case 'go': {
+        const r = this.go(a, 'dig');
+        if (r < 0) return this.done(a);
+        if (r === 0) return;
+        const i = idx(a.x, a.y);
+        const opts = NB.map((o) => i + o).filter(
+          (n) => n >= G * W && n < W * H && Math.abs((n % W) - a.x) <= 1 && this.planned[n] && this.cells[n] === C_SOIL,
+        );
+        if (!opts.length) return this.done(a);
+        a.target = opts[rnd(opts.length)];
+        a.ang = Math.atan2(Math.floor(a.target / W) - a.y, (a.target % W) - a.x);
+        a.phase = 'dig';
+        a.timer = 0;
+        return;
+      }
+      case 'dig': {
+        if (!this.planned[a.target] || this.cells[a.target] !== C_SOIL) {
+          a.phase = 'go';
+          return;
+        }
+        if (++a.timer < 5) return;
+        this.dig(a.target);
+        a.carry = 1;
+        a.phase = 'out';
+        return;
+      }
+      case 'out': {
+        const r = this.go(a, 'surface');
+        if (r === 1) {
+          a.dir = Math.random() < 0.5 ? -1 : 1;
+          a.target = Math.max(0, Math.min(W - 1, this.E + a.dir * (2 + rnd(5))));
+          a.phase = 'dump';
+        } else if (r < 0) this.done(a);
+        return;
+      }
+      case 'dump': {
+        if (a.x !== a.target) return this.surfaceStep(a, sign(a.target - a.x));
+        this.dropDirt(a.x);
+        a.carry = 0;
+        a.task = 'idle';
+        a.phase = '';
+        return;
+      }
+    }
+  }
+
+  private doNurse(a: Ant) {
+    switch (a.phase) {
+      case 'food': {
+        const r = this.go(a, 'food');
+        if (r < 0) return this.done(a);
+        if (r === 0) return;
+        if (!this.takeFood(a)) return this.done(a);
+        a.carry = 2;
+        a.phase = a.target === -1 ? 'toQueen' : 'toLarva';
+        return;
+      }
+      case 'toQueen': {
+        const r = this.go(a, 'queen');
+        if (r < 0) return this.done(a);
+        if (r === 1) {
+          this.queen.energy = Math.min(100, this.queen.energy + 25);
+          a.carry = 0;
+          this.done(a);
+        }
+        return;
+      }
+      case 'toLarva': {
+        const b = this.brood.find((x) => x.id === a.carryId);
+        if (!b || b.stage !== 1) {
+          a.energy = ENERGY;
+          a.carry = 0;
+          return this.done(a);
+        }
+        const r = this.go(a, b.cell);
+        if (r < 0) return this.done(a);
+        if (r === 1) {
+          b.fed++;
+          b.lastFed = this.tick;
+          a.carry = 0;
+          this.done(a);
+        }
+        return;
+      }
+      case 'fetch': {
+        const b = this.brood.find((x) => x.id === a.carryId);
+        if (!b || b.carrier) return this.done(a);
+        const r = this.go(a, b.cell);
+        if (r < 0) return this.done(a);
+        if (r === 1) {
+          b.carrier = a.id;
+          a.carry = 3;
+          a.phase = 'toNursery';
+          this.dynVer++;
+        }
+        return;
+      }
+      case 'toNursery': {
+        const r = this.go(a, 'nursery');
+        if (r !== 0) this.done(a);
+        return;
+      }
+    }
+  }
+
+  private doRest(a: Ant) {
+    if (a.phase === 'go') {
+      const r = this.go(a, 'rest');
+      if (r !== 0) a.phase = 'idle';
+      return;
+    }
+    if (a.y < G) {
+      a.phase = 'go';
+      return;
+    }
+    if (Math.random() < 0.3) this.wander(a);
+    if (--a.timer <= 0) this.done(a);
+  }
+
+  // ---------- read-outs ----------
+
+  stats(): Stats {
+    const roles = { forage: 0, dig: 0, nurse: 0, rest: 0 };
+    let workers = 0;
+    for (const a of this.ants) {
+      if (a.dead) continue;
+      workers++;
+      if (a.task in roles) roles[a.task as keyof typeof roles]++;
+    }
+    let stock = 0;
+    let dug = 0;
+    for (let i = G * W; i < W * H; i++) {
+      stock += this.food[i];
+      if (this.cells[i] === C_DUG) dug++;
+    }
+    return {
+      day: Math.floor(this.tick / DAY) + 1,
+      night: this.isNight(),
+      workers,
+      eggs: this.brood.filter((b) => b.stage === 0).length,
+      larvae: this.brood.filter((b) => b.stage === 1).length,
+      pupae: this.brood.filter((b) => b.stage === 2).length,
+      stock,
+      roles,
+      dug,
+      rooms: this.rooms.filter((r) => r.cells.some((c) => this.cells[c] === C_DUG)).length,
+      phase: this.queen.phase,
+    };
+  }
+
+  // ---------- save / load ----------
+
+  save(): string {
+    const str = (a: ArrayLike<number>) => Array.from(a, (v) => v.toString(36)).join('');
+    return JSON.stringify({
+      v: 1,
+      tick: this.tick,
+      E: this.E,
+      cells: str(this.cells),
+      planned: str(this.planned),
+      food: str(this.food),
+      foodKind: str(this.foodKind),
+      mound: Array.from(this.mound),
+      rooms: this.rooms,
+      ants: this.ants,
+      brood: this.brood,
+      items: this.items,
+      queen: this.queen,
+      log: this.log,
+      nextId: this.nextId,
+      foundingPlan: this.foundingPlan,
+      spawnT: this.spawnT,
+      opened: this.opened,
+      firstWorker: this.firstWorker,
+    });
+  }
+
+  static load(json: string | null): Sim | null {
+    if (!json) return null;
+    try {
+      const d = JSON.parse(json);
+      if (d.v !== 1) return null;
+      const s = new Sim();
+      const arr = (t: Uint8Array, src: string) => {
+        if (src.length !== t.length) throw new Error('size');
+        for (let i = 0; i < t.length; i++) t[i] = parseInt(src[i], 36);
+      };
+      arr(s.cells, d.cells);
+      arr(s.planned, d.planned);
+      arr(s.food, d.food);
+      arr(s.foodKind, d.foodKind);
+      s.mound.set(d.mound);
+      Object.assign(s, {
+        tick: d.tick,
+        E: d.E,
+        rooms: d.rooms,
+        ants: d.ants,
+        brood: d.brood,
+        items: d.items,
+        queen: d.queen,
+        log: d.log,
+        nextId: d.nextId,
+        foundingPlan: d.foundingPlan,
+        spawnT: d.spawnT,
+        opened: d.opened,
+        firstWorker: d.firstWorker,
+      });
+      for (const r of s.rooms) for (const c of r.cells) s.roomOf[c] = r.id;
+      s.updateColonyStats();
+      return s;
+    } catch {
+      return null;
+    }
+  }
+}
