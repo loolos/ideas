@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { DAYS, EPILOGUE, MAX_MEMORY, PROLOGUE, THINGS, verdict, type Chapter, type Thing } from './data';
-import { nameChoices, newBoard, remembered, runDawn, runNight, TOTAL_DAYS, type Board, type NightReport } from './engine';
+import { DAYS, EGGS, EPILOGUE, MAX_MEMORY, PROLOGUE, THINGS, verdict, type Chapter, type Thing } from './data';
+import { nameChoices, newBoard, newEggs, remembered, runDawn, runNight, TOTAL_DAYS, type Board, type NightReport } from './engine';
 import './macondo.css';
 
 const storage = createStorage('macondo');
 const byId = Object.fromEntries(THINGS.map((t) => [t.id, t]));
+const eggById = Object.fromEntries(EGGS.map((e) => [e.id, e]));
 
 type Phase =
   | { kind: 'prologue'; page: number }
-  | { kind: 'dawn' }
+  | { kind: 'dawn'; eggs?: string[] }
   | { kind: 'day' }
   | { kind: 'night'; report: NightReport }
   | { kind: 'epilogue'; page: number }
@@ -21,6 +22,8 @@ interface Open {
   choices: string[];
   /** Index of a wrong pick, to show feedback. */
   wrong: number | null;
+  /** Eggs unlocked by naming this one. */
+  eggs?: string[];
 }
 
 function Story({
@@ -51,6 +54,18 @@ function Story({
   );
 }
 
+function EggBox({ id }: { id: string }) {
+  const egg = eggById[id];
+  return (
+    <div className="mc-egg">
+      <p className="mc-egg__title">✨ 彩蛋：{egg.title}</p>
+      {egg.paragraphs.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+    </div>
+  );
+}
+
 const unknownName = (t: Thing) => (t.kind === 'person' ? '一个人' : '一样东西');
 
 function Dots({ memory }: { memory: number }) {
@@ -70,6 +85,8 @@ export function App() {
   const [ink, setInk] = useState(DAYS[0].ink);
   const [open, setOpen] = useState<Open | null>(null);
   const [best, setBest] = usePersistentState<number | null>(storage, 'best', null);
+  // Eggs found in any game so far.
+  const [eggs, setEggs] = usePersistentState<string[]>(storage, 'eggs', []);
 
   const restart = () => {
     setBoard(newBoard());
@@ -88,8 +105,11 @@ export function App() {
     setInk((n) => n - 1);
     if (open.choices[i] === thing.name) {
       // Keep the card open: it now shows the name and the story.
-      setBoard((b) => ({ ...b, [thing.id]: { ...b[thing.id], label: 'fresh' } }));
-      setOpen({ ...open, wrong: null });
+      const next: Board = { ...board, [thing.id]: { ...board[thing.id], label: 'fresh' } };
+      const found = newEggs(next, day, eggs);
+      setBoard(next);
+      if (found.length) setEggs([...eggs, ...found]);
+      setOpen({ ...open, wrong: null, eggs: found });
     } else {
       setOpen({ ...open, wrong: i });
     }
@@ -116,10 +136,13 @@ export function App() {
       setPhase({ kind: 'epilogue', page: 0 });
       return;
     }
-    setBoard((b) => runDawn(b, day + 1));
+    const next = runDawn(board, day + 1);
+    const found = newEggs(next, day + 1, eggs);
+    if (found.length) setEggs([...eggs, ...found]);
+    setBoard(next);
     setDay(day + 1);
     setInk(DAYS[day].ink);
-    setPhase({ kind: 'dawn' });
+    setPhase({ kind: 'dawn', eggs: found });
   };
 
   const saved = remembered(board);
@@ -136,7 +159,12 @@ export function App() {
       />
     );
   } else if (phase.kind === 'dawn') {
-    body = <Story chapter={DAYS[day - 1]} rule={DAYS[day - 1].rule} nextLabel="天亮了，去贴标签" onNext={() => setPhase({ kind: 'day' })} />;
+    body = (
+      <>
+        {phase.eggs?.map((id) => <EggBox key={id} id={id} />)}
+        <Story chapter={DAYS[day - 1]} rule={DAYS[day - 1].rule} nextLabel="天亮了，去贴标签" onNext={() => setPhase({ kind: 'day' })} />
+      </>
+    );
   } else if (phase.kind === 'night') {
     const { report } = phase;
     // Things not yet named stay anonymous in the report.
@@ -184,6 +212,25 @@ export function App() {
         </p>
         <p>{v.text}</p>
         {best !== null && <p className="mc-muted">最好成绩：{best}/{THINGS.length}</p>}
+        <h3 className="mc-eggs__head">
+          彩蛋 {eggs.length}/{EGGS.length}
+        </h3>
+        <div className="mc-eggs">
+          {EGGS.map((e) =>
+            eggs.includes(e.id) ? (
+              <details key={e.id} className="mc-egg">
+                <summary className="mc-egg__title">✨ {e.title}</summary>
+                {e.paragraphs.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+              </details>
+            ) : (
+              <p key={e.id} className="mc-egg mc-egg--locked">
+                🔒 {e.hint}
+              </p>
+            ),
+          )}
+        </div>
         <div className="mc-grid mc-grid--small">
           {THINGS.map((t) => (
             <button key={t.id} className={`mc-tile ${board[t.id].memory === 0 ? 'is-lost' : ''}`} onClick={() => openThing(t)}>
@@ -256,6 +303,7 @@ export function App() {
                 {playing && <p className="mc-label">“{openThingData.label}”</p>}
                 <p className="mc-card__kicker">在书里</p>
                 <p>{openThingData.story}</p>
+                {open.eggs?.map((id) => <EggBox key={id} id={id} />)}
               </>
             ) : (
               <>

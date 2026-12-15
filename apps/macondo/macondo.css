@@ -170,3 +170,22 @@
   font-size: 15px;
 }
 .mc-tile.label-none:not(.is-lost) .mc-tile__emoji { opacity: 0.7; }
+
+.mc-egg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, #8a6fd1 14%, var(--ui-surface));
+  border: 1px solid color-mix(in srgb, #8a6fd1 45%, var(--ui-border));
+  font-size: 15px;
+  line-height: 1.65;
+}
+.mc-egg p { margin: 0; }
+.mc-egg__title { font-weight: 700; margin: 0; }
+details.mc-egg summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
+.mc-egg--locked { color: var(--ui-muted); background: var(--ui-surface); border-color: var(--ui-border); font-size: 14px; }
+.mc-eggs { display: flex; flex-direction: column; gap: 8px; }
+.mc-eggs__head { margin: 8px 0 0; font-size: 18px; }
+.mc > .mc-egg { margin-bottom: 16px; }
