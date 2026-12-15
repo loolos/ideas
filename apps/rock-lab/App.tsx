@@ -30,7 +30,11 @@ const strings = {
   next: { en: 'Next level', zh: '下一关' },
   back: { en: 'All levels', zh: '关卡列表' },
   par: { en: 'Par', zh: '标准步数' },
-  hintLook: { en: 'Tap a cell to see what it is.', zh: '点格子查看它是什么岩石。' },
+  hintLook: {
+    en: 'Tap a cell to see what rock it is. Pick a tool to change the ground.',
+    zh: '点格子查看它是什么岩石；选一个工具再点格子来改变地层。',
+  },
+  hintTool: { en: 'Tap the tool again to put it down.', zh: '再点一次工具可取消选择。' },
   hintCol: { en: 'Tap a column.', zh: '点一列。' },
   hintVolcano: {
     en: 'Tap the surface to erupt, or a buried cell for an intrusion.',
@@ -227,7 +231,8 @@ function Play({
   const t = makeT(strings, lang);
   const [history, setHistory] = useState<World[]>(() => [level.start()]);
   const world = history[history.length - 1];
-  const [tool, setTool] = useState<Tool>(level.tools.find((x) => x !== 'time' && x !== 'look') ?? 'look');
+  // No tool selected means tapping a cell shows what it is.
+  const [tool, setTool] = useState<Tool | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [looked, setLooked] = useState<[number, number] | null>(null);
   const [cursor, setCursor] = useState<[number, number]>([0, Math.floor(W / 2)]);
@@ -275,11 +280,11 @@ function Play({
       setCursor(moveTo[e.key]);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      act(tool, r, c);
+      act(tool ?? 'look', r, c);
     }
   };
 
-  const hint = tool === 'look' ? t('hintLook') : tool === 'volcano' ? t('hintVolcano') : t('hintCol');
+  const hint = tool === null ? t('hintLook') : tool === 'volcano' ? t('hintVolcano') : t('hintCol');
   const lookedCell = looked ? at(world, looked[0], looked[1]) : undefined;
 
   return (
@@ -315,9 +320,31 @@ function Play({
         onKey={onKey}
         onTap={(row, col) => {
           setCursor([row, col]);
-          act(tool === 'time' ? 'look' : tool, row, col);
+          act(tool ?? 'look', row, col);
         }}
       />
+
+      {lookedCell !== undefined && (
+        <div className="rl-info">
+          {lookedCell === null ? (
+            <strong>{t('air')}</strong>
+          ) : lookedCell === 'water' ? (
+            <>
+              <strong>{t('water')}</strong>
+              <p>{t('waterAbout')}</p>
+            </>
+          ) : (
+            <>
+              <RockName m={lookedCell.m} lang={lang} />
+              <span className="rl-info__kind">{pick(KIND_NAME[ROCKS[lookedCell.m].kind], lang)}</span>
+              <p>
+                {pick(ROCKS[lookedCell.m].about, lang)}
+                {lookedCell.f && ` 🦴 ${t('fossil')}`}
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="rl-status">
         <span>
@@ -351,7 +378,7 @@ function Play({
                 key={tl}
                 className={`rl-tool ${tool === tl ? 'rl-tool--on' : ''} ${tl === 'time' ? 'rl-tool--time' : ''}`}
                 aria-pressed={tl === 'time' ? undefined : tool === tl}
-                onClick={() => (tl === 'time' ? act('time', 0, 0) : setTool(tl))}
+                onClick={() => (tl === 'time' ? act('time', 0, 0) : setTool(tool === tl ? null : tl))}
               >
                 <span className="rl-tool__icon" aria-hidden="true">
                   {TOOLS[tl].icon}
@@ -360,30 +387,11 @@ function Play({
               </button>
             ))}
           </div>
-          <p className="rl-hint">{hint}</p>
+          <p className="rl-hint">
+            {hint}
+            {tool !== null && ` ${t('hintTool')}`}
+          </p>
         </>
-      )}
-
-      {lookedCell !== undefined && (
-        <div className="rl-info">
-          {lookedCell === null ? (
-            <strong>{t('air')}</strong>
-          ) : lookedCell === 'water' ? (
-            <>
-              <strong>{t('water')}</strong>
-              <p>{t('waterAbout')}</p>
-            </>
-          ) : (
-            <>
-              <RockName m={lookedCell.m} lang={lang} />
-              <span className="rl-info__kind">{pick(KIND_NAME[ROCKS[lookedCell.m].kind], lang)}</span>
-              <p>
-                {pick(ROCKS[lookedCell.m].about, lang)}
-                {lookedCell.f && ` 🦴 ${t('fossil')}`}
-              </p>
-            </>
-          )}
-        </div>
       )}
 
       {notes.length > 0 && (

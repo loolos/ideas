@@ -100,7 +100,7 @@ export const LEVELS: Level[] = [
       zh: '把「火山」点在地下深处，岩浆不会喷出，而是侵入岩层，慢慢冷却成粗粒的花岗岩。它的热量会烤变身边的岩石：石灰岩变大理岩，页岩变角岩（接触变质）。',
       en: 'Put the volcano deep underground and the magma stays there, cooling slowly into coarse granite. Its heat bakes the rock around it: limestone turns to marble, shale to hornfels (contact metamorphism).',
     },
-    tools: ['volcano', 'time', 'look'],
+    tools: ['volcano', 'time'],
     goals: [
       { kind: 'buried', m: 'granite' },
       { kind: 'count', m: 'marble', n: 3 },
@@ -165,7 +165,7 @@ export const LEVELS: Level[] = [
       zh: '两个板块相撞，地壳被「挤压」隆起成山。埋在深处的岩石受到高压，发生区域变质：页岩 → 板岩 → 片岩 → 片麻岩。',
       en: 'When plates collide the crust is compressed and rises into mountains. Deeply buried rock is squeezed and changes (regional metamorphism): shale → slate → schist → gneiss.',
     },
-    tools: ['compress', 'time', 'look'],
+    tools: ['compress', 'time'],
     goals: [
       { kind: 'peak', h: 11 },
       { kind: 'count', m: 'schist', n: 3 },
@@ -187,7 +187,7 @@ export const LEVELS: Level[] = [
       zh: '挤压造成区域变质（页岩变板岩），岩浆的热造成接触变质（页岩变角岩）。两种都要做到。',
       en: 'Compression causes regional metamorphism (shale to slate); the heat of magma causes contact metamorphism (shale to hornfels). Do both.',
     },
-    tools: ['compress', 'volcano', 'time', 'look'],
+    tools: ['compress', 'volcano', 'time'],
     goals: [
       { kind: 'count', m: 'quartzite', n: 2 },
       { kind: 'count', m: 'slate', n: 2 },
@@ -243,7 +243,7 @@ export const LEVELS: Level[] = [
       zh: '一次挤压只能让岩石变一级。反复挤压同一个地方，让页岩一路变成片麻岩。',
       en: 'Each squeeze changes rock one grade. Compress the same place again and again to take shale all the way to gneiss.',
     },
-    tools: ['compress', 'weather', 'time', 'look'],
+    tools: ['compress', 'weather', 'time'],
     goals: [
       { kind: 'count', m: 'gneiss', n: 2 },
       { kind: 'count', m: 'schist', n: 2 },
@@ -261,7 +261,7 @@ export const SANDBOX: Level = {
     zh: '所有工具都可以用，没有目标。随便造一片大地吧。',
     en: 'Every tool, no goals. Build any landscape you like.',
   },
-  tools: ['look', 'volcano', 'water', 'weather', 'life', 'compress', 'extend', 'time'],
+  tools: ['volcano', 'water', 'weather', 'life', 'compress', 'extend', 'time'],
   goals: [],
   start: () =>
     build((c) =>
