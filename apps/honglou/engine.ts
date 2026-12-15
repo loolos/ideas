@@ -34,13 +34,12 @@ export function choose(def: CharacterDef, run: RunState, index: number): RunStat
   };
 }
 
-/** After reading the result: go to the mini game, or straight on. */
+/** After reading the result: on to the next turn. */
 export function afterResult(def: CharacterDef, run: RunState): RunState {
-  if (def.events[run.turn].noMini) return endTurn(def, run, {}, '');
-  return { ...run, phase: 'mini' };
+  return endTurn(def, run, {}, '');
 }
 
-/** Applies the mini game's effects and the per-turn drift, then moves on. */
+/** Applies the per-turn drift and any extra effects, then moves on. */
 export function endTurn(def: CharacterDef, run: RunState, effects: Stats, note: string): RunState {
   const delta = addEffects(effects, def.perTurn);
   const after: RunState = { ...run, stats: applyEffects(def, run.stats, delta), lastDelta: delta, lastNote: note };

@@ -1,22 +1,19 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { PLOTS, TanchunMini } from './TanchunMini';
 
 export const tanchun: CharacterDef = {
   id: 'tanchun',
   name: '贾探春',
   epithet: '兴利除弊',
-  mechanic: '兴利除弊 · 经营规划',
+  mechanic: '才自精明志自高',
   howTo:
-    '每回三选一，权衡人心和太太的信任。之后把园子里的一处地方包给婆子：能干的出息多，却招人怨；老实的出息少，人心却好。包出去的地方每回都有进项，早包早得利。',
+    '你是贾府的三姑娘，庶出，却比谁都有主意。凤姐病了，太太叫你理家。七回里每一回三种做法：兴利，除弊，还是给人留情面。',
   stats: [
     { key: 'shou', label: '收益', max: 100 },
     { key: 'xin', label: '人心', max: 100, bad: 'low' },
     { key: 'xinren', label: '信任', max: 100, bad: 'low' },
-    ...PLOTS.map((_, i) => ({ key: `p${i}`, label: `地块${i}`, max: 2, hidden: true })),
   ],
-  initial: { shou: 5, xin: 50, xinren: 45, p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, p5: 0 },
-  Mini: TanchunMini,
+  initial: { shou: 5, xin: 50, xinren: 45 },
   whisper: (run) => {
     if (run.stats.xin <= 25) return '侍书悄悄回道：「姑娘，园子里的婆子们背地里说姑娘刻薄呢。」';
     if (run.stats.xinren <= 25) return '王夫人那边的人，近来见了你都只是淡淡的。';
@@ -171,7 +168,6 @@ export const tanchun: CharacterDef = {
       title: '远嫁之议',
       chapter: '第一百回',
       text: '老爷从外头来信，说海疆有一位镇守的官员，想为儿子求娶你。你听了，在窗下坐了很久，窗外的风筝线断了，一只凤凰风筝飘远了。',
-      noMini: true,
       options: [
         {
           label: '应下这门亲事',
@@ -236,9 +232,9 @@ export const tanchun: CharacterDef = {
   ],
   resolveEnding: (run) => {
     const s = run.stats;
-    if (s.xin < 25 && s.xinren < 25) return 'yibai';
-    if (has(run, 'stay') && s.shou >= 50 && s.xin >= 50 && s.xinren >= 50) return 'dangjia';
-    if (has(run, 'zi') && s.shou >= 40) return 'wangfei';
+    if (s.xin < 50 && s.xinren < 42) return 'yibai';
+    if (has(run, 'stay') && s.shou >= 10 && s.xin >= 55 && s.xinren >= 50) return 'dangjia';
+    if (has(run, 'zi') && s.shou >= 10) return 'wangfei';
     if (s.xinren >= 50) return 'huijing';
     return 'qingming';
   },

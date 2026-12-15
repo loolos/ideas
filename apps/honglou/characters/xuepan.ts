@@ -1,14 +1,13 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { XuepanMini } from './XuepanMini';
 
 export const xuepan: CharacterDef = {
   id: 'xuepan',
   name: '薛蟠',
   epithet: '呆霸王',
-  mechanic: '呆霸王闯祸记 · 掷骰收摊',
+  mechanic: '一味斗鸡走马',
   howTo:
-    '每回三选一，有的选项闯祸，有的选项收手。之后掷一颗骰子看造化，不服可以再掷一次。祸事攒多了，可以求姨妈和宝钗摆平，只是次数有限。祸事满了，就没人救得了你。',
+    '你是薛家的大爷薛蟠，有钱，有脾气，没心眼。八回里每一回三种做法：闯祸，收手，还是求家里替你摆平。祸事闯多了，总要还的。',
   stats: [
     { key: 'huo', label: '祸事', max: 100, bad: 'high' },
     { key: 'bai', label: '摆平', max: 4, bad: 'low' },
@@ -16,8 +15,7 @@ export const xuepan: CharacterDef = {
   ],
   initial: { huo: 10, bai: 3, ye: 50 },
   perTurn: { ye: -3 },
-  Mini: XuepanMini,
-  whisper: (run) => (run.stats.huo >= 70 ? '薛姨妈拉着你的袖子哭：「我的儿，你再闹，咱们家就完了。」' : null),
+  whisper: (run) => (run.stats.huo >= 45 ? '薛姨妈拉着你的袖子哭：「我的儿，你再闹，咱们家就完了。」' : null),
   events: [
     {
       id: 'fengyuan',
@@ -193,7 +191,6 @@ export const xuepan: CharacterDef = {
       title: '收梢',
       chapter: '第一百二十回前',
       text: '家里的银子流水一样花出去，母亲老了，妹妹也出嫁了。你坐在空落落的厅上，头一回想：往后的日子，怎么过？',
-      noMini: true,
       options: [
         {
           label: '戒了酒，跟着掌柜重新学做生意',
@@ -250,8 +247,8 @@ export const xuepan: CharacterDef = {
   earlyEnd: (run) => (run.stats.huo >= 100 ? 'wenzhan' : null),
   resolveEnding: (run) => {
     const s = run.stats;
-    if (s.huo >= 75) return 'wenzhan';
-    if (s.huo < 40 && s.ye >= 60) return 'huitou';
+    if (s.huo >= 55) return 'wenzhan';
+    if (s.huo < 30 && s.ye >= 35) return 'huitou';
     if (has(run, 'zhangsan')) return 'yushe';
     return 'jiapo';
   },

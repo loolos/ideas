@@ -1,14 +1,13 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { QingwenMini } from './QingwenMini';
 
 export const qingwen: CharacterDef = {
   id: 'qingwen',
   name: '晴雯',
   epithet: '心比天高',
-  mechanic: '心比天高 · 风险押注',
+  mechanic: '风流灵巧招人怨',
   howTo:
-    '每回三选一：硬气的选项涨心气，也往谗言袋里多放一支红签。平日灯下做针线，一针一针地绣，越贪越容易断线。到了要紧关头，要从谗言袋里抽签，抽着红签就要被撵出去，手艺好时能抵一回。',
+    '你是怡红院里最伶俐的丫头，针线第一，嘴也第一。八回里每一回三种做法：顶回去，忍下来，还是另想法子。谗言一句一句地攒着，你听得见。',
   stats: [
     { key: 'qi', label: '心气', max: 100 },
     { key: 'chan', label: '谗言', max: 12, bad: 'high' },
@@ -17,7 +16,6 @@ export const qingwen: CharacterDef = {
     { key: 'zhu', label: '被逐', max: 1, hidden: true },
   ],
   initial: { qi: 40, chan: 1, yi: 40, bao: 0, zhu: 0 },
-  Mini: QingwenMini,
   events: [
     {
       id: 'sishan',
@@ -144,7 +142,6 @@ export const qingwen: CharacterDef = {
       title: '王夫人召见',
       chapter: '第七十四回',
       text: '王善保家的在太太跟前说，宝玉屋里有个晴雯，仗着生得模样儿比别人标致，一张巧嘴，天天打扮得像个西施。太太当即叫你过去。你才睡了中觉起来，钗軃鬓松。',
-      special: 'draw',
       options: [
         {
           label: '就这样去，不必收拾',
@@ -169,7 +166,6 @@ export const qingwen: CharacterDef = {
       title: '抄检大观园',
       chapter: '第七十四回',
       text: '夜里王善保家的带着人抄到怡红院，袭人她们都自己打开了箱子。轮到你的，那几个婆子已经往这边来了。',
-      special: 'draw',
       options: [
         {
           label: '挽着头发闯进来，把箱子倒个底朝天',
@@ -194,7 +190,6 @@ export const qingwen: CharacterDef = {
       title: '病中风声',
       chapter: '第七十七回',
       text: '你又病了，四五日水米不曾沾牙。院里悄悄传着，太太要来亲查怡红院，凡是长得好的、嘴巧的，一个也不留。',
-      noMini: true,
       options: [
         {
           label: '求宝玉去太太跟前说情',
@@ -251,9 +246,10 @@ export const qingwen: CharacterDef = {
   earlyEnd: (run) => (run.stats.zhu >= 1 ? 'furong' : null),
   resolveEnding: (run) => {
     const s = run.stats;
-    if (has(run, 'shu') && s.yi >= 70) return 'xiufang';
-    if (has(run, 'leave') && s.qi >= 70) return 'ningzhe';
-    if (has(run, 'qiu') && s.chan <= 4) return 'yihong';
+    if (s.chan >= 6) return 'furong';
+    if (has(run, 'shu') && s.yi >= 55) return 'xiufang';
+    if (has(run, 'leave') && s.qi >= 60) return 'ningzhe';
+    if (has(run, 'qiu') && s.chan <= 3) return 'yihong';
     return 'furong';
   },
 };

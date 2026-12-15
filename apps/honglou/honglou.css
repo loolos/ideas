@@ -45,8 +45,6 @@ body {
 .hl-event__title,
 .hl-ending__title,
 .hl-ending__verse,
-.hl-mini__title,
-.hl-card.is-open,
 .ui-shell__title {
   font-family: var(--hl-serif);
   font-weight: 700;
@@ -193,65 +191,12 @@ body {
   white-space: nowrap;
 }
 
-.hl-stats {
-  list-style: none;
-  margin: 0;
-  padding: 10px 12px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 16px;
-  border: 1px solid var(--hl-line);
-  border-radius: 6px;
-  background: var(--ui-surface);
-}
-.hl-stat {
-  display: grid;
-  grid-template-columns: auto 1fr 2em;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
-}
-.hl-stat__track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--hl-paper-2);
-  overflow: hidden;
-}
-.hl-stat__fill {
-  display: block;
-  height: 100%;
-  background: var(--hl-ink);
-  transition: width 0.4s ease;
-}
-.hl-stat.is-warn .hl-stat__fill {
-  background: var(--hl-red);
-}
-.hl-stat.is-warn .hl-stat__value {
-  color: var(--hl-red);
-}
-.hl-stat__label {
-  white-space: nowrap;
-}
-.hl-stat__value {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .hl-progress {
   margin: 0;
   text-align: center;
   font-size: 0.85rem;
   color: var(--hl-ink-soft);
   letter-spacing: 0.2em;
-}
-.hl-recap {
-  padding: 8px 12px;
-  border-left: 3px solid var(--hl-line);
-  color: var(--hl-ink-soft);
-  font-size: 0.92rem;
-}
-.hl-recap p {
-  margin: 0;
 }
 .hl-whisper {
   margin: 0;
@@ -262,8 +207,7 @@ body {
 }
 
 .hl-event,
-.hl-ending,
-.hl-mini {
+.hl-ending {
   padding: 18px 18px 16px;
   border: 1px solid var(--hl-line);
   border-radius: 8px;
@@ -333,20 +277,6 @@ body {
   color: var(--hl-ink-soft);
   font-size: 0.9rem;
 }
-.hl-delta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 4px 0 0;
-  font-size: 0.88rem;
-}
-.hl-delta .is-up {
-  color: var(--hl-green);
-}
-.hl-delta .is-down {
-  color: var(--hl-red);
-}
-
 .hl-btn {
   min-height: 46px;
   padding: 10px 18px;
@@ -379,109 +309,9 @@ body {
   justify-content: center;
 }
 
-.hl-mini {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.hl-mini__title {
-  margin: 0;
-  font-size: 1.1rem;
-  letter-spacing: 0.2em;
-}
 .hl-mini__hint {
   margin: 0;
   font-size: 0.9rem;
-  color: var(--hl-ink-soft);
-}
-
-.hl-slots {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.hl-slot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--hl-line);
-  border-radius: 6px;
-}
-.hl-slot__label {
-  font-weight: 600;
-}
-.hl-slot__hint {
-  font-size: 0.85rem;
-  color: var(--hl-ink-soft);
-}
-.hl-slot__ctrl {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.hl-slot__count {
-  min-width: 3em;
-  text-align: center;
-  color: var(--hl-red);
-  letter-spacing: 0.1em;
-}
-.hl-round {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--hl-ink);
-  background: transparent;
-  color: var(--hl-ink);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-.hl-round:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.hl-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.hl-card {
-  aspect-ratio: 3 / 4;
-  border: 1px solid var(--hl-line);
-  border-radius: 6px;
-  background: repeating-linear-gradient(135deg, var(--hl-paper-2) 0 6px, var(--hl-paper) 6px 12px);
-  color: var(--hl-ink-soft);
-  font: inherit;
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-.hl-card.is-open {
-  background: var(--ui-surface);
-  color: var(--hl-ink);
-  font-size: 2rem;
-  transform: rotateY(0deg);
-}
-.hl-card.is-done {
-  border-color: var(--hl-red);
-  color: var(--hl-red);
-}
-.hl-card:disabled {
-  cursor: default;
-}
-.hl-lines {
-  margin: 0;
-  padding-left: 1.2em;
-  line-height: 1.9;
-}
-.hl-lines__from {
-  margin-left: 6px;
-  font-size: 0.85rem;
   color: var(--hl-ink-soft);
 }
 
@@ -514,264 +344,9 @@ body {
   letter-spacing: 0.06em;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hl-stat__fill,
-  .hl-card {
-    transition: none;
-  }
-}
-
-/* Toggle buttons used in place of checkboxes (big enough to tap). */
-.hl-toggle {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px 10px 40px;
-  position: relative;
-  border: 1px dashed var(--hl-line);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--hl-ink);
-  font: inherit;
-  font-size: 0.95rem;
-  text-align: left;
-  cursor: pointer;
-}
-.hl-toggle::before {
-  content: '';
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  margin-top: -9px;
-  border: 1.5px solid var(--hl-ink);
-  border-radius: 4px;
-}
-.hl-toggle.is-on {
-  border-style: solid;
-  border-color: var(--hl-red);
-  background: var(--hl-red-soft);
-}
-.hl-toggle.is-on::before {
-  background: var(--hl-red);
-  border-color: var(--hl-red);
-}
-.hl-toggle:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .hl-option.is-picked {
   border-color: var(--hl-red);
   background: var(--hl-red-soft);
-}
-.hl-option__hint {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--hl-ink-soft);
-}
-.hl-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* 宝钗: the scale. */
-.hl-scale {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
-}
-.hl-scale__beam {
-  position: relative;
-  height: 14px;
-  border-radius: 7px;
-  background: var(--hl-paper-2);
-}
-.hl-scale__zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--hl-green) 30%, transparent);
-}
-.hl-scale__needle {
-  position: absolute;
-  top: -5px;
-  width: 4px;
-  height: 24px;
-  margin-left: -2px;
-  border-radius: 2px;
-  background: var(--hl-ink);
-  transition: left 0.3s ease;
-}
-.hl-scale__needle.is-off {
-  background: var(--hl-red);
-}
-
-/* 晴雯: stitches and the rumour bag. */
-.hl-stitches {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 1.3rem;
-  font-family: var(--hl-serif);
-  font-weight: 700;
-}
-.hl-stitches__risk {
-  font-family: var(--hl-sans);
-  font-weight: 400;
-  font-size: 0.9rem;
-  color: var(--hl-ink-soft);
-}
-.hl-bag {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  padding: 10px;
-  border: 1px solid var(--hl-line);
-  border-radius: 6px;
-}
-.hl-slip {
-  width: 12px;
-  height: 40px;
-  border: 1px solid var(--hl-line);
-  border-radius: 2px;
-  background: var(--ui-surface);
-}
-.hl-slip.is-red {
-  background: var(--hl-red);
-  border-color: var(--hl-red);
-}
-.hl-draw {
-  margin: 0;
-  text-align: center;
-  font-family: var(--hl-serif);
-  font-weight: 700;
-  font-size: 1.6rem;
-}
-.hl-draw.is-red {
-  color: var(--hl-red);
-}
-
-/* 薛蟠: the die. */
-.hl-die {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 64px;
-  font-size: 1.1rem;
-}
-.hl-die__face {
-  font-size: 3.2rem;
-  line-height: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hl-scale__needle {
-    transition: none;
-  }
-}
-
-/* 宝玉: who to spend the evening with. */
-.hl-people {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.hl-person {
-  width: 100%;
-  min-height: 44px;
-  display: grid;
-  grid-template-columns: 3em 1fr 2em;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--hl-line);
-  border-radius: 6px;
-  background: var(--hl-paper);
-  color: var(--hl-ink);
-  font: inherit;
-  cursor: pointer;
-}
-.hl-person.is-picked {
-  border-color: var(--hl-red);
-  background: var(--hl-red-soft);
-}
-.hl-person__name {
-  font-weight: 600;
-  text-align: left;
-}
-
-/* 探春: garden plots. */
-.hl-plots {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.hl-plot {
-  width: 100%;
-  min-height: 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid var(--hl-line);
-  border-radius: 6px;
-  background: var(--hl-paper);
-  color: var(--hl-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hl-plot.is-picked {
-  border-color: var(--hl-red);
-  background: var(--hl-red-soft);
-}
-.hl-plot.is-let {
-  background: color-mix(in srgb, var(--hl-green) 15%, var(--hl-paper));
-  cursor: default;
-}
-.hl-plot__name {
-  font-size: 0.95rem;
-}
-.hl-plot__who {
-  font-size: 0.82rem;
-  color: var(--hl-ink-soft);
-}
-
-/* 香菱 and 贾环: three-choice quiz. */
-.hl-quiz {
-  margin: 0;
-  padding: 12px 14px;
-  border-left: 3px solid var(--hl-red);
-  background: var(--hl-paper);
-  font-family: var(--hl-serif);
-  font-size: 1.15rem;
-  line-height: 1.9;
-}
-.hl-quiz__opts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.hl-quiz__opts .hl-option {
-  text-align: center;
-  font-size: 1.05rem;
 }
 .hl-option.is-right {
   border-color: var(--hl-green);

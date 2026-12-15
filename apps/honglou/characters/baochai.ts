@@ -1,14 +1,13 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { BaochaiMini } from './BaochaiMini';
 
 export const baochai: CharacterDef = {
   id: 'baochai',
   name: '薛宝钗',
-  epithet: '金锁天平',
-  mechanic: '金锁天平 · 平衡取舍',
+  epithet: '金簪雪里',
+  mechanic: '可叹停机德',
   howTo:
-    '每回三选一，选项会往「本心」或「体面」一边加砝码。之后再挑一件日常小事放上秤盘，让两边相差不超过 15。偏了才德受损；冷香丸有三丸，能把秤杆拨回中间。',
+    '你是薛家的宝姑娘，端庄稳重，人人称赞。八回里每一回三种做法：顺着本心，顾全体面，还是两头周全。金玉良缘到底是福是祸，看你怎么走。',
   stats: [
     { key: 'ben', label: '本心', max: 100 },
     { key: 'ti', label: '体面', max: 100 },
@@ -17,7 +16,6 @@ export const baochai: CharacterDef = {
     { key: 'shi', label: '失衡', max: 20, hidden: true },
   ],
   initial: { ben: 40, ti: 40, de: 30, wan: 3, shi: 0 },
-  Mini: BaochaiMini,
   whisper: (run) => {
     const gap = run.stats.ti - run.stats.ben;
     if (gap > 10) return '莺儿悄悄说：「姑娘近来越发像个大人了，倒少见姑娘笑。」';
@@ -198,7 +196,6 @@ export const baochai: CharacterDef = {
       title: '出闺成大礼',
       chapter: '第九十七回',
       text: '贾府来提亲，太太和姨妈都已说定了。宝玉病得糊里糊涂，林姑娘那边听说也病重了。母亲问你的意思，你低着头，手里的帕子绞了又绞。',
-      noMini: true,
       options: [
         {
           label: '母亲做主，我无话说',
@@ -256,7 +253,7 @@ export const baochai: CharacterDef = {
   ],
   resolveEnding: (run) => {
     const s = run.stats;
-    if (s.shi === 0 && s.de >= 65) return 'haofeng';
+    if (s.de >= 50) return 'haofeng';
     if (has(run, 'refuse') && s.ben > s.ti) return 'hengwu';
     if (s.ti >= s.ben) return 'jinyu';
     return 'xuemai';

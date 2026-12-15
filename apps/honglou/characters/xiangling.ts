@@ -1,21 +1,19 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { XianglingMini } from './XianglingMini';
 
 export const xiangling: CharacterDef = {
   id: 'xiangling',
   name: '香菱',
   epithet: '苦吟学诗',
-  mechanic: '苦吟学诗 · 字词解谜',
+  mechanic: '根并荷花一茎香',
   howTo:
-    '每回三选一，处境时好时坏。之后补一句诗里缺的字，答对诗才见长。痴念是你对故乡和母亲的一点记忆，记得越深，越有机会寻回自己。',
+    '你本是姑苏甄家的小姐英莲，被拐卖后跟了薛家。八回里每一回三种做法：学诗，认命，还是想起一点故乡的事。',
   stats: [
     { key: 'shi', label: '诗才', max: 100 },
     { key: 'chi', label: '痴念', max: 100 },
     { key: 'chu', label: '处境', max: 100, bad: 'low' },
   ],
   initial: { shi: 10, chi: 30, chu: 50 },
-  Mini: XianglingMini,
   whisper: (run) => (run.stats.chu <= 25 ? '你夜里躺着，听见夏金桂在那边屋里摔东西，一声一声，像是砸在心上。' : null),
   events: [
     {
@@ -188,7 +186,6 @@ export const xiangling: CharacterDef = {
       title: '故乡的消息',
       chapter: '第一百零三回前',
       text: '一个从南边来的婆子说，姑苏有个封氏，丈夫多年前随一个跛足道人出家去了，她一个人守着，至今还在找她走丢的女儿。',
-      noMini: true,
       options: [
         {
           label: '托人带信，去寻母亲',
@@ -245,9 +242,9 @@ export const xiangling: CharacterDef = {
   ],
   resolveEnding: (run) => {
     const s = run.stats;
-    if (has(run, 'xunqin') && s.chi >= 60) return 'xunqin';
-    if (has(run, 'xieshi') && s.shi >= 50) return 'shishe';
-    if (s.chu >= 45) return 'fuzheng';
+    if (has(run, 'xunqin') && s.chi >= 52) return 'xunqin';
+    if (has(run, 'xieshi') && s.shi >= 28) return 'shishe';
+    if (s.chu >= 55) return 'fuzheng';
     return 'xianghun';
   },
 };

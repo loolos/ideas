@@ -1,5 +1,3 @@
-import type { ComponentType } from 'react';
-
 /** Numeric stats of one run, keyed by StatDef.key. */
 export type Stats = Record<string, number>;
 
@@ -33,10 +31,6 @@ export interface EventCard {
   chapter: string;
   text: string;
   options: EventOption[];
-  /** Skip the character's mini game after this event (used for the last one). */
-  noMini?: boolean;
-  /** Marks an event whose mini game is different, e.g. a draw from the rumour bag. */
-  special?: string;
 }
 
 export type EndingSource = '程高本' | '判词·脂批' | '原著' | '架空';
@@ -57,21 +51,13 @@ export interface RunState {
   turn: number;
   stats: Stats;
   flags: string[];
-  phase: 'event' | 'result' | 'mini' | 'ending';
+  phase: 'event' | 'result' | 'ending';
   /** Index of the option chosen this turn. */
   choice?: number;
-  /** Changes from the last step, shown to the player. */
+  /** Changes from the last step (kept for saves; not shown). */
   lastDelta?: Stats;
   lastNote?: string;
   endingId?: string;
-}
-
-export interface MiniProps {
-  run: RunState;
-  /** The event of this turn, for mini games that change on special events. */
-  event: EventCard;
-  /** Called once with the stat changes the mini game produced. */
-  onDone: (effects: Stats, note: string) => void;
 }
 
 export interface CharacterDef {
@@ -79,14 +65,14 @@ export interface CharacterDef {
   name: string;
   /** Short epithet shown on the cabinet. */
   epithet: string;
+  /** A line from the 判词 or a nickname, shown under the name. */
   mechanic: string;
-  /** How to play, two or three sentences. */
+  /** Who you are and what lies ahead, two or three sentences. */
   howTo: string;
   stats: StatDef[];
   initial: Stats;
   events: EventCard[];
   endings: Ending[];
-  Mini: ComponentType<MiniProps>;
   /** Drift applied at the end of every turn. */
   perTurn?: Stats;
   /** An optional hint shown before an event, e.g. about a hidden stat. */
