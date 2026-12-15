@@ -69,6 +69,7 @@ export function Play({ def, run, seen, onChange, onHome, onRestart }: PlayProps)
               <li key={i}>
                 <button type="button" className="hl-option" onClick={() => onChange(choose(def, run, i))}>
                   {o.label}
+                  {o.canon && <span className="hl-canon">原作</span>}
                 </button>
               </li>
             ))}
@@ -77,7 +78,12 @@ export function Play({ def, run, seen, onChange, onHome, onRestart }: PlayProps)
 
         {run.phase !== 'event' && run.choice !== undefined && (
           <div className="hl-result">
-            <p className="hl-result__choice">你选了：{event.options[run.choice].label}</p>
+            <p className="hl-result__choice">
+              你选了：{event.options[run.choice].label}
+              {event.options[run.choice].canon
+                ? '（与原作相同）'
+                : event.options.some((o) => o.canon) && `（原作中是：${event.options.find((o) => o.canon)!.label}）`}
+            </p>
             <p>{event.options[run.choice].result}</p>
             <Delta def={def} delta={event.options[run.choice].effects} />
           </div>
@@ -101,7 +107,7 @@ function StatBar({ def, stats }: { def: CharacterDef; stats: Stats }) {
   return (
     <ul className="hl-stats">
       {def.stats
-        .filter((s) => !s.hidden)
+        .filter((s) => !s.hidden && s.bar !== false)
         .map((s) => {
           const v = stats[s.key] ?? 0;
           const pct = (v / s.max) * 100;

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
-import { COMING, PLAYABLE, getCharacter } from './characters';
+import { PLAYABLE, getCharacter } from './characters';
 import { newRun } from './engine';
 import { Play } from './Play';
 import type { CharacterDef, RunState } from './types';
@@ -108,15 +108,6 @@ function Home({ seen, onPick }: { seen: string[]; onPick: (id: string) => void }
             </li>
           );
         })}
-        {COMING.map((c) => (
-          <li key={c.name}>
-            <div className="hl-drawer is-locked" aria-disabled="true">
-              <span className="hl-drawer__name">{c.name}</span>
-              <span className="hl-drawer__epithet">{c.epithet}</span>
-              <span className="hl-drawer__mech">未开</span>
-            </div>
-          </li>
-        ))}
       </ul>
     </div>
   );

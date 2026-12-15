@@ -27,6 +27,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '顶回去：「二爷近来气大得很」',
+          canon: true,
           result: '你冷笑着把话一句句顶回去，袭人来劝也被你噎住。晚间宝玉却笑嘻嘻地递来扇子，由你撕着玩，嗤嗤几声，好不痛快。',
           effects: { qi: 10, chan: 1 },
         },
@@ -50,6 +51,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '叫宝玉把方子撕了，另请王太医',
+          canon: true,
           result: '宝玉一看也恼了，另请了王太医。药换了，病慢慢好起来，只是闹得院里人人都知道。',
           effects: { qi: 4, chan: 1 },
         },
@@ -73,6 +75,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '叫坠儿进来，拿簪子戳她的手，撵出去',
+          canon: true,
           result: '你一把拉过坠儿，拿一丈青向她手上乱戳，当日便叫她娘领了出去。坠儿娘临走嘴里不干不净。',
           effects: { qi: 8, chan: 2 },
         },
@@ -96,6 +99,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '拿来，我来补',
+          canon: true,
           result: '你挽了头发，披了衣裳，界线、织补，补两针看看，歇一歇。直补到自鸣钟敲了四下，「补虽补了，到底不像，我也再不能了」，便身不由己倒下了。',
           effects: { yi: 15, qi: 6 },
         },
@@ -119,6 +123,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '尽兴喝个够，唱曲占花名',
+          canon: true,
           result: '直闹到四更天，横七竖八睡了一屋子。第二日林之孝家的来查夜，脸色不大好看。',
           effects: { qi: 8, chan: 1 },
         },
@@ -143,6 +148,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '就这样去，不必收拾',
+          canon: true,
           result: '太太一见你这钗軃鬓松、衫垂带褪的样子，便冷笑道：「好个美人！真像个病西施了。」',
           effects: { qi: 6, chan: 2 },
         },
@@ -167,6 +173,7 @@ export const qingwen: CharacterDef = {
       options: [
         {
           label: '挽着头发闯进来，把箱子倒个底朝天',
+          canon: true,
           result: '豁啷一声，箱子底朝天，东西尽数倒出。王善保家的讨了个没趣，紫涨了脸。',
           effects: { qi: 12, chan: 2 },
         },
