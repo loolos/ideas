@@ -150,3 +150,23 @@
 @media (prefers-reduced-motion: reduce) {
   .mc-tile { transition: none; }
 }
+
+.mc-rule {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid #b8893a;
+  background: color-mix(in srgb, #f3d98b 18%, var(--ui-surface));
+  font-size: 14px;
+  line-height: 1.6;
+}
+.mc-story .mc-rule { margin: 0; }
+.mc-clues { margin: 0; padding-left: 20px; }
+.mc-clues li { margin: 4px 0; }
+.mc-label {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px dashed #b8893a;
+  border-radius: 6px;
+  font-size: 15px;
+}
+.mc-tile.label-none:not(.is-lost) .mc-tile__emoji { opacity: 0.7; }
