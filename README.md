@@ -106,6 +106,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
 | [金陵残梦](apps/honglou/) | [▶ Play](https://loolos.github.io/ideas/apps/honglou/) | Dream of the Red Chamber fate game: story first, three ways to act each turn, endings from the 程高本, the 判词/脂批 and invented ones. Nine characters, 39 endings. | Chinese |
 | [造岩工坊 Rock Lab](apps/rock-lab/) | [▶ Play](https://loolos.github.io/ideas/apps/rock-lab/) | Geology puzzle on a cross-section grid: use volcanoes, water, weathering, life, compression, stretching and time to make target rocks and landforms. 13 levels, a sandbox and a rock atlas; rock names in Chinese and English. | 中文, English |
 | [小兵传 Footsoldier](apps/xiaobing/) | [▶ Play](https://loolos.github.io/ideas/apps/xiaobing/) | Turn-by-turn Three Kingdoms skirmish: tap to move, press attack; you act once, then each enemy moves or attacks once. 6 battles. Unit sprites are temporary placeholders listed in `apps/xiaobing/sprites.ts`. | 中文 |
+| [蚁巢 Ant Colony](apps/ant-colony/) | [▶ Play](https://loolos.github.io/ideas/apps/ant-colony/) | Vertical cross-section ant colony simulation: a lone queen founds the nest, workers share jobs by age and need (brood care, digging chambers, foraging with scent trails, storing food). Drop food on the ground to help it grow. Saved on the device. | 中文, English |
 
 ## Disclaimer
 
