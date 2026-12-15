@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { makeT, useLang } from '../shared/i18n';
 import { offlineSupported } from '../shared/offline';
 import { clearAppData } from '../shared/storage';
 import { AppShell, Button, Stack } from '../shared/ui';
 import { AppCard } from './AppCard';
-import { apps } from './apps';
+import { appIds, apps, filterApps, hasArchived, tags } from './apps';
 import { strings } from './strings';
 import { UpdateResult, applyHubUpdate, findHubUpdate, type CheckResult } from './updates';
 import { useInstallPrompt } from './useInstallPrompt';
@@ -36,8 +36,7 @@ export function Hub() {
     },
   });
 
-  const ids = useMemo(() => apps.map((a) => a.id), []);
-  const offline = useOffline(ids);
+  const offline = useOffline(appIds);
   const [check, setCheck] = useState<CheckResult | null>(null);
 
   const checkForUpdates = async () => {
@@ -54,22 +53,12 @@ export function Hub() {
     }
   };
 
-  const tags = useMemo(() => [...new Set(apps.flatMap((a) => a.tags))].sort(), []);
-  const visible = apps.filter((a) => {
-    if (a.status === 'archived' && !showArchived) return false;
-    if (tag && !a.tags.includes(tag)) return false;
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return [a.id, ...Object.values(a.name), ...Object.values(a.description), ...a.tags].some((s) =>
-      s?.toLowerCase().includes(q),
-    );
-  });
-
+  const visible = filterApps({ query, tag, showArchived });
   const pending = visible.filter((a) => {
     const s = offline.states[a.id]?.status;
     return s === 'none' || s === 'outdated';
   });
-  const hasArchived = apps.some((a) => a.status === 'archived');
+
 
   return (
     <AppShell

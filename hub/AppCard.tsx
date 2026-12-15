@@ -18,11 +18,12 @@ const LANG_LABEL: Record<Lang, string> = { en: 'EN', zh: '中文' };
 export function AppCard({ app, lang, offline, onDownload, onRemove, onClearData }: Props) {
   const t = (key: keyof typeof strings) => pick(strings[key], lang);
   const status = offline?.status ?? 'unavailable';
+  const appUrl = `${import.meta.env.BASE_URL}apps/${app.id}/`;
   const busy = offline?.progress !== undefined;
 
   return (
     <Card className="hub-card">
-      <a className="hub-card__head" href={`${import.meta.env.BASE_URL}apps/${app.id}/`}>
+      <a className="hub-card__head" href={appUrl}>
         <img className="hub-card__icon" src={app.icon} alt="" width={56} height={56} />
         <div className="hub-card__text">
           <h2 className="hub-card__name">{pick(app.name, lang)}</h2>
@@ -54,7 +55,7 @@ export function AppCard({ app, lang, offline, onDownload, onRemove, onClearData 
       {busy && <progress className="hub-card__progress" value={offline?.progress ?? 0} max={1} />}
 
       <div className="hub-card__actions">
-        <a className="ui-btn ui-btn--primary" href={`${import.meta.env.BASE_URL}apps/${app.id}/`}>
+        <a className="ui-btn ui-btn--primary" href={appUrl}>
           {t('open')}
         </a>
         {status === 'none' && (

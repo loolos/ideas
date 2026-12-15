@@ -17,7 +17,7 @@ export interface AppOfflineState {
 }
 
 /** Offline status of every app plus actions to change it. */
-export function useOffline(ids: string[]) {
+export function useOffline(ids: readonly string[]) {
   const [manifest, setManifest] = useState<OfflineManifest | null | undefined>(undefined);
   const [states, setStates] = useState<Record<string, AppOfflineState>>({});
   const [usage, setUsage] = useState<number | null>(null);
@@ -32,16 +32,12 @@ export function useOffline(ids: string[]) {
   }, []);
 
   const manifestRef = useRef<OfflineManifest | null>(null);
-  const idsKey = ids.join(',');
 
   /** Reloads the offline manifest and every app's status. Returns the ids with a newer version. */
   const refresh = useCallback(async (): Promise<string[] | null> => {
     const m = await loadManifest();
     const entries = await Promise.all(
-      idsKey
-        .split(',')
-        .filter(Boolean)
-        .map(async (id) => [id, await getStatus(id, m?.apps[id])] as const),
+      ids.map(async (id) => [id, await getStatus(id, m?.apps[id])] as const),
     );
     manifestRef.current = m;
     setManifest(m);
@@ -50,7 +46,7 @@ export function useOffline(ids: string[]) {
     );
     void refreshUsage();
     return m ? entries.filter(([, status]) => status === 'outdated').map(([id]) => id) : null;
-  }, [idsKey, refreshUsage]);
+  }, [ids, refreshUsage]);
 
   useEffect(() => {
     // refresh() only sets state after awaiting the network and Cache Storage.
