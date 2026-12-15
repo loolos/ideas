@@ -1,0 +1,152 @@
+.mc {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.mc-story {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.mc-story h2 { margin: 0; font-size: 22px; }
+.mc-story p { margin: 0; }
+.mc-story__step { color: var(--ui-muted); font-size: 13px; }
+.mc-muted { color: var(--ui-muted); font-size: 14px; }
+.mc-warn { color: var(--ui-danger); font-size: 14px; margin: 0; }
+.mc-next { min-height: 48px; margin-top: 8px; font-size: 16px; }
+.mc-score { font-size: 40px; font-weight: 700; }
+
+.mc-status {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 520px) {
+  .mc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.mc-grid--small { margin: 8px 0; }
+
+.mc-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 104px;
+  padding: 10px 4px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.4s, opacity 0.4s;
+}
+.mc-grid--small .mc-tile { min-height: 72px; }
+.mc-tile__emoji { font-size: 30px; line-height: 1.1; }
+.mc-tile__name {
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Forgetting: the name blurs as memory runs out. */
+.mc-tile.mem-2 .mc-tile__name { filter: blur(0.6px); opacity: 0.8; }
+.mc-tile.mem-1 .mc-tile__name { filter: blur(1.4px); opacity: 0.6; }
+.mc-tile.mem-1 .mc-tile__emoji { opacity: 0.6; }
+.mc-tile.label-fresh .mc-tile__name, .mc-tile.label-fresh .mc-tile__emoji { filter: none; opacity: 1; }
+.mc-tile.label-fresh { border-color: #b8893a; background: color-mix(in srgb, #f3d98b 25%, var(--ui-surface)); }
+.mc-tile.is-lost { opacity: 0.45; border-style: dashed; }
+
+.mc-dots { display: flex; gap: 4px; }
+.mc-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-muted);
+}
+.mc-dots i.on { background: var(--ui-accent); border-color: var(--ui-accent); }
+
+.mc-tag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #b8893a;
+  color: #fff;
+  font-size: 12px;
+}
+.mc-tag--faded { background: var(--ui-muted); }
+
+.mc-endday { width: 100%; margin-top: 16px; }
+
+.mc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.45);
+}
+@media (min-width: 520px) {
+  .mc-overlay { align-items: center; }
+}
+.mc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-size: 15px;
+  line-height: 1.65;
+}
+@media (min-width: 520px) {
+  .mc-card { border-radius: 16px; }
+}
+.mc-card p { margin: 0; }
+.mc-card__head { display: flex; align-items: center; gap: 10px; }
+.mc-card__head h3 { margin: 0; font-size: 19px; }
+.mc-card__emoji { font-size: 36px; }
+.mc-card__kicker { color: var(--ui-muted); font-size: 13px; font-weight: 600; }
+
+.mc-choice {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mc-choice:disabled { opacity: 0.5; cursor: default; }
+.mc-choice.is-wrong { text-decoration: line-through; border-color: var(--ui-danger); }
+.mc-close { min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-tile { transition: none; }
+}
