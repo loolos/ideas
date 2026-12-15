@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { DAYS, EPILOGUE, INK_PER_DAY, MAX_MEMORY, PROLOGUE, THINGS, verdict, type Chapter, type Thing } from './data';
-import { labelChoices, newBoard, remembered, runNight, TOTAL_DAYS, type Board, type NightReport } from './engine';
+import { DAYS, EPILOGUE, MAX_MEMORY, PROLOGUE, THINGS, verdict, type Chapter, type Thing } from './data';
+import { nameChoices, newBoard, remembered, runDawn, runNight, TOTAL_DAYS, type Board, type NightReport } from './engine';
 import './macondo.css';
 
 const storage = createStorage('macondo');
@@ -23,7 +23,19 @@ interface Open {
   wrong: number | null;
 }
 
-function Story({ chapter, step, onNext, nextLabel }: { chapter: Chapter; step?: string; onNext: () => void; nextLabel: string }) {
+function Story({
+  chapter,
+  step,
+  rule,
+  onNext,
+  nextLabel,
+}: {
+  chapter: Chapter;
+  step?: string;
+  rule?: string;
+  onNext: () => void;
+  nextLabel: string;
+}) {
   return (
     <div className="mc-story">
       {step && <p className="mc-story__step">{step}</p>}
@@ -31,12 +43,15 @@ function Story({ chapter, step, onNext, nextLabel }: { chapter: Chapter; step?: 
       {chapter.paragraphs.map((p) => (
         <p key={p}>{p}</p>
       ))}
+      {rule && <p className="mc-rule">{rule}</p>}
       <Button variant="primary" className="mc-next" onClick={onNext}>
         {nextLabel}
       </Button>
     </div>
   );
 }
+
+const unknownName = (t: Thing) => (t.kind === 'person' ? '一个人' : '一样东西');
 
 function Dots({ memory }: { memory: number }) {
   return (
@@ -52,27 +67,29 @@ export function App() {
   const [phase, setPhase] = useState<Phase>({ kind: 'prologue', page: 0 });
   const [board, setBoard] = useState<Board>(newBoard);
   const [day, setDay] = useState(1);
-  const [ink, setInk] = useState(INK_PER_DAY[0]);
+  const [ink, setInk] = useState(DAYS[0].ink);
   const [open, setOpen] = useState<Open | null>(null);
   const [best, setBest] = usePersistentState<number | null>(storage, 'best', null);
 
   const restart = () => {
     setBoard(newBoard());
     setDay(1);
-    setInk(INK_PER_DAY[0]);
+    setInk(DAYS[0].ink);
     setOpen(null);
     setPhase({ kind: 'dawn' });
   };
 
-  const openThing = (t: Thing) => setOpen({ id: t.id, choices: labelChoices(t), wrong: null });
+  const openThing = (t: Thing) =>
+    setOpen({ id: t.id, choices: nameChoices(t, DAYS[day - 1].twoChoices ? 2 : 3), wrong: null });
 
   const pick = (i: number) => {
     if (!open || ink <= 0) return;
     const thing = byId[open.id];
     setInk((n) => n - 1);
-    if (open.choices[i] === thing.label) {
+    if (open.choices[i] === thing.name) {
+      // Keep the card open: it now shows the name and the story.
       setBoard((b) => ({ ...b, [thing.id]: { ...b[thing.id], label: 'fresh' } }));
-      setOpen(null);
+      setOpen({ ...open, wrong: null });
     } else {
       setOpen({ ...open, wrong: i });
     }
@@ -99,8 +116,9 @@ export function App() {
       setPhase({ kind: 'epilogue', page: 0 });
       return;
     }
+    setBoard((b) => runDawn(b, day + 1));
     setDay(day + 1);
-    setInk(INK_PER_DAY[day]);
+    setInk(DAYS[day].ink);
     setPhase({ kind: 'dawn' });
   };
 
@@ -118,10 +136,18 @@ export function App() {
       />
     );
   } else if (phase.kind === 'dawn') {
-    body = <Story chapter={DAYS[day - 1]} nextLabel="天亮了，去贴标签" onNext={() => setPhase({ kind: 'day' })} />;
+    body = <Story chapter={DAYS[day - 1]} rule={DAYS[day - 1].rule} nextLabel="天亮了，去贴标签" onNext={() => setPhase({ kind: 'day' })} />;
   } else if (phase.kind === 'night') {
     const { report } = phase;
-    const names = (ids: string[]) => ids.map((id) => byId[id].name).join('、');
+    // Things not yet named stay anonymous in the report.
+    const names = (ids: string[]) => {
+      const known = ids.filter((id) => board[id].label !== 'none').map((id) => byId[id].name);
+      const people = ids.filter((id) => board[id].label === 'none' && byId[id].kind === 'person').length;
+      const things = ids.filter((id) => board[id].label === 'none' && byId[id].kind === 'thing').length;
+      if (people) known.push(`${people} 个还没认出的人`);
+      if (things) known.push(`${things} 样还没认出的东西`);
+      return known.join('、');
+    };
     body = (
       <div className="mc-story">
         <h2>第 {day} 夜</h2>
@@ -181,18 +207,20 @@ export function App() {
           </span>
           <span aria-label={`墨水 ${ink}`}>墨水 {'💧'.repeat(ink) || '用完了'}</span>
         </div>
+        <p className="mc-rule">{DAYS[day - 1].rule}</p>
         <div className="mc-grid">
           {THINGS.map((t) => {
             const s = board[t.id];
             const lost = s.memory === 0;
+            const known = s.label !== 'none';
             return (
               <button
                 key={t.id}
                 className={`mc-tile mem-${s.memory} ${lost ? 'is-lost' : ''} label-${s.label}`}
                 onClick={() => openThing(t)}
               >
-                <span className="mc-tile__emoji">{lost ? '❓' : t.emoji}</span>
-                <span className="mc-tile__name">{lost ? '？？？' : t.name}</span>
+                <span className="mc-tile__emoji">{lost ? '❓' : known ? t.emoji : '🌫️'}</span>
+                <span className="mc-tile__name">{lost ? '认不出了' : known ? t.name : unknownName(t)}</span>
                 {!lost && <Dots memory={s.memory} />}
                 {s.label === 'fresh' && !lost && <span className="mc-tag">已贴</span>}
                 {s.label === 'faded' && !lost && <span className="mc-tag mc-tag--faded">褪色</span>}
@@ -210,6 +238,8 @@ export function App() {
   const openThingData = open ? byId[open.id] : null;
   const openState = open ? board[open.id] : null;
   const playing = phase.kind === 'day';
+  // Named things show their story; at the end everything is revealed.
+  const revealed = !!openState && (!playing || openState.label !== 'none');
 
   return (
     <AppShell title="失眠症小镇">
@@ -217,17 +247,32 @@ export function App() {
       {open && openThingData && openState && (
         <div className="mc-overlay" onClick={() => setOpen(null)}>
           <div className="mc-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <div className="mc-card__head">
-              <span className="mc-card__emoji">{openThingData.emoji}</span>
-              <h3>{openThingData.name}</h3>
-            </div>
-            <p className="mc-card__kicker">在书里</p>
-            <p>{openThingData.story}</p>
+            {revealed ? (
+              <>
+                <div className="mc-card__head">
+                  <span className="mc-card__emoji">{openThingData.emoji}</span>
+                  <h3>{openThingData.name}</h3>
+                </div>
+                {playing && <p className="mc-label">“{openThingData.label}”</p>}
+                <p className="mc-card__kicker">在书里</p>
+                <p>{openThingData.story}</p>
+              </>
+            ) : (
+              <>
+                <div className="mc-card__head">
+                  <span className="mc-card__emoji">{openState.memory === 0 ? '❓' : '🌫️'}</span>
+                  <h3>{openState.memory === 0 ? '认不出了' : `${unknownName(openThingData)}，名字想不起来了`}</h3>
+                </div>
+                <p className="mc-card__kicker">你还记得的特征</p>
+                <ul className="mc-clues">
+                  {openThingData.clues.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </>
+            )}
 
             {playing && openState.memory === 0 && <p className="mc-muted">镇上已经没人记得它了。只能等梅尔基亚德斯。</p>}
-            {playing && openState.memory > 0 && openState.label === 'fresh' && (
-              <p className="mc-muted">标签贴好了，字迹清楚。</p>
-            )}
             {playing && openState.memory > 0 && openState.label === 'faded' && (
               <Button variant="primary" className="mc-choice" disabled={ink <= 0} onClick={retrace}>
                 {ink > 0 ? '用一滴墨水把标签重新描清楚' : '今天墨水用完了'}
@@ -235,7 +280,7 @@ export function App() {
             )}
             {playing && openState.memory > 0 && openState.label === 'none' && (
               <>
-                <p className="mc-card__kicker">哪张标签写对了？{ink > 0 ? '（花一滴墨水）' : ''}</p>
+                <p className="mc-card__kicker">{openThingData.kind === 'person' ? '这是谁？' : '这是什么？'}{ink > 0 ? '（写一次花一滴墨水）' : ''}</p>
                 {open.choices.map((c, i) => (
                   <button
                     key={c}
@@ -246,7 +291,7 @@ export function App() {
                     {c}
                   </button>
                 ))}
-                {open.wrong !== null && <p className="mc-warn">写错了，这滴墨水白费了。</p>}
+                {open.wrong !== null && <p className="mc-warn">不对，这滴墨水白费了。再读读特征？</p>}
                 {ink <= 0 && <p className="mc-muted">今天墨水用完了，明天再来。</p>}
               </>
             )}
