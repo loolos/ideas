@@ -16,16 +16,19 @@ interface Save {
 export function App() {
   const [save, setSave] = useState<Save | null>(() => storage.get<Save | null>('save', null));
   const [game, setGame] = useState<Game | null>(null);
+  const [briefing, setBriefing] = useState(false);
 
   const switchTo = (next: Game | null) => {
     game?.dispose();
     setGame(next);
   };
 
-  const start = (stage: number, hero: Hero) => {
+  /** Start a stage; the story screen comes first unless it is a retry. */
+  const start = (stage: number, hero: Hero, brief = true) => {
     const s = { stage, hero };
     storage.set('save', s);
     setSave(s);
+    setBriefing(brief);
     switchTo(new Game(stage, hero));
   };
 
@@ -40,10 +43,12 @@ export function App() {
         )
       }
     >
-      {game ? (
+      {game && briefing ? (
+        <Story stage={game.stage} onGo={() => setBriefing(false)} />
+      ) : game ? (
         <Battle
           game={game}
-          onRetry={() => save && start(save.stage, save.hero)}
+          onRetry={() => save && start(save.stage, save.hero, false)}
           onNext={(hero) => start(game.stage + 1, hero)}
           onMenu={() => switchTo(null)}
         />
@@ -54,6 +59,26 @@ export function App() {
   );
 }
 
+function Story({ stage, onGo }: { stage: number; onGo: () => void }) {
+  const st = STAGES[stage];
+  return (
+    <article className="xb-story">
+      <p className="xb-story__when">
+        {st.year} · {st.event}
+      </p>
+      <h2 className="xb-story__title">
+        第 {stage + 1} 关 · {st.name}
+      </h2>
+      {st.story.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      <Button variant="primary" className="xb-story__go" onClick={onGo}>
+        出战
+      </Button>
+    </article>
+  );
+}
+
 function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => void; onContinue: () => void }) {
   return (
     <div className="xb-menu">
@@ -61,8 +86,9 @@ function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => voi
         <UnitArt kind="spear" side="blue" pose="idle" facing="down" weak={false} />
       </div>
       <p className="xb-lead">
-        乱世之中，你只是一名无名小兵。点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。
+        你叫阿牛，曹营里一名无名小兵。黄巾、董卓、宛城、官渡、赤壁、潼关，三国的大事你都在场，可你碰上的全是小事。
       </p>
+      <p className="xb-lead xb-lead--small">点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。</p>
       <ul className="xb-rules">
         <li>每回合只能做一件事：移动（点格子最多走 2 格，或用方向键走 1 格）、攻击或防御。</li>
         <li>树林、山丘能减少受到的伤害，站在村庄每回合回血。</li>
@@ -189,8 +215,13 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
             </div>
             {s.phase === 'won' ? (
               <>
-                <h2>{last ? '全部通关！' : '胜利！'}</h2>
-                <p>{last ? `小兵斩将立功，升为校尉。最终等级 Lv${s.hero.level}。` : `第 ${s.stage + 1} 关胜利，兵力回满。`}</p>
+                <h2>{last ? '全剧终' : '胜利！'}</h2>
+                <div className="xb-result__story">
+                  {stage.ending.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
+                <p className="xb-result__note">{last ? `阿牛最终等级 Lv${s.hero.level}。` : '兵力回满，经验保留。'}</p>
                 {last ? (
                   <Button variant="primary" onClick={onMenu}>
                     回到菜单
@@ -204,7 +235,7 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
             ) : (
               <>
                 <h2>战败</h2>
-                <p>胜败乃兵家常事。换个打法再来。</p>
+                <p>阿牛倒下了。还好这只是他做的一个噩梦。胜败乃兵家常事，换个打法再来。</p>
                 <Button variant="primary" onClick={onRetry}>
                   重打这一关
                 </Button>
