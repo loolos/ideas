@@ -32,6 +32,7 @@ export const daiyu: CharacterDef = {
         },
         {
           label: '见了宝玉，只觉眼熟得很',
+          canon: true,
           result: '「这个妹妹我曾见过的。」他问你可有玉，你说没有，他便摔了那块玉。你夜里对着灯，第一回为他落了泪。',
           effects: { zhi: 6, lei: -1 },
         },
@@ -50,6 +51,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '接过书来，一气看完',
+          canon: true,
           result: '不顿饭时，十六出俱已看完，只觉词藻警人，余香满口。他说「我就是个多愁多病身」，你嗔他胡说，心里却记下了。',
           effects: { zhi: 8, shi: 3 },
         },
@@ -73,6 +75,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '荷锄葬花，边葬边吟',
+          canon: true,
           result: '「侬今葬花人笑痴，他年葬侬知是谁？」山坡那边，宝玉听得恸倒在地。',
           effects: { shi: 8, lei: -3, ti: -3 },
         },
@@ -96,6 +99,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '研墨蘸笔，在帕上题诗三首',
+          canon: true,
           result: '「眼空蓄泪泪空垂，暗洒闲抛却为谁？」写到后来，只觉浑身火热，面上作烧。',
           effects: { zhi: 10, shi: 5, lei: -2, ti: -3 },
         },
@@ -119,6 +123,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '一口气作《咏菊》《问菊》《菊梦》三首',
+          canon: true,
           result: '李纨评定：《咏菊》第一，《问菊》第二，《菊梦》第三。潇湘妃子压了全场。',
           effects: { shi: 10, ti: -2 },
         },
@@ -142,6 +147,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '推心置腹，与她结为金兰',
+          canon: true,
           result: '「往日竟是我错了。」你们说了半夜的话，她每日打发人送燕窝来。',
           effects: { ti: 8 },
         },
@@ -165,6 +171,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '挑灯拟作一篇《秋窗风雨夕》',
+          canon: true,
           result: '「已觉秋窗秋不尽，那堪风雨助凄凉。」吟罢搁笔，方要安寝，丫鬟报说宝二爷来了。',
           effects: { shi: 8, lei: -2 },
         },
@@ -199,6 +206,7 @@ export const daiyu: CharacterDef = {
         },
         {
           label: '越想越怕，哭了一夜',
+          canon: true,
           result: '他这样待你，可你们终究做不得主。你把这一夜的泪都哭给了他。',
           effects: { lei: -3, zhi: 3 },
         },
@@ -212,6 +220,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '对出「冷月葬花魂」',
+          canon: true,
           result: '湘云的「寒塘渡鹤影」刚落，你便接了这一句。她拍手叫好，又说：「诗固新奇，只是太颓丧了些。」',
           effects: { shi: 10, lei: -2, ti: -3 },
         },
@@ -236,6 +245,7 @@ export const daiyu: CharacterDef = {
       options: [
         {
           label: '去怡红院，当面问个明白',
+          canon: true,
           result: '你脚下软绵绵的，像踩在棉花上，一径往怡红院去了。',
           flag: 'ask',
         },

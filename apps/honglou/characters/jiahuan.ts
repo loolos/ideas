@@ -25,6 +25,7 @@ export const jiahuan: CharacterDef = {
       options: [
         {
           label: '一口咬定是六，拿了钱就走',
+          canon: true,
           result: '莺儿不服，嘟囔着「一个作爷的，还赖我们这几个钱」。你哭着回去了，赵姨娘又骂了你一顿。',
           effects: { yuan: 6 },
         },
@@ -48,6 +49,7 @@ export const jiahuan: CharacterDef = {
       options: [
         {
           label: '照原样交上去，说就是枕头兽头',
+          canon: true,
           result: '众人看了，大发一笑。你脸上火辣辣的。',
           effects: { yuan: 5 },
         },
@@ -71,6 +73,7 @@ export const jiahuan: CharacterDef = {
       options: [
         {
           label: '装作失手，把灯推过去',
+          canon: true,
           result: '满满一盏热油泼在宝玉脸上，左边起了一溜燎泡。王夫人当着众人骂赵姨娘：「养出这样黑心不知道理的下流种子来！」',
           effects: { yuan: 10, chu: -6 },
         },
@@ -95,6 +98,7 @@ export const jiahuan: CharacterDef = {
       options: [
         {
           label: '跪下说是宝玉强奸不遂，逼死了她',
+          canon: true,
           result: '贾政气得面如金纸，宝玉被打得皮开肉绽。你躲在门外听着，说不清是痛快还是害怕。',
           effects: { yuan: 10, chu: -8 },
         },
@@ -141,6 +145,7 @@ export const jiahuan: CharacterDef = {
       options: [
         {
           label: '提笔就写，写得豪气些',
+          canon: true,
           result: '贾赦看了大赞：「这诗据我看甚是有骨气。想来咱们这样人家，原不必寒窗萤火。」还拍着你说：「以后就这么做去，这世袭的前程定跑不了你袭呢。」',
           effects: { chu: 8, yuan: -3 },
         },
@@ -165,6 +170,7 @@ export const jiahuan: CharacterDef = {
       options: [
         {
           label: '和王仁合计，把巧姐卖了',
+          canon: true,
           result: '你们瞒着王夫人，说是给巧姐说了一门好亲事。',
           flag: 'mai',
         },

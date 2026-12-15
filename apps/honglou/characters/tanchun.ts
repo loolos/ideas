@@ -31,6 +31,7 @@ export const tanchun: CharacterDef = {
       options: [
         {
           label: '自任社主，定下规矩',
+          canon: true,
           result: '你立了社规，排了日子，又请李纨做社长。姐妹们都说三妹妹办事爽利。',
           effects: { xin: 6 },
         },
@@ -54,6 +55,7 @@ export const tanchun: CharacterDef = {
       options: [
         {
           label: '查旧例，只赏二十两',
+          canon: true,
           result: '赵姨娘来哭闹：「你舅舅死了，你多给二三十两银子，难道太太就不依你？」你红了眼圈，到底照例办了。',
           effects: { xinren: 8, xin: 3 },
         },
@@ -87,6 +89,7 @@ export const tanchun: CharacterDef = {
         },
         {
           label: '让宝钗想个周全法子',
+          canon: true,
           result: '宝钗说，包出去的人得了利，也该分些给园里不得差事的婆子。众人都说好。',
           effects: { xin: 5, xinren: 2 },
         },
@@ -100,6 +103,7 @@ export const tanchun: CharacterDef = {
       options: [
         {
           label: '把赵姨娘请回去，好好说一番',
+          canon: true,
           result: '「那些小丫头子们原是些顽意儿，喜欢呢，和他说说笑笑；不喜欢便可以不理他。」赵姨娘闭了口，众人心里都服你。',
           effects: { xin: 6, xinren: 2 },
         },
@@ -123,6 +127,7 @@ export const tanchun: CharacterDef = {
       options: [
         {
           label: '抬手就是一记耳光',
+          canon: true,
           result: '「你是什么东西，敢来拉扯我的衣裳！」满屋子鸦雀无声。你又说：「可知这样大族人家，若从外头杀来，一时是杀不死的……必须先从家里自杀自灭起来，才能一败涂地！」',
           effects: { xin: 10, xinren: -4 },
         },
@@ -170,6 +175,7 @@ export const tanchun: CharacterDef = {
       options: [
         {
           label: '应下这门亲事',
+          canon: true,
           result: '「我若是个男人，可以出得去，我必早走了，立一番事业。」如今，也算出去了。',
           flag: 'yuanjia',
         },

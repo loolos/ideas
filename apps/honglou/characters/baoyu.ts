@@ -33,6 +33,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '翻开册子，一页页细看',
+          canon: true,
           result: '画儿、判词，你看了半天也不解，只觉得心里酸酸的。仙姑把册子合上了。',
           effects: { chi: 8 },
         },
@@ -56,6 +57,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '才思泉涌，处处出新',
+          canon: true,
           result: '「有凤来仪」「蘅芷清芬」都是你题的。贾政嘴上喝着「无知的业障」，眼里却有几分得意。',
           effects: { fu: 10, chi: 2 },
         },
@@ -79,6 +81,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '看呆了，忘了接串子',
+          canon: true,
           result: '宝钗丢下串子走了。黛玉把手帕一甩，打在你眼睛上：「呆雁。」',
           effects: { chai: 8, dai: -6, chi: 3 },
         },
@@ -102,6 +105,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '把扇子递给她，由她撕个痛快',
+          canon: true,
           result: '嗤嗤几声，扇子撕成了几半。「千金难买一笑」，你看着她笑，自己也笑了。',
           effects: { qing: 10, xi: -3, chi: 3 },
         },
@@ -125,6 +129,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '咬着牙，一声不认错',
+          canon: true,
           result: '板子落下来，你只是不吭声。后来老太太赶来，贾政才住了手。夜里黛玉来了，两眼肿得桃儿一般：「你从此可都改了罢！」',
           effects: { chi: 8, fu: -10, dai: 5 },
         },
@@ -148,6 +153,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '去山石后头看她',
+          canon: true,
           result: '湘云嘴里还嘟囔着酒令，你笑着替她拂去头上的花瓣。',
           effects: { yun: 10, chi: 3 },
         },
@@ -171,6 +177,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '急得痴了，谁也认不得',
+          canon: true,
           result: '你眼直手冷，口角流涎，口口声声说「要去连我也带了去」。老太太抱着你哭了半日。',
           effects: { dai: 12, chi: 10, fu: -3 },
         },
@@ -194,6 +201,7 @@ export const baoyu: CharacterDef = {
       options: [
         {
           label: '夜里偷偷去她姑舅哥哥家看她',
+          canon: true,
           result: '芦席土炕上，晴雯把指甲咬下来塞给你，又和你换了贴身的袄儿。你回来哭了一夜。',
           effects: { qing: 10, chi: 8, fu: -4 },
         },
@@ -223,6 +231,7 @@ export const baoyu: CharacterDef = {
         },
         {
           label: '听凭老太太、太太做主',
+          canon: true,
           result: '你低了头，说一切但凭长辈安排。',
           flag: 'obey',
         },
