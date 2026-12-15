@@ -19,7 +19,10 @@
    - `npm run check:apps && npm run lint && npm run typecheck`
    - `npm run build && npm run preview`, open the hub, open the app.
    - Download it for offline, set DevTools to offline, reload the app: it still works.
-   - Phone-sized screen (about 375px wide) and desktop; touch and keyboard.
+   - `npm run check:mobile` against the preview (see README). It must pass.
+   - Look at it yourself at 320px and 375px wide with touch emulation (DevTools device
+     mode), through every screen of the app, then on desktop. Phone comes first: see
+     [CONVENTIONS.md](CONVENTIONS.md#phone-first-hard-rule).
    - No console errors.
 7. **Open a PR** for this app alone. Merge it once CI passes.
 
@@ -31,7 +34,9 @@
 - [ ] URLs built from `import.meta.env.BASE_URL` or relative imports, never a leading `/`
 - [ ] Storage only through `createStorage(id)` / `openAppDB(id)`
 - [ ] Works offline after download (tested with `npm run preview`)
-- [ ] Usable on touch screens and with a keyboard
+- [ ] **Phone first:** no sideways scroll at 320/375/414px in any state, touch targets
+      ≥ 40px, text ≥ 12px, safe areas respected, `npm run check:mobile` passes
+- [ ] Usable with a keyboard on desktop too
 - [ ] Back link to the hub
 - [ ] README apps table updated, with play link
 - [ ] CI green

@@ -9,6 +9,29 @@
   `meta.languages`. When an app supports both, detect from `navigator.language`, allow
   switching, and use `shared/i18n.ts`.
 
+## Phone first (hard rule)
+
+Every page, the hub and every app, must work well on a phone. Most people will open these
+ideas on a phone, so design for about 375px wide first and let the layout grow for desktop.
+
+- No horizontal scrolling at 320px, 375px or 414px wide, in any state of the app (menus,
+  dialogs, game boards, result screens). Content that is wider on purpose (a big board, a
+  long table) scrolls inside its own container, or scales down to fit.
+- Touch targets at least 40×40px (the automated check fails below 32px). Leave space
+  between neighbouring buttons.
+- Text at least 12px; body text 15–16px. No layout that depends on hover.
+- Respect the safe areas (`env(safe-area-inset-*)`), e.g. for fixed bars at the bottom.
+  `AppShell` already handles the top bar.
+- Use `100dvh` rather than `100vh` for full-height layouts, so mobile browser bars do not
+  cut content off.
+- Every HTML page has `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+- Games: controls reachable with a thumb, no keyboard-only input, canvases sized from the
+  container width, `touch-action` set so taps do not zoom or scroll by accident.
+- `npm run check:mobile` (also run by CI) opens the hub and every app at 320, 375 and
+  414px, clicks through up to 60 states, and fails on sideways scroll, elements past the
+  screen edge, tap targets under 32px, text under 12px, a missing viewport tag or page
+  errors. It cannot judge everything: also look at the app on a phone-sized screen yourself.
+
 ## Code
 
 - React 19 function components and hooks. TypeScript `strict`, no `any` unless commented why.
@@ -19,7 +42,8 @@
   `import()` / `React.lazy`.
 - No runtime requests to other origins: no CDN scripts, remote fonts or remote images.
 - Prefer CSS modules or plain CSS files per app. No global styles outside an app's own page.
-- Responsive and touch-friendly by default (pointer events, no hover-only controls).
+- Responsive and touch-friendly by default (pointer events, no hover-only controls); see
+  "Phone first" above.
 - Respect `prefers-color-scheme` and `prefers-reduced-motion`.
 - Small, readable files. These are experiments, but someone should be able to read one in
   a few minutes.

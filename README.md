@@ -25,6 +25,7 @@ which it keeps working with no network connection. The hub itself is a Progressi
 - **Many small ideas, one home.** Each idea is a self-contained mini app in its own folder.
 - **Works offline.** Every app can be saved to the device from the hub and used without a network.
 - **Small hub.** The hub page never bundles app code; apps load only when opened or downloaded.
+- **Phone first.** Everything is designed for a phone screen first, then desktop.
 - **Easy to throw away.** Apps are experiments. Removing one is deleting its folder.
 
 ## Repository layout
@@ -67,7 +68,11 @@ npm run preview    # serve dist/ locally, with the service worker, to test offli
 npm run lint
 npm run typecheck
 npm run check:apps # every app folder has the required files and a matching id
+npm run check:mobile # with `npm run preview` running: phone-width layout check of every page
 ```
+
+**Phone first:** every app must fit a phone screen (320–414px wide). See
+[docs/CONVENTIONS.md](docs/CONVENTIONS.md#phone-first-hard-rule).
 
 Offline behaviour can only be tested against `npm run preview` (or the deployed site),
 not the dev server.

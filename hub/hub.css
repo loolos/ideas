@@ -38,8 +38,10 @@
 
 .hub-chip--btn {
   cursor: pointer;
-  font-size: 0.85rem;
-  padding: 4px 12px;
+  font-size: 0.9rem;
+  padding: 6px 14px;
+  min-height: 36px;
+  touch-action: manipulation;
 }
 
 .hub-chip--btn[aria-pressed='true'] {

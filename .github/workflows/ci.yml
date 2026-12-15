@@ -22,3 +22,12 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /ideas/
+      - name: Phone-width layout check
+        run: |
+          npx playwright install --with-deps chromium
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ideas/ >/dev/null && break; sleep 1; done
+          npm run check:mobile
+        env:
+          BASE_PATH: /ideas/
+          BASE_URL: http://localhost:4173/ideas/
