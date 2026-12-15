@@ -1,6 +1,7 @@
 # ideas
 
-**▶ Play: <https://loolos.github.io/ideas/>**
+**▶ Play: <https://loolos.github.io/ideas/>** (offline for now: the repository is private while
+placeholder art is replaced; run it locally with `npm run dev`)
 
 > **Personal, non-commercial project.** Everything here is a personal playground: small
 > experiments made for fun and for trying out ideas. It is not a product or a service, has
