@@ -9,7 +9,7 @@ import './honglou.css';
 
 const storage = createStorage('honglou');
 
-type Screen = { kind: 'home' } | { kind: 'intro'; id: string } | { kind: 'play' };
+type Screen = { kind: 'home' } | { kind: 'intro'; id: string } | { kind: 'play' } | { kind: 'gallery' };
 
 export default function App() {
   // One saved run per character, and the set of endings seen ("<charId>:<endingId>").
@@ -71,14 +71,27 @@ export default function App() {
     }
   }
 
+  if (screen.kind === 'gallery') {
+    return (
+      <AppShell title="金陵残梦 · 结局图鉴">
+        <Gallery seen={seen} />
+        <div className="hl-actions">
+          <button type="button" className="hl-btn hl-btn--ghost" onClick={home}>
+            回薄命司
+          </button>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell title="金陵残梦">
-      <Home seen={seen} onPick={(id) => setScreen({ kind: 'intro', id })} />
+      <Home seen={seen} onPick={(id) => setScreen({ kind: 'intro', id })} onGallery={() => setScreen({ kind: 'gallery' })} />
     </AppShell>
   );
 }
 
-function Home({ seen, onPick }: { seen: string[]; onPick: (id: string) => void }) {
+function Home({ seen, onPick, onGallery }: { seen: string[]; onPick: (id: string) => void; onGallery: () => void }) {
   const total = useMemo(() => PLAYABLE.reduce((n, c) => n + c.endings.length, 0), []);
   return (
     <div className="hl-page">
@@ -88,9 +101,9 @@ function Home({ seen, onPick }: { seen: string[]; onPick: (id: string) => void }
         <p className="hl-hero__lead">
           每回三选一，替她们走一遍命里的路。原著的结局只是其中一种。
         </p>
-        <p className="hl-hero__count">
-          已见结局 {seen.length} / {total}
-        </p>
+        <button type="button" className="hl-btn hl-gallery-link" onClick={onGallery}>
+          结局图鉴 · 已见 {seen.length} / {total}
+        </button>
       </header>
       <ul className="hl-cabinet">
         {PLAYABLE.map((c) => {
@@ -134,6 +147,54 @@ function Intro({ def, seen }: { def: CharacterDef; seen: string[] }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** Every ending of every character; the ones already reached can be opened and reread. */
+function Gallery({ seen }: { seen: string[] }) {
+  return (
+    <div className="hl-page">
+      <header className="hl-hero">
+        <p className="hl-hero__eyebrow">太虚幻境 · 薄命司</p>
+        <h2 className="hl-hero__title">结局图鉴</h2>
+        <p className="hl-hero__lead">走过的结局都记在这里，点开可以再读一遍。</p>
+      </header>
+      {PLAYABLE.map((c) => {
+        const got = c.endings.filter((e) => seen.includes(`${c.id}:${e.id}`)).length;
+        return (
+          <section key={c.id} className="hl-gallery__char">
+            <h3 className="hl-subhead">
+              {c.name} <span className="hl-gallery__count">{got} / {c.endings.length}</span>
+            </h3>
+            <ul className="hl-endings">
+              {c.endings.map((e) => {
+                const has = seen.includes(`${c.id}:${e.id}`);
+                return (
+                  <li key={e.id} className={has ? 'is-got' : ''}>
+                    {has ? (
+                      <details className="hl-gallery__item">
+                        <summary>
+                          <span className="hl-tag">{e.source}</span>
+                          <span className="hl-endings__title">{e.title}</span>
+                        </summary>
+                        <p className="hl-ending__basis">{e.basis}</p>
+                        <p className="hl-gallery__text">{e.text}</p>
+                        <p className="hl-endings__verse">{e.verse}</p>
+                      </details>
+                    ) : (
+                      <>
+                        <span className="hl-tag">{e.source}</span>
+                        <span className="hl-endings__title">未见</span>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

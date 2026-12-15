@@ -80,10 +80,10 @@ body {
   max-width: 32em;
   color: var(--hl-ink-soft);
 }
-.hl-hero__count {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
+.hl-btn.hl-gallery-link {
+  margin: 12px auto 0;
   color: var(--hl-red);
+  border-color: var(--hl-red);
 }
 
 .hl-cabinet {
@@ -374,4 +374,34 @@ body {
   line-height: 1.5;
   vertical-align: 1px;
   white-space: nowrap;
+}
+
+/* Endings gallery. */
+.hl-gallery__char {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hl-gallery__count {
+  margin-left: 6px;
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  color: var(--hl-red);
+}
+.hl-gallery__item {
+  grid-column: 1 / -1;
+}
+.hl-gallery__item summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.hl-gallery__item .hl-endings__verse {
+  display: block;
+}
+.hl-gallery__text {
+  margin: 6px 0;
+  line-height: 1.8;
 }
