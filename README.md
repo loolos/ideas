@@ -7,8 +7,8 @@ Each mini app can be opened online, or **downloaded for offline use** from the h
 which it keeps working with no network connection. The hub itself is a Progressive Web App
 (PWA), so it can also be installed to a phone's home screen or a desktop.
 
-> Status: the repository is just getting started. The guides below describe the structure
-> every new piece of work should follow.
+> Status: the hub, offline downloads, CI and Pages deploy are in place. New ideas are added
+> as mini apps under `apps/`.
 
 ## Stack
 
@@ -41,7 +41,11 @@ which it keeps working with no network connection. The hub itself is a Progressi
 ├── shared/
 │   ├── ui/                    Tiny shared UI kit (layout shell, buttons, back-to-hub link)
 │   ├── storage.ts             Namespaced localStorage / IndexedDB helpers
-│   └── offline.ts             Download / update / remove an app for offline use
+│   ├── offline.ts             Download / update / remove an app for offline use
+│   ├── i18n.ts                English / Chinese helpers
+│   └── types.ts               AppMeta type
+├── build/offline-manifest.ts  Vite plugin that writes offline-manifest.json
+├── tools/check-apps.mjs       Checks every app folder (run in CI)
 ├── sw.ts                      Service worker source (built by vite-plugin-pwa)
 ├── public/                    Static files copied as-is (hub icons, robots.txt)
 ├── vite.config.ts             Multi-page inputs (auto-discovered), PWA plugin, offline manifest plugin
@@ -59,6 +63,8 @@ npm run dev        # dev server with hot reload (service worker disabled)
 npm run build      # typecheck + production build into dist/
 npm run preview    # serve dist/ locally, with the service worker, to test offline
 npm run lint
+npm run typecheck
+npm run check:apps # every app folder has the required files and a matching id
 ```
 
 Offline behaviour can only be tested against `npm run preview` (or the deployed site),
@@ -68,7 +74,7 @@ not the dev server.
 
 Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes
 `dist/` to GitHub Pages. The Vite `base` is set from the `BASE_PATH` environment variable
-(`/ideas/` on Pages, `/` locally).
+(`/ideas/` on Pages, `/` locally). The site is at <https://loolos.github.io/ideas/>.
 
 ## Guides
 

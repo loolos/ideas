@@ -12,7 +12,8 @@
 ## Code
 
 - React 19 function components and hooks. TypeScript `strict`, no `any` unless commented why.
-- ESLint (typescript-eslint + react-hooks) and Prettier defaults; CI fails on lint errors.
+- ESLint (typescript-eslint + react-hooks); CI fails on lint errors. Format like the existing
+  code: two spaces, single quotes, semicolons, trailing commas.
 - Keep dependencies few. A dependency used by one app is fine if it is small and works
   offline once bundled; anything heavy should be lazy-loaded inside that app with
   `import()` / `React.lazy`.

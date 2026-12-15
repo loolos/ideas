@@ -11,7 +11,7 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
 
 ## Rules that are easy to miss
 
-- An app is a folder `apps/<id>/` with `index.html`, `main.tsx`, `App.tsx`, `meta.ts`,
+- An app is a folder `apps/<id>/` (example: `apps/tally`) with `index.html`, `main.tsx`, `App.tsx`, `meta.ts`,
   `icon.svg`. The folder is the registration; there is no registry file.
 - `meta.ts` ships in the hub bundle: keep it tiny, no heavy imports.
 - The hub must never import app components; that is what keeps it small.
@@ -27,7 +27,7 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
 
 ## Verifying a change
 
-`npm run lint && npm run typecheck && npm run build`, then `npm run preview`: open the hub,
+`npm run check:apps && npm run lint && npm run build` (build includes typecheck), then `npm run preview`: open the hub,
 open the app, download it for offline, switch DevTools to offline, reload, and check the
 console. The dev server has no service worker, so offline must be tested on the preview
 build. A headless Playwright script doing the same is a good substitute.

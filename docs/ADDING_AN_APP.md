@@ -1,6 +1,6 @@
 # Adding a mini app
 
-1. **Pick an id**: short, lowercase, hyphenated, e.g. `color-mixer`. It is the folder name
+1. **Pick an id**: short, lowercase, hyphenated, e.g. `color-mixer` (see `apps/tally` for a small complete example). It is the folder name
    and `meta.id`.
 2. **Create `apps/<id>/`** with:
    - `index.html`: a minimal page with `<div id="root"></div>` and
@@ -16,7 +16,7 @@
 4. **Persist data** only through `shared/storage.ts` with the app's own id.
 5. **Add a row** to the README apps table.
 6. **Test:**
-   - `npm run lint && npm run typecheck`
+   - `npm run check:apps && npm run lint && npm run typecheck`
    - `npm run build && npm run preview`, open the hub, open the app.
    - Download it for offline, set DevTools to offline, reload the app: it still works.
    - Phone-sized screen (about 375px wide) and desktop; touch and keyboard.
