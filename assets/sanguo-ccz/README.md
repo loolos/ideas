@@ -1,0 +1,60 @@
+# Sanguozhi Cao Cao Zhuan (三国志曹操传) assets
+
+Sprites, portraits and maps extracted from the owner's own copy of the game, for
+private prototyping only. All art belongs to KOEI. Do not publish these files,
+do not import them into any app under `apps/` (that would ship them in the Pages
+build), and keep this repository private while they are here.
+
+Nothing in the build reads this folder.
+
+## Layout
+
+| Folder | Contents |
+| --- | --- |
+| `01_头像/` | 228 portraits, 64×80. Named `<id>_<people who use it>.png`; `faces.json` lists the people per face id. |
+| `02_兵种/通用兵种/<group>/<id>_<side>/` | Generic unit sprites, one folder per sprite, one PNG per frame. Sides: 敌军红 enemy, 友军黄 ally, 我军蓝 player. Groups 00–20 are 步兵, 骑兵, 弓兵, 弓骑兵, 武术家, 贼兵, 炮车 (tiers 1–3); 30/31 are tiger/bear tamers; groups named 未命名组 are not identified yet. |
+| `02_兵种/专属造型/<id>/` | Unique sprites (heroes, dancers, ghosts…), same frame layout. |
+| `03_地图/整图/` | All 58 battle maps, full size, 48 px grid. |
+| `03_地图/拼图索引/` | Per map: size in tiles, terrain id per tile (`.json` and `_terrain.csv`). Tile (x, y) is the 48×48 crop at (x·48, y·48) of the full map. |
+| `03_地图/地形图块库/<terrain>/` | Up to 192 visually distinct 48×48 tiles per terrain type, picked from all maps, plus a `_<terrain>_合集.png` sheet (16 per row). `tiles.json` gives each tile's source map and position. |
+| `03_地图/小地图/` | Minimap per battle map. |
+| `04_道具图标/` | 32×32 item sprites and the icon bitmaps from the game DLLs (magenta = transparent). |
+| `05_剧情场景/` | Story scene backgrounds 0–39, 640×400. Scenes 40–114 use a layout not yet decoded. |
+| `tools/` | The scripts that produced all of this. |
+
+### Unit frames
+
+Every frame PNG has transparency. Right-facing frames are the left-facing ones
+mirrored (`(翻转)` files). `_mov_整条.png` etc. are the original strips.
+
+- `mov` (48×48, 11): down walk ×2, up walk ×2, left walk ×2, idle down/up/left, weak ×2
+- `atk` (64×64, 12): attack down ×4, up ×4, left ×4
+- `spc` (48×48, 5): guard down/up/left, hit, cheer
+
+### Terrain ids
+
+0 平原, 1 草原, 2 树林, 3 荒地, 4 山地, 5 岩山, 6 山崖, 7 雪原, 8 桥梁, 9 浅滩,
+10 沼泽, 11 池塘, 12 小河, 13 大河, 14 栅栏, 15 城墙, 16 城内, 17 城门, 18 城池,
+19 关隘, 20 鹿砦, 21 树木, 22 兵营, 23 民居, 24 宝物库, 25 水池, 26 火, 27 船,
+28 祭坛, 29 地下 (names read from `Ekd5.exe`).
+
+## File formats (for re-extracting)
+
+1. The distributed `三国志曹操传.exe` is a Wise installer: after the 12 KB stub,
+   files are raw deflate streams each followed by a CRC32 (`tools/wise.py`,
+   `wise2.py`). Stream 0 is the install script; the 4 bytes before each
+   `%MAINDIR%\…` path are that file's CRC, which recovers the names (`name.py`).
+2. Most `.e5` files are KOEI `Ls12` archives: 16-byte magic, 256-byte
+   dictionary, entry table of big-endian (packed size, size, offset) ending in 0,
+   then a bitstream. A code is n leading 1-bits, then n more bits; code < 256 is
+   a dictionary byte, otherwise a back-reference of distance code−256 and length
+   (next code)+3 (`tools/ls11.c`).
+3. Images are 8-bit indexed. Palettes store each colour as (G, B, R). Indices 0–9
+   are the transparent key, 0–173 are shared, 174–245 belong to the map or scene.
+   Faces and units use `Spalet.e5` entry 0; map *i* uses `Spalet.e5` entry *i*;
+   scene *i* uses `Pmpalet.e5` entry *i*.
+4. `Hm<i>.e5` is the map stored as 48×48 tiles, row by row. The first two bytes
+   of `Hexzmap.e5` entry *i* are its width and height in 16 px units; the rest is
+   one terrain byte per 48 px tile.
+5. The person table is `Data.e5` entry 0: 32-byte records, GBK name first, face
+   id at byte 13.
