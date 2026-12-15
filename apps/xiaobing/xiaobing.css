@@ -52,6 +52,34 @@
   color: #8b1e1e;
 }
 
+.xb-role {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 600;
+  background: #2f5fb8;
+}
+
+.xb-tag.xb-role--bow,
+.xb-role--bow {
+  background: #2f7a4a;
+}
+
+.xb-tag.xb-role--horse,
+.xb-role--horse {
+  background: #8a5a2b;
+}
+
+.xb-story__role {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
 .xb-story__go {
   width: 100%;
   min-height: 52px;
@@ -115,6 +143,7 @@
 }
 
 .xb-tag {
+  white-space: nowrap;
   background: #2f5fb8;
   color: #fff;
   border-radius: 6px;
@@ -364,6 +393,26 @@
 
 /* ---- Effects ---- */
 
+.xb-shot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  animation: xb-shot 0.24s linear forwards;
+}
+
+.xb-shot svg {
+  width: 70%;
+  transform: rotate(var(--angle));
+}
+
+@keyframes xb-shot {
+  to {
+    transform: translate(calc(var(--sx) * 100%), calc(var(--sy) * 100%));
+  }
+}
+
 .xb-fx {
   position: absolute;
   display: flex;
@@ -442,6 +491,10 @@
 
 .xb-ctl--guard {
   grid-area: guard;
+}
+
+.xb-ctl--guard.is-active {
+  box-shadow: 0 0 0 3px #ffd23f;
 }
 
 .xb-pad {
@@ -707,21 +760,8 @@
   .xb-unit,
   .xb-unit *,
   .xb-menu__hero,
-  .xb-result__story {
-  text-align: left;
-  line-height: 1.7;
-}
-
-.xb-result__story p {
-  margin: 0 0 8px;
-}
-
-.xb-result__note {
-  font-size: 0.85rem;
-  color: var(--ui-muted);
-}
-
-.xb-result__art {
+  .xb-result__art,
+  .xb-shot {
     animation: none !important;
     transition: none !important;
   }

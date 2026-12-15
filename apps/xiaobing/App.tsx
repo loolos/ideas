@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { Game, H, NEW_HERO, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
+import { Game, H, NEW_HERO, ROLES, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
 import { UnitArt } from './Sprite';
 import { STAGES } from './stages';
 import './xiaobing.css';
@@ -13,8 +13,18 @@ interface Save {
   hero: Hero;
 }
 
+/** Stage indexes in saves from before the archer and cavalry stages were added. */
+const OLD_STAGE = [0, 1, 3, 5, 7, 8];
+
+function loadSave(): Save | null {
+  const s = storage.get<Save | null>('save2', null);
+  if (s) return s;
+  const old = storage.get<Save | null>('save', null);
+  return old ? { ...old, stage: OLD_STAGE[old.stage] ?? 0 } : null;
+}
+
 export function App() {
-  const [save, setSave] = useState<Save | null>(() => storage.get<Save | null>('save', null));
+  const [save, setSave] = useState<Save | null>(loadSave);
   const [game, setGame] = useState<Game | null>(null);
   const [briefing, setBriefing] = useState(false);
 
@@ -26,7 +36,7 @@ export function App() {
   /** Start a stage; the story screen comes first unless it is a retry. */
   const start = (stage: number, hero: Hero, brief = true) => {
     const s = { stage, hero };
-    storage.set('save', s);
+    storage.set('save2', s);
     setSave(s);
     setBriefing(brief);
     switchTo(new Game(stage, hero));
@@ -72,6 +82,10 @@ function Story({ stage, onGo }: { stage: number; onGo: () => void }) {
       {st.story.map((line) => (
         <p key={line}>{line}</p>
       ))}
+      <p className="xb-story__role">
+        <span className={`xb-role xb-role--${st.role}`}>{ROLES[st.role].name}</span>
+        {ROLES[st.role].help}
+      </p>
       <Button variant="primary" className="xb-story__go" onClick={onGo}>
         出战
       </Button>
@@ -86,11 +100,11 @@ function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => voi
         <UnitArt kind="spear" side="blue" pose="idle" facing="down" weak={false} />
       </div>
       <p className="xb-lead">
-        你叫阿牛，曹营里一名无名小兵。黄巾、董卓、宛城、官渡、赤壁、潼关，三国的大事你都在场，可你碰上的全是小事。
+        你叫阿牛，曹营里一名无名小兵。黄巾、董卓、吕布、官渡、乌桓、赤壁、潼关，三国的大事你都在场，可你碰上的全是小事。你当过步兵，也当过弓兵和骑兵。
       </p>
       <p className="xb-lead xb-lead--small">点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。</p>
       <ul className="xb-rules">
-        <li>每回合只能做一件事：移动（点格子最多走 2 格，或用方向键走 1 格）、攻击或防御。</li>
+        <li>每回合只能做一件事：移动（点亮着的格子，或用方向键走 1 格）、攻击，或者用兵种的本事：步兵防御、弓兵瞄准、骑兵冲锋。</li>
         <li>树林、山丘能减少受到的伤害，站在村庄每回合回血。</li>
         <li>打倒敌人得经验，升级后更强。共 {STAGES.length} 关。</li>
       </ul>
@@ -143,7 +157,7 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
         e.preventDefault();
         game.pressAttack();
       } else if (e.key === 'd' || e.key === 'D') {
-        game.pressGuard();
+        game.pressSpecial();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -161,7 +175,9 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
           <span className="xb-status__turn">回合 {s.turn}</span>
         </div>
         <div className="xb-status__hero">
-          <span className="xb-tag">Lv{s.hero.level}</span>
+          <span className={`xb-tag xb-role--${s.role}`}>
+            {ROLES[s.role].name} Lv{s.hero.level}
+          </span>
           <Bar value={me.hp} max={me.maxHp} tone="hp" label={`兵力 ${me.hp}/${me.maxHp}`} />
           <Bar value={s.hero.xp} max={xpNeeded(s.hero.level)} tone="xp" label="经验" />
           <span className="xb-stats">
@@ -194,8 +210,12 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
             </button>
           ))}
         </div>
-        <Button className="xb-ctl xb-ctl--guard" onClick={() => game.pressGuard()} disabled={busy}>
-          防御
+        <Button
+          className={`xb-ctl xb-ctl--guard${s.mode === 'charge' || s.aim ? ' is-active' : ''}`}
+          onClick={() => game.pressSpecial()}
+          disabled={busy}
+        >
+          {ROLES[s.role].special}
         </Button>
         <Button
           variant="primary"
@@ -285,6 +305,26 @@ function Board({ s, onTap }: { s: Snapshot; onTap: (x: number, y: number) => voi
       <div className="xb-units">
         {s.units.map((u) => (
           <UnitView key={u.id} u={u} />
+        ))}
+        {s.shots.map((sh) => (
+          <span
+            key={sh.id}
+            className="xb-shot"
+            style={
+              {
+                ...cellStyle(sh.x1, sh.y1),
+                '--sx': sh.x2 - sh.x1,
+                '--sy': sh.y2 - sh.y1,
+                '--angle': `${Math.atan2(sh.y2 - sh.y1, sh.x2 - sh.x1)}rad`,
+              } as CSSProperties
+            }
+          >
+            <svg viewBox="0 0 40 8" aria-hidden="true">
+              <line x1="4" y1="4" x2="32" y2="4" stroke="#5a3a1c" strokeWidth="2" />
+              <path d="M32 1 L39 4 L32 7 Z" fill="#d9dee4" />
+              <path d="M4 4 L0 1 M4 4 L0 7" stroke="#e8e2d0" strokeWidth="1.5" />
+            </svg>
+          </span>
         ))}
         {s.fx.map((f) => (
           <span key={f.id} className={`xb-fx xb-fx--${f.tone}`} style={cellStyle(f.x, f.y)}>

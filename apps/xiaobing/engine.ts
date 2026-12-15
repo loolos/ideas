@@ -1,11 +1,13 @@
 // Game rules and turn flow. The Game class owns the state and pushes immutable
 // snapshots to React through subscribe/getSnapshot (useSyncExternalStore).
-import { STAGES, type Kind } from './stages';
+import { STAGES, type Kind, type Role } from './stages';
 
 export type Terrain = 'plain' | 'forest' | 'hill' | 'rock' | 'water' | 'bridge' | 'village';
 export type Side = 'blue' | 'red';
 export type Pose = 'idle' | 'walk' | 'attack' | 'hit' | 'guard' | 'dead' | 'cheer';
 export type Dir = 'down' | 'up' | 'left' | 'right';
+/** move: tap to walk; target: pick whom to attack; charge: pick whom to charge. */
+export type Mode = 'move' | 'target' | 'charge';
 export type Phase = 'player' | 'busy' | 'won' | 'lost';
 
 export const W = 7;
@@ -40,6 +42,14 @@ export interface Fx {
   tone: 'dmg' | 'crit' | 'heal' | 'miss' | 'up';
 }
 
+export interface Shot {
+  id: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 export interface Hero {
   level: number;
   xp: number;
@@ -53,14 +63,48 @@ export interface Snapshot {
   map: Terrain[][];
   units: Unit[];
   phase: Phase;
-  mode: 'move' | 'target';
+  mode: Mode;
   reach: string[];
   targets: string[];
   fx: Fx[];
+  shots: Shot[];
+  role: Role;
+  aim: boolean;
   log: string;
   turn: number;
   hero: Hero;
 }
+
+/** What the soldier serves as in a stage, and how that changes him. */
+export const ROLES: Record<Role, { name: string; move: number; range: [number, number]; atk: number; def: number; special: string; help: string }> = {
+  spear: {
+    name: '步兵',
+    move: 2,
+    range: [1, 1],
+    atk: 0,
+    def: 0,
+    special: '防御',
+    help: '一次走 2 格，攻击身边的敌人。「防御」让这一轮受到的伤害减半。',
+  },
+  bow: {
+    name: '弓兵',
+    move: 2,
+    range: [1, 3],
+    atk: -1,
+    def: -2,
+    special: '瞄准',
+    help: '能射 2–3 格远的敌人，贴身只能拔短刀（伤害减半）。「瞄准」花一回合，下一箭必中且暴击。',
+  },
+  horse: {
+    name: '骑兵',
+    move: 4,
+    range: [1, 1],
+    atk: 1,
+    def: 0,
+    special: '冲锋',
+    help: '一次走 4 格。「冲锋」沿直线冲到同一行或同一列的敌人面前，一回合里又冲又砍，伤害 ×1.5。',
+  },
+};
 
 export const NEW_HERO: Hero = { level: 1, xp: 0, maxHp: 50, atk: 15, def: 7 };
 
@@ -122,7 +166,11 @@ export class Game {
   private map: Terrain[][];
   private units: Unit[];
   private phase: Phase = 'player';
-  private mode: 'move' | 'target' = 'move';
+  private mode: Mode = 'move';
+  private shots: Shot[] = [];
+  private aim = false;
+  private charges = new Map<string, { x: number; y: number }[]>();
+  readonly role: Role;
   private targets: string[] = [];
   private fx: Fx[] = [];
   private log: string;
@@ -138,21 +186,23 @@ export class Game {
     this.stage = stage;
     this.hero = { ...hero };
     const def = STAGES[stage];
+    this.role = def.role;
+    const role = ROLES[def.role];
     this.map = def.map.map((row) => [...row].map((c) => LEGEND[c] ?? 'plain'));
     const me: Unit = {
       id: 'me',
       side: 'blue',
-      kind: 'spear',
+      kind: def.role,
       name: '小兵',
       x: def.start.x,
       y: def.start.y,
       hp: hero.maxHp,
       maxHp: hero.maxHp,
-      atk: hero.atk,
-      def: hero.def,
-      move: 2,
-      rangeMin: 1,
-      rangeMax: 1,
+      atk: hero.atk + role.atk,
+      def: hero.def + role.def,
+      move: role.move,
+      rangeMin: role.range[0],
+      rangeMax: role.range[1],
       facing: 'up',
       pose: 'idle',
       lunge: { dx: 0, dy: 0 },
@@ -212,6 +262,9 @@ export class Game {
       reach: this.phase === 'player' && this.mode === 'move' && me ? [...this.reachable(me).keys()] : [],
       targets: this.phase === 'player' ? [...this.targets] : [],
       fx: [...this.fx],
+      shots: [...this.shots],
+      role: this.role,
+      aim: this.aim,
       log: this.log,
       turn: this.turn,
       hero: { ...this.hero },
@@ -300,20 +353,23 @@ export class Game {
     if (!me) return;
     const other = this.unitAt(x, y);
     if (other && other.side === 'red') {
-      if (this.inRange(me, other)) {
+      const charge = this.mode === 'charge' ? this.charges.get(other.id) : undefined;
+      if (charge) {
+        void this.playerCharge(other, charge);
+      } else if (this.inRange(me, other)) {
         void this.playerAttack(other);
       } else {
         this.mode = 'move';
         this.targets = [];
-        this.log = `${other.name}：兵力 ${other.hp}/${other.maxHp}，攻 ${other.atk}，防 ${other.def}，移动 ${other.move}${other.rangeMax > 1 ? '，射程 2' : ''}。`;
+        this.log = `${other.name}：兵力 ${other.hp}/${other.maxHp}，攻 ${other.atk}，防 ${other.def}，移动 ${other.move}${other.rangeMax > 1 ? `，射程 ${other.rangeMax}` : ''}。`;
         this.emit();
       }
       return;
     }
-    if (this.mode === 'target') {
+    if (this.mode !== 'move') {
       this.mode = 'move';
       this.targets = [];
-      this.log = '已取消攻击。点亮着的格子移动。';
+      this.log = '已取消。点亮着的格子移动。';
       this.emit();
       return;
     }
@@ -326,7 +382,7 @@ export class Game {
       this.emit();
     } else {
       const t = this.map[y][x];
-      this.log = this.passable(x, y) ? '太远了，一次最多走 2 格。' : `${TERRAIN_NAME[t]}过不去。`;
+      this.log = this.passable(x, y) ? `太远了，一次最多走 ${me.move} 格。` : `${TERRAIN_NAME[t]}过不去。`;
       this.emit();
     }
   }
@@ -354,7 +410,7 @@ export class Game {
     if (!me) return;
     const near = this.foes().filter((f) => this.inRange(me, f));
     if (near.length === 0) {
-      this.log = '身边没有敌人。先走到敌人旁边再攻击。';
+      this.log = me.rangeMax > 1 ? '射程里没有敌人（2–3 格）。先走近一点。' : '身边没有敌人。先走到敌人旁边再攻击。';
       this.emit();
     } else if (near.length === 1) {
       void this.playerAttack(near[0]);
@@ -366,14 +422,64 @@ export class Game {
     }
   }
 
-  pressGuard() {
+  /** The role's own button: guard, aim or charge. */
+  pressSpecial() {
     if (this.phase !== 'player') return;
     const me = this.me();
     if (!me) return;
+    if (this.role === 'bow') {
+      this.aim = true;
+      this.addFx(me.x, me.y, '瞄准', 'up');
+      this.log = '你屏住呼吸拉满弓：下一箭必中，而且是暴击。';
+      this.endPlayerTurn();
+      return;
+    }
+    if (this.role === 'horse') {
+      this.charges = this.chargeTargets(me);
+      const ids = [...this.charges.keys()];
+      if (ids.length === 0) {
+        this.log = '冲锋要敌人和你在同一行或同一列，中间没有阻挡，相隔 2–5 格。';
+        this.emit();
+      } else if (ids.length === 1) {
+        const t = this.units.find((u) => u.id === ids[0])!;
+        void this.playerCharge(t, this.charges.get(ids[0])!);
+      } else {
+        this.mode = 'charge';
+        this.targets = ids;
+        this.log = '点一个闪着红光的敌人，向他冲锋。';
+        this.emit();
+      }
+      return;
+    }
     me.guard = true;
     me.pose = 'guard';
     this.log = '你举盾防御，这一轮受到的伤害减半。';
     this.endPlayerTurn();
+  }
+
+  /** Enemies the rider can charge: same row or column, clear ground up to the cell before them. */
+  private chargeTargets(me: Unit) {
+    const out = new Map<string, { x: number; y: number }[]>();
+    for (const f of this.foes()) {
+      if (f.x !== me.x && f.y !== me.y) continue;
+      const d = dist(me, f);
+      if (d < 2 || d > me.move + 1) continue;
+      const sx = Math.sign(f.x - me.x);
+      const sy = Math.sign(f.y - me.y);
+      const path: { x: number; y: number }[] = [];
+      let ok = true;
+      for (let i = 1; i < d; i++) {
+        const x = me.x + sx * i;
+        const y = me.y + sy * i;
+        if (!this.passable(x, y) || this.unitAt(x, y)) {
+          ok = false;
+          break;
+        }
+        path.push({ x, y });
+      }
+      if (ok) out.set(f.id, path);
+    }
+    return out;
   }
 
   // ---- Actions ----
@@ -382,14 +488,14 @@ export class Game {
     return new Promise<void>((r) => setTimeout(r, reducedMotion() ? Math.min(ms, 60) : ms));
   }
 
-  private async walk(u: Unit, path: { x: number; y: number }[]) {
+  private async walk(u: Unit, path: { x: number; y: number }[], ms = 170) {
     u.pose = 'walk';
     for (const c of path) {
       u.facing = dirOf(c.x - u.x, c.y - u.y);
       u.x = c.x;
       u.y = c.y;
       this.emit();
-      await this.wait(170);
+      await this.wait(ms);
       if (!this.alive) return;
     }
     u.pose = 'idle';
@@ -404,27 +510,40 @@ export class Game {
     }, 900);
   }
 
-  private async strike(a: Unit, b: Unit) {
+  private async strike(a: Unit, b: Unit, mult = 1) {
     const dx = Math.sign(b.x - a.x);
     const dy = Math.sign(b.y - a.y);
+    const far = dist(a, b) > 1;
     a.facing = dirOf(b.x - a.x, b.y - a.y);
     b.facing = dirOf(a.x - b.x, a.y - b.y);
     a.pose = 'attack';
-    a.lunge = { dx, dy };
+    a.lunge = far ? { dx: 0, dy: 0 } : { dx, dy };
     this.emit();
-    await this.wait(260);
+    await this.wait(far ? 180 : 260);
     if (!this.alive) return;
+    if (far) {
+      const shot = { id: ++this.fxId, x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+      this.shots.push(shot);
+      this.emit();
+      await this.wait(240);
+      this.shots = this.shots.filter((s) => s !== shot);
+      if (!this.alive) return;
+    }
 
+    const sure = a.id === 'me' && this.aim;
+    if (a.id === 'me') this.aim = false;
+    const close = a.kind === 'bow' && !far;
     const terrain = this.map[b.y][b.x];
     const missChance = 0.06 + (terrain === 'forest' ? 0.08 : 0);
     let text: string;
-    if (Math.random() < missChance) {
+    if (!sure && Math.random() < missChance) {
       this.addFx(b.x, b.y, '闪避', 'miss');
       text = `${b.id === 'me' ? '你' : b.name}闪开了这一击。`;
     } else {
-      const crit = Math.random() < 0.12;
-      let dmg = (a.atk - b.def / 2) * (1 - TERRAIN_DEF[terrain]) * (0.85 + Math.random() * 0.3);
+      const crit = sure || Math.random() < 0.12;
+      let dmg = (a.atk - b.def / 2) * (1 - TERRAIN_DEF[terrain]) * (0.85 + Math.random() * 0.3) * mult;
       if (crit) dmg *= 1.5;
+      if (close) dmg *= 0.5;
       if (b.guard) dmg *= 0.5;
       const n = Math.max(1, Math.round(dmg));
       b.hp = Math.max(0, b.hp - n);
@@ -432,7 +551,8 @@ export class Game {
       this.addFx(b.x, b.y, crit ? `暴击 ${n}` : `${n}`, crit ? 'crit' : 'dmg');
       const who = a.id === 'me' ? '你' : a.name;
       const whom = b.id === 'me' ? '你' : b.name;
-      text = `${who}${crit ? '奋力一击' : '攻击'}${whom}，造成 ${n} 点伤害${b.guard ? '（已防御）' : ''}。`;
+      const verb = mult > 1 ? '冲锋撞向' : close ? '拔刀砍向' : far ? '一箭射中' : crit ? '奋力一击' : '攻击';
+      text = `${who}${verb}${whom}，造成 ${n} 点伤害${crit && mult === 1 && verb !== '奋力一击' ? '（暴击）' : ''}${b.guard ? '（已防御）' : ''}。`;
       if (b.hp === 0) text += b.id === 'me' ? '你倒下了……' : `${b.name}被击倒！`;
     }
     this.log = text;
@@ -453,6 +573,22 @@ export class Game {
     if (!this.alive) return;
     const t = this.map[me.y][me.x];
     this.log = `移动到${TERRAIN_NAME[t]}。`;
+    this.endPlayerTurn();
+  }
+
+  private async playerCharge(target: Unit, path: { x: number; y: number }[]) {
+    const me = this.me();
+    if (!me) return;
+    this.phase = 'busy';
+    this.mode = 'move';
+    this.targets = [];
+    await this.walk(me, path, 110);
+    if (!this.alive) return;
+    await this.strike(me, target, 1.5);
+    if (!this.alive) return;
+    this.gainXp(target.hp === 0 ? FOE_BASE[target.kind].xp : 3, me);
+    if (target.hp === 0) await this.wait(300);
+    if (!this.alive) return;
     this.endPlayerTurn();
   }
 
@@ -482,8 +618,8 @@ export class Game {
       h.atk += 2;
       h.def += 1;
       me.maxHp = h.maxHp;
-      me.atk = h.atk;
-      me.def = h.def;
+      me.atk = h.atk + ROLES[this.role].atk;
+      me.def = h.def + ROLES[this.role].def;
       me.hp = Math.min(me.maxHp, me.hp + 10);
       this.addFx(me.x, me.y, `升级 Lv${h.level}`, 'up');
       this.log += ` 升到 ${h.level} 级！`;
