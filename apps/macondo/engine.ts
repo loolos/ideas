@@ -1,4 +1,4 @@
-import { DAYS, MAX_MEMORY, THINGS, type Thing } from './data';
+import { DAYS, EGGS, MAX_MEMORY, THINGS, type Thing } from './data';
 
 export type LabelState = 'none' | 'fresh' | 'faded';
 
@@ -71,4 +71,11 @@ export function runNight(board: Board, day: number, rand: () => number = Math.ra
 
 export function remembered(board: Board): number {
   return THINGS.filter((t) => board[t.id].memory > 0).length;
+}
+
+/** Eggs that are complete on `day` and not in `found` yet. */
+export function newEggs(board: Board, day: number, found: string[]): string[] {
+  return EGGS.filter(
+    (e) => !found.includes(e.id) && (e.day === undefined || e.day === day) && e.needs.every((id) => board[id].label !== 'none' && board[id].memory > 0),
+  ).map((e) => e.id);
 }
