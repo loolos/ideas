@@ -42,9 +42,9 @@ export interface Room {
   cells: number[];
 }
 
-/** 0 seed, 1 crumb, 2 sugar, 3 insect */
-export type FoodKind = 0 | 1 | 2 | 3;
-export const FOOD_AMOUNT: Record<FoodKind, number> = { 0: 3, 1: 6, 2: 10, 3: 16 };
+/** 0 seed, 1 crumb, 2 sugar, 3 insect, 4 dead spider */
+export type FoodKind = 0 | 1 | 2 | 3 | 4;
+export const FOOD_AMOUNT: Record<FoodKind, number> = { 0: 3, 1: 6, 2: 10, 3: 16, 4: 12 };
 
 export interface Item {
   id: number;
@@ -57,7 +57,7 @@ export interface Item {
   found: boolean;
 }
 
-export type Task = 'idle' | 'eat' | 'forage' | 'dig' | 'nurse' | 'rest';
+export type Task = 'idle' | 'eat' | 'forage' | 'dig' | 'nurse' | 'rest' | 'fight' | 'plug';
 
 export interface Ant {
   id: number;
@@ -95,6 +95,27 @@ export interface Brood {
   carrier: number;
   claim: number;
   small: boolean;
+  /** Ticks spent under water. */
+  wet: number;
+}
+
+export interface Spider {
+  x: number;
+  px: number;
+  mt: number;
+  hp: number;
+  max: number;
+  biteT: number;
+  dir: number;
+  age: number;
+}
+
+/** Where the sun is drawn, in cells, or null at night. */
+export function sunPos(tick: number) {
+  const t = (tick % DAY) / DAY;
+  if (t >= NIGHT_FROM) return null;
+  const p = Math.min(1, t / (NIGHT_FROM - 0.02));
+  return { x: p * W, y: G * (0.85 - Math.sin(p * Math.PI) * 0.65) };
 }
 
 export interface Queen {
@@ -128,10 +149,12 @@ export interface Stats {
   larvae: number;
   pupae: number;
   stock: number;
-  roles: Record<'forage' | 'dig' | 'nurse' | 'rest', number>;
+  roles: Record<'forage' | 'dig' | 'nurse' | 'rest' | 'fight', number>;
   dug: number;
   rooms: number;
   phase: Queen['phase'];
+  raining: boolean;
+  spider: boolean;
 }
 
 const ENERGY = 6000;
@@ -147,7 +170,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
 const sign = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : 0);
 const NB = [-1, 1, -W, W];
 
-type Goal = 'surface' | 'entrance' | 'dig' | 'food' | 'store' | 'nursery' | 'queen' | 'rest' | number;
+type Goal = 'surface' | 'entrance' | 'dig' | 'food' | 'store' | 'nursery' | 'queen' | 'rest' | 'dry' | number;
 
 export class Sim {
   tick = 0;
@@ -170,6 +193,24 @@ export class Sim {
   spawnT = 600;
   opened = false;
   firstWorker = false;
+  water = new Uint8Array(W * H);
+  /** Rain ticks left. */
+  rain = 0;
+  /** Ticks since the rain began. */
+  rainFor = 0;
+  rainbowT = 0;
+  spider: Spider | null = null;
+  /** Things that happened, for achievements and easter eggs. */
+  flags: Record<string, number> = {};
+  crowned = false;
+  queenTaps = 0;
+  sunTaps = 0;
+  shadesT = 0;
+  partyT = 0;
+  collapsed = false;
+  /** Not saved: recent sugar drops, and a stomp for the view to animate. */
+  sugarTimes: number[] = [];
+  stompFx: { x: number } | null = null;
   /** Bumped when open cells change (paths); terrainVer also when the mound changes. */
   ver = 0;
   terrainVer = 0;
@@ -231,6 +272,18 @@ export class Sim {
 
   private open(i: number) {
     return i >= G * W && i < W * H && this.cells[i] === C_DUG;
+  }
+
+  private dry(i: number) {
+    return this.open(i) && !this.water[i];
+  }
+
+  entranceOpen() {
+    return this.cells[idx(this.E, G)] === C_DUG;
+  }
+
+  flag(name: string) {
+    this.flags[name] = (this.flags[name] ?? 0) + 1;
   }
 
   private say(key: string, arg?: string) {
@@ -358,10 +411,17 @@ export class Sim {
     this.planned[c] = 0;
     this.ver++;
     this.terrainVer++;
-    if (c === idx(this.E, G) && this.queen.phase !== 'dig' && !this.opened) {
-      this.opened = true;
-      this.say('opened');
+    if (c === idx(this.E, G) && this.queen.phase !== 'dig') {
+      if (!this.opened) {
+        this.opened = true;
+        this.say('opened');
+      } else if (this.collapsed) {
+        this.collapsed = false;
+        this.flag('rebuilt');
+        this.say('rebuilt');
+      } else this.say('reopened');
     }
+    if (Math.floor(c / W) >= H - 10) this.flag('deep');
   }
 
   /** Drops one load of soil on the surface; it rolls down the mound until it rests. */
@@ -380,6 +440,7 @@ export class Sim {
     while (this.mound[c] >= MOUND_MAX && c + out >= 0 && c + out < W) c += out;
     if (this.mound[c] >= MOUND_MAX) return;
     this.mound[c]++;
+    if (this.mound[c] === MOUND_MAX) this.flag('moundMax');
     this.cells[idx(c, G - this.mound[c])] = C_MOUND;
     this.terrainVer++;
   }
@@ -437,34 +498,50 @@ export class Sim {
       case 'entrance':
         t = [idx(this.E, G)];
         break;
-      case 'dig':
+      case 'dig': {
+        // While it rains the plugged entrance stays shut.
+        const shut = this.rain > 0 ? idx(this.E, G) : -1;
         for (let i = G * W; i < W * H; i++) {
           if (this.cells[i] !== C_DUG) continue;
           const x = i % W;
-          if (NB.some((o) => !((o === -1 && x === 0) || (o === 1 && x === W - 1)) && this.planned[i + o] && this.cells[i + o] === C_SOIL))
+          if (
+            NB.some(
+              (o) =>
+                !((o === -1 && x === 0) || (o === 1 && x === W - 1)) &&
+                i + o !== shut &&
+                this.planned[i + o] &&
+                this.cells[i + o] === C_SOIL,
+            )
+          )
             t.push(i);
         }
+        break;
+      }
+      case 'dry':
+        for (let i = G * W; i < W * H; i++) if (this.dry(i)) t.push(i);
         break;
       case 'food':
         for (let i = G * W; i < W * H; i++) if (this.food[i] > 0 && this.open(i)) t.push(i);
         break;
       case 'store': {
-        const room = this.roomCells('food');
-        t = (room.length ? room : queenRoom).filter((c) => this.food[c] < 4);
+        const room = this.roomCells('food').filter((c) => !this.water[c]);
+        t = (room.length ? room : queenRoom).filter((c) => this.food[c] < 4 && !this.water[c]);
         break;
       }
       case 'nursery': {
-        const room = this.roomCells('nursery');
         const at = this.broodAt();
-        t = (room.length ? room : queenRoom).filter((c) => (at.get(c) ?? 0) < 2);
+        const free = (c: number) => (at.get(c) ?? 0) < 2 && !this.water[c];
+        t = this.roomCells('nursery').filter(free);
+        if (!t.length) t = queenRoom.filter(free);
+        if (!t.length) for (const r of this.rooms) t.push(...r.cells.filter((c) => this.open(c) && free(c)));
         break;
       }
       case 'queen':
         t = [idx(this.queen.x, this.queen.y)];
         break;
       case 'rest':
-        t = this.roomCells('rest');
-        if (!t.length) for (const r of this.rooms) if (r.kind !== 'food') t.push(...r.cells.filter((c) => this.open(c)));
+        t = this.roomCells('rest').filter((c) => !this.water[c]);
+        if (!t.length) for (const r of this.rooms) if (r.kind !== 'food') t.push(...r.cells.filter((c) => this.dry(c)));
         break;
     }
     f = this.bfs(t);
@@ -555,6 +632,16 @@ export class Sim {
     if (this.items.length >= 14) return false;
     const amount = FOOD_AMOUNT[kind];
     this.items.push({ id: this.nextId++, x: Math.max(0, Math.min(W - 1, x)), kind, amount, max: amount, user: true, found: false });
+    if (this.isNight()) this.flag('midnight');
+    if (kind === 2) {
+      this.sugarTimes = [...this.sugarTimes.filter((t) => this.tick - t < 300), this.tick];
+      if (this.sugarTimes.length >= 5) {
+        this.sugarTimes = [];
+        this.partyT = 900;
+        this.flag('sugarParty');
+        this.say('party');
+      }
+    }
     return true;
   }
 
@@ -578,6 +665,12 @@ export class Sim {
       }
     }
 
+    this.stepWeather(night);
+    this.stepSpider();
+    if (this.partyT > 0) this.partyT--;
+    if (this.shadesT > 0) this.shadesT--;
+    if (this.rainbowT > 0) this.rainbowT--;
+
     this.stepQueen();
     this.stepBrood();
     for (const a of this.ants) this.stepAnt(a, night);
@@ -593,13 +686,13 @@ export class Sim {
     cs.hasNursery = nurseryRoom.length > 0;
     const nset = new Set(nurseryRoom);
     cs.hungryLarvae = this.brood.filter((b) => this.hungry(b) && !b.claim).length;
-    cs.looseBrood = cs.hasNursery ? this.brood.filter((b) => !b.carrier && !b.claim && !nset.has(b.cell)).length : 0;
+    cs.looseBrood = this.brood.filter((b) => this.loose(b, nset)).length;
     cs.queenHungry = this.queen.phase === 'reign' && this.queen.energy < 60 && !this.queen.claim;
     let left = 0;
     for (let i = G * W; i < W * H; i++) if (this.planned[i] && this.cells[i] === C_SOIL) left++;
     cs.planLeft = left;
     cs.items = this.items.length;
-    const by = { forage: 0, dig: 0, nurse: 0, rest: 0 };
+    const by = { forage: 0, dig: 0, nurse: 0, rest: 0, fight: 0 };
     let workers = 0;
     for (const a of this.ants) {
       if (a.dead) continue;
@@ -608,6 +701,8 @@ export class Sim {
     }
     cs.byTask = by;
     cs.workers = workers;
+    if (workers === 42) this.flag('answer42');
+    if (this.spider) this.recruit(by.fight, workers);
 
     if (this.opened && left === 0 && this.queen.phase === 'reign') {
       let dug = 0;
@@ -618,6 +713,13 @@ export class Sim {
         if (kind) this.say('room', kind);
       }
     }
+  }
+
+  /** Brood that should be carried somewhere: outside the nursery, or under water. */
+  private loose(b: Brood, nursery: Set<number>) {
+    if (b.carrier || b.claim) return false;
+    if (this.water[b.cell]) return true;
+    return nursery.size > 0 && !nursery.has(b.cell);
   }
 
   private hungry(b: Brood) {
@@ -670,8 +772,18 @@ export class Sim {
       return;
     }
 
-    // Resting in the royal chamber: small fidgets.
-    if (q.mt >= 40) {
+    // A flooded queen wades to the nearest dry cell.
+    if (this.water[idx(q.x, q.y)]) {
+      if (q.mt >= PERIOD_QUEEN * 2) {
+        q.mt = 0;
+        q.px = q.x;
+        q.py = q.y;
+        this.go(q, 'dry');
+        if (q.x !== q.px || q.y !== q.py) q.ang = Math.atan2(q.y - q.py, q.x - q.px);
+        this.fields.delete('queen');
+      }
+    } else if (q.mt >= 40) {
+      // Resting in the royal chamber: small fidgets.
       q.mt = 0;
       q.px = q.x;
       q.py = q.y;
@@ -717,6 +829,7 @@ export class Sim {
       carrier: 0,
       claim: 0,
       small: founding,
+      wet: 0,
     });
     if (q.laid === 1) this.say('eggs');
   }
@@ -729,6 +842,14 @@ export class Sim {
         if (c && !c.dead) b.cell = idx(c.x, c.y);
         else b.carrier = 0;
       }
+      if (this.water[b.cell] && !b.carrier) {
+        if (++b.wet > 900) {
+          b.t = -1;
+          changed = true;
+          this.say('drowned');
+          continue;
+        }
+      } else b.wet = 0;
       b.t++;
       if (b.stage === 0 && b.t >= 500) {
         b.stage = 1;
@@ -841,7 +962,7 @@ export class Sim {
       return;
     }
     a.mt++;
-    if (a.mt < (a.carry ? PERIOD_CARRY : PERIOD_WORKER)) return;
+    if (a.mt < this.period(a)) return;
     a.mt = 0;
     a.px = a.x;
     a.py = a.y;
@@ -849,6 +970,14 @@ export class Sim {
     if (a.task === 'idle') this.chooseTask(a, night);
     this.act(a, night);
     if (a.x !== a.px || a.y !== a.py) a.ang = Math.atan2(a.y - a.py, a.x - a.px);
+  }
+
+  /** Ticks between actions: slower carrying or wading, faster after a sugar party. */
+  period(a: Ant) {
+    let p = a.carry ? PERIOD_CARRY : PERIOD_WORKER;
+    if (a.y >= G && this.water[idx(a.x, a.y)]) p *= 2;
+    if (this.partyT > 0) p -= 1;
+    return p;
   }
 
   private act(a: Ant, night: boolean) {
@@ -863,6 +992,10 @@ export class Sim {
         return this.doNurse(a);
       case 'rest':
         return this.doRest(a);
+      case 'fight':
+        return this.doFight(a);
+      case 'plug':
+        return this.doPlug(a);
     }
   }
 
@@ -871,6 +1004,12 @@ export class Sim {
     a.timer = 0;
     if (a.energy < ENERGY * 0.4 && cs.stock > 0) {
       a.task = 'eat';
+      a.phase = 'go';
+      return;
+    }
+    // Rain: the first free ant underground goes to plug the entrance.
+    if (this.rain > 0 && this.rainFor > 300 && a.y >= G && this.entranceOpen() && !this.ants.some((b) => b.task === 'plug' && !b.dead)) {
+      a.task = 'plug';
       a.phase = 'go';
       return;
     }
@@ -884,9 +1023,9 @@ export class Sim {
     const nurseNeed = (cs.stock > 0 ? cs.hungryLarvae : 0) + cs.looseBrood + (cs.queenHungry && cs.stock > 0 ? 2 : 0);
     const stim = {
       nurse: (nurseNeed * 1.5) / (1 + cs.byTask.nurse),
-      dig: !this.opened ? 3 : cs.planLeft > 0 ? Math.min(2, 0.3 + cs.planLeft / 40) / (1 + cs.byTask.dig * 0.25) : 0,
+      dig: !this.entranceOpen() && this.rain === 0 ? 3 : cs.planLeft > 0 ? Math.min(2, 0.3 + cs.planLeft / 40) / (1 + cs.byTask.dig * 0.25) : 0,
       forage:
-        night || !this.opened
+        night || this.rain > 0 || !this.entranceOpen()
           ? 0
           : (cs.stock < target ? 0.4 + (1.6 * (target - cs.stock)) / target : 0.15) + (cs.items > 0 ? 0.3 : 0),
     };
@@ -915,9 +1054,10 @@ export class Sim {
       a.target = -1;
       return true;
     }
-    if (cs.hasNursery) {
+    {
       const nset = new Set(this.roomCells('nursery'));
-      const loose = this.brood.find((b) => !b.carrier && !b.claim && !nset.has(b.cell));
+      const loose =
+        this.brood.find((b) => this.loose(b, nset) && this.water[b.cell]) ?? this.brood.find((b) => this.loose(b, nset));
       if (loose) {
         loose.claim = a.id;
         a.carryId = loose.id;
@@ -964,7 +1104,7 @@ export class Sim {
         return;
       }
       case 'search': {
-        if (night || ++a.timer > 160) {
+        if (night || this.rain > 0 || ++a.timer > 160) {
           a.phase = 'home';
           return;
         }
@@ -1023,6 +1163,7 @@ export class Sim {
           if (this.food[i] < 4) {
             this.food[i]++;
             this.foodKind[i] = a.carryKind;
+            this.flag(`stored${a.carryKind}`);
             a.carry = 0;
             this.dynVer++;
           }
@@ -1125,6 +1266,7 @@ export class Sim {
         const r = this.go(a, b.cell);
         if (r < 0) return this.done(a);
         if (r === 1) {
+          if (this.water[b.cell]) this.flag('rescue');
           b.carrier = a.id;
           a.carry = 3;
           a.phase = 'toNursery';
@@ -1154,10 +1296,245 @@ export class Sim {
     if (--a.timer <= 0) this.done(a);
   }
 
+  // ---------- weather, enemies, player ----------
+
+  private stepWeather(night: boolean) {
+    if (this.rain > 0) {
+      this.rain--;
+      this.rainFor++;
+      for (let x = 0; x < W; x++) this.pher[x] *= 0.98;
+      if (this.spider) {
+        this.spider = null;
+        this.flag('washSpider');
+        this.say('washSpider');
+      }
+      if (this.entranceOpen() && this.tick % 4 === 0) this.flood();
+      if (this.rain === 0) {
+        this.flag('rainEnd');
+        this.say('rainEnd');
+        if (!night) {
+          this.rainbowT = 500;
+          this.flag('rainbow');
+        }
+        this.ver++; // the entrance may be dug open again
+      }
+    } else if (this.tick % 15 === 0) {
+      // Water soaks away from the top down.
+      for (let i = G * W; i < W * H; i++)
+        if (this.water[i]) {
+          this.water[i] = 0;
+          this.dynVer++;
+          break;
+        }
+    }
+    if (this.tick % 300 === 0)
+      for (let i = G * W; i < W * H; i++)
+        if (this.water[i] && this.food[i] > 0) {
+          this.food[i]--;
+          this.dynVer++;
+        }
+  }
+
+  /** Rain runs in through the entrance and fills the lowest open cell it can reach. */
+  private flood() {
+    const seen = new Uint8Array(W * H);
+    const start = idx(this.E, G);
+    const q = [start];
+    seen[start] = 1;
+    let low: number[] = [];
+    let lowY = -1;
+    for (let h = 0; h < q.length; h++) {
+      const c = q[h];
+      const y = Math.floor(c / W);
+      if (!this.water[c] && y >= lowY) {
+        if (y > lowY) low = [];
+        lowY = y;
+        low.push(c);
+      }
+      const x = c % W;
+      for (const o of NB) {
+        if ((o === -1 && x === 0) || (o === 1 && x === W - 1)) continue;
+        const n = c + o;
+        if (!seen[n] && this.open(n)) {
+          seen[n] = 1;
+          q.push(n);
+        }
+      }
+    }
+    const best = low.length ? low[rnd(low.length)] : -1;
+    if (best >= 0 && best !== start) {
+      this.water[best] = 1;
+      this.dynVer++;
+    }
+  }
+
+  startRain(): boolean {
+    if (this.rain > 0) return false;
+    this.rain = 1100 + rnd(500);
+    this.rainFor = 0;
+    this.rainbowT = 0;
+    this.say('rain');
+    return true;
+  }
+
+  spawnSpider(): boolean {
+    if (this.spider || !this.opened) return false;
+    const x = Math.random() < 0.5 ? 0 : W - 1;
+    this.spider = { x, px: x, mt: 0, hp: 50, max: 50, biteT: 0, dir: x ? -1 : 1, age: 0 };
+    this.say('spider');
+    return true;
+  }
+
+  private stepSpider() {
+    const sp = this.spider;
+    if (!sp) return;
+    sp.age++;
+    if (sp.biteT > 0) sp.biteT--;
+    const near = this.ants.filter((a) => !a.dead && a.y < G && Math.abs(a.x - sp.x) <= 1);
+    if (near.length && sp.biteT === 0) {
+      this.die(near[rnd(near.length)]);
+      sp.biteT = 40;
+    }
+    if (sp.age > DAY * 2) {
+      this.spider = null;
+      this.say('spiderLeft');
+      return;
+    }
+    if (++sp.mt < 7) return;
+    sp.mt = 0;
+    sp.px = sp.x;
+    // Stalk the closest ant outside, or lurk near the entrance.
+    let target = this.E + (sp.x < this.E ? -3 : 3);
+    let bestD = 99;
+    for (const a of this.ants)
+      if (!a.dead && a.y < G && Math.abs(a.x - sp.x) < bestD) {
+        bestD = Math.abs(a.x - sp.x);
+        target = a.x;
+      }
+    if (Math.abs(target - sp.x) > 1) {
+      sp.dir = Math.sign(target - sp.x);
+      sp.x = Math.max(0, Math.min(W - 1, sp.x + sp.dir));
+    }
+  }
+
+  /** Alarm: enough older ants leave what they are doing to fight the spider. */
+  private recruit(fighters: number, workers: number) {
+    const want = Math.min(14, Math.max(3, Math.ceil(workers * 0.45)));
+    if (fighters >= want) return;
+    const sp = this.spider!;
+    const pool = this.ants
+      .filter((a) => !a.dead && a.task !== 'fight' && a.task !== 'plug' && a.carry !== 3 && (a.y < G || a.age > DAY))
+      .sort((a, b) => (a.y < G ? Math.abs(a.x - sp.x) : 100 + (a.y - G)) - (b.y < G ? Math.abs(b.x - sp.x) : 100 + (b.y - G)));
+    for (const a of pool.slice(0, want - fighters)) {
+      this.done(a);
+      a.task = 'fight';
+      a.phase = '';
+    }
+  }
+
+  private doFight(a: Ant) {
+    const sp = this.spider;
+    if (!sp) return this.done(a);
+    if (a.y >= G) {
+      if (this.go(a, 'surface') < 0) this.done(a);
+      return;
+    }
+    if (Math.abs(sp.x - a.x) > 1) return this.surfaceStep(a, Math.sign(sp.x - a.x));
+    a.ang = sp.x >= a.x ? 0 : Math.PI;
+    if (Math.random() < 0.12 && --sp.hp <= 0) this.killSpider('fight');
+  }
+
+  private killSpider(how: 'fight' | 'stomp') {
+    const sp = this.spider;
+    if (!sp) return;
+    this.spider = null;
+    this.items.push({ id: this.nextId++, x: sp.x, kind: 4, amount: 12, max: 12, user: false, found: true });
+    this.flag(how === 'fight' ? 'spiderKill' : 'stompSpider');
+    this.say(how === 'fight' ? 'spiderKill' : 'stompSpider');
+    for (const a of this.ants) if (a.task === 'fight') this.done(a);
+  }
+
+  private doPlug(a: Ant) {
+    const ent = idx(this.E, G);
+    if (this.rain === 0 || !this.entranceOpen()) return this.done(a);
+    const r = this.go(a, 'entrance');
+    if (r < 0) return this.done(a);
+    if (r === 0) return;
+    // Step below the entrance, then pull soil into it.
+    if (!this.open(ent + W)) return this.done(a);
+    this.place(a, this.E, G + 1);
+    this.water[ent] = 0;
+    this.cells[ent] = C_SOIL;
+    this.planned[ent] = 1;
+    this.ver++;
+    this.terrainVer++;
+    this.flag('plug');
+    this.say('plugged');
+    this.done(a);
+  }
+
+  /** A giant foot comes down at column x. */
+  stomp(x: number) {
+    this.stompFx = { x };
+    this.flag('stomp');
+    for (const a of this.ants) if (!a.dead && a.y < G && Math.abs(a.x - x) <= 2) this.die(a);
+    if (this.spider && Math.abs(this.spider.x - x) <= 2) this.killSpider('stomp');
+    for (let c = Math.max(0, x - 2); c <= Math.min(W - 1, x + 2); c++) {
+      const h = Math.floor(this.mound[c] * 0.4);
+      for (let y = G - this.mound[c]; y < G - h; y++) this.cells[idx(c, y)] = C_AIR;
+      this.mound[c] = h;
+    }
+    let caved = false;
+    if (Math.abs(x - this.E) <= 2 && this.opened)
+      for (let y = G; y <= G + 2; y++)
+        for (let c = Math.max(0, x - 2); c <= Math.min(W - 1, x + 2); c++) {
+          const i = idx(c, y);
+          if (this.cells[i] !== C_DUG) continue;
+          this.cells[i] = C_SOIL;
+          this.planned[i] = 1;
+          this.water[i] = 0;
+          caved = true;
+          for (const a of this.ants) if (!a.dead && idx(a.x, a.y) === i) this.die(a);
+          this.brood = this.brood.filter((b) => b.cell !== i || b.carrier);
+        }
+    this.ver++;
+    this.terrainVer++;
+    this.dynVer++;
+    if (caved && !this.entranceOpen()) {
+      this.collapsed = true;
+      this.flag('collapse');
+      this.say('collapse');
+    } else this.say('stomp');
+  }
+
+  /** Taps on the sun or the queen. Returns what was hit. */
+  tap(x: number, y: number): 'sun' | 'queen' | null {
+    const sun = sunPos(this.tick);
+    if (sun && Math.hypot(x - sun.x, y - sun.y) < 2.2) {
+      if (++this.sunTaps >= 5 && !this.shadesT) {
+        this.sunTaps = 0;
+        this.shadesT = DAY / 2;
+        this.flag('shades');
+        this.say('shades');
+      }
+      return 'sun';
+    }
+    const q = this.queen;
+    if (Math.hypot(x - (q.x + 0.5), y - (q.y + 0.5)) < 2) {
+      if (++this.queenTaps >= 7 && !this.crowned) {
+        this.crowned = true;
+        this.flag('crown');
+        this.say('crown');
+      }
+      return 'queen';
+    }
+    return null;
+  }
+
   // ---------- read-outs ----------
 
   stats(): Stats {
-    const roles = { forage: 0, dig: 0, nurse: 0, rest: 0 };
+    const roles = { forage: 0, dig: 0, nurse: 0, rest: 0, fight: 0 };
     let workers = 0;
     for (const a of this.ants) {
       if (a.dead) continue;
@@ -1182,6 +1559,8 @@ export class Sim {
       dug,
       rooms: this.rooms.filter((r) => r.cells.some((c) => this.cells[c] === C_DUG)).length,
       phase: this.queen.phase,
+      raining: this.rain > 0,
+      spider: !!this.spider,
     };
   }
 
@@ -1209,6 +1588,16 @@ export class Sim {
       spawnT: this.spawnT,
       opened: this.opened,
       firstWorker: this.firstWorker,
+      water: str(this.water),
+      rain: this.rain,
+      rainFor: this.rainFor,
+      rainbowT: this.rainbowT,
+      spider: this.spider,
+      flags: this.flags,
+      crowned: this.crowned,
+      shadesT: this.shadesT,
+      partyT: this.partyT,
+      collapsed: this.collapsed,
     });
   }
 
@@ -1241,7 +1630,18 @@ export class Sim {
         spawnT: d.spawnT,
         opened: d.opened,
         firstWorker: d.firstWorker,
+        rain: d.rain ?? 0,
+        rainFor: d.rainFor ?? 0,
+        rainbowT: d.rainbowT ?? 0,
+        spider: d.spider ?? null,
+        flags: d.flags ?? {},
+        crowned: d.crowned ?? false,
+        shadesT: d.shadesT ?? 0,
+        partyT: d.partyT ?? 0,
+        collapsed: d.collapsed ?? false,
       });
+      if (d.water) arr(s.water, d.water);
+      for (const b of s.brood) b.wet ??= 0;
       for (const r of s.rooms) for (const c of r.cells) s.roomOf[c] = r.id;
       s.updateColonyStats();
       return s;

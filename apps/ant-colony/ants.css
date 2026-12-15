@@ -130,3 +130,95 @@
   background: var(--ui-accent);
   color: var(--ui-accent-text);
 }
+
+.r-fight { background: #ff4d4d; }
+
+.ants-log .ants-toast {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+
+.ants-row .ui-btn {
+  min-width: 44px;
+}
+
+.ants-food {
+  font-size: 0.9rem;
+  padding: 6px 10px;
+}
+
+.ants-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ants-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: var(--ui-surface);
+  border-radius: 16px 16px 0 0;
+  padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.ants-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: sticky;
+  top: -14px;
+  background: var(--ui-surface);
+  padding: 4px 0 8px;
+}
+
+.ants-sheet__head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.ants-ach {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ants-ach li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  opacity: 0.55;
+}
+
+.ants-ach li.is-got {
+  opacity: 1;
+  border-color: var(--ui-accent);
+}
+
+.ants-ach__icon {
+  font-size: 1.5rem;
+  width: 2rem;
+  text-align: center;
+  flex: none;
+}
+
+.ants-ach b,
+.ants-ach small {
+  display: block;
+}
+
+.ants-ach small {
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+}

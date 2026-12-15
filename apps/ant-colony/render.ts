@@ -1,4 +1,4 @@
-import { C_DUG, C_SOIL, DAY, G, H, NIGHT_FROM, W, type Ant, type FoodKind, type RoomKind, type Sim } from './sim';
+import { C_DUG, C_SOIL, DAY, G, H, NIGHT_FROM, W, sunPos, type Ant, type FoodKind, type RoomKind, type Sim } from './sim';
 
 /** Stable per-cell noise in [0, 1). */
 function hash(i: number) {
@@ -87,6 +87,7 @@ export interface DrawOpts {
   labels: boolean;
   zh: boolean;
   reduced: boolean;
+  foot?: { x: number; k: number };
 }
 
 const ROOM_TINT: Record<RoomKind, string> = {
@@ -108,8 +109,10 @@ const ROLE_COLOR: Record<string, string> = {
   rest: '#9db4ff',
   eat: '#9db4ff',
   idle: '#9db4ff',
+  fight: '#ff4d4d',
+  plug: '#ffc74d',
 };
-export const FOOD_COLOR: Record<FoodKind, string> = { 0: '#c9a25a', 1: '#e3be78', 2: '#fbfbf5', 3: '#4a4630' };
+export const FOOD_COLOR: Record<FoodKind, string> = { 0: '#c9a25a', 1: '#e3be78', 2: '#fbfbf5', 3: '#4a4630', 4: '#3a2f38' };
 
 function daylight(t: number) {
   if (t < 0.05) return t / 0.05;
@@ -129,12 +132,28 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, cs: number, ter
   sky.addColorStop(1, rgb(mix([40, 46, 80], [200, 230, 246], light)));
   g.fillStyle = sky;
   g.fillRect(0, 0, W * cs, skyH);
-  if (light > 0) {
-    const p = Math.min(1, t / (NIGHT_FROM - 0.02));
+  const sun = sunPos(sim.tick);
+  if (sun) {
+    const sx = sun.x * cs;
+    const sy = sun.y * cs;
     g.fillStyle = '#ffd95a';
     g.beginPath();
-    g.arc(p * W * cs, skyH * (0.85 - Math.sin(p * Math.PI) * 0.65), cs * 1.3, 0, Math.PI * 2);
+    g.arc(sx, sy, cs * 1.3, 0, Math.PI * 2);
     g.fill();
+    if (sim.shadesT > 0) {
+      // Easter egg: the sun puts on sunglasses.
+      g.fillStyle = '#141414';
+      g.beginPath();
+      g.ellipse(sx - cs * 0.5, sy - cs * 0.15, cs * 0.45, cs * 0.32, 0, 0, Math.PI * 2);
+      g.ellipse(sx + cs * 0.5, sy - cs * 0.15, cs * 0.45, cs * 0.32, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillRect(sx - cs * 0.6, sy - cs * 0.3, cs * 1.2, cs * 0.12);
+      g.strokeStyle = '#8a5a00';
+      g.lineWidth = Math.max(1, cs * 0.12);
+      g.beginPath();
+      g.arc(sx, sy + cs * 0.2, cs * 0.5, 0.3, Math.PI - 0.3);
+      g.stroke();
+    }
   } else {
     const p = (t - NIGHT_FROM) / (1 - NIGHT_FROM);
     g.fillStyle = '#e8ecf5';
@@ -145,7 +164,26 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, cs: number, ter
     for (let k = 0; k < 18; k++) g.fillRect(hash(k) * W * cs, hash(k + 50) * skyH * 0.7, 1.2, 1.2);
   }
 
+  if (sim.rainbowT > 0) {
+    g.save();
+    g.globalAlpha = Math.min(1, sim.rainbowT / 120) * 0.55;
+    g.lineWidth = cs * 0.45;
+    ['#ff4b4b', '#ff9e3d', '#ffe14d', '#5fd35f', '#4da6ff', '#7a5cff'].forEach((c, k) => {
+      g.strokeStyle = c;
+      g.beginPath();
+      g.arc(W * cs * 0.5, skyH * 1.05, W * cs * 0.42 - k * cs * 0.45, Math.PI, 0);
+      g.stroke();
+    });
+    g.restore();
+  }
+
   g.drawImage(terrain, 0, 0, W * cs, H * cs);
+
+  // Flood water
+  g.fillStyle = 'rgba(70,150,235,0.62)';
+  g.beginPath();
+  for (let i = G * W; i < W * H; i++) if (sim.water[i]) g.rect((i % W) * cs - 0.5, Math.floor(i / W) * cs - 0.5, cs + 1, cs + 1);
+  g.fill();
 
   if (o.labels) {
     for (const r of sim.rooms) {
@@ -196,16 +234,44 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, cs: number, ter
   const qx = (q.px + (q.x - q.px) * qf + 0.5) * cs;
   const qy = (q.py + (q.y - q.py) * qf + 0.5) * cs + (q.y < G ? cs * 0.25 : 0);
   drawAnt(g, qx, qy, q.ang, cs * 2.1, '#7c2a12', q.phase === 'land' || q.phase === 'dig' ? (q.x + q.y) * 0.7 : 0, true, q.phase === 'land');
+  if (sim.crowned) drawCrown(g, qx + Math.cos(q.ang) * cs * 0.55, qy - cs * 0.45, cs);
 
   // Workers
   const legsT = o.reduced ? 0 : performance.now() / 70;
-  for (const a of sim.ants) drawWorker(g, a, cs, o.labels, legsT);
+  for (const a of sim.ants) drawWorker(g, a, cs, o.labels, legsT, sim.period(a));
 
-  // Night dims the outside world.
+  if (sim.spider) drawSpider(g, sim, cs, legsT);
+
+  // Night dims the outside world, rain greys it.
   if (light < 1) {
     g.fillStyle = `rgba(5,10,30,${(1 - light) * 0.4})`;
     g.fillRect(0, 0, W * cs, skyH);
   }
+  if (sim.rain > 0) {
+    g.fillStyle = 'rgba(60,70,90,0.35)';
+    g.fillRect(0, 0, W * cs, skyH);
+    g.strokeStyle = 'rgba(200,220,255,0.75)';
+    g.lineWidth = 1;
+    const now = o.reduced ? 0 : performance.now() / 4;
+    g.beginPath();
+    for (let k = 0; k < 70; k++) {
+      const x = hash(k) * W * cs;
+      const y = (hash(k + 99) * skyH + now * (0.6 + hash(k + 7) * 0.4)) % skyH;
+      g.moveTo(x, y);
+      g.lineTo(x - cs * 0.2, y + cs * 0.9);
+    }
+    g.stroke();
+  }
+  if (sim.partyT > 0) {
+    const now = o.reduced ? 0 : performance.now() / 300;
+    for (let k = 0; k < 24; k++) {
+      g.fillStyle = ['#ff6fb5', '#ffd24d', '#6fd3ff', '#9cff6f'][k % 4];
+      const x = (sim.E + Math.sin(now + k * 1.7) * 8) * cs;
+      const y = (G - 2 - ((k * 0.7 + now * 2) % 8)) * cs;
+      g.fillRect(x, y, cs * 0.35, cs * 0.35);
+    }
+  }
+  if (o.foot) drawFoot(g, o.foot, cs);
 
   if (o.labels) {
     g.font = `600 ${Math.max(12, cs * 1.4)}px system-ui, sans-serif`;
@@ -224,9 +290,77 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, cs: number, ter
   }
 }
 
-function drawWorker(g: CanvasRenderingContext2D, a: Ant, cs: number, labels: boolean, legsT: number) {
-  const period = a.carry ? 5 : 4;
-  const f = Math.min(1, a.mt / period);
+function drawCrown(g: CanvasRenderingContext2D, x: number, y: number, cs: number) {
+  g.fillStyle = '#ffcf33';
+  g.strokeStyle = '#8a6000';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x - cs * 0.5, y);
+  g.lineTo(x - cs * 0.5, y - cs * 0.6);
+  g.lineTo(x - cs * 0.25, y - cs * 0.3);
+  g.lineTo(x, y - cs * 0.7);
+  g.lineTo(x + cs * 0.25, y - cs * 0.3);
+  g.lineTo(x + cs * 0.5, y - cs * 0.6);
+  g.lineTo(x + cs * 0.5, y);
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+
+function drawSpider(g: CanvasRenderingContext2D, sim: Sim, cs: number, legsT: number) {
+  const sp = sim.spider!;
+  const f = Math.min(1, sp.mt / 7);
+  const x = (sp.px + (sp.x - sp.px) * f + 0.5) * cs;
+  const ground = (sim.surfY(sp.x) + 1) * cs;
+  const y = ground - cs * 1.2;
+  g.strokeStyle = '#1d1a1f';
+  g.lineWidth = Math.max(1.2, cs * 0.16);
+  g.lineCap = 'round';
+  for (let k = 0; k < 4; k++)
+    for (const side of [-1, 1]) {
+      const wig = Math.sin(legsT * 0.7 + k * 1.3 + side) * cs * 0.25;
+      const kx = x + side * cs * (0.3 + k * 0.15);
+      g.beginPath();
+      g.moveTo(x + side * cs * 0.2, y);
+      g.lineTo(kx + side * cs * 0.9, y - cs * (1 - k * 0.15) + wig);
+      g.lineTo(kx + side * cs * (1.4 + k * 0.2), ground);
+      g.stroke();
+    }
+  g.fillStyle = '#2a2430';
+  g.beginPath();
+  g.ellipse(x - sp.dir * cs * 0.75, y - cs * 0.1, cs * 1.0, cs * 0.8, 0, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(x + sp.dir * cs * 0.45, y, cs * 0.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#c8282d';
+  g.beginPath();
+  g.arc(x - sp.dir * cs * 0.75, y - cs * 0.15, cs * 0.28, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#ff5050';
+  g.fillRect(x + sp.dir * cs * 0.6, y - cs * 0.2, cs * 0.15, cs * 0.15);
+  // health bar
+  g.fillStyle = 'rgba(0,0,0,0.5)';
+  g.fillRect(x - cs * 1.2, y - cs * 1.9, cs * 2.4, cs * 0.3);
+  g.fillStyle = '#ff5a4d';
+  g.fillRect(x - cs * 1.2, y - cs * 1.9, cs * 2.4 * (sp.hp / sp.max), cs * 0.3);
+}
+
+function drawFoot(g: CanvasRenderingContext2D, fx: { x: number; k: number }, cs: number) {
+  // k runs 0..1: the foot comes down fast, then lifts away.
+  const k = fx.k < 0.25 ? fx.k / 0.25 : 1 - (fx.k - 0.25) / 0.75;
+  const bottom = G * cs * Math.min(1, k);
+  const x = (fx.x + 0.5) * cs;
+  g.fillStyle = 'rgba(60,45,40,0.92)';
+  g.beginPath();
+  g.roundRect(x - cs * 3, bottom - cs * 14, cs * 6, cs * 14, cs * 2);
+  g.fill();
+  g.fillStyle = 'rgba(30,22,20,0.95)';
+  g.fillRect(x - cs * 3.2, bottom - cs * 1.2, cs * 6.4, cs * 1.2);
+}
+
+function drawWorker(g: CanvasRenderingContext2D, a: Ant, cs: number, labels: boolean, legsT: number, period: number) {
+  const f = Math.min(1, a.mt / Math.max(1, period));
   const x = (a.px + (a.x - a.px) * f + 0.5) * cs;
   const y = (a.py + (a.y - a.py) * f + 0.5) * cs + (a.y < G ? cs * 0.3 : 0);
   if (a.dead) {
@@ -347,7 +481,7 @@ function drawItem(g: CanvasRenderingContext2D, x: number, y: number, s: number, 
   g.beginPath();
   if (kind === 2) {
     g.rect(x - s / 2, y - s, s, s);
-  } else if (kind === 3) {
+  } else if (kind === 3 || kind === 4) {
     g.ellipse(x, y - s * 0.35, s * 0.6, s * 0.35, 0, 0, Math.PI * 2);
   } else if (kind === 1) {
     g.moveTo(x - s * 0.6, y);
@@ -360,9 +494,9 @@ function drawItem(g: CanvasRenderingContext2D, x: number, y: number, s: number, 
   }
   g.fill();
   g.stroke();
-  if (kind === 3) {
-    g.strokeStyle = FOOD_COLOR[3];
-    for (let k = -1; k <= 1; k++) {
+  if (kind === 3 || kind === 4) {
+    g.strokeStyle = FOOD_COLOR[kind];
+    for (let k = kind === 4 ? -2 : -1; k <= (kind === 4 ? 2 : 1); k++) {
       g.beginPath();
       g.moveTo(x + k * s * 0.3, y - s * 0.3);
       g.lineTo(x + k * s * 0.4, y);
