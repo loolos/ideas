@@ -19,7 +19,7 @@ Nothing in the build reads this folder.
 | `03_地图/地形图块库/<terrain>/` | Up to 192 visually distinct 48×48 tiles per terrain type, picked from all maps, plus a `_<terrain>_合集.png` sheet (16 per row). `tiles.json` gives each tile's source map and position. |
 | `03_地图/小地图/` | Minimap per battle map. |
 | `04_道具图标/` | 32×32 item sprites and the icon bitmaps from the game DLLs (magenta = transparent). |
-| `05_剧情场景/` | Story scene backgrounds 0–39, 640×400. Scenes 40–114 use a layout not yet decoded. |
+| `05_剧情场景/` | All 115 story backgrounds, 640×400: 0–39 outdoor camps and cities, 40–113 interiors (halls, studies, gates) and landscapes, 114 the world map. |
 | `tools/` | The scripts that produced all of this. |
 
 ### Unit frames
@@ -53,6 +53,8 @@ mirrored (`(翻转)` files). `_mov_整条.png` etc. are the original strips.
    are the transparent key, 0–173 are shared, 174–245 belong to the map or scene.
    Faces and units use `Spalet.e5` entry 0; map *i* uses `Spalet.e5` entry *i*;
    scene *i* uses `Pmpalet.e5` entry *i*.
+   `Mmap.e5` scenes are 640×400: entries 0–39 and 114 are stored row by row,
+   entries 40–113 as 8×8 blocks, 80 blocks per row.
 4. `Hm<i>.e5` is the map stored as 48×48 tiles, row by row. The first two bytes
    of `Hexzmap.e5` entry *i* are its width and height in 16 px units; the rest is
    one terrain byte per 48 px tile.
