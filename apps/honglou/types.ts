@@ -9,6 +9,8 @@ export interface StatDef {
   max: number;
   /** Hidden stats are tracked but never shown to the player. */
   hidden?: boolean;
+  /** Set false to leave a visible stat out of the top bar (its changes are still shown). */
+  bar?: boolean;
   /** Which end of the bar is bad, for colouring. */
   bad?: 'high' | 'low';
 }

@@ -226,11 +226,11 @@ body {
 .hl-stat.is-warn .hl-stat__fill {
   background: var(--hl-red);
 }
-.hl-stat.is-warn .hl-stat__label {
-  white-space: nowrap;
-}
-.hl-stat__value {
+.hl-stat.is-warn .hl-stat__value {
   color: var(--hl-red);
+}
+.hl-stat__label {
+  white-space: nowrap;
 }
 .hl-stat__value {
   text-align: right;
@@ -677,4 +677,112 @@ body {
   .hl-scale__needle {
     transition: none;
   }
+}
+
+/* 宝玉: who to spend the evening with. */
+.hl-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hl-person {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 3em 1fr 2em;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--hl-line);
+  border-radius: 6px;
+  background: var(--hl-paper);
+  color: var(--hl-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.hl-person.is-picked {
+  border-color: var(--hl-red);
+  background: var(--hl-red-soft);
+}
+.hl-person__name {
+  font-weight: 600;
+  text-align: left;
+}
+
+/* 探春: garden plots. */
+.hl-plots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hl-plot {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--hl-line);
+  border-radius: 6px;
+  background: var(--hl-paper);
+  color: var(--hl-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hl-plot.is-picked {
+  border-color: var(--hl-red);
+  background: var(--hl-red-soft);
+}
+.hl-plot.is-let {
+  background: color-mix(in srgb, var(--hl-green) 15%, var(--hl-paper));
+  cursor: default;
+}
+.hl-plot__name {
+  font-size: 0.95rem;
+}
+.hl-plot__who {
+  font-size: 0.82rem;
+  color: var(--hl-ink-soft);
+}
+
+/* 香菱 and 贾环: three-choice quiz. */
+.hl-quiz {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--hl-red);
+  background: var(--hl-paper);
+  font-family: var(--hl-serif);
+  font-size: 1.15rem;
+  line-height: 1.9;
+}
+.hl-quiz__opts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hl-quiz__opts .hl-option {
+  text-align: center;
+  font-size: 1.05rem;
+}
+.hl-option.is-right {
+  border-color: var(--hl-green);
+  background: color-mix(in srgb, var(--hl-green) 18%, var(--hl-paper));
+  color: var(--hl-ink);
+}
+.hl-option.is-wrong {
+  border-color: var(--hl-red);
+  background: var(--hl-red-soft);
+  color: var(--hl-ink);
+}
+.hl-option:disabled {
+  cursor: default;
 }

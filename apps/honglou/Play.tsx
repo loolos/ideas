@@ -101,7 +101,7 @@ function StatBar({ def, stats }: { def: CharacterDef; stats: Stats }) {
   return (
     <ul className="hl-stats">
       {def.stats
-        .filter((s) => !s.hidden)
+        .filter((s) => !s.hidden && s.bar !== false)
         .map((s) => {
           const v = stats[s.key] ?? 0;
           const pct = (v / s.max) * 100;
