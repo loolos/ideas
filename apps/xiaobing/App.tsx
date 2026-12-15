@@ -64,7 +64,7 @@ function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => voi
         乱世之中，你只是一名无名小兵。点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。
       </p>
       <ul className="xb-rules">
-        <li>每回合只能做一件事：移动（最多 2 格）、攻击或防御。</li>
+        <li>每回合只能做一件事：移动（点格子最多走 2 格，或用方向键走 1 格）、攻击或防御。</li>
         <li>树林、山丘能减少受到的伤害，站在村庄每回合回血。</li>
         <li>打倒敌人得经验，升级后更强。共 {STAGES.length} 关。</li>
       </ul>
@@ -81,6 +81,14 @@ function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => voi
     </div>
   );
 }
+
+/** Direction pad: label, dx, dy, grid area (also the arrow's rotation). */
+const PAD: Array<[string, number, number, 'up' | 'left' | 'right' | 'down']> = [
+  ['上', 0, -1, 'up'],
+  ['左', -1, 0, 'left'],
+  ['右', 1, 0, 'right'],
+  ['下', 0, 1, 'down'],
+];
 
 interface BattleProps {
   game: Game;
@@ -144,6 +152,22 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
       </p>
 
       <div className="xb-controls">
+        <div className="xb-pad" role="group" aria-label="方向">
+          {PAD.map(([label, dx, dy, area]) => (
+            <button
+              key={area}
+              type="button"
+              className={`xb-pad__btn xb-pad__btn--${area}`}
+              aria-label={label}
+              disabled={busy}
+              onClick={() => game.step(dx, dy)}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 4 L16 13 H4 Z" />
+              </svg>
+            </button>
+          ))}
+        </div>
         <Button className="xb-ctl xb-ctl--guard" onClick={() => game.pressGuard()} disabled={busy}>
           防御
         </Button>
