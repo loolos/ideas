@@ -1,30 +1,33 @@
 # Notes for AI coding agents
 
 This repo is a playground of small experimental ideas, served as one offline-capable PWA
-hub with many mini apps. Read these first:
+hub with many mini apps. Stack: React 19 + TypeScript + Vite (multi-page) +
+vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
 
-- [README.md](README.md): purpose and layout
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): hub, registry, `app.json`, service worker, offline model
+- [README.md](README.md): purpose, layout, commands
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): multi-page build, `meta.ts`, offline manifest, service worker, shared code
 - [docs/ADDING_AN_APP.md](docs/ADDING_AN_APP.md): how to add or change an app, with checklist
 - [docs/CONVENTIONS.md](docs/CONVENTIONS.md): languages, code style, isolation, git workflow
 
 ## Rules that are easy to miss
 
-- No build step. The repository root is the deployed site. Do not add a bundler or
-  `package.json` dependencies the site needs at runtime.
-- All URLs relative. The site is served under a GitHub Pages sub-path.
-- Every app is self-contained in `apps/<id>/`, works offline after download, and loads
-  nothing from other origins.
-- When an app's files change, bump its `app.json` `version` and keep `files` complete.
-- When hub shell files change, bump the cache version in `sw.js`.
-- Adding an app = folder + `app.json` + `apps/registry.json` entry + README table row.
+- An app is a folder `apps/<id>/` with `index.html`, `main.tsx`, `App.tsx`, `meta.ts`,
+  `icon.svg`. The folder is the registration; there is no registry file.
+- `meta.ts` ships in the hub bundle: keep it tiny, no heavy imports.
+- The hub must never import app components; that is what keeps it small.
+- Apps import only from their own folder and `shared/`, never from another app.
+- Nothing loaded from other origins. Import assets through Vite so they land in the
+  offline manifest.
+- No hard-coded leading `/` in URLs; use `import.meta.env.BASE_URL` (Pages serves under `/ideas/`).
+- Storage only via `shared/storage.ts` (`ideas:<id>:` keys, `ideas-<id>` IndexedDB).
 - Docs and code comments in English. The language of each app's UI is chosen per app.
 - The owner writes in Chinese; reply in the language they use.
-- One PR per app or hub change. The owner has asked for PRs to be merged directly
-  without waiting for their approval.
+- One PR per app or hub change. After CI passes, merge directly without waiting for the
+  owner's approval; they asked for that.
 
 ## Verifying a change
 
-Serve the repo root (`python3 -m http.server 8000`), open the hub, open the app, download it
-for offline, switch DevTools to offline, reload, and check the console for errors. A
-headless Playwright run that does the same is a good substitute.
+`npm run lint && npm run typecheck && npm run build`, then `npm run preview`: open the hub,
+open the app, download it for offline, switch DevTools to offline, reload, and check the
+console. The dev server has no service worker, so offline must be tested on the preview
+build. A headless Playwright script doing the same is a good substitute.
