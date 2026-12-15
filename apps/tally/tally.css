@@ -1,0 +1,71 @@
+.tally-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tally-input {
+  flex: 1;
+  min-width: 160px;
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+.tally-empty {
+  color: var(--ui-muted);
+  text-align: center;
+}
+
+.tally-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tally-counter__name {
+  font-weight: 600;
+}
+
+.tally-counter__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tally-counter__count {
+  font-size: 2.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.tally-step {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-size: 2rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tally-step--plus {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-text);
+}
+
+.tally-step:active {
+  transform: scale(0.95);
+}
+
+.tally-total {
+  text-align: right;
+  color: var(--ui-muted);
+}
