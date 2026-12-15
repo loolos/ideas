@@ -2,6 +2,10 @@
 
 **▶ Play: <https://loolos.github.io/ideas/>**
 
+> **Personal, non-commercial project.** Everything here is a personal playground: small
+> experiments made for fun and for trying out ideas. It is not a product or a service, has
+> no commercial purpose, and makes no money (no ads, no payments, no data collection).
+
 A playground for small experimental ideas, packaged as one **offline-capable web app**.
 
 The site is a hub: it lists a collection of mini apps (games, tools, toys, experiments).
@@ -100,3 +104,11 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
 | [Tally](apps/tally/) | [▶ Play](https://loolos.github.io/ideas/apps/tally/) | Several named counters, saved on the device. | English, 中文 |
 | [金陵残梦](apps/honglou/) | [▶ Play](https://loolos.github.io/ideas/apps/honglou/) | Dream of the Red Chamber fate game: story first, three ways to act each turn, endings from the 程高本, the 判词/脂批 and invented ones. Nine characters, 39 endings. | Chinese |
 | [造岩工坊 Rock Lab](apps/rock-lab/) | [▶ Play](https://loolos.github.io/ideas/apps/rock-lab/) | Geology puzzle on a cross-section grid: use volcanoes, water, weathering, life, compression, stretching and time to make target rocks and landforms. 13 levels, a sandbox and a rock atlas; rock names in Chinese and English. | 中文, English |
+
+## Disclaimer
+
+This repository and the site built from it are a personal hobby project, made only for fun,
+learning and experimentation. They are not intended for any commercial use. The apps are
+provided as is, with no guarantees. Works, stories and characters that apps refer to (for
+example *Dream of the Red Chamber*) belong to their respective authors and traditions; they
+are used here only for non-commercial play.
