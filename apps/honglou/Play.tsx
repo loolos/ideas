@@ -91,7 +91,7 @@ export function Play({ def, run, seen, onChange, onHome, onRestart }: PlayProps)
       )}
 
       {run.phase === 'mini' && (
-        <Mini key={`${run.charId}-${run.turn}`} run={run} onDone={(effects, note) => onChange(endTurn(def, run, effects, note))} />
+        <Mini key={`${run.charId}-${run.turn}`} run={run} event={event} onDone={(effects, note) => onChange(endTurn(def, run, effects, note))} />
       )}
     </div>
   );
@@ -128,7 +128,7 @@ function Delta({ def, delta }: { def: CharacterDef; delta?: Stats }) {
   return (
     <p className="hl-delta">
       {parts.map(({ s, v }) => (
-        <span key={s!.key} className={v > 0 ? 'is-up' : 'is-down'}>
+        <span key={s!.key} className={(v > 0) !== (s!.bad === 'high') ? 'is-up' : 'is-down'}>
           {s!.label} {v > 0 ? `+${v}` : v}
         </span>
       ))}

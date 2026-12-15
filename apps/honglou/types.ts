@@ -31,6 +31,8 @@ export interface EventCard {
   options: EventOption[];
   /** Skip the character's mini game after this event (used for the last one). */
   noMini?: boolean;
+  /** Marks an event whose mini game is different, e.g. a draw from the rumour bag. */
+  special?: string;
 }
 
 export type EndingSource = '程高本' | '判词·脂批' | '原著' | '架空';
@@ -62,6 +64,8 @@ export interface RunState {
 
 export interface MiniProps {
   run: RunState;
+  /** The event of this turn, for mini games that change on special events. */
+  event: EventCard;
   /** Called once with the stat changes the mini game produced. */
   onDone: (effects: Stats, note: string) => void;
 }

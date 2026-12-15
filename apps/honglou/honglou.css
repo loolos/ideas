@@ -206,7 +206,7 @@ body {
 }
 .hl-stat {
   display: grid;
-  grid-template-columns: 2.6em 1fr 2em;
+  grid-template-columns: auto 1fr 2em;
   align-items: center;
   gap: 6px;
   font-size: 0.9rem;
@@ -226,7 +226,10 @@ body {
 .hl-stat.is-warn .hl-stat__fill {
   background: var(--hl-red);
 }
-.hl-stat.is-warn .hl-stat__value {
+.hl-stat.is-warn .hl-stat__label {
+  white-space: nowrap;
+}
+.hl-stat__value {
   color: var(--hl-red);
 }
 .hl-stat__value {
@@ -514,6 +517,164 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hl-stat__fill,
   .hl-card {
+    transition: none;
+  }
+}
+
+/* Toggle buttons used in place of checkboxes (big enough to tap). */
+.hl-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px 10px 40px;
+  position: relative;
+  border: 1px dashed var(--hl-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hl-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+.hl-toggle::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border: 1.5px solid var(--hl-ink);
+  border-radius: 4px;
+}
+.hl-toggle.is-on {
+  border-style: solid;
+  border-color: var(--hl-red);
+  background: var(--hl-red-soft);
+}
+.hl-toggle.is-on::before {
+  background: var(--hl-red);
+  border-color: var(--hl-red);
+}
+.hl-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hl-option.is-picked {
+  border-color: var(--hl-red);
+  background: var(--hl-red-soft);
+}
+.hl-option__hint {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--hl-ink-soft);
+}
+.hl-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 宝钗: the scale. */
+.hl-scale {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.hl-scale__beam {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--hl-paper-2);
+}
+.hl-scale__zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--hl-green) 30%, transparent);
+}
+.hl-scale__needle {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 24px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--hl-ink);
+  transition: left 0.3s ease;
+}
+.hl-scale__needle.is-off {
+  background: var(--hl-red);
+}
+
+/* 晴雯: stitches and the rumour bag. */
+.hl-stitches {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.3rem;
+  font-family: var(--hl-serif);
+  font-weight: 700;
+}
+.hl-stitches__risk {
+  font-family: var(--hl-sans);
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--hl-ink-soft);
+}
+.hl-bag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding: 10px;
+  border: 1px solid var(--hl-line);
+  border-radius: 6px;
+}
+.hl-slip {
+  width: 12px;
+  height: 40px;
+  border: 1px solid var(--hl-line);
+  border-radius: 2px;
+  background: var(--ui-surface);
+}
+.hl-slip.is-red {
+  background: var(--hl-red);
+  border-color: var(--hl-red);
+}
+.hl-draw {
+  margin: 0;
+  text-align: center;
+  font-family: var(--hl-serif);
+  font-weight: 700;
+  font-size: 1.6rem;
+}
+.hl-draw.is-red {
+  color: var(--hl-red);
+}
+
+/* 薛蟠: the die. */
+.hl-die {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+  font-size: 1.1rem;
+}
+.hl-die__face {
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-scale__needle {
     transition: none;
   }
 }
