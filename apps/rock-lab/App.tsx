@@ -248,8 +248,9 @@ function Play({
   const moves = history.length - 1;
 
   const act = (tl: Tool, row: number, col: number) => {
-    if (result !== null) return;
-    if (tl === 'look') {
+    // After the level is won the board stays readable: any tap shows the rock.
+    if (tl === 'look' || result !== null) {
+      if (tl === 'time') return;
       setLooked([row, col]);
       return;
     }
