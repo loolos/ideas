@@ -786,3 +786,17 @@ body {
 .hl-option:disabled {
   cursor: default;
 }
+
+/* Marks the option the character takes in the novel. */
+.hl-canon {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--hl-red);
+  border-radius: 3px;
+  color: var(--hl-red);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: nowrap;
+}

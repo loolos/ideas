@@ -72,6 +72,7 @@ export const xiangling: CharacterDef = {
       options: [
         {
           label: '拜黛玉为师',
+          canon: true,
           result: '黛玉笑道：「什么难事，也值得去学！不过是起承转合。」给了你一本王摩诘的五言律，叫你一首首细心揣摩。',
           effects: { shi: 10 },
         },
@@ -95,6 +96,7 @@ export const xiangling: CharacterDef = {
       options: [
         {
           label: '夜里也不睡，在梦里作',
+          canon: true,
           result: '天亮时你笑醒了，说梦里得了八句。众人一看，都说：「这首不但好，而且新巧有意趣。」',
           effects: { shi: 10, chi: 3 },
         },
@@ -118,6 +120,7 @@ export const xiangling: CharacterDef = {
       options: [
         {
           label: '让宝玉去找袭人借一条',
+          canon: true,
           result: '袭人拿来一条一模一样的裙子给你换上。宝玉替你把那两枝蕙草埋了。',
           effects: { chu: 5 },
         },
@@ -141,6 +144,7 @@ export const xiangling: CharacterDef = {
       options: [
         {
           label: '顺着她，改就改',
+          canon: true,
           result: '「奶奶说哪里话，此刻连我一身一体俱属奶奶，何得换一名字反问我服不服。」',
           effects: { chu: -5 },
         },
@@ -193,6 +197,7 @@ export const xiangling: CharacterDef = {
         },
         {
           label: '留在薛家，等大爷回来',
+          canon: true,
           result: '你把那消息压在心底。如今这里才是你的家了。',
           flag: 'deng',
         },

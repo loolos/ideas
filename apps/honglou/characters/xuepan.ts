@@ -27,6 +27,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '喝令家奴动手抢人',
+          canon: true,
           result: '豪奴一拥而上，把冯渊打得稀烂，抬回去三日便死了。你只当是寻常事，带着英莲照旧进京去了。',
           effects: { huo: 25, ye: -5 },
         },
@@ -73,6 +74,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '照样哄他出来',
+          canon: true,
           result: '宝玉吓得一路小跑出来，一见是你，又气又笑。酒吃到一半，你唱了个哼哼韵，满座笑倒。',
           effects: { huo: 3, ye: 2 },
         },
@@ -96,6 +98,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '骑马追出城去',
+          canon: true,
           result: '苇塘边上，柳湘莲把你打得满脸是泥，还逼你喝了两口泥水。你抬回家里，羞得不敢见人。',
           effects: { huo: 6, ye: -3 },
         },
@@ -119,6 +122,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '跟着张德辉，好好学做生意',
+          canon: true,
           result: '一路上你听张德辉讲行情，倒也学了些门道。回来时货物都没赔。',
           effects: { ye: 12, huo: -3 },
         },
@@ -142,6 +146,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '非她不娶，立刻下聘',
+          canon: true,
           result: '娶进门不到半年，家里便鸡犬不宁。香菱被打被骂，你也吃了几回瘪。',
           effects: { huo: 8, ye: -5 },
         },
@@ -166,6 +171,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '一碗砸过去',
+          canon: true,
           result: '酒碗正砸在张三的脑袋上，人当时就倒了。你被锁拿进县里，家里急得四处托人。',
           effects: { huo: 25 },
           flag: 'zhangsan',

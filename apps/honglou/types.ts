@@ -17,6 +17,8 @@ export interface StatDef {
 
 export interface EventOption {
   label: string;
+  /** What the character does in the novel. */
+  canon?: boolean;
   /** Text shown after the choice. */
   result: string;
   effects?: Stats;

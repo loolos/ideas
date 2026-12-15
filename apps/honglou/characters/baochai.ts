@@ -33,6 +33,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '安分随时，处处周到',
+          canon: true,
           result: '不上一月，府里上下都说薛姑娘行为豁达、随分从时，连小丫头们也爱和你顽。',
           effects: { ti: 6 },
         },
@@ -56,6 +57,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '由着莺儿说下去',
+          canon: true,
           result: '「不离不弃，芳龄永继。」宝玉念了两遍，笑道果然是一对儿。消息不知怎的，传遍了两府。',
           effects: { ti: 8 },
         },
@@ -79,6 +81,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '故意放重脚步，喊一声「颦儿」',
+          canon: true,
           result: '「颦儿，我看你往哪里藏！」两个丫头吓了一跳，只当是林姑娘听了去。你脱了身，心里却有些不安。',
           effects: { ti: 6, de: -2 },
         },
@@ -102,6 +105,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '戴着红麝串，褪下来给他看',
+          canon: true,
           result: '你生得肌肤丰泽，一时褪不下来。宝玉看着你的手臂，竟呆了。',
           effects: { ti: 8 },
         },
@@ -125,6 +129,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '替她张罗，从自家铺子里要螃蟹',
+          canon: true,
           result: '几大篓肥螃蟹、几坛好酒，请了老太太和满园子的人。湘云感激得什么似的。',
           effects: { de: 6, ti: 4 },
         },
@@ -148,6 +153,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '推心置腹，说自己小时候也偷看过',
+          canon: true,
           result: '「我也是个淘气的。」你把小时候的事说了，黛玉垂头吃茶，心下暗伏。从此你们好了。',
           effects: { ben: 5, de: 5 },
         },
@@ -171,6 +177,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '回房哭了一夜',
+          canon: true,
           result: '次日眼睛肿着去请安，黛玉在背后说你「便是哭出两缸眼泪来，也医不好棒疮」。你听见了，没回头。',
           effects: { ben: 8 },
         },
@@ -195,6 +202,7 @@ export const baochai: CharacterDef = {
       options: [
         {
           label: '母亲做主，我无话说',
+          canon: true,
           result: '「女儿家的终身，原该由父母做主。」你说完，便回房去了。',
           effects: { ti: 6 },
         },

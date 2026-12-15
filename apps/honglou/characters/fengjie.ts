@@ -28,6 +28,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '给她二十两银子，再添一吊雇车钱',
+          canon: true,
           result: '「这是给丫头们做衣裳的二十两，你先拿去。」刘姥姥千恩万谢地去了，这份人情，你记下，她也记下了。',
           effects: { yin: -5, xin: 6 },
           flag: 'liulao',
@@ -52,6 +53,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '假意相约，设局狠狠惩治',
+          canon: true,
           result: '穿堂里一夜寒风，一桶屎尿，一张欠条。贾瑞从此病倒，府里再没人敢对你动歪心思。',
           effects: { wei: 6, xin: -3 },
         },
@@ -75,6 +77,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '立下规矩，迟到者当众打二十板',
+          canon: true,
           result: '头一日便打了一个。此后点卯无人敢迟，宁府众人都知道了凤姐的厉害。只是你回来时，腰都直不起了。',
           effects: { wei: 12, xin: -6, bing: 6 },
         },
@@ -98,6 +101,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '收下三千两，借贾琏名帖修书',
+          canon: true,
           result: '书信一到，守备家只得退亲。银子落了袋，你却不知，那一对年轻人日后双双寻了短见。',
           effects: { yin: 20, wei: 4, zui: 3 },
         },
@@ -121,6 +125,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '请姥姥给大姐儿取个名字',
+          canon: true,
           result: '「就叫她巧哥儿。日后遇难成祥，逢凶化吉，都从这巧字上来。」你听了，心里莫名一动。',
           effects: { xin: 4 },
           flag: 'qiaojie',
@@ -145,6 +150,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '当场打进去，大闹一场',
+          canon: true,
           result: '一屋子砸得稀烂，平儿也挨了打。闹到老太太跟前，贾琏灰头土脸地赔了罪。你出了气，也伤了身。',
           effects: { wei: 4, xin: -6, bing: 5 },
         },
@@ -173,6 +179,7 @@ export const fengjie: CharacterDef = {
         },
         {
           label: '交给探春、李纨、宝钗暂管',
+          canon: true,
           result: '三姑娘竟管得井井有条，还兴了几样新利。你躺着听说，又喜又有些不是滋味。',
           effects: { bing: -10, wei: -5 },
         },
@@ -191,6 +198,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '笑脸接她进府，再借秋桐的刀',
+          canon: true,
           result: '你把她接进来，好吃好喝，背地里却叫秋桐日日辱骂。尤二姐吞金那夜，你在屋里念了一声佛。',
           effects: { wei: 6, xin: -10, zui: 3 },
         },
@@ -219,6 +227,7 @@ export const fengjie: CharacterDef = {
         },
         {
           label: '虚应故事，护着姑娘们',
+          canon: true,
           result: '你只叫人随便翻翻，遇着姑娘们的东西便说「这是小姐的，不必看」。太太那里交了差，园里人也记你的好。',
           effects: { xin: 6, wei: -3 },
         },
@@ -238,6 +247,7 @@ export const fengjie: CharacterDef = {
       options: [
         {
           label: '照旧放利，撑住这个门面',
+          canon: true,
           result: '门面要紧，银子更要紧。你把私账锁进箱底，又放出去一笔。',
           effects: { yin: 15, zui: 3 },
         },
