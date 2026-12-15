@@ -90,4 +90,4 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
 
 | App | Description | Language |
 | --- | --- | --- |
-| _none yet_ | | |
+| [Tally](apps/tally/) | Several named counters, saved on the device. | English, 中文 |
