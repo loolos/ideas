@@ -98,4 +98,4 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
 | App | Play | Description | Language |
 | --- | --- | --- | --- |
 | [Tally](apps/tally/) | [▶ Play](https://loolos.github.io/ideas/apps/tally/) | Several named counters, saved on the device. | English, 中文 |
-| [金陵残梦](apps/honglou/) | [▶ Play](https://loolos.github.io/ideas/apps/honglou/) | Dream of the Red Chamber fate game: three choices a turn, a different mini game per character, endings from the 程高本, the 判词/脂批 and invented ones. First two characters: 王熙凤, 林黛玉. | Chinese |
+| [金陵残梦](apps/honglou/) | [▶ Play](https://loolos.github.io/ideas/apps/honglou/) | Dream of the Red Chamber fate game: three choices a turn, a different mini game per character, endings from the 程高本, the 判词/脂批 and invented ones. Nine characters, 39 endings. | Chinese |
