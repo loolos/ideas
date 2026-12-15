@@ -1,6 +1,7 @@
 import { has } from '../engine';
 import type { CharacterDef, RunState } from '../types';
-import { BaoyuMini, PEOPLE } from './BaoyuMini';
+
+const PEOPLE = ['dai', 'chai', 'xi', 'qing', 'yun'].map((key) => ({ key }));
 
 /** True when `key` has the highest affection of the five. */
 const favourite = (run: RunState, key: string) => PEOPLE.every((p) => run.stats[p.key] <= run.stats[key]);
@@ -9,9 +10,9 @@ export const baoyu: CharacterDef = {
   id: 'baoyu',
   name: '贾宝玉',
   epithet: '怡红心事',
-  mechanic: '怡红院心事 · 关系路线',
+  mechanic: '无故寻愁觅恨',
   howTo:
-    '每回三选一，有的选项讨父亲欢心，有的选项让你更痴。晚间挑一个人去陪：黛玉、宝钗、袭人、晴雯、湘云，陪谁谁的好感涨，和她相争的人便不自在。到了最后，好感、父命、痴性一同决定你的去处。',
+    '你是衔玉而生的贾宝玉。父亲要你读书，园子里的姐妹要你陪着，你的心却只有一颗。九回里每一回三条路，走向的是金榜、是木石，还是悬崖撒手。',
   stats: [
     { key: 'fu', label: '父命', max: 100, bad: 'low' },
     { key: 'chi', label: '痴性', max: 100 },
@@ -22,7 +23,6 @@ export const baoyu: CharacterDef = {
     { key: 'yun', label: '湘云', max: 100, bar: false },
   ],
   initial: { fu: 40, chi: 20, dai: 40, chai: 35, xi: 40, qing: 35, yun: 30 },
-  Mini: BaoyuMini,
   whisper: (run) => (run.stats.fu <= 20 ? '小厮焙茗悄悄说：「二爷，老爷这几日问了好几回功课了。」' : null),
   events: [
     {
@@ -222,7 +222,6 @@ export const baoyu: CharacterDef = {
       title: '掉包计',
       chapter: '第九十六至九十七回',
       text: '府里都在张罗你的亲事。凤姐笑嘻嘻地来说：「老爷做主，将林姑娘配了你了。」你一下子明白了，又像没明白。',
-      noMini: true,
       options: [
         {
           label: '去老太太跟前，非林妹妹不娶',
@@ -298,7 +297,7 @@ export const baoyu: CharacterDef = {
     if (has(run, 'wantdai') && favourite(run, 'dai') && s.fu >= 30 && s.chi < 80) return 'mushi';
     if (has(run, 'obey') && favourite(run, 'chai') && s.fu >= 35) return 'jinyu';
     if (has(run, 'free') && PEOPLE.every((p) => s[p.key] >= 30) && s.chi < 70) return 'sanren';
-    if (s.fu >= 65 && s.chi < 40) return 'jinbang';
+    if (s.fu >= 55 && s.chi < 40) return 'jinbang';
     if (s.fu >= 40) return 'zhongju';
     return 'xuanya';
   },

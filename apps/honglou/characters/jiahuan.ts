@@ -1,20 +1,18 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { JiahuanMini } from './JiahuanMini';
 
 export const jiahuan: CharacterDef = {
   id: 'jiahuan',
   name: '贾环',
-  epithet: '灯谜翻身',
-  mechanic: '灯谜翻身 · 猜谜',
+  epithet: '庶出之怨',
+  mechanic: '赵姨娘之子',
   howTo:
-    '每回三选一，使坏的选项痛快一时，却涨怨气。之后猜一个灯谜，猜中涨出息，猜错又被人笑。出息高、怨气低，庶子也能有出头之日。',
+    '你是赵姨娘生的贾环，府里谁都看不上你。七回里每一回三种做法：使坏，忍着，还是自己争口气。怨气越攒越深，人就越走越偏。',
   stats: [
     { key: 'chu', label: '出息', max: 100 },
     { key: 'yuan', label: '怨气', max: 100, bad: 'high' },
   ],
   initial: { chu: 20, yuan: 30 },
-  Mini: JiahuanMini,
   whisper: (run) => (run.stats.yuan >= 60 ? '赵姨娘在耳边念叨：「他们都欺负咱们娘儿俩，你倒是争口气啊！」' : null),
   events: [
     {
@@ -166,7 +164,6 @@ export const jiahuan: CharacterDef = {
       title: '树倒猢狲散',
       chapter: '第一百一十七至一百一十九回',
       text: '贾府抄了家，老太太没了，贾琏出门去了，宝玉、贾兰进场考试。府里一时没了主事的人。王仁、贾芸来找你，说外藩要买个丫头，巧姐正合适。',
-      noMini: true,
       options: [
         {
           label: '和王仁合计，把巧姐卖了',
@@ -223,7 +220,7 @@ export const jiahuan: CharacterDef = {
   ],
   resolveEnding: (run) => {
     const s = run.stats;
-    if (has(run, 'du') && s.chu >= 55 && s.yuan < 45) return 'dengke';
+    if (has(run, 'du') && s.chu >= 35 && s.yuan < 45) return 'dengke';
     if (has(run, 'cai') && s.yuan < 55) return 'caiyun';
     if (has(run, 'mai')) return 'maiqiao';
     return s.yuan >= 45 ? 'luojing' : 'caiyun';

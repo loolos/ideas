@@ -1,14 +1,13 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { FengjieMini } from './FengjieMini';
 
 export const fengjie: CharacterDef = {
   id: 'fengjie',
   name: '王熙凤',
   epithet: '机关算尽',
-  mechanic: '荣府账本 · 资源管理',
+  mechanic: '凡鸟偏从末世来',
   howTo:
-    '每回先在三件事里择一，再把三枚对牌派到发月钱、办宴请、放利钱、静养四处。银两每月自减，病体每月自增；放利钱来钱最快，却会在暗处留下把柄。',
+    '你是荣国府的琏二奶奶，一府上下的家都在你手里当着。从协理宁国府到抄家那一夜，十回里每一回都有三条路：怎么花银子，怎么待人，怎么护住自己。走到哪一步，由你。',
   stats: [
     { key: 'yin', label: '银两', max: 100, bad: 'low' },
     { key: 'wei', label: '威权', max: 100, bad: 'low' },
@@ -18,7 +17,6 @@ export const fengjie: CharacterDef = {
   ],
   initial: { yin: 60, wei: 50, xin: 50, bing: 10, zui: 0 },
   perTurn: { yin: -3, bing: 4 },
-  Mini: FengjieMini,
   events: [
     {
       id: 'liulao1',
@@ -243,7 +241,6 @@ export const fengjie: CharacterDef = {
       title: '大厦将倾',
       chapter: '第一百零五回前',
       text: '宫里元妃薨了，外头风声一日紧过一日。有人说朝中在查贾家的旧账。你翻着那几本放利钱的私账，烛火在纸上一跳一跳。',
-      noMini: true,
       options: [
         {
           label: '照旧放利，撑住这个门面',
@@ -300,16 +297,16 @@ export const fengjie: CharacterDef = {
     },
   ],
   whisper: (run) => {
-    if (run.stats.zui >= 10) return '平儿压低了声音：「奶奶，外头放的那些利钱，怕是有人在打听了。」';
+    if (run.stats.zui >= 5) return '平儿压低了声音：「奶奶，外头放的那些利钱，怕是有人在打听了。」';
     if (run.stats.bing >= 75) return '你对着镜子，见自己两颊蜡黄，眼下青黑。';
     return null;
   },
   earlyEnd: (run) => (run.stats.bing >= 100 ? 'lihuan' : null),
   resolveEnding: (run) => {
     const s = run.stats;
-    if (s.yin >= 40 && s.wei >= 60 && s.xin >= 60 && s.zui <= 8) return 'zhongxing';
-    if (has(run, 'retreat') && s.zui < 14) return 'tuiyin';
-    if (s.zui >= 14) return 'kuxiang';
+    if (s.yin >= 40 && s.wei >= 60 && s.xin >= 55 && s.zui <= 3) return 'zhongxing';
+    if (has(run, 'retreat') && s.zui < 6) return 'tuiyin';
+    if (s.zui >= 6) return 'kuxiang';
     return 'lihuan';
   },
 };

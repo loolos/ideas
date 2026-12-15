@@ -1,14 +1,13 @@
 import { has } from '../engine';
 import type { CharacterDef } from '../types';
-import { DaiyuMini } from './DaiyuMini';
 
 export const daiyu: CharacterDef = {
   id: 'daiyu',
   name: '林黛玉',
   epithet: '还泪之债',
-  mechanic: '还泪诗笺 · 卡牌配对',
+  mechanic: '玉带林中挂',
   howTo:
-    '每回先在三件事里择一，再翻诗笺：两张相同的意象配成一句诗，诗名见长，却要还一滴泪。泪是生来就定下的数，还尽了，这一局也就完了。知心深时，偶尔一句诗不耗泪。',
+    '你自姑苏来，寄住在外祖母家。从初进荣府到焚稿那一夜，十回里每一回都有三种应法：说不说出口，哭不哭，留不留。原著里你怎么走，选项上标着「原作」。',
   stats: [
     { key: 'lei', label: '泪', max: 30, bad: 'low' },
     { key: 'ti', label: '体', max: 100, bad: 'low' },
@@ -17,7 +16,6 @@ export const daiyu: CharacterDef = {
   ],
   initial: { lei: 30, ti: 60, shi: 0, zhi: 30 },
   perTurn: { ti: -3 },
-  Mini: DaiyuMini,
   events: [
     {
       id: 'jinfu',
@@ -241,7 +239,6 @@ export const daiyu: CharacterDef = {
       title: '风声',
       chapter: '第九十六回',
       text: '府里上下都在忙一桩喜事，人人见了你都躲着眼睛。沁芳桥边，傻大姐抽抽噎噎地说：宝二爷要娶宝姑娘了。',
-      noMini: true,
       options: [
         {
           label: '去怡红院，当面问个明白',
@@ -296,7 +293,7 @@ export const daiyu: CharacterDef = {
     },
   ],
   whisper: (run) => {
-    if (run.stats.lei <= 8) return '紫鹃替你拭泪，低声道：「姑娘，眼泪也有流干的时候。」';
+    if (run.stats.lei <= 18) return '紫鹃替你拭泪，低声道：「姑娘，眼泪也有流干的时候。」';
     if (run.stats.ti <= 25) return '夜里咳得厉害，帕子上见了红。';
     return null;
   },
@@ -306,9 +303,9 @@ export const daiyu: CharacterDef = {
   },
   resolveEnding: (run) => {
     const s = run.stats;
-    if (has(run, 'leave') && s.shi >= 50) return 'xiaoxiang';
-    if (has(run, 'ask') && has(run, 'zhiyan') && s.zhi >= 65 && s.ti >= 35) return 'mushi';
-    if (s.zhi >= 60) return 'leijin';
+    if (has(run, 'leave') && s.shi >= 25) return 'xiaoxiang';
+    if (has(run, 'ask') && has(run, 'zhiyan') && s.zhi >= 55 && s.ti >= 35) return 'mushi';
+    if (s.zhi >= 50) return 'leijin';
     return 'fengao';
   },
 };
