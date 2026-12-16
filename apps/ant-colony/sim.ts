@@ -99,6 +99,13 @@ export interface Brood {
   wet: number;
 }
 
+export interface Grain {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
 export interface Spider {
   x: number;
   px: number;
@@ -208,6 +215,11 @@ export class Sim {
   shadesT = 0;
   partyT = 0;
   collapsed = false;
+  /** Keep dropping player-style food by itself. */
+  autoFood = false;
+  autoT = 300;
+  /** Soil in the air or rolling. Not saved. */
+  grains: Grain[] = [];
   /** Not saved: recent sugar drops, and a stomp for the view to animate. */
   sugarTimes: number[] = [];
   stompFx: { x: number } | null = null;
@@ -425,24 +437,94 @@ export class Sim {
   }
 
   /** Drops one load of soil on the surface; it rolls down the mound until it rests. */
-  dropDirt(x: number) {
+  /**
+   * Lets go of one load of soil at column x, height y (rows). It falls under gravity,
+   * rolls down any slope steeper than the soil can hold and settles on the mound.
+   */
+  dropDirt(x: number, y = this.surfY(Math.max(0, Math.min(W - 1, x))) + 0.4) {
     let c = Math.max(0, Math.min(W - 1, x));
     if (c === this.E) c += Math.random() < 0.5 ? -1 : 1;
-    for (let k = 0; k < W; k++) {
-      const opts = [c - 1, c + 1].filter((n) => n >= 0 && n < W && n !== this.E && this.mound[n] < this.mound[c]);
-      if (!opts.length) break;
-      const low = Math.min(...opts.map((n) => this.mound[n]));
-      const pick = opts.filter((n) => this.mound[n] === low);
-      c = pick[rnd(pick.length)];
+    this.grains.push({ x: c + 0.5, y, vx: (Math.random() - 0.5) * 0.04, vy: -0.05 });
+  }
+
+  /** Top of the ground or mound in column c, in rows. */
+  private ground(c: number) {
+    return G - this.mound[c];
+  }
+
+  private stepGrains() {
+    const next: Grain[] = [];
+    for (const gr of this.grains) {
+      gr.vy = Math.min(0.45, gr.vy + 0.025);
+      gr.x = Math.max(0.01, Math.min(W - 0.01, gr.x + gr.vx));
+      gr.y += gr.vy;
+      const c = Math.floor(gr.x);
+      if (c === this.E) {
+        // Fell into the entrance hole.
+        if (gr.y >= G - 0.2) {
+          this.bury();
+          continue;
+        }
+        next.push(gr);
+        continue;
+      }
+      if (gr.y < this.ground(c)) {
+        next.push(gr);
+        continue;
+      }
+      // Landed: roll on if a neighbour is two or more lower (angle of repose).
+      const h = this.mound[c];
+      const opts = [c - 1, c + 1].filter((n) => {
+        if (n < 0 || n >= W) return false;
+        if (n === this.E) return h >= 3 && Math.random() < 0.25;
+        return this.mound[n] < h;
+      });
+      if (opts.length || h >= MOUND_MAX) {
+        const n = opts.length ? opts[rnd(opts.length)] : c + (c < this.E ? -1 : 1);
+        if (n >= 0 && n < W) {
+          gr.y = this.ground(c) - 0.05;
+          gr.vy = 0;
+          gr.vx = Math.sign(n - c) * 0.12;
+          next.push(gr);
+          continue;
+        }
+        if (h >= MOUND_MAX) continue;
+      }
+      this.mound[c]++;
+      if (this.mound[c] === MOUND_MAX) this.flag('moundMax');
+      this.cells[idx(c, G - this.mound[c])] = C_MOUND;
+      this.terrainVer++;
     }
-    // A full column spills further away from the entrance.
-    const out = c < this.E ? -1 : 1;
-    while (this.mound[c] >= MOUND_MAX && c + out >= 0 && c + out < W) c += out;
-    if (this.mound[c] >= MOUND_MAX) return;
-    this.mound[c]++;
-    if (this.mound[c] === MOUND_MAX) this.flag('moundMax');
-    this.cells[idx(c, G - this.mound[c])] = C_MOUND;
+    this.grains = next;
+    // Steep faces (after a stomp, or beside the entrance) slump now and then.
+    if (this.tick % 25 === 0) {
+      const c = rnd(W);
+      const h = this.mound[c];
+      if (c !== this.E && h > 0) {
+        const lower = [c - 1, c + 1].filter((n) => n >= 0 && n < W && h - (n === this.E ? 0 : this.mound[n]) >= 3);
+        if (lower.length) {
+          const n = lower[rnd(lower.length)];
+          this.cells[idx(c, G - h)] = C_AIR;
+          this.mound[c]--;
+          this.terrainVer++;
+          this.grains.push({ x: c + 0.5, y: G - h, vx: Math.sign(n - c) * 0.12, vy: 0 });
+        }
+      }
+    }
+  }
+
+  /** Loose soil slid into the entrance and blocked it; the workers will clear it. */
+  private bury() {
+    const ent = idx(this.E, G);
+    if (this.cells[ent] !== C_DUG || this.queen.phase === 'land' || this.queen.phase === 'dig') return;
+    this.cells[ent] = C_SOIL;
+    this.planned[ent] = 1;
+    this.water[ent] = 0;
+    this.ver++;
     this.terrainVer++;
+    for (const a of this.ants) if (!a.dead && a.x === this.E && a.y === G) this.place(a, this.E, G + 1);
+    this.flag('buried');
+    if (this.log[this.log.length - 1]?.key !== 'buried') this.say('buried');
   }
 
   // ---------- navigation ----------
@@ -665,6 +747,17 @@ export class Sim {
       }
     }
 
+    if (this.autoFood && !night && --this.autoT <= 0) {
+      this.autoT = 450 + rnd(450);
+      if (this.items.length < 10) {
+        let x = rnd(W);
+        if (Math.abs(x - this.E) < 3) x = (x + W / 2) % W;
+        const kind = (1 + rnd(3)) as FoodKind;
+        const amount = FOOD_AMOUNT[kind];
+        this.items.push({ id: this.nextId++, x, kind, amount, max: amount, user: false, found: false });
+      }
+    }
+    this.stepGrains();
     this.stepWeather(night);
     this.stepSpider();
     if (this.partyT > 0) this.partyT--;
@@ -1213,7 +1306,7 @@ export class Sim {
       }
       case 'dump': {
         if (a.x !== a.target) return this.surfaceStep(a, sign(a.target - a.x));
-        this.dropDirt(a.x);
+        this.dropDirt(a.x, a.y - 0.3);
         a.carry = 0;
         a.task = 'idle';
         a.phase = '';
@@ -1598,6 +1691,7 @@ export class Sim {
       shadesT: this.shadesT,
       partyT: this.partyT,
       collapsed: this.collapsed,
+      autoFood: this.autoFood,
     });
   }
 
@@ -1639,6 +1733,7 @@ export class Sim {
         shadesT: d.shadesT ?? 0,
         partyT: d.partyT ?? 0,
         collapsed: d.collapsed ?? false,
+        autoFood: d.autoFood ?? false,
       });
       if (d.water) arr(s.water, d.water);
       for (const b of s.brood) b.wet ??= 0;
