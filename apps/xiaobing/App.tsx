@@ -3,7 +3,7 @@ import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { Game, H, NEW_HERO, ROLES, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
 import { UnitArt } from './Sprite';
-import { SCENES, TILES } from './sprites';
+import { EFFECTS, ICONS, SCENES, TILES } from './sprites';
 import { STAGES } from './stages';
 import './xiaobing.css';
 
@@ -288,7 +288,8 @@ function Board({ s, onTap }: { s: Snapshot; onTap: (x: number, y: number) => voi
     for (let x = 0; x < W; x++) {
       const t = s.map[y][x];
       const u = s.units.find((v) => v.hp > 0 && v.x === x && v.y === y);
-      const label = `${TERRAIN_NAME[t]}${u ? `，${u.id === 'me' ? '你' : u.name}` : ''}${reach.has(key(x, y)) ? '，可移动' : ''}`;
+      const trig = s.triggers.find((g) => g.x === x && g.y === y);
+      const label = `${TERRAIN_NAME[t]}${trig ? `，${trig.name}` : ''}${u ? `，${u.id === 'me' ? '你' : u.name}` : ''}${reach.has(key(x, y)) ? '，可移动' : ''}`;
       cells.push(
         <button
           key={key(x, y)}
@@ -305,6 +306,14 @@ function Board({ s, onTap }: { s: Snapshot; onTap: (x: number, y: number) => voi
       <Terrain map={s.map} />
       <div className="xb-cells">{cells}</div>
       <div className="xb-units">
+        {s.triggers.flatMap((t) =>
+          t.area.map(([x, y]) => <span key={`a${t.x},${t.y}-${x},${y}`} className={`xb-area xb-area--${t.kind}`} style={cellStyle(x, y)} />),
+        )}
+        {s.triggers.map((t) => (
+          <span key={`t${t.x},${t.y}`} className="xb-trigger" style={cellStyle(t.x, t.y)} title={t.name}>
+            <img src={ICONS[t.icon]} alt="" />
+          </span>
+        ))}
         {s.units.map((u) => (
           <UnitView key={u.id} u={u} />
         ))}
@@ -328,6 +337,22 @@ function Board({ s, onTap }: { s: Snapshot; onTap: (x: number, y: number) => voi
             </svg>
           </span>
         ))}
+        {s.effects.flatMap((e) =>
+          e.cells.map((c) => (
+            <span
+              key={`${e.id}-${c.x},${c.y}`}
+              className="xb-effect"
+              style={
+                {
+                  ...cellStyle(c.x, c.y),
+                  backgroundImage: `url(${EFFECTS[e.kind].src})`,
+                  backgroundSize: `${EFFECTS[e.kind].frames * 100}% 100%`,
+                  '--frames': EFFECTS[e.kind].frames - 1,
+                } as CSSProperties
+              }
+            />
+          )),
+        )}
         {s.fx.map((f) => (
           <span key={f.id} className={`xb-fx xb-fx--${f.tone}`} style={cellStyle(f.x, f.y)}>
             {f.text}
