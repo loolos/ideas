@@ -248,10 +248,40 @@ const P: Person[] = [
     look: { hair: AUBURN, hairStyle: 'long', hat: 'gable', collar: 'square', coat: '#7b1e1e' },
   },
   {
-    id: 'maryTudor', name: '玛丽·都铎（法国王后）', orig: 'Mary Tudor, Queen of France', sex: 'f', dynasty: 'tudor', born: 1496, died: 1533,
+    id: 'maryTudor', name: '玛丽·都铎', orig: 'Mary Tudor, Queen of France', sex: 'f', dynasty: 'tudor', born: 1496, died: 1533,
     reign: '法国王后', father: 'henry7', mother: 'elizabethYork', spouses: ['brandon'],
     bio: '亨利八世最宠爱的妹妹。先嫁 52 岁的法王路易十二，三个月后丈夫去世，她没等哥哥同意就嫁给了好友萨福克公爵。她这一支被亨利八世写进遗嘱，排在苏格兰一支前面。',
     look: { hair: FAIR, hairStyle: 'long', hat: 'french', collar: 'square', coat: '#3a5ba0', extra: ['pearls'] },
+  },
+  {
+    id: 'louis12', name: '路易十二', orig: 'Louis XII of France', sex: 'm', dynasty: 'valois', born: 1462, died: 1515,
+    reign: '法国国王 1498–1515', spouses: ['maryTudor'], epithet: '人民之父',
+    bio: '52 岁时娶了 18 岁的英格兰公主玛丽·都铎，婚后不到三个月就去世了。他没有儿子，王位传给了堂侄兼女婿弗朗索瓦一世。',
+    look: { hair: GREY, hairStyle: 'page', hat: 'crown', collar: 'fur', coat: '#2b3f8c', extra: ['old'] },
+  },
+  {
+    id: 'wolsey', name: '沃尔西枢机', orig: 'Cardinal Thomas Wolsey', sex: 'm', dynasty: 'noble', born: 1473, died: 1530,
+    reign: '约克大主教、大法官 1515–1529',
+    bio: '屠夫的儿子，做到枢机主教和大法官，替亨利八世打理朝政十几年。办不成国王的离婚案后失宠，在押往伦敦受审的路上病死。',
+    look: { hairStyle: 'bald', hat: 'coif', collar: 'plain', coat: '#b01c1c', extra: ['wide'] },
+  },
+  {
+    id: 'cromwell', name: '托马斯·克伦威尔', orig: 'Thomas Cromwell', sex: 'm', dynasty: 'noble', born: 1485, died: 1540,
+    reign: '国务大臣 1534–1540',
+    bio: '铁匠的儿子，沃尔西的门生。替亨利八世办成了和罗马决裂、解散修道院、扳倒安妮·博林，最后因为介绍了克利夫斯的安妮而被斩首。',
+    look: { hair: DARK, hairStyle: 'short', hat: 'cap', collar: 'fur', coat: BLACK, extra: ['stern'] },
+  },
+  {
+    id: 'edwardSeymour', name: '爱德华·西摩', orig: 'Edward Seymour, Duke of Somerset', sex: 'm', dynasty: 'noble', born: 1500, died: 1552,
+    reign: '赫特福德伯爵，1547–1549 年任护国公',
+    bio: '简·西摩的哥哥，爱德华六世的舅舅。替亨利八世带兵烧了爱丁堡，外甥即位后当上护国公，1552 年被政敌送上断头台。',
+    look: { hair: BROWN, hairStyle: 'short', beard: 'full', hat: 'cap', collar: 'fur', coat: '#3b3b3b' },
+  },
+  {
+    id: 'arran', name: '阿伦伯爵', orig: 'James Hamilton, Earl of Arran', sex: 'm', dynasty: 'noble', born: 1519, died: 1575,
+    reign: '苏格兰摄政 1543–1554',
+    bio: '詹姆斯二世的曾孙，小玛丽女王之后的王位继承人。在英格兰和法国之间摇摆，最后收了法国的公爵头衔，同意把女王嫁去法国。',
+    look: { hair: FAIR, hairStyle: 'short', beard: 'short', hat: 'cap', collar: 'plain', coat: '#5a6b3a' },
   },
   {
     id: 'brandon', name: '萨福克公爵', orig: 'Charles Brandon, Duke of Suffolk', sex: 'm', dynasty: 'noble', born: 1484, died: 1545,
@@ -318,7 +348,7 @@ const P: Person[] = [
   },
   {
     id: 'janeGrey', name: '简·格雷', orig: 'Lady Jane Grey', sex: 'f', dynasty: 'tudor', born: 1537, died: 1554,
-    reign: '英格兰女王（有争议）1553 年 7 月 10–19 日', father: undefined, mother: 'frances', epithet: '九日女王',
+    reign: '英格兰女王（有争议）1553 年 7 月 10–19 日', mother: 'frances', epithet: '九日女王',
     bio: '亨利八世妹妹玛丽·都铎的外孙女，博学的新教少女。被公公诺森伯兰公爵推上王位，九天后被玛丽一世取代，第二年被处决，年仅 16 岁。',
     look: { hair: AUBURN, hairStyle: 'long', hat: 'french', collar: 'square', coat: BLACK, extra: ['young', 'tear'] },
   },

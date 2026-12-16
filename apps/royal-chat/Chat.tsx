@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Avatar } from './Avatar';
 import { addressTerm } from './kinship';
 import { linkify } from './linkify';
-import { messageTimes, titleAt, wearsCrown } from './titles';
+import { marriedBy, messageTimes, titleAt, wearsCrown } from './titles';
 import { groupState, isQuestion, isRight, type ChapterProgress } from './engine';
 import { person } from './people';
 import type { Chapter, ChoiceMsg, Msg, Note, QuizMsg } from './types';
@@ -163,8 +163,10 @@ const OPENS_WITH_ADDRESS = /^(爹|爸|娘|妈|陛下|殿下|亲爱的|表|堂|�
  * term if the text does not already open with one.
  */
 function ReplyTo({ m, onPerson }: { m: Extract<Msg, { k: 'say' }>; onPerson: (id: string) => void }) {
+  const when = useContext(WhenContext);
   if (!m.to) return null;
-  const term = addressTerm(m.who, m.to);
+  let term = addressTerm(m.who, m.to);
+  if (term === '亲爱的' && !marriedBy(m.who, m.to, when)) term = null;
   return (
     <>
       <button type="button" className="rc-at" onClick={() => onPerson(m.to!)} aria-label={`对${person(m.to).name}说`}>
