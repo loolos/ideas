@@ -75,7 +75,8 @@ export interface Note {
 
 export type Msg =
   | { k: 'date'; text: string }
-  | ({ k: 'say'; who: string; text: string } & Note)
+  /** `to`: the relative this line answers; shown as "@姑父" before the text. */
+  | ({ k: 'say'; who: string; text: string; to?: string } & Note)
   | ({ k: 'sys'; text: string } & Note)
   | ({ k: 'join'; who: string; why?: string } & Note)
   | ({ k: 'leave'; who: string; why?: string } & Note)

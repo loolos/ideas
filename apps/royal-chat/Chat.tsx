@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from './Avatar';
+import { addressTerm } from './kinship';
+import { linkify } from './linkify';
+import { messageTimes, titleAt } from './titles';
 import { groupState, isQuestion, isRight, type ChapterProgress } from './engine';
 import { person } from './people';
 import type { Chapter, ChoiceMsg, Msg, Note, QuizMsg } from './types';
@@ -14,7 +17,7 @@ interface Props {
   onMembers: (members: string[], owner: string) => void;
 }
 
-function TagButton({ note }: { note: Note }) {
+function TagButton({ note, onPerson }: { note: Note; onPerson: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   if (!note.tag) return null;
   return (
@@ -28,7 +31,7 @@ function TagButton({ note }: { note: Note }) {
         {note.tag}
         {note.note ? (open ? ' ▴' : ' ▾') : ''}
       </button>
-      {open && note.note && <span className="rc-note">{note.note}</span>}
+      {open && note.note && <span className="rc-note">{linkify(note.note, onPerson)}</span>}
     </>
   );
 }
@@ -41,12 +44,15 @@ function Who({ id, onPerson }: { id: string; onPerson: (id: string) => void }) {
   );
 }
 
-function System({ children, note }: { children: React.ReactNode; note?: Note }) {
+/** The story time of the message being drawn, for speakers' titles. */
+const WhenContext = createContext<number | undefined>(undefined);
+
+function System({ children, note, onPerson }: { children: React.ReactNode; note?: Note; onPerson: (id: string) => void }) {
   return (
     <div className="rc-sys">
       <div className="rc-sys__text">
         {children}
-        {note && <TagButton note={note} />}
+        {note && <TagButton note={note} onPerson={onPerson} />}
       </div>
     </div>
   );
@@ -59,12 +65,22 @@ function Bubble({ who, onPerson, children, note }: { who: string; onPerson: (id:
         <Avatar id={who} size={40} />
       </button>
       <div className="rc-msg__body">
-        <div className="rc-msg__name">{person(who).name}</div>
+        <SpeakerName who={who} />
         <div className="rc-bubble">
           {children}
-          {note && <TagButton note={note} />}
+          {note && <TagButton note={note} onPerson={onPerson} />}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SpeakerName({ who }: { who: string }) {
+  const title = titleAt(who, useContext(WhenContext));
+  return (
+    <div className="rc-msg__name">
+      {person(who).name}
+      {title && <span className="rc-msg__title">（{title}）</span>}
     </div>
   );
 }
@@ -89,7 +105,7 @@ function ChoiceView({ m, pick, onPerson }: { m: ChoiceMsg; pick?: number; onPers
     <>
       <div className="rc-crown-card">
         <div className="rc-crown-card__title">♛ 群主之位空缺</div>
-        <div>{m.prompt}</div>
+        <div>{linkify(m.prompt, onPerson)}</div>
       </div>
       {chosen && (
         <>
@@ -101,15 +117,15 @@ function ChoiceView({ m, pick, onPerson }: { m: ChoiceMsg; pick?: number; onPers
             <div className="rc-reveal__who">
               <Avatar id={fact.who} size={32} /> <Who id={fact.who} onPerson={onPerson} />
             </div>
-            <p>{m.history}</p>
+            <p>{linkify(m.history, onPerson)}</p>
           </div>
           {!chosen.fact && chosen.whatIf && (
             <div className="rc-reveal rc-reveal--alt">
               <div className="rc-reveal__title">架空推演：如果是{person(chosen.who).name}</div>
-              <p>{chosen.whatIf}</p>
+              <p>{linkify(chosen.whatIf, onPerson)}</p>
             </div>
           )}
-          {!chosen.fact && <System>历史没有如果。</System>}
+          {!chosen.fact && <System onPerson={onPerson}>历史没有如果。</System>}
         </>
       )}
     </>
@@ -120,19 +136,27 @@ function QuizView({ m, pick, onPerson }: { m: QuizMsg; pick?: number; onPerson: 
   return (
     <>
       <Bubble who={m.asker} onPerson={onPerson}>
-        {m.prompt}
+        {linkify(m.prompt, onPerson)}
       </Bubble>
       {pick !== undefined && (
         <>
           <Mine>{m.options[pick].text}</Mine>
           <Bubble who={m.asker} onPerson={onPerson}>
             <span className={isRight(m, pick) ? 'rc-ok' : 'rc-no'}>{isRight(m, pick) ? '♛ 答对了。' : '不对哦。'}</span>
-            {m.explain}
+            {linkify(m.explain, onPerson)}
           </Bubble>
         </>
       )}
     </>
   );
+}
+
+/** "@姑父" when a line answers a relative. */
+function ReplyTo({ m }: { m: Extract<Msg, { k: 'say' }> }) {
+  if (!m.to) return null;
+  const term = addressTerm(m.who, m.to);
+  if (!term || m.text.startsWith(term)) return null;
+  return <span className="rc-at">@{term} </span>;
 }
 
 function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: string) => void }) {
@@ -146,21 +170,26 @@ function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: str
     case 'say':
       return (
         <Bubble who={m.who} onPerson={onPerson} note={m}>
-          {m.text}
+          <ReplyTo m={m} />
+          {linkify(m.text, onPerson)}
         </Bubble>
       );
     case 'sys':
-      return <System note={m}>{m.text}</System>;
+      return (
+        <System note={m} onPerson={onPerson}>
+          {linkify(m.text, onPerson)}
+        </System>
+      );
     case 'join':
       return (
-        <System note={m}>
-          <Who id={m.who} onPerson={onPerson} /> 加入了群聊{m.why ? `（${m.why}）` : ''}
+        <System note={m} onPerson={onPerson}>
+          <Who id={m.who} onPerson={onPerson} /> 加入了群聊{m.why && <>（{linkify(m.why, onPerson)}）</>}
         </System>
       );
     case 'leave':
       return (
-        <System note={m}>
-          <Who id={m.who} onPerson={onPerson} /> 退出了群聊{m.why ? `（${m.why}）` : ''}
+        <System note={m} onPerson={onPerson}>
+          <Who id={m.who} onPerson={onPerson} /> 退出了群聊{m.why && <>（{linkify(m.why, onPerson)}）</>}
         </System>
       );
     case 'owner':
@@ -168,12 +197,12 @@ function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: str
         <div className="rc-sys rc-sys--owner">
           <div className="rc-sys__text">
             ♛ 群主已转让给 <Who id={m.who} onPerson={onPerson} />
-            <TagButton note={m} />
+            <TagButton note={m} onPerson={onPerson} />
           </div>
         </div>
       );
     case 'rename':
-      return <System>群名已改为「{m.name}」</System>;
+      return <System onPerson={onPerson}>群名已改为「{m.name}」</System>;
     case 'choice':
       return <ChoiceView m={m} pick={pick} onPerson={onPerson} />;
     case 'quiz':
@@ -189,6 +218,8 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
   const done = pos >= chapter.msgs.length && !waiting;
   const state = groupState(chapter, pos);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Story time at each message: the latest date line before it.
+  const times = useMemo(() => messageTimes(chapter.msgs), [chapter]);
 
   useEffect(() => {
     // Wait a frame so the footer has its final height, then follow the newest message.
@@ -238,7 +269,9 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
           </button>
         </div>
         {shown.map((m, i) => (
-          <Line key={i} m={m} pick={picks[i]} onPerson={openPerson} />
+          <WhenContext.Provider key={i} value={times[i]}>
+            <Line m={m} pick={picks[i]} onPerson={openPerson} />
+          </WhenContext.Provider>
         ))}
       </div>
       <footer className="rc-chat__foot">

@@ -1,0 +1,122 @@
+/**
+ * What each person was at a given moment, shown in chat as "安茹的玛格丽特（王后）".
+ * Each entry starts on its date and lasts until the next one; null shows nothing.
+ * Only offices and royal ranks the name itself does not already say.
+ */
+const TITLES: Record<string, Array<[string, string | null]>> = {
+  henry6: [['1422-09-01', '国王'], ['1461-03-04', '被废的国王'], ['1470-10-03', '国王（复位）'], ['1471-04-11', '阶下囚']],
+  margaretAnjou: [['1445-04-23', '王后'], ['1461-03-04', '流亡王后'], ['1470-10-03', '王后'], ['1471-05-04', '俘虏']],
+  richardYork: [
+    ['1411-01-01', null],
+    ['1454-03-27', '护国公'],
+    ['1455-02-25', null],
+    ['1455-11-19', '护国公'],
+    ['1456-02-25', null],
+    ['1460-10-31', '王位继承人、护国公'],
+  ],
+  edward4: [['1442-01-01', '马奇伯爵'], ['1460-12-30', '约克公爵'], ['1461-03-04', '国王'], ['1470-10-02', '流亡国王'], ['1471-04-11', '国王']],
+  cecily: [['1429-01-01', '约克公爵夫人'], ['1461-03-04', '国王之母']],
+  salisbury: [['1454-04-02', '大法官'], ['1455-03-07', null]],
+  woodville: [
+    ['1437-01-01', '格雷爵士遗孀'],
+    ['1464-09-14', '王后'],
+    ['1483-04-09', '王太后'],
+    ['1483-06-25', '前王后'],
+    ['1486-01-18', '王太后'],
+  ],
+  edward5: [['1470-11-02', '王子'], ['1483-04-09', '国王'], ['1483-06-26', '被废的国王']],
+  richard3: [['1461-11-01', '格洛斯特公爵'], ['1483-05-10', '护国公'], ['1483-06-26', '国王']],
+  stanley: [['1459-01-01', '斯坦利勋爵'], ['1485-10-27', '德比伯爵']],
+  henry7: [['1457-01-28', '里士满伯爵'], ['1485-08-22', '国王']],
+  margaretBeaufort: [['1472-06-01', '斯坦利夫人'], ['1485-08-22', '国王之母']],
+  elizabethYork: [['1466-02-11', '公主'], ['1486-01-18', '王后']],
+  henry8: [['1494-11-01', '约克公爵'], ['1504-02-18', '威尔士亲王'], ['1509-04-21', '国王']],
+  catherineAragon: [['1501-11-14', '威尔士王妃'], ['1502-04-02', '亲王遗孀'], ['1509-06-11', '王后'], ['1533-05-23', '亲王遗孀']],
+  anneBoleyn: [['1532-09-01', '彭布罗克女侯爵'], ['1533-05-28', '王后'], ['1536-05-17', '被废王后']],
+  catherineParr: [['1543-07-12', '王后'], ['1547-01-28', '王太后']],
+  edward6: [['1537-10-12', '王子'], ['1547-01-28', '国王']],
+  janeGrey: [['1553-07-10', '女王'], ['1553-07-19', '被废女王']],
+  maryI: [['1516-02-18', '公主'], ['1533-09-07', '被废公主'], ['1553-07-19', '女王']],
+  elizabethI: [['1533-09-07', '公主'], ['1536-05-17', '被废公主'], ['1558-11-17', '女王']],
+  philip2: [['1527-05-21', '西班牙王子'], ['1554-07-25', '英格兰共治国王'], ['1556-01-16', '西班牙国王、英格兰共治国王'], ['1558-11-17', '西班牙国王']],
+  charles5: [['1516-01-23', '西班牙国王'], ['1519-06-28', '神圣罗马皇帝'], ['1556-01-16', '退位的皇帝']],
+  ferdinand2: [['1479-01-20', '阿拉贡国王']],
+  margaretTudor: [['1489-11-28', '英格兰公主'], ['1503-08-08', '苏格兰王后'], ['1513-09-09', '太后、摄政'], ['1514-09-18', '苏格兰太后']],
+  james4: [['1488-06-11', '苏格兰国王']],
+  james5: [['1513-09-09', '苏格兰国王']],
+  maryGuise: [['1538-06-12', '苏格兰王后'], ['1542-12-14', '苏格兰太后'], ['1554-04-12', '摄政']],
+  maryQoS: [
+    ['1542-12-14', '苏格兰女王'],
+    ['1558-04-24', '苏格兰女王、法国王太子妃'],
+    ['1559-07-10', '苏格兰女王、法国王后'],
+    ['1560-12-05', '苏格兰女王'],
+    ['1567-07-24', '被废女王'],
+  ],
+  francis2: [['1547-03-31', '法国王太子'], ['1559-07-10', '法国国王']],
+  darnley: [['1565-07-29', '王夫，称国王']],
+  bothwell: [['1567-05-15', '女王的丈夫'], ['1567-06-15', '逃亡中']],
+  moray: [['1567-08-22', '摄政']],
+  lennox: [['1570-07-12', '摄政']],
+  margaretDouglas: [['1544-07-06', '伦诺克斯伯爵夫人']],
+  james6: [['1567-07-24', '苏格兰国王'], ['1603-03-24', '英格兰及苏格兰国王']],
+  robertCecil: [['1596-07-05', '国务大臣']],
+};
+
+/** A date as a fractional year, so "1461 年 3 月 4 日" and "1461-03-04" compare. */
+function toYear(y: number, m = 1, d = 1): number {
+  return y + (m - 1) / 12 + (d - 1) / 372;
+}
+
+/** Reads the year, and month and day if given, from a chat date line such as "1485 年 8 月 22 日". */
+export function parseChatDate(text: string): number | undefined {
+  const r = /(\d{3,4}) 年(?:\s*(\d{1,2}) 月)?(?:\s*(\d{1,2}) 日)?/.exec(text);
+  if (!r) return undefined;
+  if (r[2]) return toYear(Number(r[1]), Number(r[2]), r[3] ? Number(r[3]) : 1);
+  // Seasons and feasts written in words.
+  const rest = text.slice(r.index + r[0].length);
+  const words: Array<[RegExp, number, number]> = [
+    [/^圣诞/, 12, 25],
+    [/^春/, 4, 1],
+    [/^夏/, 7, 1],
+    [/^秋/, 10, 1],
+    [/^冬/, 12, 1],
+  ];
+  for (const [re, m, d] of words) if (re.test(rest)) return toYear(Number(r[1]), m, d);
+  return toYear(Number(r[1]));
+}
+
+const PARSED: Record<string, Array<[number, string | null]>> = Object.fromEntries(
+  Object.entries(TITLES).map(([id, list]) => [
+    id,
+    list.map(([d, t]) => {
+      const [y, m, day] = d.split('-').map(Number);
+      return [toYear(y, m, day), t] as [number, string | null];
+    }),
+  ]),
+);
+
+/** The person's title at that time, or null. */
+export function titleAt(id: string, when: number | undefined): string | null {
+  if (when === undefined) return null;
+  let found: string | null = null;
+  for (const [from, t] of PARSED[id] ?? []) {
+    if (from <= when) found = t;
+    else break;
+  }
+  return found;
+}
+
+/** Story time at each message of a chapter: the latest date line at or before it. */
+export function messageTimes(msgs: ReadonlyArray<{ k: string; text?: string }>): Array<number | undefined> {
+  const out: Array<number | undefined> = [];
+  // Lines before the first date belong to the chapter's opening date.
+  let t: number | undefined;
+  for (const m of msgs) {
+    if (m.k === 'date' && m.text) t ??= parseChatDate(m.text);
+  }
+  for (const m of msgs) {
+    if (m.k === 'date' && m.text) t = parseChatDate(m.text) ?? t;
+    out.push(t);
+  }
+  return out;
+}
