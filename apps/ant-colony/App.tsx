@@ -51,7 +51,8 @@ const strings = {
   rain: { en: 'Rain', zh: '下雨' },
   spider: { en: 'Spider', zh: '蜘蛛' },
   raining: { en: 'It is already raining.', zh: '已经在下雨了。' },
-  spiderNo: { en: 'A spider is already here, or the nest is not open yet.', zh: '蜘蛛已经在了，或者蚁巢还没开口。' },
+  spiderNo: { en: 'Wait until the workers have opened the nest.', zh: '等工蚁打开洞口后才能放蜘蛛。' },
+  spiderHint: { en: 'Tap near the ground to put the spider there.', zh: '点地面附近，把蜘蛛放在那里。' },
   stompHint: { en: 'Tap near the ground to stomp there.', zh: '点地面附近，一脚踩下去。' },
   atlas: { en: 'Achievements', zh: '成就图鉴' },
   close: { en: 'Close', zh: '关闭' },
@@ -94,12 +95,13 @@ const ROOM_WORD: Record<string, [string, string]> = {
   rest: ['rest room', '休息室'],
   queen: ['royal chamber', '王室'],
 };
-type Tool = FoodKind | 'stomp';
-const TOOLS: { tool: Tool; key: 'crumb' | 'sugar' | 'insect' | 'stomp'; icon: string }[] = [
+type Tool = FoodKind | 'stomp' | 'spider';
+const TOOLS: { tool: Tool; key: 'crumb' | 'sugar' | 'insect' | 'stomp' | 'spider'; icon: string }[] = [
   { tool: 1, key: 'crumb', icon: '🍞' },
   { tool: 2, key: 'sugar', icon: '🧊' },
   { tool: 3, key: 'insect', icon: '🦗' },
   { tool: 'stomp', key: 'stomp', icon: '👣' },
+  { tool: 'spider', key: 'spider', icon: '🕷️' },
 ];
 
 const pick2 = (p: [string, string], zh: boolean) => p[zh ? 1 : 0];
@@ -245,7 +247,7 @@ export function App() {
   }, []);
 
   const drop = (x: number) => {
-    if (tool === 'stomp') return;
+    if (tool === 'stomp' || tool === 'spider') return;
     const ok = simRef.current!.dropFood(x, tool);
     setNote(ok ? '' : t('full'));
   };
@@ -264,6 +266,9 @@ export function App() {
         sim.stomp(x);
         setNote('');
       } else setNote(t('stompHint'));
+    } else if (tool === 'spider') {
+      if (y < G + 3) setNote(sim.spawnSpider(x) ? '' : t('spiderNo'));
+      else setNote(t('spiderHint'));
     } else if (y < G) drop(x);
     else setNote(t('hint'));
   };
@@ -364,7 +369,7 @@ export function App() {
               <p>每只蚂蚁按“响应阈值”决定干什么：年轻的爱照顾卵和幼虫，中年的爱挖土，老的出门觅食；哪里需求大（幼虫饿、粮少、巢太挤），就有更多蚂蚁去做。</p>
               <p>巢不够大时，蚂蚁会规划新的育婴室、粮仓或休息室，把挖出的土搬到洞口外堆成小土丘。搬着食物回家的蚂蚁会沿路留信息素，其他蚂蚁顺着找到食物。晚上蚂蚁不出门。</p>
               <p>下大雨时，雨水会灌进最低的通道，直到有工蚁用土堵住洞口；护理蚁会把泡水的卵和幼虫搬到高处。踩一脚会踩平土丘，踩到洞口还会塌方，工蚁会赶来抢修。蜘蛛会在外面捕食蚂蚁，年长的工蚁会集结围攻，打死后拖回家当粮食。</p>
-              <p>你能做的：选一种食物点天空投放，或者踩一脚、叫来一场雨、放一只蜘蛛。蚁群会自动存档，右上角 ↺ 可以重新开始。点右上角奖杯看成就图鉴，里面有些是隐藏彩蛋。</p>
+              <p>你能做的：选一种食物点天空投放，或者踩一脚、叫来一场雨、选蜘蛛点地面放一只。蚁群会自动存档，右上角 ↺ 可以重新开始。点右上角奖杯看成就图鉴，里面有些是隐藏彩蛋。</p>
             </>
           ) : (
             <>
@@ -373,7 +378,7 @@ export function App() {
               <p>Each ant picks work with a response threshold: young ants prefer brood care, middle-aged ants dig, old ants forage, and more ants turn to whatever is most needed (hungry larvae, low stores, a crowded nest).</p>
               <p>When the nest gets crowded they plan a new nursery, pantry or rest room and carry the soil out to a mound by the entrance. Ants carrying food home leave a scent trail that leads others to it. Nobody goes out at night.</p>
               <p>A downpour floods the lowest tunnels until a worker plugs the entrance; nurses carry brood out of the water. A stomp flattens the mound and can cave in the entrance, which workers then dig out. A spider hunts ants outside until the older workers gang up on it, and its body becomes food.</p>
-              <p>Your part: pick a food and tap the sky to drop it, stomp, call rain or a spider. The colony saves itself; ↺ at the top starts over. Collect achievements; some are hidden easter eggs.</p>
+              <p>Your part: pick a food and tap the sky to drop it, stomp, call rain, put down a spider. The colony saves itself; ↺ at the top starts over. Collect achievements; some are hidden easter eggs.</p>
             </>
           )}
         </details>
@@ -390,7 +395,10 @@ export function App() {
               className={`ants-food${tool === f.tool ? ' is-on' : ''}`}
               onClick={() => setTool(f.tool)}
             >
-              <span aria-hidden>{f.icon}</span> {t(f.key)}
+              <span aria-hidden className="ants-food__icon">
+                {f.icon}
+              </span>
+              <span>{t(f.key)}</span>
             </button>
           ))}
         </div>
@@ -401,13 +409,6 @@ export function App() {
             onClick={() => setNote(simRef.current!.startRain() ? '' : t('raining'))}
           >
             🌧️
-          </Button>
-          <Button
-            aria-label={t('spider')}
-            title={t('spider')}
-            onClick={() => setNote(simRef.current!.spawnSpider() ? '' : t('spiderNo'))}
-          >
-            🕷️
           </Button>
           <Button aria-label={paused ? t('play') : t('pause')} onClick={() => setPaused((p) => !p)}>
             {paused ? '▶' : '⏸'}
