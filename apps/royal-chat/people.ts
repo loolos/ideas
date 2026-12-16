@@ -1,3 +1,5 @@
+import { getLang } from './i18n';
+import { PEOPLE_EN } from './people-en';
 import type { Dynasty, Person } from './types';
 
 export const DYNASTY_LABEL: Record<Dynasty, string> = {
@@ -9,6 +11,8 @@ export const DYNASTY_LABEL: Record<Dynasty, string> = {
   valois: '瓦卢瓦',
   trastamara: '特拉斯塔马拉',
   habsburg: '哈布斯堡',
+  bourbon: '波旁',
+  bonaparte: '波拿巴',
   noble: '贵族',
 };
 
@@ -504,6 +508,38 @@ const P: Person[] = [
 ];
 
 export const PEOPLE: Record<string, Person> = Object.fromEntries(P.map((p) => [p.id, p]));
+
+const DYNASTY_EN: Record<Dynasty, string> = {
+  plantagenet: 'Plantagenet',
+  lancaster: 'Lancaster',
+  york: 'York',
+  tudor: 'Tudor',
+  stuart: 'Stuart',
+  valois: 'Valois',
+  trastamara: 'Trastámara',
+  habsburg: 'Habsburg',
+  bourbon: 'Bourbon',
+  bonaparte: 'Bonaparte',
+  noble: 'Nobility',
+};
+
+export function dynastyLabel(d: Dynasty): string {
+  return getLang() === 'en' ? DYNASTY_EN[d] : DYNASTY_LABEL[d];
+}
+
+/** A person's name in the current language. */
+export function nameOf(id: string): string {
+  const p = person(id);
+  return getLang() === 'en' ? (PEOPLE_EN[id]?.name ?? p.orig) : p.name;
+}
+
+/** Name, reign, epithet and bio in the current language. */
+export function textOf(id: string): { name: string; reign?: string; epithet?: string; bio: string } {
+  const p = person(id);
+  const en = getLang() === 'en' ? PEOPLE_EN[id] : undefined;
+  if (!en) return { name: p.name, reign: p.reign, epithet: p.epithet, bio: p.bio };
+  return { name: en.name, reign: en.reign, epithet: en.epithet, bio: en.bio };
+}
 export const ALL_PEOPLE = P;
 
 export function person(id: string): Person {

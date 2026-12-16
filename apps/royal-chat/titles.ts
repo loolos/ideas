@@ -1,3 +1,5 @@
+import { getLang } from './i18n';
+
 /**
  * What each person was at a given moment, shown in chat as "安茹的玛格丽特（王后）".
  * Each entry starts on its date and lasts until the next one; null shows nothing.
@@ -72,6 +74,27 @@ const TITLES: Record<string, Array<[string, string | null]>> = {
   robertCecil: [['1596-07-05', '国务大臣']],
 };
 
+/** English for every title above. A missing entry falls back to the Chinese. */
+const TITLE_EN: Record<string, string> = {
+  亲王遗孀: 'Dowager Princess', 伦诺克斯伯爵夫人: 'Countess of Lennox', 俘虏: 'Prisoner', 公主: 'Princess', 前王后: 'Former Queen',
+  国务大臣: 'Secretary of State', 国王: 'King', 国王之母: 'King’s Mother', 国王的好妹妹: 'King’s Beloved Sister', '国王（复位）': 'King, restored',
+  大法官: 'Lord Chancellor', '太后、摄政': 'Queen Mother, Regent', 失宠: 'Disgraced', 女王: 'Queen', 女王的丈夫: 'Queen’s Husband',
+  威尔士亲王: 'Prince of Wales', 威尔士王妃: 'Princess of Wales', 彭布罗克女侯爵: 'Marquess of Pembroke', 德比伯爵: 'Earl of Derby',
+  护国公: 'Lord Protector', 拉蒂默勋爵夫人: 'Lady Latimer', 摄政: 'Regent', 斯坦利勋爵: 'Lord Stanley', 斯坦利夫人: 'Lady Stanley',
+  格洛斯特公爵: 'Duke of Gloucester', 格雷爵士遗孀: 'Widow of Sir John Grey', 法国国王: 'King of France', 法国王后: 'Queen of France',
+  法国王太后: 'Dowager Queen of France', '法国王太后、萨福克公爵夫人': 'Dowager Queen of France, Duchess of Suffolk', 法国王太子: 'Dauphin',
+  流亡国王: 'King in exile', 流亡王后: 'Queen in exile', '王位继承人、护国公': 'Heir to the throne, Lord Protector', 王后: 'Queen',
+  '王后、摄政': 'Queen, Regent', 王后的侍女: 'Lady-in-waiting', 王太后: 'Queen Mother', '王夫，称国王': 'King consort', 王子: 'Prince',
+  神圣罗马皇帝: 'Holy Roman Emperor', 约克公爵: 'Duke of York', 约克公爵夫人: 'Duchess of York', 苏格兰国王: 'King of Scots',
+  苏格兰太后: 'Queen Mother of Scots', 苏格兰女王: 'Queen of Scots', '苏格兰女王、法国王后': 'Queen of Scots and of France',
+  '苏格兰女王、法国王太子妃': 'Queen of Scots, Dauphine of France', 苏格兰王后: 'Queen of Scots', 英格兰公主: 'Princess of England',
+  英格兰共治国王: 'King of England (by marriage)', 英格兰及苏格兰国王: 'King of England and Scotland', 被废公主: 'Princess, demoted',
+  被废女王: 'Deposed Queen', 被废王后: 'Queen, cast off', 被废的国王: 'Deposed King', 西班牙国王: 'King of Spain',
+  '西班牙国王、英格兰共治国王': 'King of Spain and of England (by marriage)', 西班牙王子: 'Prince of Spain', 赫特福德伯爵: 'Earl of Hertford',
+  退位的皇帝: 'Emperor, abdicated', 逃亡中: 'On the run', 里士满伯爵: 'Earl of Richmond', 阶下囚: 'Prisoner', 阿拉贡国王: 'King of Aragon',
+  马奇伯爵: 'Earl of March',
+};
+
 /** A date as a fractional year, so "1461 年 3 月 4 日" and "1461-03-04" compare. */
 function toYear(y: number, m = 1, d = 1): number {
   return y + (m - 1) / 12 + (d - 1) / 372;
@@ -105,8 +128,13 @@ const PARSED: Record<string, Array<[number, string | null]>> = Object.fromEntrie
   ]),
 );
 
-/** The person's title at that time, or null. */
+/** The person's title at that time in the current language, or null. */
 export function titleAt(id: string, when: number | undefined): string | null {
+  const t = titleZh(id, when);
+  return t && getLang() === 'en' ? (TITLE_EN[t] ?? t) : t;
+}
+
+function titleZh(id: string, when: number | undefined): string | null {
   if (when === undefined) return null;
   let found: string | null = null;
   for (const [from, t] of PARSED[id] ?? []) {
@@ -134,7 +162,7 @@ export function messageTimes(msgs: ReadonlyArray<{ k: string; text?: string }>):
 /** False when the person has a dated title list and holds no crown at that time. */
 export function wearsCrown(id: string, when: number | undefined): boolean {
   if (when === undefined || !PARSED[id]) return true;
-  const t = titleAt(id, when);
+  const t = titleZh(id, when);
   return !!t && /国王|女王|王后|皇帝|太后/.test(t) && !/被废|前王后|退位/.test(t);
 }
 

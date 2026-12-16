@@ -8,6 +8,8 @@ export type Dynasty =
   | 'valois'
   | 'trastamara'
   | 'habsburg'
+  | 'bourbon'
+  | 'bonaparte'
   | 'noble';
 
 export type Sex = 'm' | 'f';
@@ -61,6 +63,15 @@ export interface Person {
   look: Look;
 }
 
+/** English text for a person; the original name is in Person.orig. */
+export interface PersonEn {
+  /** Short name as used in chat, e.g. "Henry VIII". */
+  name: string;
+  reign?: string;
+  epithet?: string;
+  bio: string;
+}
+
 /**
  * Tags on chat lines. Untagged speech is dramatised chat (演绎) that only voices
  * documented attitudes.
@@ -74,14 +85,14 @@ export interface Note {
 }
 
 export type Msg =
-  | { k: 'date'; text: string }
-  /** `to`: the relative this line answers; shown as "@姑父" before the text. */
-  | ({ k: 'say'; who: string; text: string; to?: string } & Note)
-  | ({ k: 'sys'; text: string } & Note)
-  | ({ k: 'join'; who: string; why?: string } & Note)
-  | ({ k: 'leave'; who: string; why?: string } & Note)
-  | ({ k: 'owner'; who: string } & Note)
-  | { k: 'rename'; name: string }
+  | { k: 'date'; text: string; en?: { text?: string } }
+  /** `to`: who this line is said to; shown as a tappable "@name" chip before the text. */
+  | ({ k: 'say'; who: string; text: string; to?: string; en?: { text?: string; note?: string } } & Note)
+  | ({ k: 'sys'; text: string; en?: { text?: string; note?: string } } & Note)
+  | ({ k: 'join'; who: string; why?: string; en?: { why?: string; note?: string } } & Note)
+  | ({ k: 'leave'; who: string; why?: string; en?: { why?: string; note?: string } } & Note)
+  | ({ k: 'owner'; who: string; en?: { note?: string } } & Note)
+  | { k: 'rename'; name: string; en?: { name?: string } }
   | ChoiceMsg
   | QuizMsg;
 
@@ -97,9 +108,11 @@ export interface ChoiceMsg {
     fact?: boolean;
     /** For alternatives: a short, grounded what-if. */
     whatIf?: string;
+    en?: { claim?: string; whatIf?: string };
   }>;
   /** Shown after any pick: what happened and why. */
   history: string;
+  en?: { prompt?: string; history?: string };
 }
 
 /** A question to the player, asked by a member with @. */
@@ -107,9 +120,10 @@ export interface QuizMsg {
   k: 'quiz';
   asker: string;
   prompt: string;
-  options: Array<{ text: string; correct?: boolean }>;
+  options: Array<{ text: string; correct?: boolean; en?: { text?: string } }>;
   /** The asker's reply after the pick, explaining the answer. */
   explain: string;
+  en?: { prompt?: string; explain?: string };
 }
 
 export interface Chapter {
@@ -125,5 +139,6 @@ export interface Chapter {
   members: string[];
   /** One line for the chat list. */
   blurb: string;
+  en?: { volume?: string; title?: string; group?: string; blurb?: string };
   msgs: Msg[];
 }

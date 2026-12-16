@@ -16,6 +16,7 @@ export function groupState(ch: Chapter, pos: number) {
   const members = [...ch.members];
   let owner = ch.owner;
   let name = ch.group;
+  let nameEn = ch.en?.group ?? ch.group;
   for (const m of ch.msgs.slice(0, pos)) {
     if (m.k === 'join' && !members.includes(m.who)) members.push(m.who);
     if (m.k === 'leave') {
@@ -26,9 +27,12 @@ export function groupState(ch: Chapter, pos: number) {
       owner = m.who;
       if (!members.includes(m.who)) members.push(m.who);
     }
-    if (m.k === 'rename') name = m.name;
+    if (m.k === 'rename') {
+      name = m.name;
+      nameEn = m.en?.name ?? m.name;
+    }
   }
-  return { members, owner, name };
+  return { members, owner, name, nameEn };
 }
 
 export function isRight(m: ChoiceMsg | QuizMsg, pick: number): boolean {
