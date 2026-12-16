@@ -1,5 +1,6 @@
 import { getLang } from './i18n';
 import { PEOPLE_EN } from './people-en';
+import { BONAPARTE } from './people-bonaparte';
 import { BOURBON } from './people-bourbon';
 import { HABSBURG } from './people-habsburg';
 import type { Dynasty, Person } from './types';
@@ -460,7 +461,7 @@ const P: Person[] = [
   },
   {
     id: 'francis2', name: '弗朗索瓦二世', orig: 'Francis II of France', sex: 'm', dynasty: 'valois', born: 1544, died: 1560,
-    reign: '法国国王 1559–1560', spouses: ['maryQoS'], epithet: '体弱的少年国王',
+    reign: '法国国王 1559–1560', father: 'henry2France', mother: 'catherineMedici', spouses: ['maryQoS'], epithet: '体弱的少年国王',
     bio: '和玛丽女王从小一起长大，14 岁成婚，15 岁当国王，16 岁死于耳部感染。',
     look: { hair: BROWN, hairStyle: 'short', hat: 'cap', collar: 'ruff', coat: '#2a3a8a', extra: ['child', 'pale'] },
   },
@@ -509,7 +510,7 @@ const P: Person[] = [
   },
 ];
 
-P.push(...HABSBURG, ...BOURBON);
+P.push(...HABSBURG, ...BOURBON, ...BONAPARTE);
 
 export const PEOPLE: Record<string, Person> = Object.fromEntries(P.map((p) => [p.id, p]));
 

@@ -143,7 +143,7 @@ export const HABSBURG: Person[] = [
   },
   {
     id: 'elisabethValois', name: '瓦卢瓦的伊丽莎白', orig: 'Elisabeth of Valois', sex: 'f', dynasty: 'valois', born: 1545, died: 1568,
-    reign: '西班牙王后 1559–1568', spouses: ['philip2'],
+    reign: '西班牙王后 1559–1568', father: 'henry2France', mother: 'catherineMedici', spouses: ['philip2'],
     bio: '法王亨利二世的女儿，原本许配给唐·卡洛斯，结果嫁给了他父亲腓力二世。腓力对她很好，她 23 岁死于流产。',
     look: { hair: DARK, hat: 'french', collar: 'ruff', coat: '#2b3f8c', extra: ['pearls', 'young'] },
   },
@@ -239,7 +239,7 @@ export const HABSBURG: Person[] = [
   },
   {
     id: 'charles6', name: '查理六世', orig: 'Charles VI, Holy Roman Emperor', sex: 'm', dynasty: 'habsburg', born: 1685, died: 1740,
-    reign: '神圣罗马皇帝 1711–1740；自称西班牙国王「卡洛斯三世」', father: 'leopold1',
+    reign: '神圣罗马皇帝 1711–1740；自称西班牙国王「卡洛斯三世」', father: 'leopold1', spouses: ['elisabethChristine'],
     bio: '利奥波德一世和第三任妻子的小儿子。为争西班牙王位打了十几年仗。没有儿子，晚年一心让欧洲各国承认女儿玛丽亚·特蕾莎的继承权。',
     look: { hair: WIG, hairStyle: 'curly', jaw: 1, hat: 'crown', collar: 'plain', coat: '#7b1e1e' },
   },

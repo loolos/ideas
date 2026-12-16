@@ -18,7 +18,7 @@ export const ch05: Chapter = {
   },
   msgs: [
     { k: 'sys', text: '本群群主：西班牙国王卡洛斯二世，36 岁，没有子女，身体越来越差。群里都是他的近亲，也都是他王位的候选人。', tag: '史实', en: { text: 'Group owner: Charles II, King of Spain, 36, childless and failing. Everyone in this group is a close relative, and a candidate for his throne.' } },
-    { k: 'sys', text: '候选人一：法国王太子路易。他的母亲是卡洛斯二世的姐姐玛丽亚·特蕾莎，祖母是腓力三世的女儿安妮。但两位都在婚约里放弃过继承权。', tag: '史实', en: { text: 'Candidate one: the Dauphin Louis of France. His mother was Charles II’s elder sister Maria Theresa, and his grandmother was Philip III’s daughter Anne. But both renounced their rights in their marriage treaties.' } },
+    { k: 'sys', text: '候选人一：法国王太子路易。他的母亲是卡洛斯二世的姐姐玛丽亚·特\u2060蕾莎，祖母是腓力三世的女儿安妮。但两位都在婚约里放弃过继承权。', tag: '史实', en: { text: 'Candidate one: the Dauphin Louis of France. His mother was Charles II’s elder sister Maria\u2060 Theresa, and his grandmother was Philip III’s daughter Anne. But both renounced their rights in their marriage treaties.' } },
     { k: 'sys', text: '候选人二：皇帝利奥波德一世和他的小儿子查理大公。利奥波德的母亲是腓力三世的女儿玛丽亚·安娜，妻子是卡洛斯二世的妹妹玛格丽特·特蕾莎。', tag: '史实', en: { text: 'Candidate two: Emperor Leopold I and his younger son Archduke Charles. Leopold’s mother was Philip III’s daughter Maria Anna, and his wife was Charles II’s younger sister Margaret Theresa.' } },
     { k: 'sys', text: '候选人三：巴伐利亚的约瑟夫·斐迪南，6 岁。他的外婆就是玛格丽特·特蕾莎，而她从没放弃过继承权。', tag: '史实', en: { text: 'Candidate three: Joseph Ferdinand of Bavaria, aged 6. His grandmother was Margaret Theresa, who never renounced her rights.' } },
     {
@@ -30,8 +30,8 @@ export const ch05: Chapter = {
         { text: '只是姐夫', en: { text: 'Only his brother-in-law' } },
         { text: '叔叔', en: { text: 'His uncle' } },
       ],
-      explain: '对。我母亲安妮是他父亲腓力四世的姐姐，所以我是他的表哥；我妻子玛丽亚·特蕾莎是他的姐姐，所以我是他的姐夫。我儿子王太子，就是他的亲外甥。',
-      en: { prompt: '@you What am I to Charles II? Think of my mother and my wife.', explain: 'Right. My mother Anne was his father Philip IV’s sister, so I’m his first cousin; my wife Maria Theresa is his sister, so I’m his brother-in-law. My son the Dauphin is his own nephew.' },
+      explain: '对。我母亲安妮是他父亲腓力四世的姐姐，所以我是他的表哥；我妻子玛丽亚·特\u2060蕾莎是他的姐姐，所以我是他的姐夫。我儿子王太子，就是他的亲外甥。',
+      en: { prompt: '@you What am I to Charles II? Think of my mother and my wife.', explain: 'Right. My mother Anne was his father Philip IV’s sister, so I’m his first cousin; my wife Maria\u2060 Theresa is his sister, so I’m his brother-in-law. My son the Dauphin is his own nephew.' },
     },
     { k: 'date', text: '1698 年 10 月', en: { text: 'October 1698' } },
     { k: 'sys', text: '英格兰国王威廉三世、荷兰和路易十四背着西班牙签了《第一次瓜分条约》：西班牙本土和美洲给约瑟夫·斐迪南，意大利的领地分给法国和奥地利。', tag: '史实', en: { text: 'King William III of England, the Dutch and Louis XIV sign the First Partition Treaty behind Spain’s back: Spain and the Americas go to Joseph Ferdinand, the Italian lands are shared between France and Austria.' } },
