@@ -160,7 +160,7 @@ function bone(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
 }
 
 /** Draws a world into a canvas of the given CSS width. */
-export function paint(canvas: HTMLCanvasElement, w: World, width: number, opts: { cursor?: [number, number] } = {}) {
+function paint(canvas: HTMLCanvasElement, w: World, width: number, opts: { cursor?: [number, number] } = {}) {
   const s = width / W;
   const height = s * H;
   const ratio = window.devicePixelRatio || 1;

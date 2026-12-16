@@ -20,7 +20,3 @@ export const COMING: Array<{ volume: string; title: string; years: string }> = [
   { volume: '卷二 波旁', title: '国事诏书', years: '1740–1793' },
   { volume: '卷五 拿破仑', title: '波拿巴家族群', years: '1804–1815' },
 ];
-
-export function chapterById(id: string): Chapter | undefined {
-  return CHAPTERS.find((c) => c.id === id);
-}

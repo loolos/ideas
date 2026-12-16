@@ -30,8 +30,8 @@ export const NIGHT_FROM = 0.72;
 
 export const C_SOIL = 0;
 export const C_DUG = 1;
-export const C_AIR = 2;
-export const C_MOUND = 3;
+const C_AIR = 2;
+const C_MOUND = 3;
 
 export type RoomKind = 'queen' | 'nursery' | 'food' | 'rest';
 export interface Room {
@@ -44,7 +44,7 @@ export interface Room {
 
 /** 0 seed, 1 crumb, 2 sugar, 3 insect, 4 dead spider */
 export type FoodKind = 0 | 1 | 2 | 3 | 4;
-export const FOOD_AMOUNT: Record<FoodKind, number> = { 0: 3, 1: 6, 2: 10, 3: 16, 4: 12 };
+const FOOD_AMOUNT: Record<FoodKind, number> = { 0: 3, 1: 6, 2: 10, 3: 16, 4: 12 };
 
 export interface Item {
   id: number;

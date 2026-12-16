@@ -45,7 +45,7 @@ const en = (m: Mat) => nm(m).en;
 
 export const cell = (m: Mat, extra: Partial<Cell> = {}): Cell => ({ m, a: 0, ...extra });
 
-export function cloneWorld(w: World): World {
+function cloneWorld(w: World): World {
   return {
     eras: w.eras,
     cols: w.cols.map((c) => ({ water: c.water, regime: c.regime, solid: c.solid.map((s) => ({ ...s })) })),
@@ -430,7 +430,7 @@ export type Goal =
   | { kind: 'peak'; h: number }
   | { kind: 'depth'; n: number };
 
-export function countOf(w: World, m: Mat) {
+function countOf(w: World, m: Mat) {
   let n = 0;
   for (const c of w.cols) for (const s of c.solid) if (s.m === m) n++;
   return n;

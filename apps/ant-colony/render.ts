@@ -112,7 +112,7 @@ const ROLE_COLOR: Record<string, string> = {
   fight: '#ff4d4d',
   plug: '#ffc74d',
 };
-export const FOOD_COLOR: Record<FoodKind, string> = { 0: '#c9a25a', 1: '#e3be78', 2: '#fbfbf5', 3: '#4a4630', 4: '#3a2f38' };
+const FOOD_COLOR: Record<FoodKind, string> = { 0: '#c9a25a', 1: '#e3be78', 2: '#fbfbf5', 3: '#4a4630', 4: '#3a2f38' };
 
 function daylight(t: number) {
   if (t < 0.05) return t / 0.05;

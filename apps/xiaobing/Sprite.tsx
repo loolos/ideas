@@ -123,7 +123,7 @@ function Shield({ side }: { side: Side }) {
   );
 }
 
-export function SoldierArt({ kind, side }: { kind: Kind; side: Side }) {
+function SoldierArt({ kind, side }: { kind: Kind; side: Side }) {
   return (
     <svg viewBox="0 0 48 48" className="xb-art" aria-hidden="true">
       <ellipse cx="24" cy="44.5" rx={kind === 'horse' ? 17 : 11} ry="2.8" fill="rgba(0,0,0,0.25)" />
@@ -185,12 +185,14 @@ function animFor(pose: Pose, facing: Dir, weak: boolean): Anim {
 function StripFrames({ set, anim }: { set: SpriteSet; anim: Anim }) {
   const [tick, setTick] = useState(0);
   const n = anim.frames.length;
-  const { ms } = anim;
+  const { ms, loop } = anim;
+  // A one-shot animation stops its timer on the last frame instead of ticking forever.
+  const done = !loop && tick >= n - 1;
   useEffect(() => {
-    if (n < 2) return;
+    if (n < 2 || done) return;
     const id = setInterval(() => setTick((t) => t + 1), ms);
     return () => clearInterval(id);
-  }, [n, ms]);
+  }, [n, ms, done]);
   const [strip, frame] = anim.frames[anim.loop ? tick % n : Math.min(tick, n - 1)];
   const count = FRAMES[strip];
   const style: CSSProperties = {

@@ -5,7 +5,7 @@ export function newRun(def: CharacterDef): RunState {
 }
 
 /** Adds effects to stats, clamped to 0..max of each stat. */
-export function applyEffects(def: CharacterDef, stats: Stats, effects: Stats = {}): Stats {
+function applyEffects(def: CharacterDef, stats: Stats, effects: Stats = {}): Stats {
   const next = { ...stats };
   for (const [key, delta] of Object.entries(effects)) {
     const max = def.stats.find((s) => s.key === key)?.max ?? 100;
@@ -14,7 +14,7 @@ export function applyEffects(def: CharacterDef, stats: Stats, effects: Stats = {
   return next;
 }
 
-export function addEffects(a: Stats = {}, b: Stats = {}): Stats {
+function addEffects(a: Stats = {}, b: Stats = {}): Stats {
   const out = { ...a };
   for (const [k, v] of Object.entries(b)) out[k] = (out[k] ?? 0) + v;
   return out;
@@ -40,7 +40,7 @@ export function afterResult(def: CharacterDef, run: RunState): RunState {
 }
 
 /** Applies the per-turn drift and any extra effects, then moves on. */
-export function endTurn(def: CharacterDef, run: RunState, effects: Stats, note: string): RunState {
+function endTurn(def: CharacterDef, run: RunState, effects: Stats, note: string): RunState {
   const delta = addEffects(effects, def.perTurn);
   const after: RunState = { ...run, stats: applyEffects(def, run.stats, delta), lastDelta: delta, lastNote: note };
   const early = def.earlyEnd?.(after);
