@@ -144,8 +144,23 @@
 }
 
 .ants-food {
-  font-size: 0.9rem;
-  padding: 6px 10px;
+  flex: 1 1 0;
+  max-width: 76px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.ants-food__icon {
+  font-size: 1.15rem;
 }
 
 .ants-modal {

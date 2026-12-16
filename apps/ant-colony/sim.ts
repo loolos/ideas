@@ -1470,10 +1470,16 @@ export class Sim {
     return true;
   }
 
-  spawnSpider(): boolean {
-    if (this.spider || !this.opened) return false;
-    const x = Math.random() < 0.5 ? 0 : W - 1;
-    this.spider = { x, px: x, mt: 0, hp: 50, max: 50, biteT: 0, dir: x ? -1 : 1, age: 0 };
+  /** Puts a spider on the ground at column x; a spider already there is picked up and moved. */
+  spawnSpider(x: number): boolean {
+    if (!this.opened) return false;
+    x = Math.max(0, Math.min(W - 1, x));
+    if (this.spider) {
+      this.spider.x = x;
+      this.spider.px = x;
+      return true;
+    }
+    this.spider = { x, px: x, mt: 0, hp: 50, max: 50, biteT: 0, dir: x < this.E ? 1 : -1, age: 0 };
     this.say('spider');
     return true;
   }
