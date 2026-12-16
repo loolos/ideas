@@ -119,7 +119,7 @@ export const TERRAIN_NAME: Record<Terrain, string> = {
 };
 
 /** Damage reduction for whoever stands on the terrain. */
-export const TERRAIN_DEF: Record<Terrain, number> = {
+const TERRAIN_DEF: Record<Terrain, number> = {
   plain: 0,
   forest: 0.2,
   hill: 0.3,

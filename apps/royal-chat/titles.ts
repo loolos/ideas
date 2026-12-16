@@ -78,7 +78,7 @@ function toYear(y: number, m = 1, d = 1): number {
 }
 
 /** Reads the year, and month and day if given, from a chat date line such as "1485 年 8 月 22 日". */
-export function parseChatDate(text: string): number | undefined {
+function parseChatDate(text: string): number | undefined {
   const r = /(\d{3,4}) 年(?:\s*(\d{1,2}) 月)?(?:\s*(\d{1,2}) 日)?/.exec(text);
   if (!r) return undefined;
   if (r[2]) return toYear(Number(r[1]), Number(r[2]), r[3] ? Number(r[3]) : 1);
