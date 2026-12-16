@@ -1,5 +1,7 @@
 import { getLang } from './i18n';
 import { PEOPLE_EN } from './people-en';
+import { BOURBON } from './people-bourbon';
+import { HABSBURG } from './people-habsburg';
 import type { Dynasty, Person } from './types';
 
 export const DYNASTY_LABEL: Record<Dynasty, string> = {
@@ -395,19 +397,19 @@ const P: Person[] = [
   },
   {
     id: 'juana', name: '胡安娜', orig: 'Joanna of Castile', sex: 'f', dynasty: 'trastamara', born: 1479, died: 1555,
-    reign: '卡斯蒂利亚女王 1504–1555', father: 'ferdinand2', mother: 'isabella1', epithet: '疯女胡安娜',
+    reign: '卡斯蒂利亚女王 1504–1555', father: 'ferdinand2', mother: 'isabella1', spouses: ['philipHandsome'], epithet: '疯女胡安娜',
     bio: '阿拉贡的凯瑟琳的姐姐，嫁给哈布斯堡的美男子腓力，后被父亲和儿子先后关在托尔德西利亚斯近五十年。',
     look: { hair: DARK, hat: 'veil', collar: 'plain', coat: BLACK, extra: ['dazed'] },
   },
   {
     id: 'charles5', name: '查理五世', orig: 'Charles V', sex: 'm', dynasty: 'habsburg', born: 1500, died: 1558,
-    reign: '西班牙国王、神圣罗马皇帝', mother: 'juana', epithet: '日不落帝国的第一位君主',
+    reign: '西班牙国王 1516–1556；神圣罗马皇帝 1519–1556', father: 'philipHandsome', mother: 'juana', spouses: ['isabellaPortugal'], epithet: '日不落帝国的第一位君主',
     bio: '胡安娜的儿子，阿拉贡的凯瑟琳的外甥。1527 年他的军队攻陷罗马，教皇因此不敢批准亨利八世和他姨妈离婚。',
     look: { hair: FAIR, hairStyle: 'bob', beard: 'short', jaw: 2, hat: 'crown', collar: 'fur', coat: BLACK },
   },
   {
     id: 'philip2', name: '腓力二世', orig: 'Philip II of Spain', sex: 'm', dynasty: 'habsburg', born: 1527, died: 1598,
-    reign: '西班牙国王 1556–1598；英格兰共治国王 1554–1558', father: 'charles5', spouses: ['maryI'], epithet: '谨慎的国王',
+    reign: '西班牙国王 1556–1598；英格兰共治国王 1554–1558', father: 'charles5', mother: 'isabellaPortugal', spouses: ['mariaManuela', 'maryI', 'elisabethValois', 'annaAustria'], epithet: '谨慎的国王',
     bio: '查理五世的儿子。娶了玛丽一世，当过四年英格兰国王。妻子死后向伊丽莎白一世求婚被拒，1588 年派无敌舰队攻打英格兰。',
     look: { hair: FAIR, hairStyle: 'short', beard: 'short', jaw: 1, collar: 'ruff', coat: BLACK, extra: ['stern'] },
   },
@@ -506,6 +508,8 @@ const P: Person[] = [
     look: { hair: DARK, hairStyle: 'short', beard: 'goatee', collar: 'ruff', coat: BLACK, extra: ['hunch'] },
   },
 ];
+
+P.push(...HABSBURG, ...BOURBON);
 
 export const PEOPLE: Record<string, Person> = Object.fromEntries(P.map((p) => [p.id, p]));
 

@@ -1,3 +1,4 @@
+import { PEOPLE_EN_VOL12 } from './people-en-vol12';
 import type { PersonEn } from './types';
 
 /** English names and text for every person, keyed by id. */
@@ -64,7 +65,7 @@ export const PEOPLE_EN: Record<string, PersonEn> = {
   isabella1: { name: 'Isabella I', reign: 'Queen of Castile 1474–1504', epithet: 'One of the Catholic Monarchs', bio: 'With her husband Ferdinand of Aragon she united Spain and paid for Columbus. Her daughters married into Portugal, the Habsburgs and England.' },
   ferdinand2: { name: 'Ferdinand II', reign: 'King of Aragon 1479–1516', epithet: 'One of the Catholic Monarchs', bio: 'Machiavelli’s model of a shrewd prince. His grandson was Charles V.' },
   juana: { name: 'Juana', reign: 'Queen of Castile 1504–1555', epithet: 'Juana the Mad', bio: 'Catherine of Aragon’s sister, married to Philip the Handsome of Habsburg. Her father and then her son kept her shut away at Tordesillas for nearly fifty years.' },
-  charles5: { name: 'Charles V', reign: 'King of Spain, Holy Roman Emperor', epithet: 'First ruler of an empire where the sun never set', bio: 'Juana’s son and Catherine of Aragon’s nephew. His troops sacked Rome in 1527, so the Pope dared not grant Henry VIII’s divorce from his aunt.' },
+  charles5: { name: 'Charles V', reign: 'King of Spain 1516–1556; Holy Roman Emperor 1519–1556', epithet: 'First ruler of an empire where the sun never set', bio: 'Juana’s son and Catherine of Aragon’s nephew. His troops sacked Rome in 1527, so the Pope dared not grant Henry VIII’s divorce from his aunt.' },
   philip2: { name: 'Philip II', reign: 'King of Spain 1556–1598; King of England jure uxoris 1554–1558', epithet: 'The Prudent King', bio: 'Son of Charles V. Married Mary I and was King of England for four years. Proposed to Elizabeth I, was refused, and sent the Armada in 1588.' },
   // ---------- Scotland ----------
   james4: { name: 'James IV', reign: 'King of Scots 1488–1513', epithet: 'Fell at Flodden', bio: 'A Renaissance king who spoke many languages and dabbled in alchemy and surgery. Married Margaret Tudor in 1503; ten years later invaded England for his French ally and died at Flodden.' },
@@ -82,4 +83,5 @@ export const PEOPLE_EN: Record<string, PersonEn> = {
   arbella: { name: 'Arbella Stuart', reign: 'Noblewoman', epithet: 'The English-born candidate', bio: 'Daughter of Darnley’s brother and James VI’s first cousin. Born and raised in England, once seen as a possible heir to Elizabeth. Later married without the king’s leave and died in the Tower.' },
   charlesLennox: { name: 'Charles Stuart', reign: '5th Earl of Lennox', bio: 'Darnley’s younger brother and Arbella’s father, dead at nineteen.' },
   robertCecil: { name: 'Robert Cecil', reign: 'Secretary of State', epithet: 'The man who arranged the handover', bio: 'Son of Elizabeth’s chief minister Lord Burghley, and his successor as Secretary. In the queen’s last years he wrote secretly to James VI and arranged the succession.' },
+  ...PEOPLE_EN_VOL12,
 };

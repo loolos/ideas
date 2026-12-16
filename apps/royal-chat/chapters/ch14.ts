@@ -106,6 +106,6 @@ export const ch14: Chapter = {
     { k: 'date', text: '1612 年', en: { text: '1612' } },
     { k: 'sys', text: '詹姆斯一世把母亲玛丽女王的遗体从彼得伯勒迁到威斯敏斯特教堂，安葬在亨利七世礼拜堂里，墓比伊丽莎白一世的还要华丽。两位女王如今相隔几步之遥。', tag: '史实', en: { text: 'James I moves his mother Mary, Queen of Scots from Peterborough to Westminster Abbey and buries her in the Henry VII Chapel, in a tomb grander than Elizabeth I’s. The two queens now lie a few steps apart.' } },
     { k: 'sys', text: '从詹姆斯一世往后，每一位英格兰和英国君主都是玛丽女王的后代，包括今天的国王查尔斯三世。', tag: '史实', en: { text: 'Every English and British monarch after James I has been a descendant of Mary, Queen of Scots, including today’s King Charles III.' } },
-    { k: 'sys', text: '第十四章完。第一版到这里结束。哈布斯堡、波旁和拿破仑的群聊正在建群中。', en: { text: 'End of Chapter 14. That’s the end of the first edition. The Habsburg, Bourbon and Napoleon chats are being set up.' } },
+    { k: 'sys', text: '第十四章完。卷四完。波旁和拿破仑的群聊正在建群中。', en: { text: 'End of Chapter 14 and of Volume 4. The Bourbon and Napoleon chats are being set up.' } },
   ],
 };

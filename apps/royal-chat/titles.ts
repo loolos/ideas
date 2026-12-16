@@ -41,8 +41,8 @@ const TITLES: Record<string, Array<[string, string | null]>> = {
   maryI: [['1516-02-18', '公主'], ['1533-09-07', '被废公主'], ['1553-07-19', '女王']],
   elizabethI: [['1533-09-07', '公主'], ['1536-05-17', '被废公主'], ['1558-11-17', '女王']],
   philip2: [['1527-05-21', '西班牙王子'], ['1554-07-25', '英格兰共治国王'], ['1556-01-16', '西班牙国王、英格兰共治国王'], ['1558-11-17', '西班牙国王']],
-  charles5: [['1516-01-23', '西班牙国王'], ['1519-06-28', '神圣罗马皇帝'], ['1556-01-16', '退位的皇帝']],
-  ferdinand2: [['1479-01-20', '阿拉贡国王']],
+  charles5: [['1506-09-25', '勃艮第公爵'], ['1516-01-23', '西班牙国王'], ['1519-06-28', '神圣罗马皇帝'], ['1556-01-16', '退位的皇帝']],
+  ferdinand2: [['1479-01-20', '阿拉贡国王'], ['1507-08-21', '阿拉贡国王、卡斯蒂利亚摄政']],
   margaretTudor: [['1489-11-28', '英格兰公主'], ['1503-08-08', '苏格兰王后'], ['1513-09-09', '太后、摄政'], ['1514-09-18', '苏格兰太后']],
   maryTudor: [['1496-03-18', '英格兰公主'], ['1514-10-09', '法国王后'], ['1515-01-01', '法国王太后'], ['1515-03-03', '法国王太后、萨福克公爵夫人']],
   brandon: [['1514-02-01', null]],
@@ -72,10 +72,56 @@ const TITLES: Record<string, Array<[string, string | null]>> = {
   margaretDouglas: [['1544-07-06', '伦诺克斯伯爵夫人']],
   james6: [['1567-07-24', '苏格兰国王'], ['1603-03-24', '英格兰及苏格兰国王']],
   robertCecil: [['1596-07-05', '国务大臣']],
+  charlesBold: [['1467-06-15', '勃艮第公爵']],
+  margaretYork: [['1468-07-03', '勃艮第公爵夫人'], ['1477-01-05', '公爵遗孀']],
+  maryBurgundy: [['1457-02-13', '勃艮第公爵的女儿'], ['1477-01-05', '勃艮第女公爵']],
+  frederick3: [['1452-03-19', '神圣罗马皇帝']],
+  maximilian1: [['1459-03-22', '皇子'], ['1477-08-19', '勃艮第女公爵的丈夫'], ['1482-03-27', '摄政'], ['1486-04-09', '罗马人民的国王'], ['1508-02-04', '神圣罗马皇帝']],
+  louis11: [['1461-07-22', '法国国王']],
+  philipHandsome: [['1478-06-22', '勃艮第继承人'], ['1482-03-27', '勃艮第公爵'], ['1506-07-12', '卡斯蒂利亚国王']],
+  margaretAustria: [['1480-01-10', null], ['1483-06-23', '法国的「小王后」'], ['1491-12-06', null], ['1497-04-03', '王子妃'], ['1497-10-04', '王子遗孀'], ['1501-12-02', '萨伏依公爵夫人'], ['1504-09-10', '萨伏依公爵遗孀'], ['1507-03-18', '尼德兰总督']],
+  isabella1: [['1474-12-13', '女王']],
+  johnAsturias: [['1478-06-30', '王子']],
+  isabellaElder: [['1491-07-13', '葡萄牙王子遗孀'], ['1497-09-30', '葡萄牙王后'], ['1498-04-01', '葡萄牙王后、西班牙继承人']],
+  manuel1: [['1495-10-25', '葡萄牙国王']],
+  mariaAragon: [['1500-10-30', '葡萄牙王后']],
+  juana: [['1479-11-06', '公主'], ['1496-10-20', '勃艮第公爵夫人'], ['1500-07-20', '王位继承人'], ['1504-11-26', '女王'], ['1509-02-14', '被幽禁的女王']],
+  ferdinand1: [['1503-03-10', '王子'], ['1521-04-21', '奥地利大公'], ['1526-10-23', '波希米亚和匈牙利国王'], ['1531-01-05', '罗马人民的国王'], ['1558-03-14', '神圣罗马皇帝']],
+  annaHungary: [['1521-05-26', '奥地利大公夫人'], ['1526-10-23', '波希米亚和匈牙利王后']],
+  maryHungary: [['1522-01-13', '匈牙利王后'], ['1526-08-29', '匈牙利王太后'], ['1531-01-01', '尼德兰总督、王太后'], ['1555-10-25', '王太后']],
+  eleanor: [['1518-07-16', '葡萄牙王后'], ['1521-12-13', '葡萄牙王太后'], ['1530-07-04', '法国王后'], ['1547-03-31', '法国王太后']],
+  francis1: [['1515-01-01', '法国国王'], ['1525-02-24', '被俘的法国国王'], ['1526-03-17', '法国国王']],
+  isabellaPortugal: [['1526-03-10', '皇后、西班牙王后']],
+  mariaSpain: [['1548-09-13', '大公夫人'], ['1564-07-25', '皇后'], ['1576-10-12', '皇太后']],
+  donCarlos: [['1545-07-08', '王子'], ['1568-01-18', '被囚的王子']],
+  elisabethValois: [['1559-06-22', '王后']],
+  annaAustria: [['1570-11-12', '王后']],
+  philip3: [['1578-04-14', '王子'], ['1598-09-13', '国王']],
+  margaretStyria: [['1599-04-18', '王后']],
+  philip4: [['1605-04-08', '王子'], ['1621-03-31', '国王']],
+  elisabethFrance: [['1615-11-25', '王子妃'], ['1621-03-31', '王后']],
+  anneAustria: [['1601-09-22', '公主'], ['1615-11-24', '法国王后'], ['1643-05-14', '王太后、摄政'], ['1651-09-07', '王太后']],
+  louis13: [['1610-05-14', '国王']],
+  henry4France: [['1572-06-09', '纳瓦拉国王'], ['1589-08-02', '法国国王']],
+  marieMedici: [['1600-10-05', '王后'], ['1610-05-14', '王太后、摄政'], ['1617-04-24', '王太后']],
+  louis14: [['1638-09-05', '王太子'], ['1643-05-14', '国王']],
+  mariaAnnaSpain: [['1631-02-20', '匈牙利王后'], ['1637-02-15', '皇后']],
+  ferdinand3: [['1625-12-08', '匈牙利国王'], ['1637-02-15', '神圣罗马皇帝']],
+  mariana: [['1649-10-07', '王后'], ['1665-09-17', '王太后、摄政'], ['1675-11-06', '王太后']],
+  margaretTheresa: [['1651-07-12', '公主'], ['1666-12-12', '皇后']],
+  leopold1: [['1655-06-27', '匈牙利国王'], ['1658-07-18', '神圣罗马皇帝']],
+  charles2: [['1661-11-06', '王子'], ['1665-09-17', '国王']],
+  mariaTheresaSpain: [['1638-09-10', '公主'], ['1660-06-09', '法国王后']],
+  mariaAntonia: [['1685-07-15', '巴伐利亚选帝侯夫人']],
+  josephFerdinand: [['1698-11-14', '指定继承人']],
+  grandDauphin: [['1661-11-01', '王太子']],
+  philip5: [['1683-12-19', '安茹公爵'], ['1700-11-01', '国王']],
+  charles6: [['1685-10-01', '大公'], ['1703-09-12', '自称「西班牙国王」的大公'], ['1711-10-12', '神圣罗马皇帝']],
 };
 
 /** English for every title above. A missing entry falls back to the Chinese. */
 const TITLE_EN: Record<string, string> = {
+  '勃艮第公爵': 'Duke of Burgundy', '阿拉贡国王、卡斯蒂利亚摄政': 'King of Aragon, Regent of Castile', '勃艮第公爵夫人': 'Duchess of Burgundy', '公爵遗孀': 'Dowager Duchess', '勃艮第公爵的女儿': 'Daughter of the Duke', '勃艮第女公爵': 'Duchess of Burgundy', '皇子': 'Emperor’s Son', '勃艮第女公爵的丈夫': 'Duchess’s Husband', '罗马人民的国王': 'King of the Romans', '勃艮第继承人': 'Heir of Burgundy', '卡斯蒂利亚国王': 'King of Castile', '法国的「小王后」': 'France’s “Little Queen”', '王子妃': 'Princess', '王子遗孀': 'Prince’s Widow', '萨伏依公爵夫人': 'Duchess of Savoy', '萨伏依公爵遗孀': 'Dowager Duchess of Savoy', '尼德兰总督': 'Governor of the Netherlands', '葡萄牙王子遗孀': 'Widow of the Prince of Portugal', '葡萄牙王后': 'Queen of Portugal', '葡萄牙王后、西班牙继承人': 'Queen of Portugal, Heir of Spain', '葡萄牙国王': 'King of Portugal', '王位继承人': 'Heir to the Throne', '被幽禁的女王': 'Queen in Confinement', '奥地利大公': 'Archduke of Austria', '波希米亚和匈牙利国王': 'King of Bohemia and Hungary', '奥地利大公夫人': 'Archduchess of Austria', '波希米亚和匈牙利王后': 'Queen of Bohemia and Hungary', '匈牙利王后': 'Queen of Hungary', '匈牙利王太后': 'Dowager Queen of Hungary', '尼德兰总督、王太后': 'Governor of the Netherlands', '葡萄牙王太后': 'Dowager Queen of Portugal', '被俘的法国国王': 'Captive King of France', '皇后、西班牙王后': 'Empress, Queen of Spain', '大公夫人': 'Archduchess', '皇后': 'Empress', '皇太后': 'Dowager Empress', '被囚的王子': 'Imprisoned Prince', '王太后、摄政': 'Queen Mother, Regent', '纳瓦拉国王': 'King of Navarre', '王太子': 'Dauphin', '匈牙利国王': 'King of Hungary', '巴伐利亚选帝侯夫人': 'Electress of Bavaria', '指定继承人': 'Named Heir', '安茹公爵': 'Duke of Anjou', '大公': 'Archduke', '自称「西班牙国王」的大公': 'Archduke, self-styled King of Spain',
   亲王遗孀: 'Dowager Princess', 伦诺克斯伯爵夫人: 'Countess of Lennox', 俘虏: 'Prisoner', 公主: 'Princess', 前王后: 'Former Queen',
   国务大臣: 'Secretary of State', 国王: 'King', 国王之母: 'King’s Mother', 国王的好妹妹: 'King’s Beloved Sister', '国王（复位）': 'King, restored',
   大法官: 'Lord Chancellor', '太后、摄政': 'Queen Mother, Regent', 失宠: 'Disgraced', 女王: 'Queen', 女王的丈夫: 'Queen’s Husband',
@@ -163,7 +209,7 @@ export function messageTimes(msgs: ReadonlyArray<{ k: string; text?: string }>):
 export function wearsCrown(id: string, when: number | undefined): boolean {
   if (when === undefined || !PARSED[id]) return true;
   const t = titleZh(id, when);
-  return !!t && /国王|女王|王后|皇帝|太后/.test(t) && !/被废|前王后|退位/.test(t);
+  return !!t && /国王|女王|王后|皇帝|皇后|太后/.test(t) && !/被废|前王后|退位|自称|小王后/.test(t);
 }
 
 /** Wedding dates, so "亲爱的" is not used before a couple is married. */
