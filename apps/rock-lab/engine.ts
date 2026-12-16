@@ -405,6 +405,27 @@ function passTime(w: World): Result {
     });
   }
 
+  // 4. Karst: groundwater dissolves limestone below the water table into caves;
+  //    caves left above it are decorated by dripping water.
+  const table = waterTable(w);
+  for (const col of w.cols) {
+    for (let i = col.solid.length - 2; i >= 0; i--) {
+      const s = col.solid[i];
+      if (s.m === 'cave' && s.a >= 1 && i >= table) {
+        col.solid[i] = cell('dripcave');
+        count('dripcave');
+      }
+    }
+    if (col.water > 0) continue; // seawater does not eat limestone; groundwater under land does
+    for (let i = Math.min(table, col.solid.length - 1) - 1; i >= 0; i--) {
+      if (col.solid[i].m === 'limestone' && coverAbove(col, i) > 0) {
+        col.solid[i] = cell('cave');
+        count('cave');
+        break; // one cell per column per step: caves grow slowly
+      }
+    }
+  }
+
   for (const col of w.cols) for (const s of col.solid) s.a++;
   w.eras++;
 
@@ -417,6 +438,13 @@ function passTime(w: World): Result {
   }
   notes.unshift({ zh: '一千万年过去了……', en: 'Ten million years pass…' });
   return { ok: true, notes };
+}
+
+/** Height of the groundwater surface: the highest water surface in the section (0 if dry). */
+export function waterTable(w: World): number {
+  let table = 0;
+  for (const c of w.cols) if (c.water > 0) table = Math.max(table, c.solid.length + c.water);
+  return table;
 }
 
 // ---------- Goals ----------

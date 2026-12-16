@@ -133,6 +133,36 @@ function texture(g: CanvasRenderingContext2D, p: Pattern, x: number, y: number, 
     case 'crust':
       for (let i = 0; i < 3; i++) line(r(), r(), r(), r());
       break;
+    case 'hollow':
+      // Dark void with a rough rim.
+      g.fillStyle = ink;
+      for (let i = 0; i < 5; i++) g.fillRect(x + r() * s * 0.85, y + (r() < 0.5 ? 0 : 0.88) * s, s * 0.15, s * 0.12);
+      break;
+    case 'drips':
+      // Stalactites hang from the roof, stalagmites rise from the floor.
+      g.fillStyle = ink;
+      for (const [cx, len] of [
+        [0.2, 0.45],
+        [0.5, 0.3],
+        [0.8, 0.4],
+      ]) {
+        g.beginPath();
+        g.moveTo(x + (cx - 0.09) * s, y);
+        g.lineTo(x + (cx + 0.09) * s, y);
+        g.lineTo(x + cx * s, y + len * s);
+        g.fill();
+      }
+      for (const [cx, len] of [
+        [0.33, 0.35],
+        [0.66, 0.5],
+      ]) {
+        g.beginPath();
+        g.moveTo(x + (cx - 0.1) * s, y + s);
+        g.lineTo(x + (cx + 0.1) * s, y + s);
+        g.lineTo(x + cx * s, y + (1 - len) * s);
+        g.fill();
+      }
+      break;
     case 'plain':
       break;
   }

@@ -145,7 +145,8 @@ function Menu({
       </div>
       <ol className="rl-levels">
         {LEVELS.map((l, i) => {
-          const open = i === 0 || (stars[LEVELS[i - 1].id] ?? 0) > 0;
+          // A level already won stays open even if a new level was inserted before it.
+          const open = i === 0 || (stars[LEVELS[i - 1].id] ?? 0) > 0 || (stars[l.id] ?? 0) > 0;
           const n = stars[l.id] ?? 0;
           return (
             <li key={l.id}>
@@ -176,7 +177,7 @@ function RockName({ m, lang }: { m: Mat; lang: Lang }) {
 
 function Atlas({ lang, seen }: { lang: Lang; seen: Mat[] }) {
   const t = makeT(strings, lang);
-  const kinds: Kind[] = ['igneous', 'sedimentary', 'metamorphic', 'loose', 'melt'];
+  const kinds: Kind[] = ['igneous', 'sedimentary', 'metamorphic', 'cave', 'loose', 'melt'];
   return (
     <div className="rl-atlas">
       <p className="rl-lead">

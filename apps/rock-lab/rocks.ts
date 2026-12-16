@@ -33,9 +33,12 @@ export type Mat =
   | 'hornfels'
   | 'greenschist'
   | 'metaconglomerate'
-  | 'anthracite';
+  | 'anthracite'
+  // caves
+  | 'cave'
+  | 'dripcave';
 
-export type Kind = 'melt' | 'loose' | 'igneous' | 'sedimentary' | 'metamorphic';
+export type Kind = 'melt' | 'loose' | 'igneous' | 'sedimentary' | 'metamorphic' | 'cave';
 
 /** How a cell is drawn: base colour plus a texture. */
 export type Pattern =
@@ -57,6 +60,8 @@ export type Pattern =
   | 'bands'
   | 'veins'
   | 'stretched'
+  | 'hollow'
+  | 'drips'
   | 'plain';
 
 export interface RockInfo {
@@ -77,6 +82,7 @@ export const KIND_NAME: Record<Kind, Localized> = {
   igneous: { en: 'Igneous rock', zh: '火成岩' },
   sedimentary: { en: 'Sedimentary rock', zh: '沉积岩' },
   metamorphic: { en: 'Metamorphic rock', zh: '变质岩' },
+  cave: { en: 'Caves', zh: '洞穴' },
 };
 
 export const ROCKS: Record<Mat, RockInfo> = {
@@ -415,6 +421,36 @@ export const ROCKS: Record<Mat, RockInfo> = {
       zh: '煤经过高温高压变成坚硬发亮、几乎是纯碳的无烟煤。',
     },
     recipe: { en: 'Compress or heat coal.', zh: '挤压或加热煤。' },
+  },
+  cave: {
+    name: { en: 'Solution cave', zh: '溶洞' },
+    kind: 'cave',
+    color: '#2a211c',
+    ink: '#5a4a3e',
+    pattern: 'hollow',
+    about: {
+      en: 'Rainwater picks up carbon dioxide and becomes a weak acid. Below the water table it slowly dissolves limestone into caves (karst).',
+      zh: '雨水溶入二氧化碳成为弱酸。在地下水面以下，它慢慢溶蚀石灰岩，掏出洞穴（喀斯特地貌）。',
+    },
+    recipe: {
+      en: 'Buried limestone below the water level, then time.',
+      zh: '埋在水面高度以下的石灰岩，再让时间流逝。',
+    },
+  },
+  dripcave: {
+    name: { en: 'Stalactites and stalagmites', zh: '钟乳石' },
+    kind: 'cave',
+    color: '#2a211c',
+    ink: '#f0e2c4',
+    pattern: 'drips',
+    about: {
+      en: 'Once a cave is above the water table, water dripping from the roof leaves calcite behind: stalactites hang down, stalagmites grow up.',
+      zh: '溶洞升到地下水面以上后，洞顶滴下的水留下碳酸钙：向下长的是钟乳石，向上长的是石笋，连起来就成了石柱。',
+    },
+    recipe: {
+      en: 'Lift a cave above the water level (squeeze), then time.',
+      zh: '把溶洞抬升到水面以上（挤压），再让时间流逝。',
+    },
   },
 };
 
