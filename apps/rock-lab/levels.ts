@@ -206,6 +206,32 @@ export const LEVELS: Level[] = [
     solution: [['compress', 0, 2], ['volcano', row(1), 8], ['time']],
   },
   {
+    id: 'cave',
+    title: { zh: '溶洞与钟乳石', en: 'Caves and stalactites' },
+    intro: {
+      zh: '地下水带着二氧化碳，会在地下水面（和海面一样高）以下慢慢溶蚀石灰岩，形成溶洞。等溶洞被抬升到水面以上，洞顶滴水留下碳酸钙，长出钟乳石和石笋。先让时间流逝溶出洞，再挤压把它抬起来。',
+      en: 'Groundwater carries carbon dioxide and slowly dissolves limestone below the water table (as high as the sea) into caves. Lift a cave above the water and dripping water leaves calcite: stalactites and stalagmites grow. Let time pass to dissolve caves, then squeeze to lift them.',
+    },
+    tools: ['water', 'compress', 'extend', 'time'],
+    goals: [
+      { kind: 'count', m: 'cave', n: 3 },
+      { kind: 'count', m: 'dripcave', n: 3 },
+    ],
+    start: () =>
+      build((c) =>
+        c < 7
+          ? {
+              layers: [
+                ['granite', 1],
+                ['limestone', 6],
+                ['sandstone', 1],
+              ],
+            }
+          : { layers: [['granite', 1]], water: 5 },
+      ),
+    solution: [['time'], ['compress', 0, 3], ['time']],
+  },
+  {
     id: 'rift',
     title: { zh: '大陆裂谷', en: 'Continental rift' },
     intro: {
