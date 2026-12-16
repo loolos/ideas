@@ -33,7 +33,8 @@ export interface Look {
     | 'coif'
     | 'tall'
     | 'helmet'
-    | 'mourning';
+    | 'mourning'
+    | 'bicorne';
   collar?: 'ruff' | 'fur' | 'armor' | 'plain' | 'square';
   /** Clothing colour, CSS. */
   coat?: string;

@@ -24,7 +24,7 @@ const ALIASES: Record<string, string> = {
   安茹公爵腓力: 'philip5',
   王太子路易: 'grandDauphin',
 };
-// Chapter text writes U+2060 inside a name that must not link to a namesake (Henry IV of England vs Henri IV of France).
+// Chapter text writes U+2060 inside a name that must not link to a namesake (the two Maria Theresas).
 
 /** English names that appear in text without being anyone's display name. */
 const ALIASES_EN: Record<string, string> = {

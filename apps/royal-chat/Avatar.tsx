@@ -287,6 +287,13 @@ function Hat({ look, rx, cy, coat }: PartProps & { coat: string }) {
       return <path d={`M${32 - rx - 2} ${cy + 2} Q${32 - rx - 3} ${top - 4} ${32 - 4} ${top - 2} L32 ${top + 3} L${32 + 4} ${top - 2} Q${32 + rx + 3} ${top - 4} ${32 + rx + 2} ${cy + 2} Q${32 + rx - 1} ${cy - 6} 32 ${cy - 7} Q${32 - rx + 1} ${cy - 6} ${32 - rx - 2} ${cy + 2} Z`} fill="#fbfbfb" stroke="#bdbdbd" strokeWidth="0.8" />;
     case 'helmet':
       return <path d={`M${32 - rx - 1} ${cy - 1} Q32 ${top - 10} ${32 + rx + 1} ${cy - 1} Z`} fill="#8c959e" />;
+    case 'bicorne':
+      return (
+        <g>
+          <path d={`M${32 - rx - 9} ${cy - 3} Q32 ${top - 15} ${32 + rx + 9} ${cy - 3} Q32 ${top + 1} ${32 - rx - 9} ${cy - 3} Z`} fill="#161616" />
+          <circle cx={32 + 3} cy={top - 4} r="2.2" fill="#c0392b" stroke="#f4f4f4" strokeWidth="0.8" />
+        </g>
+      );
     case 'hennin':
       return <path d={`M${32 - rx} ${cy - 5} Q32 ${top - 5} ${32 + rx} ${cy - 5}`} stroke={coat} strokeWidth="3" fill="none" />;
     default:
