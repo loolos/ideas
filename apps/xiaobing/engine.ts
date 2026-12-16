@@ -1,9 +1,10 @@
 // Game rules and turn flow. The Game class owns the state and pushes immutable
 // snapshots to React through subscribe/getSnapshot (useSyncExternalStore).
-import { STAGES, type Kind, type Role } from './stages';
+import { STAGES, type Kind, type Role, type Trigger } from './stages';
 
 export type Terrain = 'plain' | 'forest' | 'hill' | 'rock' | 'water' | 'bridge' | 'village';
-export type Side = 'blue' | 'red';
+/** blue: the hero; yellow: allies the game moves; red: enemies. */
+export type Side = 'blue' | 'yellow' | 'red';
 export type Pose = 'idle' | 'walk' | 'attack' | 'hit' | 'guard' | 'dead' | 'cheer';
 export type Dir = 'down' | 'up' | 'left' | 'right';
 /** move: tap to walk; target: pick whom to attack; charge: pick whom to charge. */
@@ -42,6 +43,13 @@ export interface Fx {
   tone: 'dmg' | 'crit' | 'heal' | 'miss' | 'up';
 }
 
+/** A one-off animation over some cells (fire, flood, rocks, healing). */
+export interface Effect {
+  id: number;
+  kind: Trigger['kind'];
+  cells: { x: number; y: number }[];
+}
+
 export interface Shot {
   id: number;
   x1: number;
@@ -68,6 +76,9 @@ export interface Snapshot {
   targets: string[];
   fx: Fx[];
   shots: Shot[];
+  effects: Effect[];
+  /** Triggers not used yet. */
+  triggers: Trigger[];
   role: Role;
   aim: boolean;
   log: string;
@@ -156,6 +167,8 @@ const STEPS = [
   [-1, 0],
 ];
 
+const hostile = (a: { side: Side }, b: { side: Side }) => (a.side === 'red') !== (b.side === 'red');
+
 const dirOf = (dx: number, dy: number): Dir =>
   Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
 
@@ -168,6 +181,8 @@ export class Game {
   private phase: Phase = 'player';
   private mode: Mode = 'move';
   private shots: Shot[] = [];
+  private effects: Effect[] = [];
+  private triggers: Trigger[];
   private aim = false;
   private charges = new Map<string, { x: number; y: number }[]>();
   readonly role: Role;
@@ -232,7 +247,31 @@ export class Game {
         guard: false,
       };
     });
-    this.units = [me, ...foes];
+    const allies = (def.allies ?? []).map((a, i): Unit => {
+      const b = FOE_BASE[a.kind];
+      const hp = Math.round(b.hp * scale * (a.hp ?? 1));
+      return {
+        id: `ally${i}`,
+        side: 'yellow',
+        kind: a.kind,
+        name: a.name,
+        x: a.x,
+        y: a.y,
+        hp,
+        maxHp: hp,
+        atk: Math.round(b.atk * scale),
+        def: Math.round(b.def * scale),
+        move: b.move,
+        rangeMin: b.range[0],
+        rangeMax: b.range[1],
+        facing: 'up',
+        pose: 'idle',
+        lunge: { dx: 0, dy: 0 },
+        guard: false,
+      };
+    });
+    this.triggers = [...(def.triggers ?? [])];
+    this.units = [me, ...allies, ...foes];
     this.log = def.intro;
     this.emit();
   }
@@ -255,7 +294,7 @@ export class Game {
     const me = this.me();
     this.snap = {
       stage: this.stage,
-      map: this.map,
+      map: this.map.map((row) => [...row]),
       units: this.units.map((u) => ({ ...u })),
       phase: this.phase,
       mode: this.mode,
@@ -263,6 +302,8 @@ export class Game {
       targets: this.phase === 'player' ? [...this.targets] : [],
       fx: [...this.fx],
       shots: [...this.shots],
+      effects: [...this.effects],
+      triggers: [...this.triggers],
       role: this.role,
       aim: this.aim,
       log: this.log,
@@ -280,6 +321,11 @@ export class Game {
 
   private foes() {
     return this.units.filter((u) => u.side === 'red' && u.hp > 0);
+  }
+
+  /** The hero and allies still standing. */
+  private friends() {
+    return this.units.filter((u) => u.side !== 'red' && u.hp > 0);
   }
 
   private unitAt(x: number, y: number) {
@@ -306,7 +352,7 @@ export class Game {
           const k = key(nx, ny);
           if (seen.has(k) || !this.passable(nx, ny)) continue;
           const other = this.unitAt(nx, ny);
-          if (other && other.side !== u.side) continue;
+          if (other && hostile(other, u)) continue;
           const path = [...c.path, { x: nx, y: ny }];
           seen.set(k, path);
           if (!other) paths.set(k, path);
@@ -364,6 +410,11 @@ export class Game {
         this.log = `${other.name}：兵力 ${other.hp}/${other.maxHp}，攻 ${other.atk}，防 ${other.def}，移动 ${other.move}${other.rangeMax > 1 ? `，射程 ${other.rangeMax}` : ''}。`;
         this.emit();
       }
+      return;
+    }
+    if (other && other.side === 'yellow' && this.mode === 'move') {
+      this.log = `友军${other.name}：兵力 ${other.hp}/${other.maxHp}，攻 ${other.atk}，防 ${other.def}。他会在你之后行动。`;
+      this.emit();
       return;
     }
     if (this.mode !== 'move') {
@@ -573,6 +624,8 @@ export class Game {
     if (!this.alive) return;
     const t = this.map[me.y][me.x];
     this.log = `移动到${TERRAIN_NAME[t]}。`;
+    await this.checkTrigger(me);
+    if (!this.alive) return;
     this.endPlayerTurn();
   }
 
@@ -584,6 +637,12 @@ export class Game {
     this.targets = [];
     await this.walk(me, path, 110);
     if (!this.alive) return;
+    await this.checkTrigger(me);
+    if (!this.alive) return;
+    if (target.hp <= 0) {
+      this.endPlayerTurn();
+      return;
+    }
     await this.strike(me, target, 1.5);
     if (!this.alive) return;
     this.gainXp(target.hp === 0 ? FOE_BASE[target.kind].xp : 3, me);
@@ -638,16 +697,24 @@ export class Game {
 
   private async enemyPhase() {
     await this.wait(250);
-    const order = [...this.foes()];
-    for (const f of order) {
+    // Allies act after the hero, then every enemy.
+    for (const a of this.units.filter((u) => u.side === 'yellow' && u.hp > 0)) {
       if (!this.alive) return;
-      const me = this.me();
-      if (!me) break;
-      if (f.hp <= 0) continue;
-      await this.enemyAct(f, me);
-      if (!this.alive) return;
-      if (me.hp === 0) break;
+      if (this.foes().length === 0) break;
+      await this.act(a, this.foes());
     }
+    if (!this.alive) return;
+    if (this.foes().length === 0) {
+      await this.finish('won');
+      return;
+    }
+    for (const f of [...this.foes()]) {
+      if (!this.alive) return;
+      if (!this.me()) break;
+      if (f.hp <= 0) continue;
+      await this.act(f, this.friends());
+    }
+    if (!this.alive) return;
     const me = this.me();
     if (!me) {
       await this.finish('lost');
@@ -666,37 +733,90 @@ export class Game {
     this.emit();
   }
 
-  private async enemyAct(f: Unit, me: Unit) {
-    if (this.inRange(f, me)) {
-      await this.strike(f, me);
+  /** One unit's turn for the game: strike someone in range (the weakest), else walk toward the nearest. */
+  private async act(u: Unit, opponents: Unit[]) {
+    const inReach = opponents.filter((o) => this.inRange(u, o));
+    if (inReach.length) {
+      inReach.sort((a, b) => a.hp - b.hp || (a.id === 'me' ? -1 : 1));
+      await this.strike(u, inReach[0]);
       return;
     }
-    const reach = this.reachable(f);
-    let best: { x: number; y: number }[] | undefined;
+    // Head for the nearest opponent by walking distance; the hero wins ties.
+    let target = opponents[0];
+    let field = this.distanceField(target);
+    let best = Infinity;
+    for (const o of opponents) {
+      const f = this.distanceField(o);
+      const d = (f.get(key(u.x, u.y)) ?? 99) - (o.id === 'me' ? 0.5 : 0);
+      if (d < best) {
+        best = d;
+        target = o;
+        field = f;
+      }
+    }
+    const reach = this.reachable(u);
+    let bestPath: { x: number; y: number }[] | undefined;
     let bestScore = -Infinity;
-    const field = this.distanceField(me);
     for (const path of reach.values()) {
       const end = path[path.length - 1];
       const t = this.map[end.y][end.x];
       let score: number;
-      if (this.inRange(f, me, end)) {
+      if (this.inRange(u, target, end)) {
         // Can strike next round: prefer good terrain and, for archers, keeping distance.
-        score = 100 + TERRAIN_DEF[t] * 20 + (f.rangeMax > 1 ? dist(end, me) * 5 : 0);
+        score = 100 + TERRAIN_DEF[t] * 20 + (u.rangeMax > 1 ? dist(end, target) * 5 : 0);
       } else {
         score = -(field.get(key(end.x, end.y)) ?? 99) + TERRAIN_DEF[t] * 2;
       }
       if (score > bestScore) {
         bestScore = score;
-        best = path;
+        bestPath = path;
       }
     }
-    const stay = -(field.get(key(f.x, f.y)) ?? 99);
-    if (best && bestScore > stay) {
-      await this.walk(f, best);
+    const stay = -(field.get(key(u.x, u.y)) ?? 99);
+    if (bestPath && bestScore > stay) {
+      await this.walk(u, bestPath);
       await this.wait(80);
     } else {
       await this.wait(150);
     }
+  }
+
+  // ---- Terrain triggers ----
+
+  private async checkTrigger(me: Unit) {
+    const t = this.triggers.find((g) => g.x === me.x && g.y === me.y);
+    if (!t) return;
+    this.triggers = this.triggers.filter((g) => g !== t);
+    const cells = t.kind === 'heal' ? [{ x: me.x, y: me.y }] : t.area.map(([x, y]) => ({ x, y }));
+    const effect = { id: ++this.fxId, kind: t.kind, cells };
+    this.effects.push(effect);
+    this.log = t.text;
+    this.emit();
+    await this.wait(650);
+    this.effects = this.effects.filter((e) => e !== effect);
+    if (!this.alive) return;
+    if (t.kind === 'heal') {
+      const heal = Math.min(me.maxHp - me.hp, t.amount);
+      me.hp += heal;
+      this.addFx(me.x, me.y, `+${heal}`, 'heal');
+    } else {
+      let hit = 0;
+      for (const c of cells) {
+        if (t.kind === 'flood') this.map[c.y][c.x] = 'water';
+        const u = this.unitAt(c.x, c.y);
+        if (!u || u.side !== 'red') continue;
+        hit++;
+        const n = t.kind === 'flood' ? u.hp : Math.min(u.hp, t.amount);
+        u.hp -= n;
+        u.pose = u.hp > 0 ? 'hit' : 'dead';
+        this.addFx(u.x, u.y, `${n}`, 'crit');
+        if (u.hp === 0) this.gainXp(FOE_BASE[u.kind].xp, me);
+      }
+      this.log += hit ? ` ${hit} 个敌人被卷了进去！` : ' 可惜没有敌人在那里。';
+    }
+    this.emit();
+    await this.wait(450);
+    for (const u of this.units) if (u.pose === 'hit') u.pose = 'idle';
   }
 
   private async finish(result: 'won' | 'lost') {

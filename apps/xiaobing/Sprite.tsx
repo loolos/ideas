@@ -6,6 +6,7 @@ import type { Kind } from './stages';
 
 const COLORS: Record<Side, { coat: string; trim: string; plume: string }> = {
   blue: { coat: '#2f5fb8', trim: '#9cc0ff', plume: '#e23b2e' },
+  yellow: { coat: '#c99a2e', trim: '#fff0b0', plume: '#7a4b25' },
   red: { coat: '#b0322a', trim: '#ffb08a', plume: '#2a2a2a' },
 };
 

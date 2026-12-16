@@ -338,6 +338,10 @@
   transition: width 0.3s;
 }
 
+.xb-unit--yellow .xb-unit__hp span {
+  background: #ffd23f;
+}
+
 .xb-unit--red .xb-unit__hp span {
   background: #ff6b4a;
 }
@@ -403,6 +407,54 @@
 }
 
 /* ---- Effects ---- */
+
+.xb-area {
+  position: absolute;
+  background: rgba(255, 140, 40, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 170, 60, 0.75);
+}
+
+.xb-area--flood {
+  background: rgba(60, 140, 255, 0.18);
+  box-shadow: inset 0 0 0 1.5px rgba(120, 180, 255, 0.8);
+}
+
+.xb-trigger {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.xb-trigger img {
+  width: 66%;
+  height: 66%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 3px #fff6a0) drop-shadow(0 0 2px #ffd23f);
+  animation: xb-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes xb-glow {
+  50% {
+    transform: translateY(-6%);
+    filter: drop-shadow(0 0 6px #fff6a0) drop-shadow(0 0 3px #ffd23f);
+  }
+}
+
+.xb-effect {
+  position: absolute;
+  z-index: 3;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform: scale(1.3);
+  animation: xb-effect 0.65s steps(var(--frames)) forwards;
+}
+
+@keyframes xb-effect {
+  to {
+    background-position: 100% 0;
+  }
+}
 
 .xb-shot {
   position: absolute;
@@ -772,7 +824,55 @@
   .xb-unit *,
   .xb-menu__hero,
   .xb-result__art,
-  .xb-shot {
+  .xb-area {
+  position: absolute;
+  background: rgba(255, 140, 40, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 170, 60, 0.75);
+}
+
+.xb-area--flood {
+  background: rgba(60, 140, 255, 0.18);
+  box-shadow: inset 0 0 0 1.5px rgba(120, 180, 255, 0.8);
+}
+
+.xb-trigger {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.xb-trigger img {
+  width: 66%;
+  height: 66%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 3px #fff6a0) drop-shadow(0 0 2px #ffd23f);
+  animation: xb-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes xb-glow {
+  50% {
+    transform: translateY(-6%);
+    filter: drop-shadow(0 0 6px #fff6a0) drop-shadow(0 0 3px #ffd23f);
+  }
+}
+
+.xb-effect {
+  position: absolute;
+  z-index: 3;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform: scale(1.3);
+  animation: xb-effect 0.65s steps(var(--frames)) forwards;
+}
+
+@keyframes xb-effect {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+.xb-shot {
     animation: none !important;
     transition: none !important;
   }

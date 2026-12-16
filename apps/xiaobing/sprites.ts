@@ -13,7 +13,7 @@
 // The current strips are temporary placeholders (48 px frames, 64 px attack frames).
 // Terrain tiles and story scenes are listed at the end of this file.
 import type { Side, Terrain } from './engine';
-import type { Kind } from './stages';
+import type { Kind, Trigger } from './stages';
 
 export interface SpriteSet {
   mov: string;
@@ -30,6 +30,8 @@ const set = (dir: string): SpriteSet => ({
 export const SPRITES: Partial<Record<`${Kind}-${Side}`, SpriteSet>> = {
   'spear-blue': set('spear-blue'),
   'spear-red': set('spear-red'),
+  'spear-yellow': set('spear-yellow'),
+  'horse-yellow': set('horse-yellow'),
   'bow-blue': set('bow-blue'),
   'horse-blue': set('horse-blue'),
   'bow-red': set('bow-red'),
@@ -56,3 +58,23 @@ export const TILES: Partial<Record<Terrain, string[]>> = {
 export const SCENES: string[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
   (i) => new URL(`./scenes/${i}.jpg`, import.meta.url).href,
 );
+
+// Trigger markers (square icons) and the one-off animations they play: each
+// effect is a strip of square frames side by side.
+const icon = (name: string) => new URL(`./icons/${name}.png`, import.meta.url).href;
+
+export const ICONS: Record<Trigger['icon'], string> = {
+  pot: icon('pot'),
+  food: icon('food'),
+  oil: icon('oil'),
+  hay: icon('hay'),
+  rock: icon('rock'),
+  gate: icon('gate'),
+};
+
+export const EFFECTS: Record<Trigger['kind'], { src: string; frames: number }> = {
+  heal: { src: new URL('./effects/heal.png', import.meta.url).href, frames: 20 },
+  fire: { src: new URL('./effects/fire.png', import.meta.url).href, frames: 10 },
+  rocks: { src: new URL('./effects/rocks.png', import.meta.url).href, frames: 10 },
+  flood: { src: new URL('./effects/flood.png', import.meta.url).href, frames: 19 },
+};
