@@ -220,6 +220,14 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, cs: number, ter
     drawBrood(g, (b.cell % W + 0.3 + (k % 2) * 0.45) * cs, (Math.floor(b.cell / W) + 0.65 - Math.floor(k / 2) * 0.35) * cs, cs, b.stage, b.fed);
   }
 
+  // Soil falling or rolling down the mound
+  g.fillStyle = '#a07a52';
+  for (const gr of sim.grains) {
+    g.beginPath();
+    g.arc(gr.x * cs, gr.y * cs, cs * 0.32, 0, Math.PI * 2);
+    g.fill();
+  }
+
   // Food on the surface
   for (const it of sim.items) {
     const x = (it.x + 0.5) * cs;

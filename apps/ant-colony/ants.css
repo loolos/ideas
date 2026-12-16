@@ -104,7 +104,7 @@
 .ants-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   justify-content: center;
 }
 
@@ -140,6 +140,7 @@
 
 .ants-row .ui-btn {
   min-width: 44px;
+  padding: 6px 10px;
 }
 
 .ants-food {
@@ -221,4 +222,9 @@
 .ants-ach small {
   color: var(--ui-muted);
   font-size: 0.85rem;
+}
+
+.ants-confirm__title {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
 }

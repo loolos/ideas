@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { makeT, useLang } from '../../shared/i18n';
-import { createStorage } from '../../shared/storage';
+import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { drawFrame, drawTerrain } from './render';
 import { ACHIEVEMENTS } from './achievements';
@@ -31,8 +31,15 @@ const strings = {
   pause: { en: 'Pause', zh: '暂停' },
   play: { en: 'Play', zh: '继续' },
   labels: { en: 'Labels', zh: '标注' },
-  restart: { en: 'New colony', zh: '新蚁群' },
-  sure: { en: 'Tap again to restart', zh: '再点一次重开' },
+  auto: { en: 'Auto food', zh: '自动投食' },
+  autoOn: { en: 'Food will now appear by itself.', zh: '已开启：地上会自动出现食物。' },
+  autoOff: { en: 'Auto food is off.', zh: '已关闭自动投食。' },
+  restart: { en: 'Start over', zh: '重新开始' },
+  sure: {
+    en: 'Start a new colony from a lone queen? The current nest is lost; achievements are kept.',
+    zh: '从一只蚁后重新开始？现在的蚁巢会被清空，成就图鉴会保留。',
+  },
+  cancel: { en: 'Cancel', zh: '取消' },
   hint: {
     en: 'Tap above the ground to drop the chosen food.',
     zh: '点地面以上的天空，投下选中的食物。',
@@ -79,6 +86,7 @@ const EVENTS: Record<string, [string, string]> = {
   party: ['Sugar party! Everyone runs faster for a while.', '糖分派对！大家一时间跑得飞快。'],
   crown: ['The queen now wears a crown.', '蚁后戴上了王冠。'],
   shades: ['The sun put on sunglasses.', '太阳戴上了墨镜。'],
+  buried: ['Loose soil slid into the entrance; workers clear it.', '土堆塌进了洞口，工蚁在清理。'],
 };
 const ROOM_WORD: Record<string, [string, string]> = {
   nursery: ['nursery', '育婴室'],
@@ -118,8 +126,13 @@ export function App() {
   const [unlocked, setUnlocked] = useState<string[]>(() => storage.get<string[]>(ACH_KEY, []));
   const [toast, setToast] = useState('');
   const [atlas, setAtlas] = useState(false);
+  const [auto, setAuto] = usePersistentState(storage, 'autoFood', false);
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(false);
+
+  useEffect(() => {
+    if (simRef.current) simRef.current.autoFood = auto;
+  }, [auto]);
 
   const live = useRef({ paused, speed, labels, zh, unlocked });
   useEffect(() => {
@@ -263,14 +276,14 @@ export function App() {
   };
 
   const restart = () => {
-    if (!confirm) {
-      setConfirm(true);
-      window.setTimeout(() => setConfirm(false), 3000);
-      return;
-    }
     setConfirm(false);
     simRef.current = Sim.create();
+    simRef.current.autoFood = auto;
     storage.set(SAVE_KEY, simRef.current.save());
+    setStats(simRef.current.stats());
+    setEvents(simRef.current.log.slice(-3).reverse());
+    setNote('');
+    setPaused(false);
   };
 
   const s = stats;
@@ -279,6 +292,9 @@ export function App() {
       title={t('title')}
       actions={
         <>
+          <Button variant="ghost" onClick={() => setConfirm(true)} aria-label={t('restart')} title={t('restart')}>
+            ↺
+          </Button>
           <Button variant="ghost" onClick={() => setAtlas(true)} aria-label={t('atlas')}>
             🏆 {unlocked.length}
           </Button>
@@ -348,7 +364,7 @@ export function App() {
               <p>每只蚂蚁按“响应阈值”决定干什么：年轻的爱照顾卵和幼虫，中年的爱挖土，老的出门觅食；哪里需求大（幼虫饿、粮少、巢太挤），就有更多蚂蚁去做。</p>
               <p>巢不够大时，蚂蚁会规划新的育婴室、粮仓或休息室，把挖出的土搬到洞口外堆成小土丘。搬着食物回家的蚂蚁会沿路留信息素，其他蚂蚁顺着找到食物。晚上蚂蚁不出门。</p>
               <p>下大雨时，雨水会灌进最低的通道，直到有工蚁用土堵住洞口；护理蚁会把泡水的卵和幼虫搬到高处。踩一脚会踩平土丘，踩到洞口还会塌方，工蚁会赶来抢修。蜘蛛会在外面捕食蚂蚁，年长的工蚁会集结围攻，打死后拖回家当粮食。</p>
-              <p>你能做的：选一种食物点天空投放，或者踩一脚、叫来一场雨、放一只蜘蛛。蚁群会自动存档。点右上角奖杯看成就图鉴，里面有些是隐藏彩蛋。</p>
+              <p>你能做的：选一种食物点天空投放，或者踩一脚、叫来一场雨、放一只蜘蛛。蚁群会自动存档，右上角 ↺ 可以重新开始。点右上角奖杯看成就图鉴，里面有些是隐藏彩蛋。</p>
             </>
           ) : (
             <>
@@ -357,15 +373,10 @@ export function App() {
               <p>Each ant picks work with a response threshold: young ants prefer brood care, middle-aged ants dig, old ants forage, and more ants turn to whatever is most needed (hungry larvae, low stores, a crowded nest).</p>
               <p>When the nest gets crowded they plan a new nursery, pantry or rest room and carry the soil out to a mound by the entrance. Ants carrying food home leave a scent trail that leads others to it. Nobody goes out at night.</p>
               <p>A downpour floods the lowest tunnels until a worker plugs the entrance; nurses carry brood out of the water. A stomp flattens the mound and can cave in the entrance, which workers then dig out. A spider hunts ants outside until the older workers gang up on it, and its body becomes food.</p>
-              <p>Your part: pick a food and tap the sky to drop it, stomp, call rain or a spider. The colony saves itself. Collect achievements; some are hidden easter eggs.</p>
+              <p>Your part: pick a food and tap the sky to drop it, stomp, call rain or a spider. The colony saves itself; ↺ at the top starts over. Collect achievements; some are hidden easter eggs.</p>
             </>
           )}
         </details>
-        <div>
-          <Button variant="danger" onClick={restart}>
-            {confirm ? t('sure') : t('restart')}
-          </Button>
-        </div>
       </div>
 
       <div className="ants-bar">
@@ -404,11 +415,44 @@ export function App() {
           <Button aria-label={t('speed')} onClick={() => setSpeed((v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length])}>
             {speed}×
           </Button>
-          <Button variant={labels ? 'primary' : 'default'} onClick={() => setLabels((v) => !v)}>
-            {t('labels')}
+          <Button
+            variant={auto ? 'primary' : 'default'}
+            aria-label={t('auto')}
+            aria-pressed={auto}
+            title={t('auto')}
+            onClick={() => {
+              setNote(auto ? t('autoOff') : t('autoOn'));
+              setAuto(!auto);
+            }}
+          >
+            🧺
+          </Button>
+          <Button
+            variant={labels ? 'primary' : 'default'}
+            aria-label={t('labels')}
+            aria-pressed={labels}
+            title={t('labels')}
+            onClick={() => setLabels((v) => !v)}
+          >
+            🏷️
           </Button>
         </div>
       </div>
+
+      {confirm && (
+        <div className="ants-modal" role="dialog" aria-modal="true" aria-label={t('restart')} onClick={() => setConfirm(false)}>
+          <div className="ants-sheet" onClick={(e) => e.stopPropagation()}>
+            <h2 className="ants-confirm__title">↺ {t('restart')}</h2>
+            <p>{t('sure')}</p>
+            <div className="ants-row">
+              <Button onClick={() => setConfirm(false)}>{t('cancel')}</Button>
+              <Button variant="danger" onClick={restart}>
+                {t('restart')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {atlas && (
         <div className="ants-modal" role="dialog" aria-modal="true" aria-label={t('atlas')} onClick={() => setAtlas(false)}>
