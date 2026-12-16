@@ -163,6 +163,27 @@ function texture(g: CanvasRenderingContext2D, p: Pattern, x: number, y: number, 
         g.fill();
       }
       break;
+    case 'cubes':
+      for (let i = 0; i < 4; i++) {
+        const sz = 0.14 + r() * 0.08;
+        g.strokeRect(x + (0.1 + r() * 0.65) * s, y + (0.1 + r() * 0.65) * s, sz * s, sz * s);
+      }
+      break;
+    case 'crossbeds':
+      // Sloping beds cut by flat ones, like wind-blown dunes.
+      line(0, 0.35, 1, 0.35);
+      for (let i = 0; i < 4; i++) line(i * 0.28, 0.35, i * 0.28 + 0.35, 1);
+      for (let i = 0; i < 3; i++) line(i * 0.35, 0, i * 0.35 + 0.3, 0.35);
+      break;
+    case 'jumble':
+      for (let i = 0; i < 6; i++) {
+        const rad = 0.03 + r() * 0.12;
+        g.beginPath();
+        g.arc(x + (0.12 + r() * 0.76) * s, y + (0.12 + r() * 0.76) * s, rad * s, 0, Math.PI * 2);
+        if (r() < 0.5) g.fill();
+        else g.stroke();
+      }
+      break;
     case 'plain':
       break;
   }
@@ -189,8 +210,26 @@ function bone(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.restore();
 }
 
+const GLOW_MS = 700;
+
+export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+const key = (v: ReturnType<typeof at>) => (v === null ? 'air' : v === 'water' ? 'water' : `${v.m}${v.f ? 'f' : ''}`);
+
+/** Cells (row, col) that look different between two worlds. */
+function changedCells(a: World, b: World): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (key(at(a, r, c)) !== key(at(b, r, c))) out.push([r, c]);
+  return out;
+}
+
 /** Draws a world into a canvas of the given CSS width. */
-function paint(canvas: HTMLCanvasElement, w: World, width: number, opts: { cursor?: [number, number] } = {}) {
+function paint(
+  canvas: HTMLCanvasElement,
+  w: World,
+  width: number,
+  opts: { cursor?: [number, number]; glow?: { cells: Array<[number, number]>; alpha: number } } = {},
+) {
   const s = width / W;
   const height = s * H;
   const ratio = window.devicePixelRatio || 1;
@@ -245,6 +284,11 @@ function paint(canvas: HTMLCanvasElement, w: World, width: number, opts: { curso
     g.lineTo(c * s, height);
     g.stroke();
   }
+  if (opts.glow && opts.glow.alpha > 0) {
+    // Cells that just changed light up and fade, so each step is easy to follow.
+    g.fillStyle = `rgba(255, 236, 140, ${0.65 * opts.glow.alpha})`;
+    for (const [r, c] of opts.glow.cells) g.fillRect(c * s, r * s, s, s);
+  }
   if (opts.cursor) {
     const [r, c] = opts.cursor;
     g.strokeStyle = night ? '#ffd166' : '#d9480f';
@@ -278,9 +322,30 @@ export function Board({ world, onTap, label, cursor, onKey }: BoardProps) {
     return () => ro.disconnect();
   }, []);
 
+  // Remember the last world drawn, to light up what changed.
+  const shown = useRef<World | null>(null);
+  const [glow, setGlow] = useState<{ cells: Array<[number, number]>; alpha: number } | null>(null);
+
   useEffect(() => {
-    if (canvas.current && width > 0) paint(canvas.current, world, width, { cursor });
-  }, [world, width, cursor]);
+    const prev = shown.current;
+    shown.current = world;
+    if (!prev || prev === world || reducedMotion()) return;
+    const cells = changedCells(prev, world);
+    if (!cells.length) return;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const alpha = Math.max(0, 1 - (now - start) / GLOW_MS);
+      setGlow({ cells, alpha });
+      if (alpha > 0) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [world]);
+
+  useEffect(() => {
+    if (canvas.current && width > 0) paint(canvas.current, world, width, { cursor, glow: glow ?? undefined });
+  }, [world, width, cursor, glow]);
 
   return (
     <div ref={wrap} className="rl-board">
