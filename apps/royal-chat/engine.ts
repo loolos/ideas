@@ -1,4 +1,4 @@
-import type { Chapter, ChoiceMsg, Msg, QuizMsg } from './types';
+import type { Chapter, ChoiceMsg, DowryMsg, ForwardMsg, Msg, QuizMsg, SpeakMsg } from './types';
 
 export interface ChapterProgress {
   /** Number of messages shown. */
@@ -9,7 +9,13 @@ export interface ChapterProgress {
 
 export type Progress = Record<string, ChapterProgress>;
 
-export const isQuestion = (m: Msg): m is ChoiceMsg | QuizMsg => m.k === 'choice' || m.k === 'quiz';
+export type Question = ChoiceMsg | QuizMsg | SpeakMsg | ForwardMsg;
+
+/** Messages that earn a crown when answered as history went. */
+export const isQuestion = (m: Msg): m is Question => m.k === 'choice' || m.k === 'quiz' || m.k === 'speak' || m.k === 'forward';
+
+/** Messages that wait for the player before the chat goes on. */
+export const isBlocking = (m: Msg): m is Question | DowryMsg => isQuestion(m) || m.k === 'dowry';
 
 /** Group state (members, owner, name) after the first `pos` messages. */
 export function groupState(ch: Chapter, pos: number) {
@@ -35,8 +41,26 @@ export function groupState(ch: Chapter, pos: number) {
   return { members, owner, name, nameEn };
 }
 
-export function isRight(m: ChoiceMsg | QuizMsg, pick: number): boolean {
-  return m.k === 'choice' ? !!m.options[pick]?.fact : !!m.options[pick]?.correct;
+export function isRight(m: Question, pick: number): boolean {
+  if (m.k === 'choice') return !!m.options[pick]?.fact;
+  if (m.k === 'speak') return !!m.options[pick]?.real;
+  return !!m.options[pick]?.correct;
+}
+
+/** Indices of `say` lines struck by a later `recall`, once that recall is shown. */
+export function recalledLines(ch: Chapter, pos: number): Set<number> {
+  const out = new Set<number>();
+  ch.msgs.slice(0, pos).forEach((m, i) => {
+    if (m.k !== 'recall') return;
+    for (let j = i - 1; j >= 0; j--) {
+      const o = ch.msgs[j];
+      if ((o.k === 'say' || o.k === 'speak') && o.who === m.who) {
+        out.add(j);
+        return;
+      }
+    }
+  });
+  return out;
 }
 
 /** Crowns earned and possible in a chapter. */
@@ -59,6 +83,8 @@ export function chapterPeople(ch: Chapter): Set<string> {
   for (const m of ch.msgs) {
     if ('who' in m) ids.add(m.who);
     if (m.k === 'quiz') ids.add(m.asker);
+    if (m.k === 'forward' || m.k === 'dowry') ids.add(m.from);
+    if (m.k === 'forward') m.options.forEach((o) => o.who && ids.add(o.who));
     if (m.k === 'choice') m.options.forEach((o) => ids.add(o.who));
   }
   return ids;
