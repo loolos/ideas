@@ -405,3 +405,15 @@ body {
   margin: 6px 0;
   line-height: 1.8;
 }
+
+/* Hints for unseen endings. */
+.hl-endings__hint {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  color: var(--hl-red);
+}
+.hl-hint-note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--hl-ink-soft);
+}
