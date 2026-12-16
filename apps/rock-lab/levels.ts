@@ -278,6 +278,136 @@ export const LEVELS: Level[] = [
     start: () => build(() => ({ layers: [['shale', 6]] })),
     solution: [['compress', 0, 3], ['compress', 0, 3], ['compress', 0, 3], ['compress', 0, 7], ['compress', 0, 7], ['compress', 0, 0]],
   },
+  {
+    id: 'salt',
+    title: { zh: '盐湖蒸发', en: 'Salt lake' },
+    intro: {
+      zh: '干旱地区的湖泊没有出口，烈日不断把水「蒸发」掉，水越来越咸：先析出石膏，湖快干时再析出岩盐。',
+      en: 'A desert lake with no outlet: the sun keeps evaporating it and the water gets saltier. Gypsum comes out first, rock salt only when the lake is nearly dry.',
+    },
+    tools: ['evaporate', 'time'],
+    goals: [
+      { kind: 'count', m: 'gypsum', n: 2 },
+      { kind: 'count', m: 'halite', n: 1 },
+    ],
+    start: () => build((c) => (c < 3 || c > 6 ? { layers: [['granite', 7]] } : { layers: [['granite', 4]], water: 3 })),
+    solution: [['evaporate', 0, 3], ['evaporate', 0, 3], ['evaporate', 0, 4]],
+  },
+  {
+    id: 'desert',
+    title: { zh: '沙漠', en: 'Desert' },
+    intro: {
+      zh: '整片大地都没有水时，风化出的砂不会被冲走，而是被风堆成沙丘。沙丘被掩埋后，成为带有大型斜层理的风成砂岩。',
+      en: 'With no water anywhere, weathered sand is not washed away: the wind heaps it into dunes. Buried dunes become aeolian sandstone with big sloping cross-beds.',
+    },
+    tools: ['weather', 'volcano', 'time'],
+    goals: [{ kind: 'count', m: 'aeolian', n: 2 }],
+    start: () => build(() => ({ layers: [['granite', 5]] })),
+    solution: [['weather', 0, 3], ['weather', 0, 5], ['time'], ['volcano', 0, 4], ['time']],
+  },
+  {
+    id: 'glacier',
+    title: { zh: '冰川', en: 'Glacier' },
+    intro: {
+      zh: '冰川只在高山上形成。先挤压造山，再让冰川刨蚀山顶，把乱石推下山堆成冰碛物。冰碛物被掩埋就成了冰碛岩，它是远古冰期的证据。',
+      en: 'Glaciers only form on high mountains. Squeeze up a mountain, then let a glacier scrape its top and push the rubble downhill as till. Buried till becomes tillite: proof of an ancient ice age.',
+    },
+    tools: ['compress', 'glacier', 'time'],
+    goals: [{ kind: 'count', m: 'tillite', n: 1 }],
+    start: () => build(() => ({ layers: [['granite', 6]] })),
+    solution: [['compress', 0, 0], ['compress', 0, 0], ['glacier', 0, 0], ['glacier', 0, 0], ['time']],
+  },
+  {
+    id: 'fault',
+    title: { zh: '地震与断层', en: 'Earthquakes and faults' },
+    intro: {
+      zh: '地震时，岩层沿断层断开，一边的地块被抬升，同一层岩石在两边出现高低错位。地质学家就是靠这种错位找到断层的。',
+      en: 'In an earthquake the rock breaks along a fault and one block rises, so the same layer sits at different heights on each side. Geologists find faults by this offset.',
+    },
+    tools: ['fault', 'weather', 'time'],
+    goals: [
+      { kind: 'offset', m: 'limestone', n: 3 },
+      { kind: 'peak', h: 10 },
+    ],
+    start: () =>
+      build(() => ({
+        layers: [
+          ['granite', 2],
+          ['shale', 2],
+          ['limestone', 1],
+          ['sandstone', 2],
+        ],
+      })),
+    solution: [['fault', 0, 5], ['fault', 0, 5], ['fault', 0, 5]],
+  },
+];
+
+const ALL_TOOLS: Tool[] = ['volcano', 'water', 'weather', 'life', 'compress', 'extend', 'fault', 'evaporate', 'glacier', 'time'];
+
+const coreIntro = (zh: string, en: string): Localized => ({
+  zh: `地质队在这里打了一口井，取出的岩芯自下而上依次是下面这些岩石（中间可以夹别的岩层）。请推理出这里发生过什么，并重现这段地质历史。${zh}`,
+  en: `Geologists drilled here. The core, from the bottom up, holds the rocks below in this order (other layers may lie between). Work out what happened and replay this history. ${en}`,
+});
+
+/** Drill-core puzzles: only the core is given; the player works out the history. */
+export const BOREHOLES: Level[] = [
+  {
+    id: 'core-1',
+    title: { zh: '钻井一：海退还是海侵？', en: 'Core 1: sea comes and goes' },
+    intro: coreIntro('', ''),
+    tools: ALL_TOOLS,
+    goals: [{ kind: 'core', seq: ['granite', 'sandstone', 'shale', 'limestone'] }],
+    start: () =>
+      build((c) =>
+        c < 3 ? { layers: [['granite', 7]] } : c < 5 ? { layers: [['basalt', 7]] } : { layers: [['granite', 2]], water: 5 },
+      ),
+    solution: [['weather', 0, 2], ['time'], ['weather', 0, 4], ['time'], ['life', 0, 5], ['time'], ['time']],
+  },
+  {
+    id: 'core-2',
+    title: { zh: '钻井二：森林与火山', en: 'Core 2: forest and fire' },
+    intro: coreIntro('', ''),
+    tools: ALL_TOOLS,
+    goals: [{ kind: 'core', seq: ['sandstone', 'coal', 'sandstone', 'tuff'] }],
+    start: () => build((c) => (c < 4 ? { layers: [['granite', 7]] } : { layers: [['sandstone', 4]], water: 2 })),
+    solution: [['life', 0, 4], ['weather', 0, 3], ['time'], ['time'], ['volcano', 0, 5], ['volcano', 0, 5], ['time']],
+  },
+  {
+    id: 'core-3',
+    title: { zh: '钻井三：山的根', en: 'Core 3: roots of a mountain' },
+    intro: coreIntro('', ''),
+    tools: ALL_TOOLS,
+    goals: [{ kind: 'core', seq: ['gneiss', 'slate', 'andesite'] }],
+    start: () =>
+      build(() => ({
+        layers: [
+          ['granite', 2],
+          ['shale', 3],
+          ['sandstone', 2],
+        ],
+      })),
+    solution: [['compress', 0, 4], ['volcano', 0, 4], ['time']],
+  },
+  {
+    id: 'core-4',
+    title: { zh: '钻井四：干涸的海', en: 'Core 4: the sea that dried up' },
+    intro: coreIntro('', ''),
+    tools: ALL_TOOLS,
+    goals: [{ kind: 'core', seq: ['limestone', 'gypsum', 'halite', 'basalt'] }],
+    start: () =>
+      build((c) =>
+        c < 3 || c > 6
+          ? { layers: [['granite', 7]] }
+          : {
+              layers: [
+                ['granite', 2],
+                ['limestone', 2],
+              ],
+              water: 3,
+            },
+      ),
+    solution: [['evaporate', 0, 4], ['evaporate', 0, 4], ['evaporate', 0, 4], ['volcano', 0, 4], ['time']],
+  },
 ];
 
 export const SANDBOX: Level = {
@@ -287,7 +417,7 @@ export const SANDBOX: Level = {
     zh: '所有工具都可以用，没有目标。随便造一片大地吧。',
     en: 'Every tool, no goals. Build any landscape you like.',
   },
-  tools: ['volcano', 'water', 'weather', 'life', 'compress', 'extend', 'time'],
+  tools: ['volcano', 'water', 'weather', 'life', 'compress', 'extend', 'fault', 'evaporate', 'glacier', 'time'],
   goals: [],
   start: () =>
     build((c) =>

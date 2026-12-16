@@ -11,6 +11,8 @@ export type Mat =
   | 'shells'
   | 'peat'
   | 'ash'
+  | 'dune'
+  | 'till'
   // igneous
   | 'basalt'
   | 'pillow'
@@ -24,6 +26,10 @@ export type Mat =
   | 'conglomerate'
   | 'limestone'
   | 'coal'
+  | 'gypsum'
+  | 'halite'
+  | 'aeolian'
+  | 'tillite'
   // metamorphic
   | 'slate'
   | 'schist'
@@ -61,6 +67,9 @@ export type Pattern =
   | 'veins'
   | 'stretched'
   | 'hollow'
+  | 'cubes'
+  | 'crossbeds'
+  | 'jumble'
   | 'drips'
   | 'plain';
 
@@ -181,6 +190,78 @@ export const ROCKS: Record<Mat, RockInfo> = {
       zh: '火山喷发时炸碎的玻璃和岩屑，落在火山周围。',
     },
     recipe: { en: 'Falls next to an eruption.', zh: '火山喷发时落在两旁。' },
+  },
+  dune: {
+    name: { en: 'Dune sand', zh: '沙丘砂' },
+    kind: 'loose',
+    color: '#e9b872',
+    ink: '#b07a35',
+    pattern: 'crossbeds',
+    about: {
+      en: 'In a desert with no water, wind sorts sand into dunes of well-rounded, frosted grains.',
+      zh: '没有水的沙漠里，风把砂吹成沙丘，砂粒被磨得圆润、表面像毛玻璃。',
+    },
+    recipe: { en: 'Sand on land when there is no water anywhere, then time.', zh: '整片地层都没有水时，陆地上的砂经过时间流逝。' },
+  },
+  till: {
+    name: { en: 'Glacial till', zh: '冰碛物' },
+    kind: 'loose',
+    color: '#a7a39a',
+    ink: '#5b574f',
+    pattern: 'jumble',
+    about: {
+      en: 'A jumble of boulders, gravel and clay pushed along by a glacier, never sorted by water.',
+      zh: '冰川推挤搬运来的乱石、砾石和黏土混在一起，大小混杂、没有分选。',
+    },
+    recipe: { en: 'Glacier on a high mountain.', zh: '在高山上使用冰川。' },
+  },
+  gypsum: {
+    name: { en: 'Gypsum', zh: '石膏' },
+    kind: 'sedimentary',
+    color: '#f3eef4',
+    ink: '#b9aec4',
+    pattern: 'diagonal',
+    about: {
+      en: 'Calcium sulfate left behind as salty water evaporates. It comes out before rock salt.',
+      zh: '咸水蒸发时析出的硫酸钙，比岩盐更早析出。',
+    },
+    recipe: { en: 'Evaporate a lake while plenty of water is left.', zh: '让湖水蒸发（剩下的水还比较多时）。' },
+  },
+  halite: {
+    name: { en: 'Rock salt', zh: '岩盐' },
+    kind: 'sedimentary',
+    color: '#f6d9d9',
+    ink: '#c99393',
+    pattern: 'cubes',
+    about: {
+      en: 'Sodium chloride: table salt. It crystallises last, when a salt lake is nearly dry.',
+      zh: '氯化钠，也就是食盐。盐湖快干时最后析出。',
+    },
+    recipe: { en: 'Keep evaporating until the lake is almost dry.', zh: '一直蒸发，直到湖快干。' },
+  },
+  aeolian: {
+    name: { en: 'Aeolian sandstone', zh: '风成砂岩' },
+    kind: 'sedimentary',
+    color: '#d9824f',
+    ink: '#8f4a26',
+    pattern: 'crossbeds',
+    about: {
+      en: 'Buried dunes turned to rock. Big sloping cross-beds show which way the ancient wind blew.',
+      zh: '被掩埋的沙丘变成的岩石，大型斜交层理记录了古代的风向。',
+    },
+    recipe: { en: 'Bury dune sand, then time.', zh: '掩埋沙丘砂，再让时间流逝。' },
+  },
+  tillite: {
+    name: { en: 'Tillite', zh: '冰碛岩' },
+    kind: 'sedimentary',
+    color: '#8d8a83',
+    ink: '#3f3c36',
+    pattern: 'jumble',
+    about: {
+      en: 'Glacial till turned to rock. Finding it on a warm continent proves ice ages long ago.',
+      zh: '冰碛物固结成的岩石。在温暖地区发现它，说明那里曾有过冰期。',
+    },
+    recipe: { en: 'Bury till (or drop it in water), then time.', zh: '掩埋冰碛物（或让它落进水里），再让时间流逝。' },
   },
   basalt: {
     name: { en: 'Basalt', zh: '玄武岩' },

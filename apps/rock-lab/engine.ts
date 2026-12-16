@@ -8,6 +8,8 @@ export const W = 10;
 export const H = 12;
 /** Rock whose top is in the highest rows weathers into gravel. */
 const HIGH = H - 3;
+/** Glaciers only form on columns at least this tall. */
+const GLACIER = 8;
 
 export interface Cell {
   m: Mat;
@@ -34,7 +36,18 @@ export interface World {
   eras: number;
 }
 
-export type Tool = 'look' | 'volcano' | 'water' | 'weather' | 'life' | 'compress' | 'extend' | 'time';
+export type Tool =
+  | 'look'
+  | 'volcano'
+  | 'water'
+  | 'weather'
+  | 'life'
+  | 'compress'
+  | 'extend'
+  | 'fault'
+  | 'evaporate'
+  | 'glacier'
+  | 'time';
 
 /** A line in the event log. */
 export type Note = Localized;
@@ -182,6 +195,10 @@ const weatherTo: Partial<Record<Mat, Mat | 'gone'>> = {
   marble: 'gone',
   coal: 'gone',
   anthracite: 'gone',
+  gypsum: 'gone',
+  halite: 'gone',
+  aeolian: 'sand',
+  tillite: 'gravel',
 };
 
 const lithify: Partial<Record<Mat, Mat>> = {
@@ -191,6 +208,8 @@ const lithify: Partial<Record<Mat, Mat>> = {
   shells: 'limestone',
   peat: 'coal',
   ash: 'tuff',
+  dune: 'aeolian',
+  till: 'tillite',
 };
 
 export interface Result {
@@ -200,12 +219,29 @@ export interface Result {
 
 const fail = (zh: string, enText: string): Result => ({ ok: false, notes: [{ zh, en: enText }] });
 
-/** Applies a tool at (row, col) to a copy of the world. Returns the new world, or the old one if nothing happened. */
-export function apply(w0: World, tool: Tool, row: number, col: number): { world: World } & Result {
+/** In-between pictures of the step being applied, for animation. Null when not recording. */
+let frames: World[] | null = null;
+
+/** Records the world as it is now (with water settled) as an animation frame. */
+function snap(w: World) {
+  if (!frames) return;
+  const copy = cloneWorld(w);
+  settleWater(copy);
+  frames.push(copy);
+}
+
+/**
+ * Applies a tool at (row, col) to a copy of the world. Returns the new world, or the old one if
+ * nothing happened, plus in-between frames to animate (the last frame is not the final world).
+ */
+export function apply(w0: World, tool: Tool, row: number, col: number): { world: World; frames: World[] } & Result {
   const w = cloneWorld(w0);
+  frames = [];
   const r = run(w, tool, row, col);
+  const steps = frames;
+  frames = null;
   if (r.ok) settleWater(w);
-  return { world: r.ok ? w : w0, ...r };
+  return { world: r.ok ? w : w0, frames: r.ok ? steps : [], ...r };
 }
 
 function run(w: World, tool: Tool, row: number, ci: number): Result {
@@ -332,6 +368,67 @@ function run(w: World, tool: Tool, row: number, ci: number): Result {
       return { ok: true, notes };
     }
 
+    case 'fault': {
+      // Everything from the tapped column to the right edge is pushed up one cell.
+      for (let n = ci; n < W; n++) {
+        const col = w.cols[n];
+        col.solid.unshift({ ...col.solid[0], f: false, a: 0 });
+        while (col.solid.length > H - 1) col.solid.pop();
+      }
+      return {
+        ok: true,
+        notes: [
+          {
+            zh: '地震！岩层沿断层断开，右边的地块被抬高了 1 格，同一层岩石出现了错位。',
+            en: 'Earthquake! The rock breaks along a fault and the block on the right rises one cell, offsetting the layers.',
+          },
+        ],
+      };
+    }
+
+    case 'evaporate': {
+      // A tap on the lake or on its shore (salt crusts form at the edge as it shrinks).
+      const wetAt = c.water > 0 ? ci : [ci - 1, ci + 1].find((n) => w.cols[n]?.water > 0);
+      if (wetAt === undefined) return fail('这里没有水可以蒸发。', 'There is no water here to evaporate.');
+      let a = wetAt;
+      let b = wetAt;
+      while (a > 0 && w.cols[a - 1].water > 0) a--;
+      while (b < W - 1 && w.cols[b + 1].water > 0) b++;
+      for (let n = a; n <= b; n++) w.cols[n].water--;
+      let left = 0;
+      for (let n = a; n <= b; n++) left += w.cols[n].water;
+      const salt: Mat = left >= 3 ? 'gypsum' : 'halite';
+      pushTop(w, ci, cell(salt));
+      return {
+        ok: true,
+        notes: [
+          salt === 'gypsum'
+            ? { zh: '烈日下湖水蒸发，水越来越咸，先析出了石膏。', en: 'The sun evaporates the lake; the water gets saltier and gypsum crystallises first.' }
+            : { zh: '湖快干了，盐度极高，析出了岩盐（食盐）。', en: 'The lake is nearly dry and very salty: rock salt crystallises.' },
+        ],
+      };
+    }
+
+    case 'glacier': {
+      if (c.water > 0 || c.solid.length < GLACIER) {
+        return fail(`冰川只在高山上形成（至少 ${GLACIER} 格高，不在水下）。`, `Glaciers only form on high mountains (${GLACIER}+ cells, not under water).`);
+      }
+      const top = c.solid.pop();
+      if (!top) return fail('这里没有岩石。', 'There is no rock here.');
+      const nbrs = [ci - 1, ci + 1].filter((n) => n >= 0 && n < W);
+      const low = nbrs.reduce((best, n) => (w.cols[n].solid.length < w.cols[best].solid.length ? n : best), nbrs[0]);
+      pushTop(w, low, cell('till'));
+      return {
+        ok: true,
+        notes: [
+          {
+            zh: `冰川刨蚀山顶的${zh(top.m)}，把碎石推到山下堆成冰碛物。`,
+            en: `The glacier scrapes away the ${en(top.m).toLowerCase()} and pushes the rubble downhill as till.`,
+          },
+        ],
+      };
+    }
+
     case 'time':
       return passTime(w);
   }
@@ -340,7 +437,11 @@ function run(w: World, tool: Tool, row: number, ci: number): Result {
 function passTime(w: World): Result {
   const notes: Note[] = [];
   const made = new Map<Mat, number>();
-  const count = (m: Mat) => made.set(m, (made.get(m) ?? 0) + 1);
+  let total = 0;
+  const count = (m: Mat) => {
+    total++;
+    made.set(m, (made.get(m) ?? 0) + 1);
+  };
 
   // 1. Molten rock cools. Intrusions bake their neighbours.
   w.cols.forEach((col, ci) => {
@@ -371,6 +472,8 @@ function passTime(w: World): Result {
     });
   });
 
+  if (total) snap(w);
+
   // 2. Water carries weathered sediment to the nearest water.
   const wet = w.cols.map((c, i) => (c.water > 0 ? i : -1)).filter((i) => i >= 0);
   let carried = 0;
@@ -385,11 +488,28 @@ function passTime(w: World): Result {
         col.solid.pop();
         pushTop(w, target, { m: top.m, d: true, a: 0 });
         carried++;
+        snap(w);
       }
     });
     settleWater(w);
+  } else {
+    // A desert: with no water anywhere, wind heaps weathered sand into dunes.
+    let dunes = 0;
+    for (const col of w.cols) {
+      const top = col.solid[col.solid.length - 1];
+      if (top?.m === 'sand' && !top.d) {
+        col.solid[col.solid.length - 1] = { m: 'dune', d: true, a: 0 };
+        dunes++;
+      }
+    }
+    if (dunes) {
+      notes.push({ zh: `没有水，风把砂堆成了沙丘（${dunes} 格）。`, en: `With no water, wind piles the sand into dunes (${dunes} cells).` });
+      snap(w);
+    }
   }
   if (carried) notes.push({ zh: `流水把 ${carried} 格沉积物搬进水里。`, en: `Water carries ${carried} cell(s) of sediment into the water.` });
+
+  const before = total;
 
   // 3. Buried or settled sediment turns to rock.
   for (const col of w.cols) {
@@ -397,13 +517,15 @@ function passTime(w: World): Result {
       const to = lithify[s.m];
       if (!to) return;
       const buried = coverAbove(col, i) > 0;
-      const settled = s.a >= 1 && (s.d || col.water > 0) && s.m !== 'peat';
+      const settled = s.a >= 1 && (s.d || col.water > 0) && s.m !== 'peat' && s.m !== 'dune';
       if (buried || settled) {
         col.solid[i] = { m: to, f: s.f, a: 0 };
         count(to);
       }
     });
   }
+
+  if (total > before) snap(w);
 
   // 4. Karst: groundwater dissolves limestone below the water table into caves;
   //    caves left above it are decorated by dripping water.
@@ -456,7 +578,18 @@ export type Goal =
   | { kind: 'above'; top: Mat; bottom: Mat }
   | { kind: 'buried'; m: Mat }
   | { kind: 'peak'; h: number }
-  | { kind: 'depth'; n: number };
+  | { kind: 'depth'; n: number }
+  | { kind: 'offset'; m: Mat; n: number }
+  | { kind: 'core'; seq: Mat[] };
+
+const topIndexOf = (c: Column, m: Mat) => c.solid.map((s) => s.m).lastIndexOf(m);
+
+/** Whether a column holds these rocks in this order from the bottom up (other rock may lie between). */
+function coreMatches(c: Column, seq: Mat[]): boolean {
+  let k = 0;
+  for (const s of c.solid) if (k < seq.length && s.m === seq[k]) k++;
+  return k === seq.length;
+}
 
 function countOf(w: World, m: Mat) {
   let n = 0;
@@ -483,6 +616,15 @@ export function goalMet(w: World, g: Goal): boolean {
       return Math.max(...w.cols.map((c) => c.solid.length)) >= g.h;
     case 'depth':
       return Math.max(...w.cols.map((c) => c.water)) >= g.n;
+    case 'offset':
+      for (let i = 0; i + 1 < W; i++) {
+        const a = topIndexOf(w.cols[i], g.m);
+        const b = topIndexOf(w.cols[i + 1], g.m);
+        if (a >= 0 && b >= 0 && Math.abs(a - b) >= g.n) return true;
+      }
+      return false;
+    case 'core':
+      return w.cols.some((c) => coreMatches(c, g.seq));
   }
 }
 
@@ -502,6 +644,13 @@ export function goalText(g: Goal): Localized {
       return { zh: `山峰高达 ${g.h} 格`, en: `A peak ${g.h} cells high` };
     case 'depth':
       return { zh: `水深 ${g.n} 格以上`, en: `Water ${g.n}+ cells deep` };
+    case 'offset':
+      return { zh: `断层把${zh(g.m)}层错开 ${g.n} 格以上`, en: `A fault offsets the ${en(g.m).toLowerCase()} by ${g.n}+ cells` };
+    case 'core':
+      return {
+        zh: `钻孔岩芯自下而上：${g.seq.map(zh).join(' → ')}`,
+        en: `Drill core, bottom to top: ${g.seq.map(en).join(' → ')}`,
+      };
   }
 }
 

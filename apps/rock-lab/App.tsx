@@ -1,10 +1,11 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { makeT, pick, useLang, type Lang, type Localized } from '../../shared/i18n';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { Board, Thumb } from './Board';
+import { Board, Thumb, reducedMotion } from './Board';
+import { Cycle } from './Cycle';
 import { H, W, apply, at, goalMet, goalText, materialsIn, type Note, type Tool, type World } from './engine';
-import { LEVELS, SANDBOX, type Level } from './levels';
+import { BOREHOLES, LEVELS, SANDBOX, type Level } from './levels';
 import { ALL_MATS, KIND_NAME, ROCKS, type Kind, type Mat } from './rocks';
 import './rocklab.css';
 
@@ -15,6 +16,12 @@ const strings = {
   levels: { en: 'Levels', zh: '关卡' },
   atlas: { en: 'Rocks', zh: '岩石图鉴' },
   sandbox: { en: 'Sandbox', zh: '自由沙盒' },
+  cores: { en: 'Drill cores', zh: '钻井挑战' },
+  coresAbout: {
+    en: 'Real geologist work: you only get a drill core. Read the rocks from the bottom up, work out the history and replay it. Every tool is available.',
+    zh: '像真正的地质学家一样工作：只给你一段钻孔岩芯。从下往上读懂岩石，推理出这里的地质历史并重现它。所有工具都可以用。',
+  },
+  core: { en: 'Core (top at top)', zh: '岩芯（上为地表）' },
   intro: {
     en: 'A cross-section of the Earth. Use volcanoes, water, weathering, life, plate movement and time to make the rocks and landscape each level asks for.',
     zh: '这是一块地层横截面。用火山、水流、风化、生物、板块挤压和拉伸，以及时间流逝，造出每关要求的地形和岩石。',
@@ -36,11 +43,19 @@ const strings = {
   },
   hintTool: { en: 'Tap the tool again to put it down.', zh: '再点一次工具可取消选择。' },
   hintCol: { en: 'Tap a column.', zh: '点一列。' },
+  hintFault: { en: 'Tap a column: it and everything right of it rises.', zh: '点一列：这一列和它右边的地块整体抬升。' },
+  hintEvaporate: { en: 'Tap a lake or sea: the whole lake drops and salt settles where you tap.', zh: '点湖或海：整片水面下降，盐在你点的地方析出。' },
+  hintGlacier: { en: 'Tap a mountain at least 8 cells high.', zh: '点至少 8 格高的山。' },
   hintVolcano: {
     en: 'Tap the surface to erupt, or a buried cell for an intrusion.',
     zh: '点地表让火山喷发，点地下的格子让岩浆侵入。',
   },
   seen: { en: 'seen', zh: '已见' },
+  cycle: { en: 'The rock cycle', zh: '岩石循环' },
+  cycleAbout: {
+    en: 'Every rock can become every other kind, given time. A box lights up once you have made one of its rocks.',
+    zh: '只要时间足够，任何岩石都能变成另一类岩石。做出某一类岩石后，对应的框会亮起来。',
+  },
   how: { en: 'In this game', zh: '游戏中' },
   locked: { en: 'Finish the level before to unlock.', zh: '完成上一关解锁。' },
   boardLabel: { en: 'Cross-section of the ground', zh: '地层横截面' },
@@ -61,8 +76,14 @@ const TOOLS: Record<Tool, { icon: string; name: Localized }> = {
   life: { icon: '🦴', name: { en: 'Life', zh: '生物' } },
   compress: { icon: '⏩⏪', name: { en: 'Squeeze', zh: '挤压' } },
   extend: { icon: '⏪⏩', name: { en: 'Stretch', zh: '延展' } },
+  fault: { icon: '⚡', name: { en: 'Quake', zh: '地震断层' } },
+  evaporate: { icon: '☀️', name: { en: 'Evaporate', zh: '蒸发' } },
+  glacier: { icon: '❄️', name: { en: 'Glacier', zh: '冰川' } },
   time: { icon: '⏳', name: { en: 'Time', zh: '时间' } },
 };
+
+/** How long each in-between picture of a step stays on screen. */
+const FRAME_MS = 450;
 
 type Screen = { kind: 'menu' } | { kind: 'atlas' } | { kind: 'play'; level: Level };
 
@@ -112,8 +133,9 @@ export function App() {
           onSeen={remember}
           onWin={(n) => setStars((s) => ({ ...s, [screen.level.id]: Math.max(s[screen.level.id] ?? 0, n) }))}
           onNext={() => {
-            const i = LEVELS.findIndex((l) => l.id === screen.level.id);
-            setScreen(i >= 0 && i + 1 < LEVELS.length ? { kind: 'play', level: LEVELS[i + 1] } : { kind: 'menu' });
+            const list = LEVELS.some((l) => l.id === screen.level.id) ? LEVELS : BOREHOLES;
+            const i = list.findIndex((l) => l.id === screen.level.id);
+            setScreen(i >= 0 && i + 1 < list.length ? { kind: 'play', level: list[i + 1] } : { kind: 'menu' });
           }}
           onBack={() => setScreen({ kind: 'menu' })}
         />
@@ -161,7 +183,39 @@ function Menu({
           );
         })}
       </ol>
+      <h2 className="rl-h2">🛢️ {t('cores')}</h2>
+      <p className="rl-lead">{t('coresAbout')}</p>
+      <ol className="rl-levels">
+        {BOREHOLES.map((l, i) => {
+          const n = stars[l.id] ?? 0;
+          return (
+            <li key={l.id}>
+              <button className="rl-level" onClick={() => onPlay(l)}>
+                <span className="rl-level__num">{i + 1}</span>
+                <span className="rl-level__name">{pick(l.title, lang)}</span>
+                <span className="rl-level__stars" aria-label={`${n}/3`}>
+                  {'★'.repeat(n) + '☆'.repeat(3 - n)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </div>
+  );
+}
+
+/** A drill core drawn as a column of rock swatches, top of the core at the top. */
+function CoreLog({ seq, lang }: { seq: Mat[]; lang: Lang }) {
+  return (
+    <ol className="rl-core" aria-label={lang === 'zh' ? '岩芯' : 'Drill core'}>
+      {[...seq].reverse().map((m, i) => (
+        <li key={i} className="rl-core__layer">
+          <span className="rl-core__swatch" style={{ background: ROCKS[m].color }} />
+          <span>{pick(ROCKS[m].name, lang)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -183,6 +237,9 @@ function Atlas({ lang, seen }: { lang: Lang; seen: Mat[] }) {
       <p className="rl-lead">
         {t('seen')} {seen.length} / {ALL_MATS.length}
       </p>
+      <h2 className="rl-h2">{t('cycle')}</h2>
+      <p className="rl-lead">{t('cycleAbout')}</p>
+      <Cycle lang={lang} seen={seen} />
       {kinds.map((k) => (
         <section key={k}>
           <h2 className="rl-h2">
@@ -246,9 +303,18 @@ function Play({
   }, [level]);
 
   const par = level.solution.length;
+  // Drill-core puzzles show the core instead of a picture of the answer.
+  const coreGoal = level.goals.find((g) => g.kind === 'core');
+  const core = coreGoal?.kind === 'core' ? coreGoal.seq : null;
   const moves = history.length - 1;
 
+  // While a step plays out, the board shows its in-between frames and ignores input.
+  const [frame, setFrame] = useState<World | null>(null);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((id) => clearTimeout(id)), []);
+
   const act = (tl: Tool, row: number, col: number) => {
+    if (frame) return;
     // After the level is won the board stays readable: any tap shows the rock.
     if (tl === 'look' || result !== null) {
       if (tl === 'time') return;
@@ -262,11 +328,25 @@ function Play({
     const next = [...history, r.world];
     setHistory(next);
     onSeen(r.world);
-    if (level.goals.length && level.goals.every((g) => goalMet(r.world, g))) {
-      const n = starsFor(next.length - 1, par);
-      setResult(n);
-      onWin(n);
+    const finish = () => {
+      if (level.goals.length && level.goals.every((g) => goalMet(r.world, g))) {
+        const n = starsFor(next.length - 1, par);
+        setResult(n);
+        onWin(n);
+      }
+    };
+    if (!r.frames.length || reducedMotion()) {
+      finish();
+      return;
     }
+    r.frames.forEach((f, i) => timers.current.push(window.setTimeout(() => setFrame(f), i * FRAME_MS)));
+    timers.current.push(
+      window.setTimeout(() => {
+        setFrame(null);
+        timers.current = [];
+        finish();
+      }, r.frames.length * FRAME_MS),
+    );
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -286,7 +366,18 @@ function Play({
     }
   };
 
-  const hint = tool === null ? t('hintLook') : tool === 'volcano' ? t('hintVolcano') : t('hintCol');
+  const hint =
+    tool === null
+      ? t('hintLook')
+      : tool === 'volcano'
+        ? t('hintVolcano')
+        : tool === 'fault'
+          ? t('hintFault')
+          : tool === 'evaporate'
+            ? t('hintEvaporate')
+            : tool === 'glacier'
+              ? t('hintGlacier')
+              : t('hintCol');
   const lookedCell = looked ? at(world, looked[0], looked[1]) : undefined;
 
   return (
@@ -308,15 +399,22 @@ function Play({
               );
             })}
           </ul>
-          <figure className="rl-goals__target">
-            <Thumb world={target} width={84} label={t('target')} />
-            <figcaption>{t('target')}</figcaption>
-          </figure>
+          {core ? (
+            <figure className="rl-goals__target">
+              <CoreLog seq={core} lang={lang} />
+              <figcaption>{t('core')}</figcaption>
+            </figure>
+          ) : (
+            <figure className="rl-goals__target">
+              <Thumb world={target} width={84} label={t('target')} />
+              <figcaption>{t('target')}</figcaption>
+            </figure>
+          )}
         </div>
       )}
 
       <Board
-        world={world}
+        world={frame ?? world}
         label={t('boardLabel')}
         cursor={cursor}
         onKey={onKey}
@@ -406,7 +504,7 @@ function Play({
 
       <div className="rl-menu__row">
         <Button
-          disabled={history.length < 2 || result !== null}
+          disabled={history.length < 2 || result !== null || frame !== null}
           onClick={() => {
             setHistory((h) => h.slice(0, -1));
             setNotes([]);
@@ -418,6 +516,9 @@ function Play({
           variant="danger"
           disabled={history.length < 2}
           onClick={() => {
+            timers.current.forEach((id) => clearTimeout(id));
+            timers.current = [];
+            setFrame(null);
             setHistory([level.start()]);
             setNotes([]);
             setResult(null);
