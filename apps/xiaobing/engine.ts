@@ -369,6 +369,49 @@ export class Game {
     return d >= a.rangeMin && d <= a.rangeMax;
   }
 
+  /**
+   * Steps from every cell to the nearest free cell from which `u` could strike `target`.
+   * Opponents block the way; cells held by u's own side cost extra, so units go
+   * around a friend standing in the way instead of queueing behind him.
+   * Returns null when no free cell to strike from exists.
+   */
+  private approachField(u: Unit, target: Unit) {
+    const d = new Map<string, number>();
+    let frontier: { x: number; y: number }[] = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!this.passable(x, y) || !this.inRange(u, target, { x, y })) continue;
+        const other = this.unitAt(x, y);
+        if (other && other !== u) continue;
+        d.set(key(x, y), 0);
+        frontier.push({ x, y });
+      }
+    }
+    if (!frontier.length) return null;
+    // Small grid: relax until nothing changes (Bellman-Ford style).
+    while (frontier.length) {
+      const next: { x: number; y: number }[] = [];
+      for (const c of frontier) {
+        const base = d.get(key(c.x, c.y))!;
+        for (const [dx, dy] of STEPS) {
+          const nx = c.x + dx;
+          const ny = c.y + dy;
+          if (!this.passable(nx, ny)) continue;
+          const other = this.unitAt(nx, ny);
+          if (other && other !== u && hostile(other, u)) continue;
+          const cost = base + (other && other !== u ? 4 : 1);
+          const k = key(nx, ny);
+          if (cost < (d.get(k) ?? Infinity)) {
+            d.set(k, cost);
+            next.push({ x: nx, y: ny });
+          }
+        }
+      }
+      frontier = next;
+    }
+    return d;
+  }
+
   /** Steps from every cell to the target, ignoring units. */
   private distanceField(target: { x: number; y: number }) {
     const d = new Map<string, number>([[key(target.x, target.y), 0]]);
@@ -741,12 +784,13 @@ export class Game {
       await this.strike(u, inReach[0]);
       return;
     }
-    // Head for the nearest opponent by walking distance; the hero wins ties.
+    // Head for the opponent with the shortest way to a free cell to strike from;
+    // the hero wins ties. Cells taken by others count, so a crowd spreads out.
     let target = opponents[0];
-    let field = this.distanceField(target);
+    let field = this.approachField(u, target) ?? this.distanceField(target);
     let best = Infinity;
     for (const o of opponents) {
-      const f = this.distanceField(o);
+      const f = this.approachField(u, o) ?? this.distanceField(o);
       const d = (f.get(key(u.x, u.y)) ?? 99) - (o.id === 'me' ? 0.5 : 0);
       if (d < best) {
         best = d;
