@@ -194,6 +194,7 @@ export const xuepan: CharacterDef = {
       options: [
         {
           label: '戒了酒，跟着掌柜重新学做生意',
+          canon: true,
           result: '你把酒坛子砸了，第二天一早就去了铺子。',
           effects: { ye: 10, huo: -10 },
         },
@@ -201,6 +202,7 @@ export const xuepan: CharacterDef = {
           label: '照旧吃喝，船到桥头自然直',
           result: '你叫人去打了二斤好酒来。',
           effects: { huo: 10 },
+          flag: 'again',
         },
         {
           label: '去庙里许个愿，求菩萨保佑',
@@ -216,7 +218,7 @@ export const xuepan: CharacterDef = {
       title: '遇赦回家',
       source: '程高本',
       basis: '第八十五至八十六、一百二十回',
-      hint: '酒楼上动了手，祸事却还没大到无人能救。',
+      hint: '每回选标着「原作」的，没标的选第一项。',
       text: '打死张三的官司拖了几年，眼看要秋决，偏遇着朝廷大赦。你回到家里，跪在母亲跟前发了毒誓，再不胡闹。夏金桂已死，你把香菱扶了正。',
       verse: '一朝大赦归家日，方信从前是梦中。',
     },
@@ -225,7 +227,7 @@ export const xuepan: CharacterDef = {
       title: '家破人散',
       source: '判词·脂批',
       basis: '判词无薛蟠，据香菱、宝钗判词推出薛家败落，属推测',
-      hint: '没在酒楼动手，祸不算大，家业却没撑住。',
+      hint: '每回选标着「原作」的，没标的选第一项，只是「酒楼命案」选「摔了碗，骂两句走人」。',
       text: '家业败了，铺子一间间盘了出去。母亲随着宝钗过活，你在外头四处飘着，有人说在码头上见过你扛活，有人说你早不在了。',
       verse: '金银散尽人何在，皇商门第一场空。',
     },
@@ -234,7 +236,7 @@ export const xuepan: CharacterDef = {
       title: '浪子回头',
       source: '架空',
       basis: '祸事少、家业兴时可得',
-      hint: '少闯祸，家业也撑住了。',
+      hint: '每回选标着「原作」的，没标的选第一项，只是「娶夏金桂」选「听母亲的，另择一家」，「酒楼命案」选「忍住，丢下一块银子」。',
       text: '谁也没想到，呆霸王会变成一个精明的皇商。你跟着张德辉跑遍了南北，把薛家的铺子从金陵开到了扬州。母亲逢人便说：我这个儿子，到底是醒了。',
       verse: '呆霸王收霸王性，皇商门里出新人。',
     },
@@ -243,7 +245,7 @@ export const xuepan: CharacterDef = {
       title: '秋后问斩',
       source: '架空',
       basis: '祸事闹到无人能救时',
-      hint: '闯祸太多，闹到无人能救。',
+      hint: '每回选标着「原作」的，没标的选第一项，只是「收梢」选「照旧吃喝，船到桥头自然直」。',
       text: '这一回谁也救不了你了。母亲哭瞎了眼，宝钗求遍了人，大堂上判下来，秋后处决。行刑那日，你想起小时候妹妹给你剥的莲子。',
       verse: '平生只道钱通神，钱到穷时命也穷。',
     },
@@ -251,7 +253,7 @@ export const xuepan: CharacterDef = {
   earlyEnd: (run) => (run.stats.huo >= 100 ? 'wenzhan' : null),
   resolveEnding: (run) => {
     const s = run.stats;
-    if (s.huo >= 55) return 'wenzhan';
+    if (s.huo >= 55 && has(run, 'again')) return 'wenzhan';
     if (s.huo < 30 && s.ye >= 35) return 'huitou';
     if (has(run, 'zhangsan')) return 'yushe';
     return 'jiapo';

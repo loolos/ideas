@@ -150,6 +150,7 @@ export const xiangling: CharacterDef = {
           label: '小声分辩菱角也有香',
           result: '你说菱角、鸡头、苇叶、芦根，得了风露，都有一股清香。夏金桂的脸沉了下来。',
           effects: { chu: -10, chi: 5, shi: 2 },
+          flag: 'bian',
         },
         {
           label: '求宝姑娘把你要过去',
@@ -212,7 +213,7 @@ export const xiangling: CharacterDef = {
       title: '扶正',
       source: '程高本',
       basis: '第一百零三、一百二十回',
-      hint: '处境渐好，熬过夏金桂那几年。',
+      hint: '每回选标着「原作」的，没标的选第一项。',
       text: '夏金桂想毒死你，反倒自己喝了那碗汤。薛蟠遇赦回家，把你扶了正。可没过多久，你难产而死，到底没能回到故乡。',
       verse: '平生遭际实堪伤，扶正之年梦一场。',
     },
@@ -221,7 +222,7 @@ export const xiangling: CharacterDef = {
       title: '香魂返故乡',
       source: '判词·脂批',
       basis: '据判词「自从两地生孤木，致使香魂返故乡」推测',
-      hint: '处境越来越难。',
+      hint: '每回选标着「原作」的，没标的选第一项，只是「美香菱屈受贪夫棒」选「小声分辩菱角也有香」。',
       text: '夏金桂进门之后，你一日比一日瘦下去，到底没有熬过那一年。临走时你说，想回姑苏去看看。人说你的魂是回去了。',
       verse: '自从两地生孤木，致使香魂返故乡。',
     },
@@ -230,7 +231,7 @@ export const xiangling: CharacterDef = {
       title: '重寻甄英莲',
       source: '架空',
       basis: '痴念极深、决意寻亲时可得',
-      hint: '常想起故乡和母亲，最后决意寻亲。',
+      hint: '每回选标着「原作」的，没标的选第一项，只是「金桂之恨」选「托人去打听家乡的消息」，「故乡的消息」选「托人带信，去寻母亲」。',
       text: '那封信辗转到了封氏手里。她坐着船一路找到京城，见着你眉心的胭脂痣，抱着你哭得说不出话来。你又叫回了甄英莲，跟着母亲回了姑苏。',
       verse: '十年飘泊终归去，英莲原是故园花。',
     },
@@ -239,7 +240,7 @@ export const xiangling: CharacterDef = {
       title: '诗社香菱',
       source: '架空',
       basis: '诗才有成、以诗自处时可得',
-      hint: '用心学诗，最后把心事都写成诗。',
+      hint: '每回选标着「原作」的，没标的选第一项，只是「故乡的消息」选「把这些心事都写成诗」。',
       text: '你的诗传了出去，京里的诗社都来请你。黛玉说，你是她教过的最好的学生。后来你自己也收了几个女学生，教她们看王摩诘，看陶渊明，看那「大漠孤烟直」。',
       verse: '菱角原来也有香，一卷诗成换旧名。',
     },
@@ -248,7 +249,8 @@ export const xiangling: CharacterDef = {
     const s = run.stats;
     if (has(run, 'xunqin') && s.chi >= 52) return 'xunqin';
     if (has(run, 'xieshi') && s.shi >= 28) return 'shishe';
-    if (s.chu >= 55) return 'fuzheng';
+    if (has(run, 'bian') && s.chu < 45) return 'xianghun';
+    if (s.chu >= 35) return 'fuzheng';
     return 'xianghun';
   },
 };

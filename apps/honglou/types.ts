@@ -41,7 +41,7 @@ export interface Ending {
   source: EndingSource;
   /** Chapters or the basis of the guess, shown under the title. */
   basis: string;
-  /** How to reach it, in story terms; shown once half a character's endings are seen. */
+  /** Exact choices that reach it (checked by walking every path); shown once half a character's endings are seen. */
   hint: string;
   text: string;
   /** A short closing verse in the style of the 判词. */

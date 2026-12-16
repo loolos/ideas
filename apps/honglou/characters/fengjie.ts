@@ -268,7 +268,7 @@ export const fengjie: CharacterDef = {
       title: '历幻返金陵',
       source: '程高本',
       basis: '第一百零六、一百一十三至一百一十四回',
-      hint: '一路硬撑，不知收手，熬到大厦将倾。',
+      hint: '每回选标着「原作」的。',
       text: '抄家时，放利钱的文书一并抄了出来。你失了势，老太太也护不住你。一病不起之际，恍惚见秦可卿来引路，说该回金陵去了。众人只道二奶奶病死了，却不知你一身机关，原来都算给了别人。',
       verse: '机关算尽太聪明，反算了卿卿性命。',
     },
@@ -277,7 +277,7 @@ export const fengjie: CharacterDef = {
       title: '哭向金陵',
       source: '判词·脂批',
       basis: '据判词「一从二令三人木」与脂批推测',
-      hint: '暗里放利钱、弄权，把柄攒多了。',
+      hint: '每回选标着「原作」的，只是「协理宁国府」选「推说身子不爽，不去揽这差事」。',
       text: '罪证一桩桩败露，贾琏一纸休书，你抱着巧姐哭回金陵王家。昔日脂粉堆里杀伐决断的凤辣子，到头来连个落脚处，也要看人眼色。',
       verse: '一从二令三人木，哭向金陵事更哀。',
     },
@@ -286,7 +286,7 @@ export const fengjie: CharacterDef = {
       title: '急流勇退',
       source: '架空',
       basis: '提前停贷、罪证未露时可得',
-      hint: '把柄不多时，最后一回抽身退步。',
+      hint: '每回选标着「原作」的，只是「尤二姐」选「接进府来，好生相待」，「大厦将倾」选「停了利钱，把巧姐托给刘姥姥」。',
       text: '你在大厦倾颓之前停了利钱，把账目一笔笔理清，又把巧姐托付给乡下的刘姥姥。官差来时，账上竟无一处可拿的错。你带着平儿回到金陵，种几亩薄田，夜里倒也睡得安稳。',
       verse: '收拾机关归故里，一犁春雨胜珠围。',
     },
@@ -295,7 +295,7 @@ export const fengjie: CharacterDef = {
       title: '中兴荣府',
       source: '架空',
       basis: '银两、威权、人心俱足且手脚干净时可得',
-      hint: '银子宽裕、镇得住人、上下归心，手脚又始终干净。',
+      hint: '每回选标着「原作」的，只是「尤二姐」选「接进府来，好生相待」，「大厦将倾」选「拼尽气力，上下周旋」。',
       text: '银钱、威权、人心，你竟三样都攥在了手里，账上清清白白。贾府没有败。老太太临终把对牌交到你手里：「这个家，从此是你的了。」',
       verse: '脂粉丛中真宰相，一身撑起百年家。',
     },
@@ -310,7 +310,8 @@ export const fengjie: CharacterDef = {
     const s = run.stats;
     if (s.yin >= 40 && s.wei >= 60 && s.xin >= 55 && s.zui <= 3) return 'zhongxing';
     if (has(run, 'retreat') && s.zui < 6) return 'tuiyin';
-    if (s.zui >= 6) return 'kuxiang';
+    // Exposed but still on her feet: divorced (判词). Worn out by illness: dies (程高本).
+    if (s.zui >= 6 && s.bing < 45) return 'kuxiang';
     return 'lihuan';
   },
 };
