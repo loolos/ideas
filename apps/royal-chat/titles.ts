@@ -32,8 +32,8 @@ const TITLES: Record<string, Array<[string, string | null]>> = {
   elizabethYork: [['1466-02-11', '公主'], ['1486-01-18', '王后']],
   henry8: [['1494-11-01', '约克公爵'], ['1504-02-18', '威尔士亲王'], ['1509-04-21', '国王']],
   catherineAragon: [['1501-11-14', '威尔士王妃'], ['1502-04-02', '亲王遗孀'], ['1509-06-11', '王后'], ['1533-05-23', '亲王遗孀']],
-  anneBoleyn: [['1532-09-01', '彭布罗克女侯爵'], ['1533-05-28', '王后'], ['1536-05-17', '被废王后']],
-  catherineParr: [['1543-07-12', '王后'], ['1547-01-28', '王太后']],
+  anneBoleyn: [['1522-01-01', '王后的侍女'], ['1532-09-01', '彭布罗克女侯爵'], ['1533-05-28', '王后'], ['1536-05-17', '被废王后']],
+  catherineParr: [['1534-01-01', '拉蒂默勋爵夫人'], ['1543-07-12', '王后'], ['1544-07-11', '王后、摄政'], ['1544-09-30', '王后'], ['1547-01-28', '王太后']],
   edward6: [['1537-10-12', '王子'], ['1547-01-28', '国王']],
   janeGrey: [['1553-07-10', '女王'], ['1553-07-19', '被废女王']],
   maryI: [['1516-02-18', '公主'], ['1533-09-07', '被废公主'], ['1553-07-19', '女王']],
@@ -42,6 +42,16 @@ const TITLES: Record<string, Array<[string, string | null]>> = {
   charles5: [['1516-01-23', '西班牙国王'], ['1519-06-28', '神圣罗马皇帝'], ['1556-01-16', '退位的皇帝']],
   ferdinand2: [['1479-01-20', '阿拉贡国王']],
   margaretTudor: [['1489-11-28', '英格兰公主'], ['1503-08-08', '苏格兰王后'], ['1513-09-09', '太后、摄政'], ['1514-09-18', '苏格兰太后']],
+  maryTudor: [['1496-03-18', '英格兰公主'], ['1514-10-09', '法国王后'], ['1515-01-01', '法国王太后'], ['1515-03-03', '法国王太后、萨福克公爵夫人']],
+  brandon: [['1514-02-01', null]],
+  edwardSeymour: [['1537-10-18', '赫特福德伯爵'], ['1547-01-31', '护国公']],
+  arran: [['1543-01-03', '摄政'], ['1554-04-12', null]],
+  louis12: [['1498-04-07', '法国国王']],
+  wolsey: [['1515-12-24', '大法官'], ['1529-10-18', '失宠']],
+  cromwell: [['1534-04-01', '国务大臣'], ['1540-06-10', '阶下囚']],
+  janeSeymour: [['1530-01-01', '王后的侍女'], ['1536-05-30', '王后']],
+  anneCleves: [['1540-01-06', '王后'], ['1540-07-09', '国王的好妹妹']],
+  catherineHoward: [['1539-12-01', '王后的侍女'], ['1540-07-28', '王后'], ['1541-11-23', '被废王后']],
   james4: [['1488-06-11', '苏格兰国王']],
   james5: [['1513-09-09', '苏格兰国王']],
   maryGuise: [['1538-06-12', '苏格兰王后'], ['1542-12-14', '苏格兰太后'], ['1554-04-12', '摄政']],
@@ -126,4 +136,32 @@ export function wearsCrown(id: string, when: number | undefined): boolean {
   if (when === undefined || !PARSED[id]) return true;
   const t = titleAt(id, when);
   return !!t && /国王|女王|王后|皇帝|太后/.test(t) && !/被废|前王后|退位/.test(t);
+}
+
+/** Wedding dates, so "亲爱的" is not used before a couple is married. */
+const WEDDINGS: Array<[string, string, string]> = [
+  ['henry8', 'catherineAragon', '1509-06-11'],
+  ['henry8', 'anneBoleyn', '1533-01-25'],
+  ['henry8', 'janeSeymour', '1536-05-30'],
+  ['henry8', 'anneCleves', '1540-01-06'],
+  ['henry8', 'catherineHoward', '1540-07-28'],
+  ['henry8', 'catherineParr', '1543-07-12'],
+  ['maryTudor', 'louis12', '1514-10-09'],
+  ['maryTudor', 'brandon', '1515-03-03'],
+  ['edward4', 'woodville', '1464-05-01'],
+  ['james4', 'margaretTudor', '1503-08-08'],
+  ['angus', 'margaretTudor', '1514-08-06'],
+  ['james5', 'maryGuise', '1538-06-12'],
+  ['philip2', 'maryI', '1554-07-25'],
+  ['maryQoS', 'francis2', '1558-04-24'],
+  ['maryQoS', 'darnley', '1565-07-29'],
+  ['maryQoS', 'bothwell', '1567-05-15'],
+];
+
+/** False if the two marry later than `when`. */
+export function marriedBy(a: string, b: string, when: number | undefined): boolean {
+  const w = WEDDINGS.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  if (!w || when === undefined) return true;
+  const [y, m, d] = w[2].split('-').map(Number);
+  return when >= toYear(y, m, d);
 }
