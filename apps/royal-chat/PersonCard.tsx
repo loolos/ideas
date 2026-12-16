@@ -1,9 +1,9 @@
 import { Avatar } from './Avatar';
+import { FamilyGraph } from './FamilyGraph';
 import { CHAPTERS } from './chapters';
 import { chapterPeople } from './engine';
 import { relationSentence } from './kinship';
-import { DYNASTY_LABEL, childrenOf, parentsOf, person, spousesOf } from './people';
-import type { Person } from './types';
+import { DYNASTY_LABEL, person } from './people';
 
 interface Props {
   id: string;
@@ -12,23 +12,6 @@ interface Props {
   onOpen: (id: string) => void;
   onTree: (id: string) => void;
   onClose: () => void;
-}
-
-function Chips({ label, people, onOpen }: { label: string; people: Person[]; onOpen: (id: string) => void }) {
-  if (!people.length) return null;
-  return (
-    <div className="rc-card__row">
-      <span className="rc-card__label">{label}</span>
-      <div className="rc-chips">
-        {people.map((p) => (
-          <button type="button" key={p.id} className="rc-chip" onClick={() => onOpen(p.id)}>
-            <Avatar id={p.id} size={28} />
-            <span>{p.name}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export function PersonCard({ id, owner, onOpen, onTree, onClose }: Props) {
@@ -57,9 +40,10 @@ export function PersonCard({ id, owner, onOpen, onTree, onClose }: Props) {
         {p.reign && <div className="rc-card__reign">{p.reign}</div>}
         <p className="rc-card__bio">{p.bio}</p>
         {owner && owner !== id && <div className="rc-card__rel">{relationSentence(id, owner)}（群主）</div>}
-        <Chips label="父母" people={parentsOf(id)} onOpen={onOpen} />
-        <Chips label="配偶" people={spousesOf(id)} onOpen={onOpen} />
-        <Chips label="子女" people={childrenOf(id)} onOpen={onOpen} />
+        <div className="rc-card__row">
+          <span className="rc-card__label">家族关系图（点任何人看他的名片）</span>
+          <FamilyGraph id={id} onOpen={onOpen} />
+        </div>
         {chats.length > 1 && (
           <div className="rc-card__row">
             <span className="rc-card__label">共同群聊</span>

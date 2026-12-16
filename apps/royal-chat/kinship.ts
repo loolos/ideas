@@ -119,7 +119,7 @@ function cousinWord(start: string, s: Step[]): string {
   // s = [F|M, B|Z, S|D]
   const tang = s[0].code === 'F' && s[1].code === 'B';
   const c = s[2].id;
-  const w = male(c) ? (older(c, start) ? '兄' : '弟') : older(c, start) ? '姐' : '妹';
+  const w = male(c) ? (older(c, start) ? '哥' : '弟') : older(c, start) ? '姐' : '妹';
   return (tang ? '堂' : '表') + w;
 }
 
@@ -135,6 +135,8 @@ function named(start: string, s: Step[]): string | null {
     BS: '侄子', BD: '侄女', ZS: '外甥', ZD: '外甥女',
     HF: '公公', HM: '婆婆', WF: '岳父', WM: '岳母',
     SW: '儿媳', DH: '女婿', ZH: older(s[0].id, start) ? '姐夫' : '妹夫', BW: older(s[0].id, start) ? '嫂子' : '弟媳',
+    HB: older(last, s[0].id) ? '大伯子' : '小叔子', HZ: older(last, s[0].id) ? '大姑子' : '小姑子',
+    WB: older(last, s[0].id) ? '内兄' : '内弟', WZ: older(last, s[0].id) ? '大姨子' : '小姨子',
     FW: '继母', MH: '继父', HS: '继子', HD: '继女', WS: '继子', WD: '继女',
     BSS: '侄孙', BSD: '侄孙女', BDS: '侄外孙', BDD: '侄外孙女',
     ZSS: '外甥孙', ZSD: '外甥孙女', ZDS: '外甥外孙', ZDD: '外甥外孙女',
@@ -218,4 +220,21 @@ export function relationSentence(a: string, b: string): string {
   const an = PEOPLE[a].name;
   const bn = PEOPLE[b].name;
   return r ? `${an}是${bn}的${r}` : `${an}和${bn}没有记录在册的亲戚关系`;
+}
+
+/** Terms for a younger generation: elders call them by name, not by the term. */
+const YOUNGER = /^(儿子|女儿|孙|外孙|曾孙|外曾孙|玄孙|侄|外甥|堂侄|表侄|继子|继女|儿媳|女婿|第)/;
+
+/**
+ * How `speaker` addresses `target` when replying to them: a kinship term such
+ * as 姑父 or 表姐, 亲爱的 for a spouse, the name for a younger relative, or
+ * null when they are not (closely) related.
+ */
+export function addressTerm(speaker: string, target: string): string | null {
+  if (speaker === target) return null;
+  if (spousesOf(speaker).some((p) => p.id === target)) return '亲爱的';
+  const r = relation(target, speaker)?.replace(/（.*）/, '');
+  if (!r || r.includes('的') || r.startsWith('远房') || r.startsWith('上 ')) return null;
+  if (YOUNGER.test(r)) return null;
+  return r.replace(/^同[父母]异[父母]的/, '');
 }

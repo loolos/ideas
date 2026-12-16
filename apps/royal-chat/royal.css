@@ -301,3 +301,29 @@ button {
 .rc-node__years { font-size: 12px; color: var(--rc-muted); }
 .rc-relq { background: var(--rc-surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .rc-relq__answer { font-size: 15px; line-height: 1.6; }
+
+/* family graph in the person card */
+.rc-fg { overflow-x: auto; overflow-y: hidden; margin: 4px -16px 0; padding: 0 8px; -webkit-overflow-scrolling: touch; }
+.rc-fg__canvas { position: relative; margin: 0 auto; }
+.rc-fg__lines { position: absolute; inset: 0; }
+.rc-fg__line { fill: none; stroke: var(--rc-muted); stroke-width: 1.5; }
+.rc-fg__wed { fill: none; stroke: var(--rc-gold); stroke-width: 2.5; }
+.rc-fg__node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.rc-fg__node svg { border-radius: 8px; background: var(--ui-surface); box-shadow: 0 0 0 2px var(--ui-surface); }
+.rc-fg__node--me svg { box-shadow: 0 0 0 3px var(--rc-gold); }
+.rc-fg__node--me { cursor: default; }
+.rc-fg__name { font-size: 12px; line-height: 1.25; text-align: center; background: var(--ui-surface); max-width: 100%; }
+.rc-fg__rel { font-size: 12px; line-height: 1.2; color: var(--rc-accent); text-align: center; background: var(--ui-surface); }
+.rc-name-link--inline { font-weight: 500; text-decoration: underline; text-decoration-color: rgba(138, 90, 18, 0.35); text-underline-offset: 3px; line-height: inherit; font-size: inherit; }
+.rc-at { color: var(--rc-accent); font-weight: 600; }
+.rc-msg__title { color: var(--rc-accent); opacity: .85; }
