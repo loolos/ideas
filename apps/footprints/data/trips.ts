@@ -23,7 +23,7 @@ const s = (place: string, from: string, to: string = from): Stop => ({ place, fr
 export const trips: Trip[] = [
   {
     id: '2024-nyc-toronto', title: '紐約與多倫多', from: '2024-05-20', to: '2024-05-24',
-    note: '從紐約一路開到尼加拉瀑布，再到多倫多。',
+    note: '在百老匯看了《回到未來》，再從紐約一路開到尼加拉瀑布和多倫多。',
     stops: [s('new-york', '2024-05-20', '2024-05-21'), s('ithaca', '2024-05-22'), s('niagara', '2024-05-22', '2024-05-23'), s('toronto', '2024-05-24')],
   },
   {
