@@ -37,6 +37,16 @@
   line-height: 1.75;
 }
 
+.xb-story__scene {
+  display: block;
+  width: calc(100% + 36px);
+  max-width: none;
+  margin: -18px -18px 12px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 14px 14px 0 0;
+}
+
 .xb-story p {
   margin: 0 0 10px;
 }
@@ -210,6 +220,7 @@
 }
 
 .xb-terrain {
+  image-rendering: pixelated;
   position: absolute;
   inset: 0;
   width: 100%;
