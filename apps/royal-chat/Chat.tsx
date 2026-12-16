@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Avatar } from './Avatar';
 import { addressTerm } from './kinship';
 import { linkify } from './linkify';
-import { messageTimes, titleAt } from './titles';
+import { messageTimes, titleAt, wearsCrown } from './titles';
 import { groupState, isQuestion, isRight, type ChapterProgress } from './engine';
 import { person } from './people';
 import type { Chapter, ChoiceMsg, Msg, Note, QuizMsg } from './types';
@@ -62,7 +62,7 @@ function Bubble({ who, onPerson, children, note }: { who: string; onPerson: (id:
   return (
     <div className="rc-msg">
       <button type="button" className="rc-msg__avatar" onClick={() => onPerson(who)} aria-label={`${person(who).name}的名片`}>
-        <Avatar id={who} size={40} />
+        <TimedAvatar id={who} size={40} />
       </button>
       <div className="rc-msg__body">
         <SpeakerName who={who} />
@@ -73,6 +73,10 @@ function Bubble({ who, onPerson, children, note }: { who: string; onPerson: (id:
       </div>
     </div>
   );
+}
+
+function TimedAvatar({ id, size }: { id: string; size: number }) {
+  return <Avatar id={id} size={size} noCrown={!wearsCrown(id, useContext(WhenContext))} />;
 }
 
 function SpeakerName({ who }: { who: string }) {
@@ -151,12 +155,25 @@ function QuizView({ m, pick, onPerson }: { m: QuizMsg; pick?: number; onPerson: 
   );
 }
 
-/** "@姑父" when a line answers a relative. */
-function ReplyTo({ m }: { m: Extract<Msg, { k: 'say' }> }) {
+/** A line that already opens by calling someone, e.g. "爹，" or "陛下，". */
+const OPENS_WITH_ADDRESS = /^(爹|爸|娘|妈|陛下|殿下|亲爱的|表|堂|姑|叔|舅|姐|妹|哥|弟|儿子|女儿|孩子|侄|外甥|岳父|嫂|夫人|伯爵|公爵|护国公|欢迎)/;
+
+/**
+ * "@[avatar]约克公爵理查 爹，……": who a line is said to, tappable, and the kinship
+ * term if the text does not already open with one.
+ */
+function ReplyTo({ m, onPerson }: { m: Extract<Msg, { k: 'say' }>; onPerson: (id: string) => void }) {
   if (!m.to) return null;
   const term = addressTerm(m.who, m.to);
-  if (!term || m.text.startsWith(term)) return null;
-  return <span className="rc-at">@{term} </span>;
+  return (
+    <>
+      <button type="button" className="rc-at" onClick={() => onPerson(m.to!)} aria-label={`对${person(m.to).name}说`}>
+        @<TimedAvatar id={m.to} size={20} />
+        {person(m.to).name}
+      </button>{' '}
+      {term && !OPENS_WITH_ADDRESS.test(m.text) && !m.text.startsWith(term) && `${term}，`}
+    </>
+  );
 }
 
 function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: string) => void }) {
@@ -170,7 +187,7 @@ function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: str
     case 'say':
       return (
         <Bubble who={m.who} onPerson={onPerson} note={m}>
-          <ReplyTo m={m} />
+          <ReplyTo m={m} onPerson={onPerson} />
           {linkify(m.text, onPerson)}
         </Bubble>
       );
