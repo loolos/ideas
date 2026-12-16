@@ -120,3 +120,10 @@ export function messageTimes(msgs: ReadonlyArray<{ k: string; text?: string }>):
   }
   return out;
 }
+
+/** False when the person has a dated title list and holds no crown at that time. */
+export function wearsCrown(id: string, when: number | undefined): boolean {
+  if (when === undefined || !PARSED[id]) return true;
+  const t = titleAt(id, when);
+  return !!t && /国王|女王|王后|皇帝|太后/.test(t) && !/被废|前王后|退位/.test(t);
+}

@@ -13,11 +13,12 @@ function has(look: Look, x: NonNullable<Look['extra']>[number]) {
   return look.extra?.includes(x) ?? false;
 }
 
-export function Avatar({ id, size = 40, className }: { id: string; size?: number; className?: string }) {
+/** `noCrown`: draw a crowned person bare-headed, for the years before they reign. */
+export function Avatar({ id, size = 40, className, noCrown }: { id: string; size?: number; className?: string; noCrown?: boolean }) {
   const clip = useId();
   const p = PEOPLE[id];
   if (!p) return null;
-  const look = p.look;
+  const look = noCrown && p.look.hat === 'crown' ? { ...p.look, hat: undefined } : p.look;
   const female = p.sex === 'f';
   const kid = has(look, 'child') || has(look, 'baby');
   const skin = has(look, 'pale') ? PALE : SKIN;
