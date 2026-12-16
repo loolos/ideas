@@ -335,3 +335,42 @@ button {
 .rc-at .rc-avatar, .rc-at svg { border-radius: 50%; flex: none; }
 .rc-msg__title { color: var(--rc-accent); opacity: .85; }
 .rc-lang { padding: 6px 10px; min-width: 44px; margin-right: 6px; }
+
+/* Interactive messages: speak, forward, dowry, recall. */
+.rc-crown-card--speak .rc-crown-card__title { color: #7a52b3; }
+.rc-crown-card--forward .rc-crown-card__title { color: #2f6f8f; }
+.rc-quote { font-weight: 600; }
+.rc-letter { border-left: 3px solid #b08d57; padding: 2px 0 2px 10px; background: #fbf6ea; color: #3b2f1e; border-radius: 4px; }
+.rc-letter__title { font-weight: 700; font-size: 14px; }
+.rc-letter__text { font-size: 14px; line-height: 1.6; font-style: italic; }
+.rc-next--red { background: #d9493c; color: #fff; border-color: #d9493c; }
+.rc-envelope { min-width: 200px; max-width: 100%; border-radius: 8px; overflow: hidden; margin: -9px -12px; background: #fff; }
+.rc-envelope__head { display: flex; align-items: center; gap: 10px; padding: 12px; background: #f0973a; color: #fff; }
+.rc-envelope--open .rc-envelope__head { background: #f6c08a; color: #6b2f0a; }
+.rc-envelope__seal { font-size: 28px; line-height: 1; }
+.rc-envelope__head span:last-child { display: flex; flex-direction: column; }
+.rc-envelope__head small { font-size: 12px; opacity: 0.9; }
+.rc-envelope__body { padding: 8px 12px 10px; color: var(--rc-text, #222); }
+.rc-envelope__body p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
+.rc-lands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rc-lands li { display: flex; flex-direction: column; opacity: 0; animation: rc-land-in 0.4s forwards; }
+.rc-lands small { font-size: 13px; color: var(--rc-muted); line-height: 1.5; }
+.rc-land { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; }
+.rc-land__dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.25); background: var(--rc-c); }
+.rc-land__arrow { font-size: 12px; color: var(--rc-muted); }
+.rc-land__to { transform: scale(0); animation: rc-land-flip 0.4s forwards; }
+.rc-land__dot.rc-dyn-plantagenet { --rc-c: var(--dyn-plantagenet); }
+.rc-land__dot.rc-dyn-lancaster { --rc-c: var(--dyn-lancaster); }
+.rc-land__dot.rc-dyn-york { --rc-c: var(--dyn-york); }
+.rc-land__dot.rc-dyn-tudor { --rc-c: var(--dyn-tudor); }
+.rc-land__dot.rc-dyn-stuart { --rc-c: var(--dyn-stuart); }
+.rc-land__dot.rc-dyn-valois { --rc-c: var(--dyn-valois); }
+.rc-land__dot.rc-dyn-trastamara { --rc-c: var(--dyn-trastamara); }
+.rc-land__dot.rc-dyn-habsburg { --rc-c: var(--dyn-habsburg); }
+.rc-land__dot.rc-dyn-bourbon { --rc-c: var(--dyn-bourbon); }
+.rc-land__dot.rc-dyn-bonaparte { --rc-c: var(--dyn-bonaparte); }
+.rc-land__dot.rc-dyn-noble { --rc-c: var(--dyn-noble); }
+@keyframes rc-land-in { to { opacity: 1; } }
+@keyframes rc-land-flip { to { transform: scale(1); } }
+.rc-note--recalled { display: block; margin-top: 4px; text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, 0.35); }
+@media (prefers-reduced-motion: reduce) { .rc-lands li, .rc-land__to { animation: none; opacity: 1; transform: none; } }

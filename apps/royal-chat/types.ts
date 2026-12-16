@@ -94,8 +94,49 @@ export type Msg =
   | ({ k: 'leave'; who: string; why?: string; en?: { why?: string; note?: string } } & Note)
   | ({ k: 'owner'; who: string; en?: { note?: string } } & Note)
   | { k: 'rename'; name: string; en?: { name?: string } }
+  /** Strikes `who`'s latest earlier line: it shows as recalled, tap to read. */
+  | { k: 'recall'; who: string; why: string; en?: { why?: string } }
   | ChoiceMsg
-  | QuizMsg;
+  | QuizMsg
+  | SpeakMsg
+  | ForwardMsg
+  | DowryMsg;
+
+/** The player speaks for a character: pick one of three lines; one is what they really said. */
+export interface SpeakMsg {
+  k: 'speak';
+  who: string;
+  to?: string;
+  /** The situation, shown as a card before the options. */
+  prompt: string;
+  options: Array<{ text: string; real?: boolean; en?: { text?: string } }>;
+  /** Where the real line comes from. */
+  note: string;
+  en?: { prompt?: string; note?: string };
+}
+
+/** A letter is posted; the player decides where it really went. */
+export interface ForwardMsg {
+  k: 'forward';
+  /** Who posts the letter in the chat. */
+  from: string;
+  letter: { title: string; text: string };
+  prompt: string;
+  options: Array<{ name: string; who?: string; correct?: boolean; en?: { name?: string } }>;
+  /** What really happened to the letter, shown after any pick. */
+  history: string;
+  en?: { prompt?: string; history?: string; letter?: { title?: string; text?: string } };
+}
+
+/** A red envelope with a dowry or a wedding gift; opening it shows lands changing hands. */
+export interface DowryMsg {
+  k: 'dowry';
+  from: string;
+  title: string;
+  items: Array<{ name: string; from?: Dynasty; to?: Dynasty; detail?: string; en?: { name?: string; detail?: string } }>;
+  note: string;
+  en?: { title?: string; note?: string };
+}
 
 /** The crown choice: pick the next group owner. */
 export interface ChoiceMsg {

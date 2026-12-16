@@ -3,10 +3,10 @@ import { Avatar } from './Avatar';
 import { addressTerm } from './kinship';
 import { linkify } from './linkify';
 import { marriedBy, messageTimes, titleAt, wearsCrown } from './titles';
-import { groupState, isQuestion, isRight, type ChapterProgress } from './engine';
+import { groupState, isBlocking, isRight, recalledLines, type ChapterProgress } from './engine';
 import { TAG_EN, getLang, loc, t } from './i18n';
 import { nameOf } from './people';
-import type { Chapter, ChoiceMsg, Msg, Note, QuizMsg } from './types';
+import type { Chapter, ChoiceMsg, DowryMsg, ForwardMsg, Msg, Note, QuizMsg, SpeakMsg } from './types';
 
 interface Props {
   chapter: Chapter;
@@ -158,6 +158,114 @@ function QuizView({ m, pick, onPerson }: { m: QuizMsg; pick?: number; onPerson: 
   );
 }
 
+function SpeakView({ m, pick, onPerson }: { m: SpeakMsg; pick?: number; onPerson: (id: string) => void }) {
+  const real = m.options.find((o) => o.real)!;
+  const chosen = pick === undefined ? undefined : m.options[pick];
+  return (
+    <>
+      <div className="rc-crown-card rc-crown-card--speak">
+        <div className="rc-crown-card__title">{t(`🎭 你来替${nameOf(m.who)}说一句`, `🎭 You speak for ${nameOf(m.who)}`)}</div>
+        <div>{linkify(loc(m, 'prompt'), onPerson)}</div>
+      </div>
+      {chosen && (
+        <>
+          <Bubble who={m.who} onPerson={onPerson}>
+            <ReplyTo m={{ who: m.who, to: m.to, text: chosen.text }} onPerson={onPerson} />
+            {loc(chosen, 'text')}
+          </Bubble>
+          <div className={`rc-reveal ${chosen.real ? 'rc-reveal--fact' : ''}`}>
+            <div className="rc-reveal__title">{chosen.real ? t('♛ 这就是原话', '♛ Those were the real words') : t('原话其实是', 'What was really said')}</div>
+            {!chosen.real && <p className="rc-quote">{t('「', '“')}{loc(real, 'text')}{t('」', '”')}</p>}
+            <p>{linkify(loc(m, 'note'), onPerson)}</p>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function ForwardView({ m, pick, onPerson }: { m: ForwardMsg; pick?: number; onPerson: (id: string) => void }) {
+  const chosen = pick === undefined ? undefined : m.options[pick];
+  const en = getLang() === 'en';
+  return (
+    <>
+      <Bubble who={m.from} onPerson={onPerson}>
+        <div className="rc-letter">
+          <div className="rc-letter__title">📜 {en ? (m.en?.letter?.title ?? m.letter.title) : m.letter.title}</div>
+          <div className="rc-letter__text">{linkify(en ? (m.en?.letter?.text ?? m.letter.text) : m.letter.text, onPerson)}</div>
+        </div>
+      </Bubble>
+      <div className="rc-crown-card rc-crown-card--forward">
+        <div className="rc-crown-card__title">{t('📨 这封信转发给谁？', '📨 Where does this letter go?')}</div>
+        <div>{linkify(loc(m, 'prompt'), onPerson)}</div>
+      </div>
+      {chosen && (
+        <>
+          <Mine>
+            {t('转发给 ', 'Forward to ')}
+            <b>{loc(chosen, 'name')}</b>
+          </Mine>
+          <div className={`rc-reveal ${chosen.correct ? 'rc-reveal--fact' : ''}`}>
+            <div className="rc-reveal__title">
+              {chosen.correct ? t('♛ 与史实一致', '♛ Just as history went') : t(`史实：它到了${loc(m.options.find((o) => o.correct)!, 'name')}手里`, `In fact it reached ${loc(m.options.find((o) => o.correct)!, 'name')}`)}
+            </div>
+            <p>{linkify(loc(m, 'history'), onPerson)}</p>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function DowryView({ m, opened, onPerson }: { m: DowryMsg; opened: boolean; onPerson: (id: string) => void }) {
+  return (
+    <Bubble who={m.from} onPerson={onPerson}>
+      <div className={`rc-envelope ${opened ? 'rc-envelope--open' : ''}`}>
+        <div className="rc-envelope__head">
+          <span className="rc-envelope__seal" aria-hidden="true">🧧</span>
+          <span>
+            <b>{loc(m, 'title')}</b>
+            <small>{opened ? t('已领取', 'Opened') : t('嫁妆红包', 'Dowry envelope')}</small>
+          </span>
+        </div>
+        {opened && (
+          <div className="rc-envelope__body">
+            <ul className="rc-lands">
+              {m.items.map((it, i) => (
+                <li key={i} style={{ animationDelay: `${i * 0.25}s` }}>
+                  <span className="rc-land">
+                    {it.from && <i className={`rc-land__dot rc-land__from rc-dyn-${it.from}`} aria-hidden="true" />}
+                    {it.from && it.to && <span className="rc-land__arrow" aria-hidden="true">→</span>}
+                    {it.to && <i className={`rc-land__dot rc-land__to rc-dyn-${it.to}`} aria-hidden="true" style={{ animationDelay: `${i * 0.25 + 0.4}s` }} />}
+                    <b>{loc(it, 'name')}</b>
+                  </span>
+                  {it.detail && <small>{linkify(loc(it, 'detail'), onPerson)}</small>}
+                </li>
+              ))}
+            </ul>
+            <p>{linkify(loc(m, 'note'), onPerson)}</p>
+          </div>
+        )}
+      </div>
+    </Bubble>
+  );
+}
+
+function Recalled({ m, onPerson }: { m: { who: string; text: string; en?: { text?: string } }; onPerson: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rc-sys">
+      <div className="rc-sys__text">
+        <Who id={m.who} onPerson={onPerson} /> {t('撤回了一条消息', 'unsent a message')}{' '}
+        <button type="button" className="rc-tag" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? t('收起 ▴', 'Hide ▴') : t('查看 ▾', 'Show ▾')}
+        </button>
+        {open && <span className="rc-note rc-note--recalled">{linkify(loc(m, 'text'), onPerson)}</span>}
+      </div>
+    </div>
+  );
+}
+
 /** A line that already opens by calling someone, e.g. "爹，" or "陛下，". */
 const OPENS_WITH_ADDRESS = /^(爹|爸|娘|妈|陛下|殿下|亲爱的|表|堂|姑|叔|舅|姐|妹|哥|弟|儿子|女儿|孩子|侄|外甥|岳父|嫂|夫人|伯爵|公爵|护国公|欢迎)/;
 
@@ -165,7 +273,7 @@ const OPENS_WITH_ADDRESS = /^(爹|爸|娘|妈|陛下|殿下|亲爱的|表|堂|�
  * "@[avatar]约克公爵理查 爹，……": who a line is said to, tappable, and the kinship
  * term if the text does not already open with one.
  */
-function ReplyTo({ m, onPerson }: { m: Extract<Msg, { k: 'say' }>; onPerson: (id: string) => void }) {
+function ReplyTo({ m, onPerson }: { m: { who: string; to?: string; text: string }; onPerson: (id: string) => void }) {
   const when = useContext(WhenContext);
   if (!m.to) return null;
   let term = addressTerm(m.who, m.to);
@@ -181,7 +289,9 @@ function ReplyTo({ m, onPerson }: { m: Extract<Msg, { k: 'say' }>; onPerson: (id
   );
 }
 
-function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: string) => void }) {
+function Line({ m, pick, recalled, onPerson }: { m: Msg; pick?: number; recalled?: boolean; onPerson: (id: string) => void }) {
+  if (recalled && m.k === 'say') return <Recalled m={m} onPerson={onPerson} />;
+  if (recalled && m.k === 'speak' && pick !== undefined) return <Recalled m={{ who: m.who, ...m.options[pick] }} onPerson={onPerson} />;
   switch (m.k) {
     case 'date':
       return (
@@ -231,6 +341,19 @@ function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: str
       return <ChoiceView m={m} pick={pick} onPerson={onPerson} />;
     case 'quiz':
       return <QuizView m={m} pick={pick} onPerson={onPerson} />;
+    case 'speak':
+      return <SpeakView m={m} pick={pick} onPerson={onPerson} />;
+    case 'forward':
+      return <ForwardView m={m} pick={pick} onPerson={onPerson} />;
+    case 'dowry':
+      return <DowryView m={m} opened={pick !== undefined} onPerson={onPerson} />;
+    case 'recall':
+      return (
+        <System onPerson={onPerson}>
+          🗑 {t(`${nameOf(m.who)}的消息被撤回：`, `${nameOf(m.who)}’s messages are struck out: `)}
+          {linkify(loc(m, 'why'), onPerson)}
+        </System>
+      );
   }
 }
 
@@ -238,13 +361,14 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
   const { pos, picks } = progress;
   const shown = chapter.msgs.slice(0, pos);
   const last = shown[shown.length - 1];
-  const waiting = last && isQuestion(last) && picks[pos - 1] === undefined ? last : undefined;
+  const waiting = last && isBlocking(last) && picks[pos - 1] === undefined ? last : undefined;
   const done = pos >= chapter.msgs.length && !waiting;
   const state = groupState(chapter, pos);
   const groupName = getLang() === 'en' ? state.nameEn : state.name;
   const scrollRef = useRef<HTMLDivElement>(null);
   // Story time at each message: the latest date line before it.
   const times = useMemo(() => messageTimes(chapter.msgs), [chapter]);
+  const recalled = useMemo(() => recalledLines(chapter, pos), [chapter, pos]);
 
   useEffect(() => {
     // Wait a frame so the footer has its final height, then follow the newest message.
@@ -296,7 +420,7 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
         </div>
         {shown.map((m, i) => (
           <WhenContext.Provider key={i} value={times[i]}>
-            <Line m={m} pick={picks[i]} onPerson={openPerson} />
+            <Line m={m} pick={picks[i]} recalled={recalled.has(i)} onPerson={openPerson} />
           </WhenContext.Provider>
         ))}
       </div>
@@ -324,6 +448,34 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
               </button>
             ))}
           </div>
+        )}
+        {waiting?.k === 'speak' && (
+          <div className="rc-options">
+            <div className="rc-options__hint">{t(`替 ${nameOf(waiting.who)} 说：`, `Speak as ${nameOf(waiting.who)}:`)}</div>
+            {waiting.options.map((o, i) => (
+              <button type="button" key={i} className="rc-option" onClick={() => answer(i)}>
+                {loc(o, 'text')}
+              </button>
+            ))}
+          </div>
+        )}
+        {waiting?.k === 'forward' && (
+          <div className="rc-options">
+            <div className="rc-options__hint">{t('转发给：', 'Forward to:')}</div>
+            {waiting.options.map((o, i) => (
+              <button type="button" key={i} className={`rc-option ${o.who ? 'rc-option--person' : ''}`} onClick={() => answer(i)}>
+                {o.who && <Avatar id={o.who} size={36} />}
+                <span>
+                  <b>{loc(o, 'name')}</b>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {waiting?.k === 'dowry' && (
+          <button type="button" className="rc-next rc-next--red" onClick={() => answer(0)}>
+            {t('🧧 拆红包', '🧧 Open the envelope')}
+          </button>
         )}
         {!waiting && !done && (
           <button type="button" className="rc-next" onClick={advance}>
