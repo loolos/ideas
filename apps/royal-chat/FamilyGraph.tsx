@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Avatar } from './Avatar';
+import { t } from './i18n';
 import { relation } from './kinship';
-import { PEOPLE, childrenOf, parentsOf, spousesOf } from './people';
+import { PEOPLE, childrenOf, nameOf, parentsOf, spousesOf } from './people';
 
 /**
  * A small drawn family tree centred on one person: grandparents, parents,
@@ -124,7 +125,7 @@ export function FamilyGraph({ id, onOpen }: { id: string; onOpen: (id: string) =
 
   const nodes = [...pos.entries()].map(([key, n]) => {
     const isMe = n.id === id;
-    const rel = isMe ? '本人' : relation(n.id, id);
+    const rel = isMe ? t('本人', 'self') : relation(n.id, id);
     return (
       <button
         type="button"
@@ -134,8 +135,8 @@ export function FamilyGraph({ id, onOpen }: { id: string; onOpen: (id: string) =
         onClick={() => !isMe && onOpen(n.id)}
       >
         <Avatar id={n.id} size={AV} />
-        <span className="rc-fg__name">{PEOPLE[n.id].name}</span>
-        <span className="rc-fg__rel">{rel?.replace(/（.*）/, '')}</span>
+        <span className="rc-fg__name">{nameOf(n.id)}</span>
+        <span className="rc-fg__rel">{rel?.replace(/（.*）| \(also .*\)/, '')}</span>
       </button>
     );
   });

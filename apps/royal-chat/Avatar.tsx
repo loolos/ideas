@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { PEOPLE } from './people';
+import { PEOPLE, nameOf } from './people';
 import type { Look } from './types';
 
 /** Hand-drawn style caricatures: each person's look in people.ts picks the parts. */
@@ -37,7 +37,7 @@ export function Avatar({ id, size = 40, className, noCrown }: { id: string; size
       height={size}
       viewBox="0 0 64 64"
       role="img"
-      aria-label={p.name}
+      aria-label={nameOf(id)}
     >
       <defs>
         <clipPath id={clip}>

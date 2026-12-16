@@ -1,4 +1,5 @@
-import { PEOPLE, childrenOf, spousesOf } from './people';
+import { getLang } from './i18n';
+import { PEOPLE, childrenOf, nameOf, spousesOf } from './people';
 
 /**
  * Works out what A is to B in Chinese kinship terms ("A 是 B 的 X"), from the
@@ -182,8 +183,9 @@ function commonAncestor(start: string, raw: Step[]): string {
   return top;
 }
 
-/** What A is to B, e.g. "表弟", or null when no link is known. */
+/** What A is to B, e.g. "表弟" or "first cousin", or null when no link is known. */
 export function relation(a: string, b: string): string | null {
+  if (getLang() === 'en') return relationEn(a, b);
   if (a === b) return '本人';
   if (spousesOf(b).some((p) => p.id === a)) {
     const word = PEOPLE[a].sex === 'm' ? '丈夫' : '妻子';
@@ -217,8 +219,9 @@ function inLaw(a: string, b: string): string | null {
 /** "A 是 B 的 X" as a sentence, or a note that they are not related. */
 export function relationSentence(a: string, b: string): string {
   const r = relation(a, b);
-  const an = PEOPLE[a].name;
-  const bn = PEOPLE[b].name;
+  const an = nameOf(a);
+  const bn = nameOf(b);
+  if (getLang() === 'en') return r ? `${an} is ${bn}’s ${r}` : `${an} and ${bn} have no recorded family link`;
   return r ? `${an}是${bn}的${r}` : `${an}和${bn}没有记录在册的亲戚关系`;
 }
 
@@ -231,10 +234,73 @@ const YOUNGER = /^(儿子|女儿|孙|外孙|曾孙|外曾孙|玄孙|侄|外甥|�
  * null when they are not (closely) related.
  */
 export function addressTerm(speaker: string, target: string): string | null {
-  if (speaker === target) return null;
+  // English lines carry their own form of address.
+  if (speaker === target || getLang() === 'en') return null;
   if (spousesOf(speaker).some((p) => p.id === target)) return '亲爱的';
   const r = relation(target, speaker)?.replace(/（.*）/, '');
   if (!r || r.includes('的') || r.startsWith('远房') || r.startsWith('上 ')) return null;
   if (YOUNGER.test(r)) return null;
   return r.replace(/^同[父母]异[父母]的/, '');
+}
+
+// ---------- English ----------
+
+const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times'];
+const greats = (n: number) => 'great-'.repeat(Math.max(0, n));
+
+/** A's blood relation to B in English, from the number of steps up and down. */
+function bloodEn(a: string, b: string): string | null {
+  const raw = path(b, a, 14, false);
+  if (!raw) return null;
+  const up = raw.filter((x) => isUp(x.code)).length;
+  const down = raw.length - up;
+  const m = male(a);
+  if (up === 0) {
+    if (down === 1) return m ? 'son' : 'daughter';
+    return greats(down - 2) + (m ? 'grandson' : 'granddaughter');
+  }
+  if (down === 0) {
+    if (up === 1) return m ? 'father' : 'mother';
+    return greats(up - 2) + (m ? 'grandfather' : 'grandmother');
+  }
+  if (up === 1 && down === 1) {
+    const pa = PEOPLE[a];
+    const pb = PEOPLE[b];
+    const both = !!pa.father && pa.father === pb.father && !!pa.mother && pa.mother === pb.mother;
+    return (both ? '' : 'half-') + (m ? 'brother' : 'sister');
+  }
+  if (up === 1) return (down === 2 ? '' : greats(down - 3) + 'grand') + (m ? 'nephew' : 'niece');
+  if (down === 1) return (up === 2 ? '' : greats(up - 3) + 'great-') + (m ? 'uncle' : 'aunt');
+  const degree = Math.min(up, down) - 1;
+  const removed = Math.abs(up - down);
+  const ord = ORDINAL[degree] ?? `${degree}th`;
+  return `${ord} cousin` + (removed ? ` ${TIMES[removed] ?? `${removed} times`} removed` : '');
+}
+
+const IN_LAW_EN: Record<string, [string, string]> = {
+  HF: ['father-in-law', ''], WF: ['father-in-law', ''], HM: ['', 'mother-in-law'], WM: ['', 'mother-in-law'],
+  SW: ['', 'daughter-in-law'], DH: ['son-in-law', ''],
+  ZH: ['brother-in-law', ''], BW: ['', 'sister-in-law'], HB: ['brother-in-law', ''], WB: ['brother-in-law', ''],
+  HZ: ['', 'sister-in-law'], WZ: ['', 'sister-in-law'],
+  FW: ['', 'stepmother'], MH: ['stepfather', ''], HS: ['stepson', ''], WS: ['stepson', ''], HD: ['', 'stepdaughter'], WD: ['', 'stepdaughter'],
+};
+
+function relationEn(a: string, b: string): string | null {
+  if (a === b) return 'self';
+  if (spousesOf(b).some((p) => p.id === a)) {
+    const word = male(a) ? 'husband' : 'wife';
+    const also = bloodEn(a, b);
+    return also ? `${word} (also ${also})` : word;
+  }
+  const blood = bloodEn(a, b);
+  if (blood) return blood;
+  const raw = path(b, a, 3, true);
+  if (!raw) return null;
+  const key = compress(b, raw)
+    .map((x) => x.code)
+    .join('');
+  const pair = IN_LAW_EN[key];
+  if (pair) return pair[male(a) ? 0 : 1] || pair[0] || pair[1];
+  return 'relative by marriage';
 }

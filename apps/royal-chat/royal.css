@@ -24,6 +24,8 @@
   --dyn-valois: #5b8bd6;
   --dyn-trastamara: #e08a2e;
   --dyn-habsburg: #a8780c;
+  --dyn-bourbon: #2f4fa3;
+  --dyn-bonaparte: #6b3fa0;
   --dyn-noble: #9a9aa6;
 }
 
@@ -60,6 +62,8 @@ button {
 .rc-dyn-bg.rc-dyn-valois { fill: var(--dyn-valois); }
 .rc-dyn-bg.rc-dyn-trastamara { fill: var(--dyn-trastamara); }
 .rc-dyn-bg.rc-dyn-habsburg { fill: var(--dyn-habsburg); }
+.rc-dyn-bg.rc-dyn-bourbon { fill: var(--dyn-bourbon); }
+.rc-dyn-bg.rc-dyn-bonaparte { fill: var(--dyn-bonaparte); }
 .rc-dyn-bg.rc-dyn-noble { fill: var(--dyn-noble); }
 .rc-dyn-chip { padding: 1px 8px; border-radius: 999px; font-size: 12px; color: #1b1b1b; }
 .rc-dyn-chip.rc-dyn-plantagenet { background: var(--dyn-plantagenet); }
@@ -70,6 +74,8 @@ button {
 .rc-dyn-chip.rc-dyn-valois { background: var(--dyn-valois); color: #fff; }
 .rc-dyn-chip.rc-dyn-trastamara { background: var(--dyn-trastamara); }
 .rc-dyn-chip.rc-dyn-habsburg { background: var(--dyn-habsburg); }
+.rc-dyn-chip.rc-dyn-bourbon { background: var(--dyn-bourbon); color: #fff; }
+.rc-dyn-chip.rc-dyn-bonaparte { background: var(--dyn-bonaparte); color: #fff; }
 .rc-dyn-chip.rc-dyn-noble { background: var(--dyn-noble); }
 
 /* buttons */
@@ -328,3 +334,4 @@ button {
 .rc-at { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; margin: 0 2px 0 0; padding: 0 8px 0 4px; border: 0; border-radius: 16px; background: rgba(138, 90, 18, 0.12); color: var(--rc-accent); font: inherit; font-weight: 600; vertical-align: middle; cursor: pointer; }
 .rc-at .rc-avatar, .rc-at svg { border-radius: 50%; flex: none; }
 .rc-msg__title { color: var(--rc-accent); opacity: .85; }
+.rc-lang { padding: 6px 10px; min-width: 44px; margin-right: 6px; }

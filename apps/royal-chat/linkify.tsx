@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { getLang, type Lang } from './i18n';
 import { ALL_PEOPLE } from './people';
+import { PEOPLE_EN } from './people-en';
 
 /**
  * Turns mentions of important people in chat text into links to their cards.
@@ -20,27 +22,57 @@ const ALIASES: Record<string, string> = {
   莫里: 'moray',
 };
 
-const KEYS: Record<string, string> = {};
-for (const p of ALL_PEOPLE) {
-  // Skip names with a bracketed qualifier; they never appear like that in text.
-  if (!p.name.includes('（')) KEYS[p.name] = p.id;
+/** English names that appear in text without being anyone's display name. */
+const ALIASES_EN: Record<string, string> = {
+  'Henry Tudor': 'henry7',
+  'Mary Stuart': 'maryQoS',
+  'James I': 'james6',
+  'Richard of Gloucester': 'richard3',
+  'Lord Darnley': 'darnley',
+  'the Kingmaker': 'warwick',
+};
+
+function buildKeys(lang: Lang): Record<string, string> {
+  const keys: Record<string, string> = {};
+  if (lang === 'en') {
+    for (const [id, p] of Object.entries(PEOPLE_EN)) keys[p.name] = id;
+    for (const [k, v] of Object.entries(ALIASES_EN)) keys[k] = v;
+    return keys;
+  }
+  for (const p of ALL_PEOPLE) {
+    // Skip names with a bracketed qualifier; they never appear like that in text.
+    if (!p.name.includes('（')) keys[p.name] = p.id;
+  }
+  for (const [k, v] of Object.entries(ALIASES)) keys[k] = v;
+  return keys;
 }
-for (const [k, v] of Object.entries(ALIASES)) KEYS[k] = v;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const PATTERN = new RegExp(
-  Object.keys(KEYS)
-    .sort((a, b) => b.length - a.length)
-    .map(escape)
-    .join('|'),
-  'g',
-);
+
+const CACHE: Partial<Record<Lang, { keys: Record<string, string>; pattern: RegExp }>> = {};
+
+function matcher(lang: Lang) {
+  let c = CACHE[lang];
+  if (!c) {
+    const keys = buildKeys(lang);
+    const alt = Object.keys(keys)
+      .sort((a, b) => b.length - a.length)
+      .map(escape)
+      .join('|');
+    // In English a name must not run on into a longer word ("James I" in "James IV").
+    const pattern = lang === 'en' ? new RegExp(`(?<![A-Za-z])(?:${alt})(?![A-Za-z])`, 'g') : new RegExp(alt, 'g');
+    c = { keys, pattern };
+    CACHE[lang] = c;
+  }
+  return c;
+}
 
 export function linkify(text: string, onPerson: (id: string) => void): ReactNode {
   const out: ReactNode[] = [];
   let last = 0;
-  for (const m of text.matchAll(PATTERN)) {
-    const id = KEYS[m[0]];
+  const { keys, pattern } = matcher(getLang());
+  for (const m of text.matchAll(pattern)) {
+    const id = keys[m[0]];
     if (!id) continue;
     if (m.index > last) out.push(text.slice(last, m.index));
     out.push(

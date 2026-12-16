@@ -4,7 +4,8 @@ import { addressTerm } from './kinship';
 import { linkify } from './linkify';
 import { marriedBy, messageTimes, titleAt, wearsCrown } from './titles';
 import { groupState, isQuestion, isRight, type ChapterProgress } from './engine';
-import { person } from './people';
+import { TAG_EN, getLang, loc, t } from './i18n';
+import { nameOf } from './people';
 import type { Chapter, ChoiceMsg, Msg, Note, QuizMsg } from './types';
 
 interface Props {
@@ -17,7 +18,9 @@ interface Props {
   onMembers: (members: string[], owner: string) => void;
 }
 
-function TagButton({ note, onPerson }: { note: Note; onPerson: (id: string) => void }) {
+type Noted = Note & { en?: { note?: string } };
+
+function TagButton({ note, onPerson }: { note: Noted; onPerson: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   if (!note.tag) return null;
   return (
@@ -28,10 +31,10 @@ function TagButton({ note, onPerson }: { note: Note; onPerson: (id: string) => v
         onClick={() => note.note && setOpen((o) => !o)}
         aria-expanded={note.note ? open : undefined}
       >
-        {note.tag}
+        {getLang() === 'en' ? TAG_EN[note.tag] : note.tag}
         {note.note ? (open ? ' ▴' : ' ▾') : ''}
       </button>
-      {open && note.note && <span className="rc-note">{linkify(note.note, onPerson)}</span>}
+      {open && note.note && <span className="rc-note">{linkify(loc(note, 'note'), onPerson)}</span>}
     </>
   );
 }
@@ -39,7 +42,7 @@ function TagButton({ note, onPerson }: { note: Note; onPerson: (id: string) => v
 function Who({ id, onPerson }: { id: string; onPerson: (id: string) => void }) {
   return (
     <button type="button" className="rc-name-link" onClick={() => onPerson(id)}>
-      {person(id).name}
+      {nameOf(id)}
     </button>
   );
 }
@@ -47,7 +50,7 @@ function Who({ id, onPerson }: { id: string; onPerson: (id: string) => void }) {
 /** The story time of the message being drawn, for speakers' titles. */
 const WhenContext = createContext<number | undefined>(undefined);
 
-function System({ children, note, onPerson }: { children: React.ReactNode; note?: Note; onPerson: (id: string) => void }) {
+function System({ children, note, onPerson }: { children: React.ReactNode; note?: Noted; onPerson: (id: string) => void }) {
   return (
     <div className="rc-sys">
       <div className="rc-sys__text">
@@ -58,10 +61,10 @@ function System({ children, note, onPerson }: { children: React.ReactNode; note?
   );
 }
 
-function Bubble({ who, onPerson, children, note }: { who: string; onPerson: (id: string) => void; children: React.ReactNode; note?: Note }) {
+function Bubble({ who, onPerson, children, note }: { who: string; onPerson: (id: string) => void; children: React.ReactNode; note?: Noted }) {
   return (
     <div className="rc-msg">
-      <button type="button" className="rc-msg__avatar" onClick={() => onPerson(who)} aria-label={`${person(who).name}的名片`}>
+      <button type="button" className="rc-msg__avatar" onClick={() => onPerson(who)} aria-label={t(`${nameOf(who)}的名片`, `${nameOf(who)}’s card`)}>
         <TimedAvatar id={who} size={40} />
       </button>
       <div className="rc-msg__body">
@@ -83,8 +86,8 @@ function SpeakerName({ who }: { who: string }) {
   const title = titleAt(who, useContext(WhenContext));
   return (
     <div className="rc-msg__name">
-      {person(who).name}
-      {title && <span className="rc-msg__title">（{title}）</span>}
+      {nameOf(who)}
+      {title && <span className="rc-msg__title">{t(`（${title}）`, ` (${title})`)}</span>}
     </div>
   );
 }
@@ -96,7 +99,7 @@ function Mine({ children }: { children: React.ReactNode }) {
         <div className="rc-bubble rc-bubble--mine">{children}</div>
       </div>
       <div className="rc-me" aria-hidden="true">
-        我
+        {t('我', 'Me')}
       </div>
     </div>
   );
@@ -108,28 +111,28 @@ function ChoiceView({ m, pick, onPerson }: { m: ChoiceMsg; pick?: number; onPers
   return (
     <>
       <div className="rc-crown-card">
-        <div className="rc-crown-card__title">♛ 群主之位空缺</div>
-        <div>{linkify(m.prompt, onPerson)}</div>
+        <div className="rc-crown-card__title">{t('♛ 群主之位空缺', '♛ The crown is vacant')}</div>
+        <div>{linkify(loc(m, 'prompt'), onPerson)}</div>
       </div>
       {chosen && (
         <>
           <Mine>
-            我把王冠交给 <b>{person(chosen.who).name}</b>
+            {t('我把王冠交给 ', 'I give the crown to ')}<b>{nameOf(chosen.who)}</b>
           </Mine>
           <div className={`rc-reveal ${chosen.fact ? 'rc-reveal--fact' : ''}`}>
-            <div className="rc-reveal__title">{chosen.fact ? '♛ 与史实一致' : '史实'}</div>
+            <div className="rc-reveal__title">{chosen.fact ? t('♛ 与史实一致', '♛ Just as history went') : t('史实', 'What really happened')}</div>
             <div className="rc-reveal__who">
               <Avatar id={fact.who} size={32} /> <Who id={fact.who} onPerson={onPerson} />
             </div>
-            <p>{linkify(m.history, onPerson)}</p>
+            <p>{linkify(loc(m, 'history'), onPerson)}</p>
           </div>
           {!chosen.fact && chosen.whatIf && (
             <div className="rc-reveal rc-reveal--alt">
-              <div className="rc-reveal__title">架空推演：如果是{person(chosen.who).name}</div>
-              <p>{linkify(chosen.whatIf, onPerson)}</p>
+              <div className="rc-reveal__title">{t(`架空推演：如果是${nameOf(chosen.who)}`, `What if it had been ${nameOf(chosen.who)}?`)}</div>
+              <p>{linkify(loc(chosen, 'whatIf'), onPerson)}</p>
             </div>
           )}
-          {!chosen.fact && <System onPerson={onPerson}>历史没有如果。</System>}
+          {!chosen.fact && <System onPerson={onPerson}>{t('历史没有如果。', 'History has no what-ifs.')}</System>}
         </>
       )}
     </>
@@ -140,14 +143,14 @@ function QuizView({ m, pick, onPerson }: { m: QuizMsg; pick?: number; onPerson: 
   return (
     <>
       <Bubble who={m.asker} onPerson={onPerson}>
-        {linkify(m.prompt, onPerson)}
+        {linkify(loc(m, 'prompt'), onPerson)}
       </Bubble>
       {pick !== undefined && (
         <>
-          <Mine>{m.options[pick].text}</Mine>
+          <Mine>{loc(m.options[pick], 'text')}</Mine>
           <Bubble who={m.asker} onPerson={onPerson}>
-            <span className={isRight(m, pick) ? 'rc-ok' : 'rc-no'}>{isRight(m, pick) ? '♛ 答对了。' : '不对哦。'}</span>
-            {linkify(m.explain, onPerson)}
+            <span className={isRight(m, pick) ? 'rc-ok' : 'rc-no'}>{isRight(m, pick) ? t('♛ 答对了。', '♛ Right. ') : t('不对哦。', 'Not quite. ')}</span>
+            {linkify(loc(m, 'explain'), onPerson)}
           </Bubble>
         </>
       )}
@@ -169,9 +172,9 @@ function ReplyTo({ m, onPerson }: { m: Extract<Msg, { k: 'say' }>; onPerson: (id
   if (term === '亲爱的' && !marriedBy(m.who, m.to, when)) term = null;
   return (
     <>
-      <button type="button" className="rc-at" onClick={() => onPerson(m.to!)} aria-label={`对${person(m.to).name}说`}>
+      <button type="button" className="rc-at" onClick={() => onPerson(m.to!)} aria-label={t(`对${nameOf(m.to)}说`, `To ${nameOf(m.to)}`)}>
         @<TimedAvatar id={m.to} size={20} />
-        {person(m.to).name}
+        {nameOf(m.to)}
       </button>{' '}
       {term && !OPENS_WITH_ADDRESS.test(m.text) && !m.text.startsWith(term) && `${term}，`}
     </>
@@ -183,45 +186,47 @@ function Line({ m, pick, onPerson }: { m: Msg; pick?: number; onPerson: (id: str
     case 'date':
       return (
         <div className="rc-date">
-          <span>{m.text}</span>
+          <span>{loc(m, 'text')}</span>
         </div>
       );
     case 'say':
       return (
         <Bubble who={m.who} onPerson={onPerson} note={m}>
           <ReplyTo m={m} onPerson={onPerson} />
-          {linkify(m.text, onPerson)}
+          {linkify(loc(m, 'text'), onPerson)}
         </Bubble>
       );
     case 'sys':
       return (
         <System note={m} onPerson={onPerson}>
-          {linkify(m.text, onPerson)}
+          {linkify(loc(m, 'text'), onPerson)}
         </System>
       );
     case 'join':
       return (
         <System note={m} onPerson={onPerson}>
-          <Who id={m.who} onPerson={onPerson} /> 加入了群聊{m.why && <>（{linkify(m.why, onPerson)}）</>}
+          <Who id={m.who} onPerson={onPerson} /> {t('加入了群聊', 'joined the group')}
+          {m.why && <>{t('（', ' (')}{linkify(loc(m, 'why'), onPerson)}{t('）', ')')}</>}
         </System>
       );
     case 'leave':
       return (
         <System note={m} onPerson={onPerson}>
-          <Who id={m.who} onPerson={onPerson} /> 退出了群聊{m.why && <>（{linkify(m.why, onPerson)}）</>}
+          <Who id={m.who} onPerson={onPerson} /> {t('退出了群聊', 'left the group')}
+          {m.why && <>{t('（', ' (')}{linkify(loc(m, 'why'), onPerson)}{t('）', ')')}</>}
         </System>
       );
     case 'owner':
       return (
         <div className="rc-sys rc-sys--owner">
           <div className="rc-sys__text">
-            ♛ 群主已转让给 <Who id={m.who} onPerson={onPerson} />
+            {t('♛ 群主已转让给 ', '♛ The crown passes to ')}<Who id={m.who} onPerson={onPerson} />
             <TagButton note={m} onPerson={onPerson} />
           </div>
         </div>
       );
     case 'rename':
-      return <System onPerson={onPerson}>群名已改为「{m.name}」</System>;
+      return <System onPerson={onPerson}>{t(`群名已改为「${m.name}」`, `Group renamed to “${loc(m, 'name')}”`)}</System>;
     case 'choice':
       return <ChoiceView m={m} pick={pick} onPerson={onPerson} />;
     case 'quiz':
@@ -236,6 +241,7 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
   const waiting = last && isQuestion(last) && picks[pos - 1] === undefined ? last : undefined;
   const done = pos >= chapter.msgs.length && !waiting;
   const state = groupState(chapter, pos);
+  const groupName = getLang() === 'en' ? state.nameEn : state.name;
   const scrollRef = useRef<HTMLDivElement>(null);
   // Story time at each message: the latest date line before it.
   const times = useMemo(() => messageTimes(chapter.msgs), [chapter]);
@@ -259,18 +265,19 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
   return (
     <div className="rc-chat">
       <header className="rc-chat__bar">
-        <button type="button" className="rc-icon-btn" onClick={onBack} aria-label="返回群列表">
+        <button type="button" className="rc-icon-btn" onClick={onBack} aria-label={t('返回群列表', 'Back to chats')}>
           ‹
         </button>
         <div className="rc-chat__title">
           <div className="rc-chat__name">
-            {state.name}（{state.members.length}）
+            {t(`${groupName}（${state.members.length}）`, `${groupName} (${state.members.length})`)}
           </div>
           <div className="rc-chat__sub">
-            第{chapter.no}章 {chapter.title} · {chapter.years}
+            {t(`第${chapter.no}章 `, `Ch. ${chapter.no} `)}
+            {loc(chapter, 'title')} · {chapter.years}
           </div>
         </div>
-        <button type="button" className="rc-icon-btn" onClick={() => onMembers(state.members, state.owner)} aria-label="群成员">
+        <button type="button" className="rc-icon-btn" onClick={() => onMembers(state.members, state.owner)} aria-label={t('群成员', 'Members')}>
           ⋯
         </button>
       </header>
@@ -282,9 +289,9 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
         }}
       >
         <div className="rc-owner-strip">
-          群主：
+          {t('群主：', 'Crown: ')}
           <button type="button" className="rc-name-link" onClick={() => openPerson(state.owner)}>
-            <Avatar id={state.owner} size={22} /> {person(state.owner).name}
+            <Avatar id={state.owner} size={22} /> {nameOf(state.owner)}
           </button>
         </div>
         {shown.map((m, i) => (
@@ -296,13 +303,13 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
       <footer className="rc-chat__foot">
         {waiting?.k === 'choice' && (
           <div className="rc-options">
-            <div className="rc-options__hint">选一位新群主：</div>
+            <div className="rc-options__hint">{t('选一位新群主：', 'Choose the next holder of the crown:')}</div>
             {waiting.options.map((o, i) => (
               <button type="button" key={o.who} className="rc-option rc-option--person" onClick={() => answer(i)}>
                 <Avatar id={o.who} size={36} />
                 <span>
-                  <b>{person(o.who).name}</b>
-                  <small>{o.claim}</small>
+                  <b>{nameOf(o.who)}</b>
+                  <small>{loc(o, 'claim')}</small>
                 </span>
               </button>
             ))}
@@ -310,27 +317,27 @@ export function Chat({ chapter, progress, onProgress, onPerson, onBack, onNext, 
         )}
         {waiting?.k === 'quiz' && (
           <div className="rc-options">
-            <div className="rc-options__hint">回复 @{person(waiting.asker).name}：</div>
+            <div className="rc-options__hint">{t(`回复 @${nameOf(waiting.asker)}：`, `Reply to @${nameOf(waiting.asker)}:`)}</div>
             {waiting.options.map((o, i) => (
               <button type="button" key={i} className="rc-option" onClick={() => answer(i)}>
-                {o.text}
+                {loc(o, 'text')}
               </button>
             ))}
           </div>
         )}
         {!waiting && !done && (
           <button type="button" className="rc-next" onClick={advance}>
-            继续 ▸
+            {t('继续 ▸', 'Next ▸')}
           </button>
         )}
         {done && (
           <div className="rc-done">
             <button type="button" className="rc-btn" onClick={onBack}>
-              回到群列表
+              {t('回到群列表', 'Back to chats')}
             </button>
             {onNext && (
               <button type="button" className="rc-btn rc-btn--primary" onClick={onNext}>
-                下一章 ▸
+                {t('下一章 ▸', 'Next chapter ▸')}
               </button>
             )}
           </div>

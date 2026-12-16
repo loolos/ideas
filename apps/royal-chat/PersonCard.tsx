@@ -3,7 +3,8 @@ import { FamilyGraph } from './FamilyGraph';
 import { CHAPTERS } from './chapters';
 import { chapterPeople } from './engine';
 import { relationSentence } from './kinship';
-import { DYNASTY_LABEL, person } from './people';
+import { t } from './i18n';
+import { dynastyLabel, person, textOf } from './people';
 
 interface Props {
   id: string;
@@ -16,42 +17,44 @@ interface Props {
 
 export function PersonCard({ id, owner, onOpen, onTree, onClose }: Props) {
   const p = person(id);
+  const tx = textOf(id);
   const chats = CHAPTERS.filter((c) => chapterPeople(c).has(id));
   return (
-    <div className="rc-sheet" role="dialog" aria-modal="true" aria-label={`${p.name}的名片`} onClick={onClose}>
+    <div className="rc-sheet" role="dialog" aria-modal="true" aria-label={t(`${tx.name}的名片`, `${tx.name}’s card`)} onClick={onClose}>
       <div className="rc-sheet__panel" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="rc-sheet__close" onClick={onClose} aria-label="关闭">
+        <button type="button" className="rc-sheet__close" onClick={onClose} aria-label={t('关闭', 'Close')}>
           ×
         </button>
         <div className="rc-card__head">
           <Avatar id={id} size={76} />
           <div className="rc-card__names">
-            <div className="rc-card__name">{p.name}</div>
-            <div className="rc-card__orig">{p.orig}</div>
+            <div className="rc-card__name">{tx.name}</div>
+            {p.orig !== tx.name && <div className="rc-card__orig">{p.orig}</div>}
             <div className="rc-card__meta">
-              <span className={`rc-dyn-chip rc-dyn-${p.dynasty}`}>{DYNASTY_LABEL[p.dynasty]}</span>
+              <span className={`rc-dyn-chip rc-dyn-${p.dynasty}`}>{dynastyLabel(p.dynasty)}</span>
               <span>
                 {p.born}–{p.died}
               </span>
             </div>
           </div>
         </div>
-        {p.epithet && <div className="rc-card__epithet">「{p.epithet}」</div>}
-        {p.reign && <div className="rc-card__reign">{p.reign}</div>}
-        <p className="rc-card__bio">{p.bio}</p>
-        {owner && owner !== id && <div className="rc-card__rel">{relationSentence(id, owner)}（群主）</div>}
+        {tx.epithet && <div className="rc-card__epithet">{t(`「${tx.epithet}」`, `“${tx.epithet}”`)}</div>}
+        {tx.reign && <div className="rc-card__reign">{tx.reign}</div>}
+        <p className="rc-card__bio">{tx.bio}</p>
+        {owner && owner !== id && <div className="rc-card__rel">{relationSentence(id, owner)}
+            {t('（群主）', ' (current crown)')}</div>}
         <div className="rc-card__row">
-          <span className="rc-card__label">家族关系图（点任何人看他的名片）</span>
+          <span className="rc-card__label">{t('家族关系图（点任何人看他的名片）', 'Family graph (tap anyone for their card)')}</span>
           <FamilyGraph id={id} onOpen={onOpen} />
         </div>
         {chats.length > 1 && (
           <div className="rc-card__row">
-            <span className="rc-card__label">共同群聊</span>
-            <div className="rc-card__chats">{chats.map((c) => `第${c.no}章 ${c.title}`).join('、')}</div>
+            <span className="rc-card__label">{t('共同群聊', 'Also in')}</span>
+            <div className="rc-card__chats">{chats.map((c) => t(`第${c.no}章 ${c.title}`, `Ch. ${c.no} ${c.en?.title ?? c.title}`)).join(t('、', ', '))}</div>
           </div>
         )}
         <button type="button" className="rc-btn rc-btn--wide" onClick={() => onTree(id)}>
-          在族谱里查看
+          {t('在族谱里查看', 'Show in the family tree')}
         </button>
       </div>
     </div>
