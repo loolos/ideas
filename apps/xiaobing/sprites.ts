@@ -11,7 +11,8 @@
 //   spc.png  5 frames, square: guard down, guard up, guard left, hit, cheer
 //
 // The current strips are temporary placeholders (48 px frames, 64 px attack frames).
-import type { Side } from './engine';
+// Terrain tiles and story scenes are listed at the end of this file.
+import type { Side, Terrain } from './engine';
 import type { Kind } from './stages';
 
 export interface SpriteSet {
@@ -29,9 +30,29 @@ const set = (dir: string): SpriteSet => ({
 export const SPRITES: Partial<Record<`${Kind}-${Side}`, SpriteSet>> = {
   'spear-blue': set('spear-blue'),
   'spear-red': set('spear-red'),
+  'bow-blue': set('bow-blue'),
+  'horse-blue': set('horse-blue'),
   'bow-red': set('bow-red'),
   'horse-red': set('horse-red'),
   'general-red': set('general-red'),
 };
 
 export const FRAMES = { mov: 11, atk: 12, spc: 5 } as const;
+
+// Terrain tiles: square images, one or more variants per terrain, picked by cell position.
+// Scenes: one picture per stage for its story screen, in stage order. Placeholders too.
+const tile = (name: string) => new URL(`./tiles/${name}.png`, import.meta.url).href;
+
+export const TILES: Partial<Record<Terrain, string[]>> = {
+  plain: [tile('plain-0')],
+  forest: [tile('forest-0'), tile('forest-1'), tile('forest-2')],
+  hill: [tile('hill-0'), tile('hill-1')],
+  rock: [tile('rock-0'), tile('rock-1')],
+  water: [tile('water-0'), tile('water-1')],
+  bridge: [tile('bridge-0')],
+  village: [tile('village-0'), tile('village-1')],
+};
+
+export const SCENES: string[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
+  (i) => new URL(`./scenes/${i}.jpg`, import.meta.url).href,
+);

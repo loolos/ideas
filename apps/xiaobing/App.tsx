@@ -3,6 +3,7 @@ import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { Game, H, NEW_HERO, ROLES, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
 import { UnitArt } from './Sprite';
+import { SCENES, TILES } from './sprites';
 import { STAGES } from './stages';
 import './xiaobing.css';
 
@@ -73,6 +74,7 @@ function Story({ stage, onGo }: { stage: number; onGo: () => void }) {
   const st = STAGES[stage];
   return (
     <article className="xb-story">
+      {SCENES[stage] && <img className="xb-story__scene" src={SCENES[stage]} alt="" />}
       <p className="xb-story__when">
         {st.year} · {st.event}
       </p>
@@ -375,6 +377,21 @@ function Terrain({ map }: { map: Terrain[][] }) {
       const ox = x * 10;
       const oy = y * 10;
       const k = key(x, y);
+      const tiles = TILES[t];
+      if (tiles?.length) {
+        parts.push(
+          <image
+            key={`i${k}`}
+            href={tiles[(x * 7 + y * 3) % tiles.length]}
+            x={ox}
+            y={oy}
+            width="10.05"
+            height="10.05"
+            preserveAspectRatio="none"
+          />,
+        );
+        continue;
+      }
       parts.push(<rect key={`b${k}`} x={ox} y={oy} width="10" height="10" fill={TERRAIN_FILL[t]} opacity={(x + y) % 2 ? 1 : 0.93} />);
       if (t === 'plain' && (x * 7 + y * 3) % 4 === 0) {
         parts.push(<path key={`g${k}`} d={`M${ox + 3} ${oy + 7} l0.6 -1.4 M${ox + 3.8} ${oy + 7} l0.2 -1.6 M${ox + 6.5} ${oy + 4} l0.5 -1.3`} stroke="#7d9a45" strokeWidth="0.35" />);
