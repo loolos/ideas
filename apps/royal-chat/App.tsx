@@ -23,6 +23,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'list' });
   const [sheet, setSheet] = useState<Sheet>(null);
   const [lang, setLangState] = usePersistentState<Lang>(storage, 'lang', 'zh');
+  const [order, setOrder] = usePersistentState<'volume' | 'year'>(storage, 'order', 'volume');
+  const startYear = (c: (typeof CHAPTERS)[number]) => parseInt(c.years, 10);
+  const listed = order === 'year' ? [...CHAPTERS].sort((a, b) => startYear(a) - startYear(b) || a.no - b.no) : CHAPTERS;
   // Plain helpers read the language from i18n.ts, so set it before anything renders.
   setLang(lang);
   const langButton = (
@@ -64,9 +67,9 @@ export default function App() {
   ) : null;
 
   if (screen.kind === 'chat') {
-    const idx = CHAPTERS.findIndex((c) => c.id === screen.id);
-    const ch = CHAPTERS[idx];
-    const next = CHAPTERS[idx + 1];
+    const idx = listed.findIndex((c) => c.id === screen.id);
+    const ch = listed[idx];
+    const next = listed[idx + 1];
     return (
       <>
         <Chat
@@ -121,13 +124,21 @@ export default function App() {
           'Europe’s royal families are a tangle. So put them in group chats. The group owner holds the crown: a king who dies “leaves the group”, and the crown passes as “new group owner”. At key moments you choose the next owner, then see what really happened.',
         )}
       </p>
+      <div className="rc-order" role="group" aria-label={t('排序', 'Order')}>
+        <button type="button" className={`rc-order__btn ${order === 'volume' ? 'is-on' : ''}`} aria-pressed={order === 'volume'} onClick={() => setOrder('volume')}>
+          {t('按卷', 'By volume')}
+        </button>
+        <button type="button" className={`rc-order__btn ${order === 'year' ? 'is-on' : ''}`} aria-pressed={order === 'year'} onClick={() => setOrder('year')}>
+          {t('按年份', 'By year')}
+        </button>
+      </div>
       <div className="rc-list">
-        {CHAPTERS.map((c, i) => {
+        {listed.map((c, i) => {
           const p = progress[c.id];
           const { got, max } = crowns(c, p);
           const finished = !!p && p.pos >= c.msgs.length;
           const head =
-            c.volume !== CHAPTERS[i - 1]?.volume ? (
+            order === 'volume' && c.volume !== listed[i - 1]?.volume ? (
               <div key={`v-${c.volume}`} className="rc-list__volume">
                 {loc(c, 'volume')}
               </div>
@@ -147,7 +158,10 @@ export default function App() {
                   </span>
                   <span className="rc-row__years">{c.years}</span>
                 </span>
-                <span className="rc-row__group">{loc(c, 'group')}</span>
+                <span className="rc-row__group">
+                  {order === 'year' && <>{loc(c, 'volume')} · </>}
+                  {loc(c, 'group')}
+                </span>
                 <span className="rc-row__blurb">
                   {finished
                     ? t(`已读完 · ♛ ${got}/${max}`, `Finished · ♛ ${got}/${max}`)
