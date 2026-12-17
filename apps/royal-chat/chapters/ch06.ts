@@ -18,6 +18,7 @@ export const ch06: Chapter = {
   },
   msgs: [
     { k: 'sys', text: '本群群主：法国国王查理九世，22 岁。真正拿主意的是他的母亲凯瑟琳·德·美第奇。法国天主教徒和新教徒（胡格诺派）已经打了十年内战。', tag: '史实', en: { text: 'Group owner: Charles IX, King of France, 22. The one who really decides is his mother, Catherine de’ Medici. French Catholics and Protestants (Huguenots) have been fighting civil wars for ten years.' } },
+    { k: 'date', text: '1572 年 4 月 布卢瓦', en: { text: 'April 1572, Blois' } },
     { k: 'say', who: 'catherineMedici', to: 'jeanneAlbret', text: '你的儿子娶我的女儿，天主教和新教从此就是一家人了。', tag: '史实', note: '凯瑟琳安排这门婚事，是想用联姻结束宗教战争。', en: { text: 'Your son marries my daughter, and from then on Catholics and Protestants are one family.', note: 'Catherine arranged the match hoping a marriage would end the wars of religion.' } },
     { k: 'say', who: 'jeanneAlbret', to: 'catherineMedici', text: '我答应。但我儿子不会改信天主教，婚礼也不在教堂里面举行。', tag: '史实', en: { text: 'I agree. But my son will not become Catholic, and the wedding will not take place inside the church.' } },
     { k: 'date', text: '1572 年 6 月 9 日 巴黎', en: { text: '9 June 1572, Paris' } },
