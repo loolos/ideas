@@ -347,6 +347,16 @@ function Line({ m, pick, recalled, onPerson }: { m: Msg; pick?: number; recalled
       return <ForwardView m={m} pick={pick} onPerson={onPerson} />;
     case 'dowry':
       return <DowryView m={m} opened={pick !== undefined} onPerson={onPerson} />;
+    case 'gossip':
+      return (
+        <div className="rc-gossip">
+          <div className="rc-gossip__title">{t('🍵 吃瓜时间', '🍵 Court gossip')}</div>
+          <div>
+            {linkify(loc(m, 'text'), onPerson)}
+            <TagButton note={m} onPerson={onPerson} />
+          </div>
+        </div>
+      );
     case 'recall':
       return (
         <System onPerson={onPerson}>
