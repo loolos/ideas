@@ -5,6 +5,7 @@ import { draw, layout, pick, type View, type ViewMode } from './render';
 import {
   COST,
   DAYS,
+  HOUSE_HP,
   ENERGY_GOAL,
   ENERGY_PER_COIN,
   INFLOW,
@@ -34,6 +35,19 @@ const TOOLS: Array<{ id: Tool; label: string; hint: string }> = [
   { id: 'gate', label: '闸门', hint: '点坝开关闸门。开闸放水会经过水轮机发电，水头越高电越多。免费' },
 ];
 
+const ZOOMS = [1, 1.8, 2.6];
+const START_MSG = '点地图选一格，再点下面的工具；也可以先选工具，再连续点格子。';
+
+function describe(w: World, i: number): string {
+  const c = w.cells[i];
+  const parts = [`这格地面高 ${c.ground}`];
+  if (c.dam) parts.push(`坝高 ${c.dam}（${c.gateOpen ? '开闸' : '关闸'}）`);
+  if (c.water > 0.05) parts.push(`水深 ${c.water.toFixed(1)}`);
+  if (c.house > 0) parts.push(c.house === HOUSE_HP ? '有房子' : '房子进过水');
+  if (c.house < 0) parts.push('房子已冲毁');
+  return parts.join('，') + '。';
+}
+
 const WEATHER_ICON: Record<string, string> = { 晴: '☀️', 小雨: '🌦', 中雨: '🌧', 大雨: '⛈', 暴雨: '🌊' };
 
 function loadGame(): World {
@@ -47,12 +61,13 @@ export function App() {
   const worldRef = useRef<World>(loadGame());
   const [, setTick] = useState(0);
   const rerender = useCallback(() => setTick((t) => t + 1), []);
-  const [tool, setTool] = useState<Tool>('raise');
+  const [tool, setTool] = useState<Tool | null>(null);
+  const [zoom, setZoom] = useState(() => (window.innerWidth < 600 ? 1 : 0));
   const [mode, setMode] = useState<ViewMode>('iso');
   const [rot, setRot] = useState(0);
-  const [width, setWidth] = useState(340);
+  const [boxW, setBoxW] = useState(340);
   const [sel, setSel] = useState<number | null>(null);
-  const [msg, setMsg] = useState('选一个工具，点地图上的格子。');
+  const [msg, setMsg] = useState(START_MSG);
   const [running, setRunning] = useState(false);
   const [help, setHelp] = useState(() => !storage.get('seenHelp', false));
   const [best, setBest] = useState(() => storage.get<{ stars: number; houses: number } | null>(BEST_KEY, null));
@@ -60,15 +75,17 @@ export function App() {
   const maxDepthRef = useRef<Float32Array | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dragRef = useRef<{ last: number | null } | null>(null);
+  const dragRef = useRef<{ last: number; x: number; y: number; moved: boolean } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const w = worldRef.current;
+  const width = Math.floor(boxW * ZOOMS[zoom]);
   const view: View = { mode, rot, width };
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(Math.floor(el.clientWidth)));
+    const ro = new ResizeObserver(() => setBoxW(Math.floor(el.clientWidth)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -82,6 +99,7 @@ export function App() {
     if (cv.width !== Math.round(width * dpr) || cv.height !== Math.round(L.height * dpr)) {
       cv.width = Math.round(width * dpr);
       cv.height = Math.round(L.height * dpr);
+      cv.style.width = `${width}px`;
       cv.style.height = `${L.height}px`;
     }
     const ctx = cv.getContext('2d');
@@ -92,45 +110,103 @@ export function App() {
 
   useEffect(paint);
 
-  const actAt = (i: number) => {
+  // Keep the view centred when zooming.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+  }, [zoom, mode]);
+
+  const actAt = (t: Tool, i: number) => {
     const world = worldRef.current;
-    const why = canUse(world, tool, i);
+    const why = canUse(world, t, i);
     setSel(i);
     if (why) {
       setMsg(why);
       return;
     }
     undoRef.current.push(cloneWorld(world));
-    apply(world, tool, i);
+    apply(world, t, i);
     const c = world.cells[i];
-    if (tool === 'gate') setMsg(c.gateOpen ? '开闸：水从坝下流过，带动水轮机发电。' : '关闸：坝后开始蓄水。');
-    else if (tool === 'dam') setMsg('坝筑好了，默认关闸蓄水。用「闸门」开闸发电。');
-    else setMsg(c.dam ? '这格现在高 ' + (c.ground + c.dam) + '（坝）。' : `这格现在高 ${c.ground}。`);
+    if (t === 'gate') setMsg(c.gateOpen ? '开闸：水从坝下流过，带动水轮机发电。' : '关闸：坝后开始蓄水。');
+    else if (t === 'dam') setMsg('坝筑好了，默认关闸蓄水。用「闸门」开闸发电。');
+    else setMsg(`${describe(world, i)}（💰 剩 ${world.coins}）`);
     rerender();
   };
 
+  /** Tap on the map: with a tool, use it; without, select the cell. */
+  const tapAt = (i: number) => {
+    if (tool) {
+      actAt(tool, i);
+      return;
+    }
+    if (sel === i) {
+      setSel(null);
+      setMsg(START_MSG);
+      return;
+    }
+    setSel(i);
+    setMsg(`${describe(worldRef.current, i)} 点下面的工具来改造这格，再点这格取消选择。`);
+  };
+
+  const cellAt = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return pick(worldRef.current, view, e.clientX - r.left, e.clientY - r.top);
+  };
+
+  const paints = tool === 'raise' || tool === 'dig';
+
   const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
     if (running) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const i = pick(worldRef.current, view, e.clientX - r.left, e.clientY - r.top);
+    const i = cellAt(e);
     if (i === null) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { last: i };
-    actAt(i);
+    dragRef.current = { last: i, x: e.clientX, y: e.clientY, moved: false };
+    // At normal size a raise/dig drag paints; when zoomed, touch drags scroll the map.
+    if (paints && (zoom === 0 || e.pointerType === 'mouse')) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragRef.current.moved = true;
+      tapAt(i);
+    }
   };
 
   const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
-    // Drag to paint dikes or channels in the top view.
-    if (!dragRef.current || mode !== 'top' || (tool !== 'raise' && tool !== 'dig')) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const i = pick(worldRef.current, view, e.clientX - r.left, e.clientY - r.top);
-    if (i === null || i === dragRef.current.last) return;
-    dragRef.current.last = i;
-    actAt(i);
+    const d = dragRef.current;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) d.moved = true;
+    if (!paints || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const i = cellAt(e);
+    if (i === null || i === d.last) return;
+    d.last = i;
+    tapAt(i);
   };
 
-  const onUp = () => {
+  const onUp = (e: PointerEvent<HTMLCanvasElement>) => {
+    const d = dragRef.current;
     dragRef.current = null;
+    if (!d || d.moved || running) return;
+    const i = cellAt(e);
+    if (i !== null) tapAt(i);
+  };
+
+  const onCancel = () => {
+    dragRef.current = null;
+  };
+
+  const pressTool = (t: Tool) => {
+    if (tool === t) {
+      setTool(null);
+      setMsg(sel !== null ? `${describe(worldRef.current, sel)} 点工具改造这格。` : START_MSG);
+      return;
+    }
+    if (!tool && sel !== null) {
+      // A cell is selected: the tool acts on it right away.
+      actAt(t, sel);
+      return;
+    }
+    setTool(t);
+    setSel(null);
+    setMsg(`${TOOLS.find((x) => x.id === t)!.hint}。现在点地图上的格子；再点「${TOOLS.find((x) => x.id === t)!.label}」取消。`);
   };
 
   const undo = () => {
@@ -206,7 +282,6 @@ export function App() {
 
   const forecast = INFLOW.slice(w.day - 1, w.day + 2).map((q, k) => ({ day: w.day + k, q, name: weatherName(q) }));
   const left = housesLeft(w);
-  const toolInfo = TOOLS.find((t) => t.id === tool)!;
   const st = w.over ? stars(w) : 0;
 
   return (
@@ -243,15 +318,26 @@ export function App() {
           </div>
         )}
         <div className="fl-board" ref={wrapRef}>
-          <canvas
-            ref={canvasRef}
-            className="fl-canvas"
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
-          />
-          <div className="fl-legend fl-muted">上游 ↓ 白点处来水，水从下游边流走</div>
+          <div className={zoom ? 'fl-scroll fl-scroll--zoom' : 'fl-scroll'} ref={scrollRef}>
+            <canvas
+              ref={canvasRef}
+              className="fl-canvas"
+              style={{ touchAction: zoom ? 'pan-x pan-y' : 'none' }}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onCancel}
+            />
+          </div>
+          <div className="fl-zoom">
+            <button type="button" onClick={() => setZoom(Math.min(ZOOMS.length - 1, zoom + 1))} disabled={zoom >= ZOOMS.length - 1} aria-label="放大">
+              ＋
+            </button>
+            <button type="button" onClick={() => setZoom(Math.max(0, zoom - 1))} disabled={zoom === 0} aria-label="缩小">
+              －
+            </button>
+          </div>
+          <div className="fl-legend fl-muted">上游 ↓ 白点处来水，水从下游边流走{zoom > 0 && '。放大后用手指拖动地图'}</div>
         </div>
         <p className="fl-msg" aria-live="polite">
           {msg}
@@ -264,17 +350,20 @@ export function App() {
               role="radio"
               aria-checked={tool === t.id}
               className={tool === t.id ? 'fl-tool fl-tool--on' : 'fl-tool'}
-              onClick={() => {
-                setTool(t.id);
-                setMsg(t.hint);
-              }}
+              onClick={() => pressTool(t.id)}
             >
               {t.label}
               {t.id !== 'gate' && <small>{COST[t.id]}</small>}
             </button>
           ))}
         </div>
-        <p className="fl-hint fl-muted">{toolInfo.hint}</p>
+        <p className="fl-hint fl-muted">
+          {tool
+            ? `正在用「${TOOLS.find((t) => t.id === tool)!.label}」：点格子直接改造。再点一下这个工具取消。`
+            : sel !== null
+              ? '已选中一格：点工具改造它，可以连点。'
+              : '先点地图选一格，再点工具；或者先选工具，再连续点格子。'}
+        </p>
         <div className="fl-row">
           <Button onClick={() => setMode(mode === 'iso' ? 'top' : 'iso')}>{mode === 'iso' ? '俯视' : '立体'}</Button>
           <Button onClick={() => setRot((rot + 1) % 4)} disabled={mode !== 'iso'}>
