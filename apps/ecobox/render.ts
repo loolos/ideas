@@ -152,6 +152,9 @@ function grownOf(a: Agent) {
 export interface FrameOpts {
   cs: number;
   field: HTMLCanvasElement;
+  /** The creature under the magnifier, and where it has been. */
+  sel?: Agent | null;
+  trail?: { x: number; y: number }[];
 }
 
 /** Field image, burrows, mushrooms, then animals on top. */
@@ -170,6 +173,17 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, o: FrameOpts) {
     g.fillStyle = 'rgba(40, 26, 14, 0.7)';
     g.fill();
   }
+  const { sel, trail } = o;
+  if (sel && trail && trail.length > 1) {
+    g.beginPath();
+    g.moveTo(trail[0].x * cs, trail[0].y * cs);
+    for (const p of trail) g.lineTo(p.x * cs, p.y * cs);
+    g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    g.lineWidth = Math.max(1, cs * 0.18);
+    g.setLineDash([cs * 0.4, cs * 0.3]);
+    g.stroke();
+    g.setLineDash([]);
+  }
   const order: Sp[] = ['mushroom', 'rabbit', 'fox', 'deer', 'wolf'];
   for (const sp of order)
     for (const a of sim.agents) {
@@ -183,6 +197,22 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, o: FrameOpts) {
       drawCreature(g, sp, grownOf(a), a.e);
       g.restore();
     }
+  if (sel) {
+    const hidden = sel.mode === Mode.Hide;
+    const x = (hidden ? sel.denX : sel.x) * cs;
+    const y = (hidden ? sel.denY : sel.y) * cs;
+    const r = cs * (sel.sp === 'deer' || sel.sp === 'wolf' ? 1.5 : 1.1);
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.lineWidth = Math.max(1.5, cs * 0.2);
+    g.strokeStyle = sel.dead ? 'rgba(40, 40, 40, 0.8)' : 'rgba(255, 255, 255, 0.95)';
+    g.stroke();
+    g.beginPath();
+    g.arc(x, y, r + g.lineWidth, 0, Math.PI * 2);
+    g.lineWidth = Math.max(1, cs * 0.08);
+    g.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+    g.stroke();
+  }
 }
 
 /** A small picture of a kind, for buttons and the legend. */

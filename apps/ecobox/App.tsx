@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { drawChart, drawFrame, drawIcon, paintField } from './render';
-import { H, MAX_POINTS, Sim, TICKS_PER_SEC, W, type LogEntry, type Stats } from './sim';
-import { COLOR, COST, KINDS, NAME, SEASON_TICKS, YEAR, type Kind } from './species';
+import { ageText, doingText, lifeText, nameOf } from './profile';
+import { H, MAX_POINTS, Mode, Sim, TERRAIN_COST, TICKS_PER_SEC, W, type Agent, type LogEntry, type Stats, type Terrain } from './sim';
+import { ANIMALS, COLOR, COST, KINDS, NAME, SEASON_TICKS, YEAR, type Kind } from './species';
 import './ecobox.css';
 
 const storage = createStorage('ecobox');
@@ -11,6 +12,14 @@ const SAVE_KEY = 'world';
 const SPEEDS = [1, 4, 16];
 const SEASONS = ['春', '夏', '秋', '冬'];
 const PER_YEAR = YEAR / 60;
+const ZOOM = 2.6;
+
+type Palette = 'life' | 'land' | 'look';
+const TERRAINS: { t: Terrain; name: string; blurb: string }[] = [
+  { t: 'water', name: '水', blurb: '挖水塘：周围的草长得更好，动物过不去。按住拖动可以连着画。' },
+  { t: 'rock', name: '岩石', blurb: '放岩石：挡路、隔开地盘，可以围出一块草场保护起来。' },
+  { t: 'soil', name: '平地', blurb: '铲平：把水或岩石变回土地。填平的水塘底很肥，碎石地很贫瘠。' },
+];
 
 const BLURB: Record<Kind, string> = {
   grass: '在点到的地方撒一小片草籽。草会向旁边蔓延，离水越近长得越好。',
@@ -64,14 +73,26 @@ export function App() {
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [kind, setKind] = useState<Kind>('rabbit');
+  const [land, setLand] = useState<Terrain>('water');
+  const [palette, setPalette] = useState<Palette>('life');
+  const [sel, setSel] = useState<Agent | null>(null);
+  const [follow, setFollow] = useState(false);
+  const selRef = useRef<Agent | null>(null);
+  const trailRef = useRef<{ x: number; y: number }[]>([]);
+  const viewRef = useRef({ x0: 0, y0: 0, z: 1 });
+  const dabRef = useRef<{ x: number; y: number } | null>(null);
   const [note, setNote] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [chart, setChart] = useState(false);
 
-  const live = useRef({ paused, speed, chart });
+  const live = useRef({ paused, speed, chart, follow });
   useEffect(() => {
-    live.current = { paused, speed, chart };
-  }, [paused, speed, chart]);
+    live.current = { paused, speed, chart, follow };
+  }, [paused, speed, chart, follow]);
+  useEffect(() => {
+    selRef.current = sel;
+    trailRef.current = [];
+  }, [sel]);
 
   if (simRef.current == null) simRef.current = Sim.load(storage.get<string | null>(SAVE_KEY, null)) ?? Sim.create();
 
@@ -85,6 +106,8 @@ export function App() {
     const fg = field.getContext('2d')!;
     const img = fg.createImageData(W, H);
     let cs = 7;
+    let dpr = 1;
+    let lastTrail = -99;
     let raf = 0;
     let last = performance.now();
     let acc = 0;
@@ -95,7 +118,7 @@ export function App() {
     const resize = () => {
       const width = wrap.clientWidth;
       cs = width / W;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${H * cs}px`;
       canvas.width = Math.round(width * dpr);
@@ -150,8 +173,33 @@ export function App() {
         paintField(img, sim);
         fg.putImageData(img, 0, 0);
       }
+      // Magnifier: record where the chosen creature goes; zoom in on it when followed.
+      const picked = selRef.current;
+      if (picked && !picked.dead && sim.tick - lastTrail >= 6) {
+        lastTrail = sim.tick;
+        trailRef.current.push({ x: picked.x, y: picked.y });
+        if (trailRef.current.length > 60) trailRef.current.shift();
+      }
+      const v = viewRef.current;
+      let tz = 1;
+      let tx = 0;
+      let ty = 0;
+      if (picked && l.follow && !picked.dead) {
+        tz = ZOOM;
+        const hidden = picked.mode === Mode.Hide;
+        const px = hidden ? picked.denX : picked.x;
+        const py = hidden ? picked.denY : picked.y;
+        tx = Math.max(0, Math.min(W - W / tz, px - W / tz / 2));
+        ty = Math.max(0, Math.min(H - H / tz, py - H / tz / 2));
+      }
+      const k = Math.min(1, dt / 180);
+      v.z += (tz - v.z) * k;
+      v.x0 += (tx - v.x0) * k;
+      v.y0 += (ty - v.y0) * k;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W * cs, H * cs);
-      drawFrame(g, sim, { cs, field });
+      g.setTransform(dpr * v.z, 0, 0, dpr * v.z, -v.x0 * cs * dpr * v.z, -v.y0 * cs * dpr * v.z);
+      drawFrame(g, sim, { cs, field, sel: picked, trail: trailRef.current });
       if (now - lastUi > 400) {
         lastUi = now;
         setStats(sim.stats());
@@ -195,10 +243,51 @@ export function App() {
     setStats(simRef.current!.stats());
   };
 
-  const onPointer = (e: PointerEvent<HTMLCanvasElement>) => {
+  const paint = (fx: number, fy: number) => {
+    const why = simRef.current!.paint(land, fx, fy);
+    if (why === 'points') setNote(`点数不够：每画一笔${TERRAINS.find((t) => t.t === land)!.name}要 ${TERRAIN_COST[land]} 点。`);
+    else if (why === null) setNote('');
+    setStats(simRef.current!.stats());
+  };
+
+  const inspect = (fx: number, fy: number) => {
+    const v = viewRef.current;
+    const hit = simRef.current!.pick(fx, fy, 2.2 / v.z);
+    if (hit) {
+      setSel(hit);
+      setNote('');
+    } else setNote('这里没有动物。点在动物或蘑菇身上，就能看它的档案。');
+  };
+
+  /** Screen point to cell coordinates, through the magnifier zoom. */
+  const toCell = (e: PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const cs = rect.width / W;
-    place((e.clientX - rect.left) / cs, (e.clientY - rect.top) / cs);
+    const v = viewRef.current;
+    return { x: v.x0 + (e.clientX - rect.left) / cs / v.z, y: v.y0 + (e.clientY - rect.top) / cs / v.z };
+  };
+
+  const onPointer = (e: PointerEvent<HTMLCanvasElement>) => {
+    const c = toCell(e);
+    if (palette === 'look') inspect(c.x, c.y);
+    else if (palette === 'land') {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dabRef.current = c;
+      paint(c.x, c.y);
+    } else place(c.x, c.y);
+  };
+
+  const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const last = dabRef.current;
+    if (palette !== 'land' || !last) return;
+    const c = toCell(e);
+    if (Math.hypot(c.x - last.x, c.y - last.y) < 1.4) return;
+    dabRef.current = c;
+    paint(c.x, c.y);
+  };
+
+  const onUp = () => {
+    dabRef.current = null;
   };
 
   const onKey = (e: KeyboardEvent<HTMLCanvasElement>) => {
@@ -223,6 +312,8 @@ export function App() {
     setStats(simRef.current.stats());
     setEvents([]);
     setNote('');
+    setSel(null);
+    setFollow(false);
     setPaused(false);
   };
 
@@ -247,7 +338,7 @@ export function App() {
                 点数 <b>{s.points}</b>/{MAX_POINTS}
               </span>
               <span title="物种多不多、数量稳不稳、土壤肥不肥">
-                稳定 <b>{s.stability}</b>
+                稳定 <b>{s.year === 1 && s.season === 0 ? '—' : s.stability}</b>
               </span>
             </>
           )}
@@ -265,11 +356,62 @@ export function App() {
           <canvas
             ref={canvasRef}
             tabIndex={0}
-            aria-label={`点箱子投放${NAME[kind]}`}
+            className={palette === 'land' ? 'is-drawing' : undefined}
+            aria-label={palette === 'look' ? '点动物查看档案' : palette === 'land' ? '在箱子上画地形' : `点箱子投放${NAME[kind]}`}
             onPointerDown={onPointer}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
             onKeyDown={onKey}
           />
         </div>
+
+        {sel && (
+          <section className="eco-card" aria-label="档案" aria-live="polite">
+            <div className="eco-card__head">
+              <Icon kind={sel.sp} size={36} />
+              <div className="eco-card__name">
+                <b>{nameOf(sel)}</b>
+                <small>
+                  {NAME[sel.sp]} · {ageText(sel.age)}
+                  {sel.dead ? ' · 已死去' : ''}
+                </small>
+              </div>
+              <Button
+                variant={follow ? 'primary' : 'default'}
+                aria-pressed={follow}
+                disabled={sel.dead}
+                onClick={() => setFollow((f) => !f)}
+              >
+                {follow ? '取消跟随' : '跟随'}
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label="关闭档案"
+                onClick={() => {
+                  setSel(null);
+                  setFollow(false);
+                }}
+              >
+                ✕
+              </Button>
+            </div>
+            {!sel.dead && (
+              <div className="eco-meter" title={sel.sp === 'mushroom' ? '活力' : '饱腹'}>
+                <span>{sel.sp === 'mushroom' ? '活力' : '饱腹'}</span>
+                <i>
+                  <b
+                    style={{
+                      width: `${Math.round(Math.max(0, Math.min(1, sel.e / (sel.sp === 'mushroom' ? 1.6 : ANIMALS[sel.sp].maxE))) * 100)}%`,
+                    }}
+                  />
+                </i>
+              </div>
+            )}
+            <p className="eco-card__doing">{doingText(sel)}</p>
+            <p className="eco-card__life">{lifeText(sel)}</p>
+          </section>
+        )}
 
         <button type="button" className="eco-strip" onClick={() => setChart(true)} aria-label="查看种群曲线">
           <canvas ref={stripRef} aria-hidden />
@@ -305,35 +447,85 @@ export function App() {
       </div>
 
       <div className="eco-bar">
-        <div className="eco-row eco-kinds" role="radiogroup" aria-label="投放什么">
-          {KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              className={`eco-kind${kind === k ? ' is-on' : ''}`}
-              onClick={() => {
-                setKind(k);
-                setNote(BLURB[k]);
-              }}
-            >
-              <Icon kind={k} />
-              <span>
-                {NAME[k]} <small>{COST[k]}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="eco-row">
-          <Button aria-label={paused ? '继续' : '暂停'} onClick={() => setPaused((p) => !p)}>
-            {paused ? '▶ 继续' : '⏸ 暂停'}
+        <div className="eco-row eco-tabs">
+          <div className="eco-seg" role="tablist" aria-label="工具">
+            {(
+              [
+                ['life', '投放'],
+                ['land', '地形'],
+                ['look', '放大镜'],
+              ] as const
+            ).map(([p, label]) => (
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={palette === p}
+                className={palette === p ? 'is-on' : undefined}
+                onClick={() => {
+                  setPalette(p);
+                  setNote(p === 'look' ? '点箱子里的动物或蘑菇，看它的档案；点「跟随」镜头会拉近跟着它。' : p === 'land' ? TERRAINS.find((t) => t.t === land)!.blurb : '');
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <Button aria-label={paused ? '继续' : '暂停'} title={paused ? '继续' : '暂停'} onClick={() => setPaused((v) => !v)}>
+            {paused ? '▶' : '⏸'}
           </Button>
-          <Button aria-label="速度" onClick={() => setSpeed((v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length])}>
-            ⏩ {speed}×
+          <Button aria-label="速度" title="速度" onClick={() => setSpeed((v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length])}>
+            {speed}×
           </Button>
-          <Button onClick={() => setChart(true)}>📈 曲线</Button>
+          <Button aria-label="种群曲线" title="种群曲线" onClick={() => setChart(true)}>
+            📈
+          </Button>
         </div>
+        {palette === 'life' && (
+          <div className="eco-row eco-kinds" role="radiogroup" aria-label="投放什么">
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                className={`eco-kind${kind === k ? ' is-on' : ''}`}
+                onClick={() => {
+                  setKind(k);
+                  setNote(BLURB[k]);
+                }}
+              >
+                <Icon kind={k} />
+                <span>
+                  {NAME[k]} <small>{COST[k]}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {palette === 'land' && (
+          <div className="eco-row eco-kinds" role="radiogroup" aria-label="画什么地形">
+            {TERRAINS.map((t) => (
+              <button
+                key={t.t}
+                type="button"
+                role="radio"
+                aria-checked={land === t.t}
+                className={`eco-kind${land === t.t ? ' is-on' : ''}`}
+                onClick={() => {
+                  setLand(t.t);
+                  setNote(t.blurb);
+                }}
+              >
+                <span className={`eco-swatch eco-swatch--${t.t}`} aria-hidden />
+                <span>
+                  {t.name} <small>{TERRAIN_COST[t.t]}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {palette === 'look' && <p className="eco-hint">点箱子里的动物或蘑菇看档案。{sel ? '' : '还没选中谁。'}</p>}
       </div>
 
       {chart && (
