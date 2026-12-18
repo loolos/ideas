@@ -264,7 +264,7 @@ function drawTop(ctx: CanvasRenderingContext2D, w: World, L: Layout, sel: number
         ctx.fillRect(px, py, s, s);
       }
       if (c.house) drawHouse(ctx, px + s / 2, py + s * 0.85, s * 0.8, c);
-      else if (s >= 22 && !c.dam) {
+      else if (s >= 18 && !c.dam) {
         ctx.fillStyle = 'rgba(255,255,255,0.55)';
         ctx.fillText(String(c.ground), px + s / 2, py + s / 2 + 1);
       }

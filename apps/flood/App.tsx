@@ -35,7 +35,8 @@ const TOOLS: Array<{ id: Tool; label: string; hint: string }> = [
   { id: 'gate', label: '闸门', hint: '点坝开关闸门。开闸放水会经过水轮机发电，水头越高电越多。免费' },
 ];
 
-const ZOOMS = [1, 1.8, 2.6];
+const LEGEND_H = 20;
+const ZOOMS = [1, 1.5, 2.2, 3];
 const START_MSG = '点地图选一格，再点下面的工具；也可以先选工具，再连续点格子。';
 
 function describe(w: World, i: number): string {
@@ -46,6 +47,17 @@ function describe(w: World, i: number): string {
   if (c.house > 0) parts.push(c.house === HOUSE_HP ? '有房子' : '房子进过水');
   if (c.house < 0) parts.push('房子已冲毁');
   return parts.join('，') + '。';
+}
+
+/** Widest canvas whose whole map fits in the board box. */
+function fitWidth(mode: ViewMode, rot: number, w: number, h: number): number {
+  let width = w;
+  for (let k = 0; k < 4; k++) {
+    const lh = layout({ mode, rot, width }).height;
+    if (lh <= h) break;
+    width = Math.floor(width * (h / lh));
+  }
+  return Math.max(160, width);
 }
 
 const WEATHER_ICON: Record<string, string> = { 晴: '☀️', 小雨: '🌦', 中雨: '🌧', 大雨: '⛈', 暴雨: '🌊' };
@@ -62,10 +74,10 @@ export function App() {
   const [, setTick] = useState(0);
   const rerender = useCallback(() => setTick((t) => t + 1), []);
   const [tool, setTool] = useState<Tool | null>(null);
-  const [zoom, setZoom] = useState(() => (window.innerWidth < 600 ? 1 : 0));
+  const [zoom, setZoom] = useState(0);
   const [mode, setMode] = useState<ViewMode>('iso');
   const [rot, setRot] = useState(0);
-  const [boxW, setBoxW] = useState(340);
+  const [box, setBox] = useState({ w: 340, h: 300 });
   const [sel, setSel] = useState<number | null>(null);
   const [msg, setMsg] = useState(START_MSG);
   const [running, setRunning] = useState(false);
@@ -79,13 +91,13 @@ export function App() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const w = worldRef.current;
-  const width = Math.floor(boxW * ZOOMS[zoom]);
+  const width = Math.floor(fitWidth(mode, rot, box.w, box.h - LEGEND_H) * ZOOMS[zoom]);
   const view: View = { mode, rot, width };
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBoxW(Math.floor(el.clientWidth)));
+    const ro = new ResizeObserver(() => setBox({ w: Math.floor(el.clientWidth), h: Math.floor(el.clientHeight) }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -308,17 +320,14 @@ export function App() {
           <div className="fl-forecast" aria-label="天气预报">
             {forecast.map((f, k) => (
               <div key={f.day} className={k === 0 ? 'fl-fc fl-fc--now' : 'fl-fc'}>
-                <span>{k === 0 ? '今天' : `第${f.day}天`}</span>
-                <span>
-                  {WEATHER_ICON[f.name]} {f.name}
-                </span>
-                <span className="fl-muted">来水 {f.q}</span>
+                {k === 0 ? '今天' : k === 1 ? '明天' : '后天'} {WEATHER_ICON[f.name]}
+                {f.name} <span className="fl-muted">{f.q}</span>
               </div>
             ))}
           </div>
         )}
         <div className="fl-board" ref={wrapRef}>
-          <div className={zoom ? 'fl-scroll fl-scroll--zoom' : 'fl-scroll'} ref={scrollRef}>
+          <div className="fl-scroll" ref={scrollRef}>
             <canvas
               ref={canvasRef}
               className="fl-canvas"
@@ -329,7 +338,17 @@ export function App() {
               onPointerCancel={onCancel}
             />
           </div>
-          <div className="fl-zoom">
+          <div className="fl-overlay fl-overlay--left">
+            <button type="button" onClick={() => setMode(mode === 'iso' ? 'top' : 'iso')} aria-label={mode === 'iso' ? '俯视' : '立体'}>
+              {mode === 'iso' ? '俯视' : '立体'}
+            </button>
+            {mode === 'iso' && (
+              <button type="button" onClick={() => setRot((rot + 1) % 4)} aria-label="转视角">
+                ⟳
+              </button>
+            )}
+          </div>
+          <div className="fl-overlay">
             <button type="button" onClick={() => setZoom(Math.min(ZOOMS.length - 1, zoom + 1))} disabled={zoom >= ZOOMS.length - 1} aria-label="放大">
               ＋
             </button>
@@ -337,7 +356,7 @@ export function App() {
               －
             </button>
           </div>
-          <div className="fl-legend fl-muted">上游白点处来水；水只能从画着蓝色箭头的下游边流出地图，其他三边都是墙{zoom > 0 && '。放大后用手指拖动地图'}</div>
+          <div className="fl-legend">白点处来水 · 只能从蓝箭头那条边流出</div>
         </div>
         <p className="fl-msg" aria-live="polite">
           {msg}
@@ -356,22 +375,9 @@ export function App() {
               {t.id !== 'gate' && <small>{COST[t.id]}</small>}
             </button>
           ))}
-        </div>
-        <p className="fl-hint fl-muted">
-          {tool
-            ? `正在用「${TOOLS.find((t) => t.id === tool)!.label}」：点格子直接改造。再点一下这个工具取消。`
-            : sel !== null
-              ? '已选中一格：点工具改造它，可以连点。'
-              : '先点地图选一格，再点工具；或者先选工具，再连续点格子。'}
-        </p>
-        <div className="fl-row">
-          <Button onClick={() => setMode(mode === 'iso' ? 'top' : 'iso')}>{mode === 'iso' ? '俯视' : '立体'}</Button>
-          <Button onClick={() => setRot((rot + 1) % 4)} disabled={mode !== 'iso'}>
-            转视角
-          </Button>
-          <Button onClick={undo} disabled={!undoRef.current.length || running}>
+          <button type="button" className="fl-tool" onClick={undo} disabled={!undoRef.current.length || running}>
             撤销
-          </Button>
+          </button>
         </div>
         {w.over ? (
           <div className="fl-end">
@@ -395,6 +401,8 @@ export function App() {
             {running ? '水来了……' : `过一天 ▶（${weatherName(INFLOW[w.day - 1])}）`}
           </Button>
         )}
+      </div>
+      <div className="fl-more">
         <details className="fl-log">
           <summary>水情记录</summary>
           <ul>
