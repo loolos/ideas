@@ -13,6 +13,13 @@ const SOLDIER_SPEED = 140;
 const FOE_SPEED = 55;
 /** Enemy riders charge when you come within this distance of them, faster than you can run. */
 export const CAV_RANGE = 150;
+/** Enemy archers: how close you must be, how often they shoot, and the warning before arrows land. */
+const BOW_RANGE = 330;
+const BOW_EVERY = 2.6;
+const RAIN_WARN = 0.75;
+const FIRE_TICK = 1.1;
+/** A charging boss rider. */
+const RIDER_SPEED = 170;
 /** The boss: walking speed, blade reach, and how much of an arrow's damage gets through. */
 export const BOSS_REACH = 46;
 const BOSS_SPEED = 14;
@@ -70,6 +77,8 @@ export interface Squad {
   half: number;
   line: boolean;
   cav: boolean;
+  /** Enemy archers: they stand still and rain arrows on you. */
+  bow: boolean;
   /** Banner squads: 0..1 toward the flag's next call for recruits. */
   recruit: number;
   /** Seconds since our spearmen last fought this squad. */
@@ -112,6 +121,46 @@ export interface Boss {
   summon: number;
   /** Seconds left of the sweep animation. */
   slam: number;
+  kind: 'guard' | 'rider';
+  name: string;
+  /** Riders: resting (open to attack), aiming, or charging. */
+  phase: 'rest' | 'aim' | 'charge';
+  pt: number;
+  vx: number;
+  vy: number;
+  aimX: number;
+  aimY: number;
+}
+
+/** A patch of burning ground. Map fires burn and die down in turn; ours come from fire arrows. */
+export interface Fire {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  on: number;
+  off: number;
+  t: number;
+  tick: number;
+  ours: boolean;
+  ttl: number;
+}
+
+/** Is this fire burning right now, and is a map fire about to flare up again? */
+export function fireBurning(f: Fire): boolean {
+  return f.ours ? f.ttl > 0 : f.t % (f.on + f.off) < f.on;
+}
+export function fireWarning(f: Fire): boolean {
+  return !f.ours && f.t % (f.on + f.off) > f.on + f.off - 0.8;
+}
+
+/** Enemy arrows on their way: a red circle for t seconds, then they land (fall plays the hit). */
+export interface Rain {
+  x: number;
+  y: number;
+  r: number;
+  t: number;
+  fall: number;
 }
 
 export interface Float {
@@ -161,6 +210,12 @@ export class World {
   /** Sounds to play, drained by the view every frame. */
   sounds: Sound[] = [];
   puffs: Puff[] = [];
+  fires: Fire[] = [];
+  rains: Rain[] = [];
+  fireArrows = false;
+  /** Soldiers the boss rider has already ridden over in this charge. */
+  private trampled = new Set<Soldier>();
+  private firePatches = 0;
   /** The camera stops here so the boss stays on screen. */
   private camStop = Infinity;
   private next = 0;
@@ -256,9 +311,24 @@ export class World {
     this.formationDirty = false;
   }
 
-  private spawnSquad(x: number, y: number, n: number, banner: boolean, hp: number, wide: number, cav: boolean) {
+  private spawnSquad(x: number, y: number, n: number, o: { banner?: boolean; hp?: number; wide?: number; cav?: boolean; bow?: boolean } = {}) {
+    const banner = !!o.banner;
+    const hp = o.hp ?? 1;
+    const wide = o.wide ?? 0;
+    const cav = !!o.cav;
+    const bow = !!o.bow;
     const line = wide > 0;
-    const sq: Squad = { x, y, banner, hasBearer: banner, half: 40, line, cav, recruit: 0, sinceMelee: 99, awake: false, foes: [] };
+    const sq: Squad = { x, y, banner, hasBearer: banner, half: 40, line, cav, bow, recruit: 0, sinceMelee: 99, awake: false, foes: [] };
+    if (bow) {
+      // A row of archers at the roadside, facing down the road.
+      for (let i = 0; i < n; i++) {
+        const ox = (i - (n - 1) / 2) * 16;
+        sq.foes.push({ x: x + ox, y, ox, oy: 0, hp: 1, bearer: false, alive: true, squad: sq });
+      }
+      sq.half = n * 8 + 20;
+      this.squads.push(sq);
+      return;
+    }
     if (cav) {
       // A row of riders waiting at the roadside.
       for (let i = 0; i < n; i++) {
@@ -300,7 +370,10 @@ export class World {
   private applyGate(g: Gate) {
     const fx = g.fx;
     let text: string;
-    if (fx.kind === 'arrow') {
+    if (fx.kind === 'fire') {
+      this.fireArrows = true;
+      text = '火箭！';
+    } else if (fx.kind === 'arrow') {
       this.arrowMult = Math.min(MAX_ARROW_MULT, this.arrowMult + fx.n);
       text = `箭 ×${this.arrowMult}`;
     } else {
@@ -318,7 +391,7 @@ export class World {
         text = `${name} −${fx.n}`;
       }
     }
-    const good = !(fx.kind !== 'arrow' && fx.op === '-');
+    const good = !('op' in fx && fx.op === '-');
     this.float(this.ax, this.ay + 30, text, good);
     this.sounds.push(good ? 'gateGood' : 'gateBad');
   }
@@ -379,6 +452,8 @@ export class World {
     this.moveFoes(dt);
     this.moveBoss(dt);
     this.melee();
+    this.tickRains(dt);
+    this.tickFires(dt);
     this.shoot(dt);
     this.moveArrows(dt);
     this.tickEffects(dt);
@@ -398,9 +473,17 @@ export class World {
       if (e.gates) {
         for (const g of e.gates) this.gates.push({ x: g.x, y: e.y, w: g.w, fx: g.fx, row: this.next, used: false, taken: false });
       }
-      if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, !!e.squad.banner, e.squad.hp ?? 1, e.squad.wide ?? 0, !!e.squad.cav);
+      if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, e.squad);
+      if (e.fire) {
+        const f = e.fire;
+        this.fires.push({ x0: f.x0, x1: f.x1, y0: e.y, y1: e.y + f.h, on: f.on, off: f.off, t: f.phase ?? 0, tick: 0, ours: false, ttl: 0 });
+      }
       if (e.boss) {
-        this.boss = { x: e.boss.x, y: e.y, hp: e.boss.hp, maxHp: e.boss.hp, alive: true, hurt: 0, swing: 2, summon: 5, slam: 0 };
+        const k = e.boss;
+        this.boss = {
+          x: k.x, y: e.y, hp: k.hp, maxHp: k.hp, alive: true, hurt: 0, swing: 2, summon: 5, slam: 0,
+          kind: k.kind ?? 'guard', name: k.name, phase: 'rest', pt: 2, vx: 0, vy: 0, aimX: k.x, aimY: e.y,
+        };
         this.camStop = e.y - this.viewH * 0.8;
       }
     }
@@ -415,6 +498,10 @@ export class World {
       if (!sq.awake) continue;
       if (sq.cav) {
         this.moveRiders(sq, dt);
+        continue;
+      }
+      if (sq.bow) {
+        this.bowVolley(sq, dt);
         continue;
       }
 
@@ -461,7 +548,7 @@ export class World {
       }
     }
     // Chasers may drop out of sight for a while; line squads behind you are done.
-    this.squads = this.squads.filter((sq) => sq.foes.length > 0 && sq.y > this.camY - (sq.line ? 60 : 300));
+    this.squads = this.squads.filter((sq) => sq.foes.length > 0 && sq.y > this.camY - (sq.line || sq.bow ? 60 : 300));
   }
 
   /** Riders wait until you come close, then charge; every so often they wheel round at you again. */
@@ -531,7 +618,7 @@ export class World {
       const b = this.boss;
       // Spearmen next to the boss hack at him every couple of seconds; his sweep is what
       // hurts them. Archers that reach him are cut down at once.
-      if (s.alive && b && b.alive && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
+      if (s.alive && b && b.alive && (b.kind === 'guard' || b.phase === 'rest') && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
         if (s.kind === 1) this.kill(s);
         else if (s.shoot <= 0) {
           s.shoot = 2;
@@ -564,6 +651,10 @@ export class World {
   private moveBoss(dt: number) {
     const b = this.boss;
     if (!b || !b.alive || b.y > this.camY + this.viewH) return;
+    if (b.kind === 'rider') {
+      this.moveRiderBoss(b, dt);
+      return;
+    }
     b.slam = Math.max(0, b.slam - dt);
     const dx = this.ax - b.x;
     const dy = this.ay - b.y;
@@ -586,11 +677,103 @@ export class World {
     b.summon -= dt;
     if (b.summon <= 0) {
       b.summon = 8;
-      this.spawnSquad(b.x, b.y - 24, 4, false, 1, 0, false);
+      this.spawnSquad(b.x, b.y - 24, 4);
       this.squads[this.squads.length - 1].awake = true;
       this.float(b.x, b.y + 30, '渠帅召来亲兵', false);
       this.sounds.push('recruit');
     }
+  }
+
+  /**
+   * A mounted boss: he rests (the only time he can be hurt up close), takes aim at you,
+   * then charges straight through, trampling everyone in his path.
+   */
+  private moveRiderBoss(b: Boss, dt: number) {
+    b.pt -= dt;
+    if (b.phase === 'rest') {
+      if (b.pt <= 0) {
+        // He picks his line once: you have a second to get out of the way.
+        b.phase = 'aim';
+        b.pt = 1;
+        b.aimX = this.ax;
+        b.aimY = this.ay;
+        this.trampled.clear();
+      }
+    } else if (b.phase === 'aim') {
+      if (b.pt <= 0) {
+        const dx = b.aimX - b.x;
+        const dy = b.aimY - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        b.vx = (dx / d) * RIDER_SPEED;
+        b.vy = (dy / d) * RIDER_SPEED;
+        b.phase = 'charge';
+        // Long enough to ride right through you and out the other side.
+        b.pt = Math.min(1.6, (d + 90) / RIDER_SPEED);
+        this.sounds.push('charge');
+      }
+    } else {
+      b.x = Math.max(20, Math.min(W - 20, b.x + b.vx * dt));
+      b.y = Math.max(this.camY + 30, Math.min(this.camY + this.viewH - 30, b.y + b.vy * dt));
+      for (const s of this.soldiers) {
+        if (!s.alive || this.trampled.has(s) || Math.hypot(s.x - b.x, s.y - b.y) > 18) continue;
+        this.trampled.add(s);
+        s.hp -= 1;
+        if (s.hp <= 0) this.kill(s);
+        this.sounds.push('clash');
+      }
+      if (b.pt <= 0) {
+        b.phase = 'rest';
+        b.pt = 2.4;
+        this.float(b.x, b.y + 34, `${b.name}勒马喘气！`, true);
+      }
+    }
+  }
+
+  /** Enemy archers in range send a volley at where you are; it lands after a warning. */
+  private bowVolley(sq: Squad, dt: number) {
+    if (Math.hypot(this.ax - sq.x, this.ay - sq.y) > BOW_RANGE) return;
+    sq.recruit += dt / BOW_EVERY;
+    if (sq.recruit < 1) return;
+    sq.recruit = 0;
+    const r = Math.min(46, 24 + sq.foes.length * 4);
+    this.rains.push({ x: this.ax + (Math.random() - 0.5) * 16, y: this.ay + (Math.random() - 0.5) * 16, r, t: RAIN_WARN, fall: 0.35 });
+  }
+
+  private tickRains(dt: number) {
+    for (const rn of this.rains) {
+      if (rn.t > 0) {
+        rn.t -= dt;
+        if (rn.t > 0) continue;
+        this.sounds.push('arrow');
+        for (const s of this.soldiers) {
+          if (!s.alive || Math.hypot(s.x - rn.x, s.y - rn.y) > rn.r) continue;
+          s.hp -= 1;
+          if (s.hp <= 0) this.kill(s);
+        }
+      } else rn.fall -= dt;
+    }
+    this.rains = this.rains.filter((rn) => rn.t > 0 || rn.fall > 0);
+  }
+
+  /** Burning ground hurts whoever stands in it; our own fire only hurts the enemy. */
+  private tickFires(dt: number) {
+    for (const f of this.fires) {
+      f.t += dt;
+      if (f.ours) f.ttl -= dt;
+      f.tick -= dt;
+      if (f.tick > 0 || !fireBurning(f)) continue;
+      f.tick = FIRE_TICK;
+      const inside = (x: number, y: number) => x > f.x0 && x < f.x1 && y > f.y0 && y < f.y1;
+      if (!f.ours) {
+        for (const s of this.soldiers) {
+          if (!s.alive || !inside(s.x, s.y)) continue;
+          s.hp -= 1;
+          if (s.hp <= 0) this.kill(s);
+        }
+      }
+      for (const sq of this.squads) for (const o of sq.foes) if (o.alive && inside(o.x, o.y)) this.hitFoe(o, 1);
+    }
+    this.fires = this.fires.filter((f) => (f.ours ? f.ttl > 0 : f.y1 > this.camY - 40));
   }
 
   private hitBoss(dmg: number) {
@@ -609,6 +792,7 @@ export class World {
     this.volley -= dt;
     if (this.volley > 0) return;
     this.volley = VOLLEY_EVERY;
+    this.firePatches = 2;
     const archers = this.soldiers.filter((s) => s.kind === 1);
     if (archers.length === 0) return;
 
@@ -655,6 +839,11 @@ export class World {
     for (const a of this.arrows) {
       a.t += dt;
       if (a.t < a.dur) continue;
+      if (this.fireArrows && this.firePatches > 0 && !a.boss) {
+        // A couple of fire arrows per volley set the ground alight where they land.
+        this.firePatches--;
+        this.fires.push({ x0: a.x1 - 16, x1: a.x1 + 16, y0: a.y1 - 16, y1: a.y1 + 16, on: 0, off: 0, t: 0, tick: 0.2, ours: true, ttl: 2.5 });
+      }
       if (a.boss) this.hitBoss(a.dmg * BOSS_ARROW);
       else if (a.foe && a.foe.alive) this.hitFoe(a.foe, a.dmg);
       else {

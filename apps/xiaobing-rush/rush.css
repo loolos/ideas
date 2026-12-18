@@ -127,6 +127,12 @@
 }
 
 .xr-level {
+  width: 100%;
+  min-height: 56px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -135,6 +141,11 @@
   border-radius: 12px;
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
+}
+
+.xr-level:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .xr-stars {

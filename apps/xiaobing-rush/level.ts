@@ -3,21 +3,32 @@
 
 export type Effect =
   | { kind: 'inf' | 'arc'; op: '+' | 'x' | '-'; n: number }
-  | { kind: 'arrow'; n: number };
+  | { kind: 'arrow'; n: number }
+  /** Fire arrows for the rest of the level: a couple per volley set the ground alight. */
+  | { kind: 'fire' };
 
 export interface LevelEvent {
   y: number;
   gates?: Array<{ x: number; w: number; fx: Effect }>;
   /** wide: a line squad stretched across the road, that many units wide. hp: hits per soldier. */
   /** cav: a troop of riders that charge you when you come close. */
-  squad?: { x: number; n: number; banner?: boolean; hp?: number; wide?: number; cav?: boolean };
-  boss?: { x: number; hp: number };
+  /** bow: enemy archers at the roadside that rain arrows on you after a red warning circle. */
+  squad?: { x: number; n: number; banner?: boolean; hp?: number; wide?: number; cav?: boolean; bow?: boolean };
+  /** Burning ground from x0 to x1, h deep: burns for on seconds, dies down for off, starting phase seconds in. */
+  fire?: { x0: number; x1: number; h: number; on: number; off: number; phase?: number };
+  /** kind rider: a mounted boss who charges back and forth instead of walking and sweeping. */
+  boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' };
 }
 
 export interface Level {
   name: string;
+  /** Darker ground for night battles. */
+  night?: boolean;
   year: string;
   intro: string[];
+  /** Result card title on a win, and a hint shown after a defeat. */
+  winTitle: string;
+  tip: string;
   start: { inf: number; arc: number };
   /** A banner squad's flag calls up recruitCount soldiers every recruitEvery seconds. */
   recruitEvery: number;
@@ -32,6 +43,7 @@ export interface Level {
 const inf = (op: '+' | 'x' | '-', n: number): Effect => ({ kind: 'inf', op, n });
 const arc = (op: '+' | 'x' | '-', n: number): Effect => ({ kind: 'arc', op, n });
 const arrow: Effect = { kind: 'arrow', n: 1 };
+const fire: Effect = { kind: 'fire' };
 
 /** Two gates side by side across the whole road: you must take one of them. Pair
  * two good gates or two bad ones, so the pick is a real trade-off. */
@@ -43,9 +55,11 @@ const pair = (y: number, left: Effect, right: Effect): LevelEvent => ({
   ],
 });
 
-export const LEVEL: Level = {
+const HUANGJIN: Level = {
   name: '黄巾之乱',
   year: '中平元年（184）',
+  winTitle: '渠帅授首！',
+  tip: '黄旗敌阵会一直招兵，要早点冲进去砍倒旗手；躲开的敌人会从背后追上来。',
   intro: [
     '阿牛刚进曹营就被塞了一杆枪，跟着一队新兵去剿黄巾。',
     '点屏幕或按住拖动，队伍就往那儿走，前后左右都行。每排门必须二选一：蓝门两扇都加人，挑更划算的；红门两扇都扣人，挑损失小的。弓兵会自己放箭；步兵撞上敌人就拼命，每个步兵能挨两下，弓兵一碰就倒。',
@@ -90,6 +104,55 @@ export const LEVEL: Level = {
     pair(2570, inf('x', 2), arc('+', 6)),
     { y: 2660, squad: { x: 300, n: 5, cav: true } },
     { y: 2730, squad: { x: 150, n: 16, banner: true, hp: 2 } },
-    { y: 2890, boss: { x: 180, hp: 45 } },
+    { y: 2890, boss: { x: 180, hp: 45, name: '黄巾渠帅' } },
   ],
 };
+
+const PUYANG: Level = {
+  name: '濮阳夜战',
+  year: '兴平元年（194）',
+  winTitle: '吕布败走！',
+  tip: '红圈是敌人的箭雨，看见就挪开；火快烧起来时地面会闪红。吕布冲完会勒马喘气，那时围上去砍。',
+  night: true,
+  intro: [
+    '曹操趁夜偷袭濮阳，城里的田氏答应开东门做内应。阿牛跟着前军摸黑进了城，身后的城门却烧了起来。',
+    '城墙边和箭楼上站着敌弓兵。他们放箭前，你脚下会先亮一个红圈，赶紧挪开，或者冲过去先把弓兵砍了。',
+    '城里到处着火，有的地方火烧一阵灭一阵，踩进火里每过一会儿就掉一次血，敌人也一样。看准火灭的空当再过。',
+    '路上有「火箭」门：拿到以后你的箭带火，落地烧出一小片火，专烧挤成一团的敌阵。',
+    '吕布骑着赤兔追来了。他会瞄准你冲锋，一路撞穿队伍，冲完要勒马喘口气，只有这时才砍得动他。冲锋前躲开，他停下就围上去。',
+  ],
+  start: { inf: 6, arc: 3 },
+  recruitEvery: 3.5,
+  recruitCount: 3,
+  bannerBonus: 3,
+  stars: [15, 30],
+  events: [
+    pair(200, inf('+', 5), arc('+', 4)),
+    { y: 340, squad: { x: 120, n: 5 } },
+    { y: 380, squad: { x: 250, n: 5 } },
+    { y: 520, squad: { x: 40, n: 3, bow: true } },
+    pair(640, arc('+', 4), inf('+', 6)),
+    { y: 780, fire: { x0: 0, x1: 190, h: 80, on: 4, off: 3 } },
+    { y: 800, squad: { x: 270, n: 6 } },
+    { y: 960, squad: { x: 120, n: 6 } },
+    { y: 1000, squad: { x: 320, n: 4, bow: true } },
+    pair(1120, fire, inf('x', 2)),
+    { y: 1260, squad: { x: 40, n: 3, bow: true } },
+    { y: 1300, squad: { x: 200, n: 14, banner: true } },
+    { y: 1440, fire: { x0: 170, x1: 360, h: 80, on: 3, off: 3 } },
+    pair(1680, inf('-', 4), arc('-', 2)),
+    { y: 1800, squad: { x: 110, n: 7 } },
+    { y: 1830, squad: { x: 260, n: 7 } },
+    { y: 1940, squad: { x: 300, n: 4, cav: true } },
+    pair(2060, inf('+', 10), arc('+', 4)),
+    { y: 2200, squad: { x: 180, n: 24, wide: 300 } },
+    { y: 2270, squad: { x: 180, n: 4, bow: true } },
+    { y: 2400, fire: { x0: 110, x1: 250, h: 70, on: 3, off: 2.5 } },
+    pair(2500, arrow, inf('+', 8)),
+    { y: 2620, squad: { x: 150, n: 16, banner: true, hp: 2 } },
+    { y: 2700, squad: { x: 320, n: 5, bow: true } },
+    { y: 2900, boss: { x: 180, hp: 40, name: '吕布', kind: 'rider' } },
+  ],
+};
+
+export const LEVELS: Level[] = [HUANGJIN, PUYANG];

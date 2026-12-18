@@ -1,7 +1,7 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { BOSS_REACH, CAV_RANGE, W, type World } from './engine';
-import { ATK_FRAMES, ATTACK_UP, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
+import { BOSS_REACH, CAV_RANGE, W, fireBurning, fireWarning, type Fire, type World } from './engine';
+import { ATK_FRAMES, ATTACK_UP, FIRE, FIRE_FRAMES, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
 const TILE = 40;
@@ -17,6 +17,8 @@ const IMG = {
   bow: load(SPRITES.bow),
   bowAtk: load(SPRITES.bowAtk),
   foe: load(SPRITES.foe),
+  foeBow: load(SPRITES.foeBow),
+  fire: load(FIRE),
   horse: load(SPRITES.horse),
   boss: load(SPRITES.boss),
   ground: load(GROUND),
@@ -57,6 +59,9 @@ export class Renderer {
     const Y = (y: number) => vh - (y - w.camY);
 
     this.ground(w, Y);
+    for (const f of w.fires) this.fire(f, Y, now, vh);
+    // Night darkens only the ground, so units, gates and warnings stay easy to read.
+    if (w.level.night) this.night(w, Y);
 
     // Waiting riders show how close you can get before they charge.
     for (const sq of w.squads) {
@@ -76,13 +81,13 @@ export class Renderer {
     for (const g of w.gates) {
       const sy = Y(g.y);
       if (sy < -40 || sy > vh + 40) continue;
-      const bad = g.fx.kind !== 'arrow' && g.fx.op === '-';
+      const bad = 'op' in g.fx && g.fx.op === '-';
       ctx.globalAlpha = g.taken ? 0.25 : g.used ? 0.35 : 0.92;
       const x0 = g.x - g.w / 2;
       ctx.fillStyle = '#6b4423';
       ctx.fillRect(x0 - 3, sy - 26, 6, 30);
       ctx.fillRect(x0 + g.w - 3, sy - 26, 6, 30);
-      ctx.fillStyle = bad ? '#c83a3a' : g.fx.kind === 'arrow' ? '#d98a1c' : '#2f6fde';
+      ctx.fillStyle = bad ? '#c83a3a' : g.fx.kind === 'fire' ? '#e2561b' : g.fx.kind === 'arrow' ? '#d98a1c' : '#2f6fde';
       ctx.fillRect(x0, sy - 24, g.w, 22);
       ctx.strokeStyle = 'rgba(255,255,255,0.7)';
       ctx.lineWidth = 1.5;
@@ -127,7 +132,7 @@ export class Renderer {
               if (f.hp < 3) this.bar(f.x, sy - 20, 20, f.hp / 3, '#c83a3a');
               return;
             }
-            this.frame(IMG.foe, MOV_FRAMES, WALK_DOWN + step, f.x, sy, SIZE);
+            this.frame(sq.bow ? IMG.foeBow : IMG.foe, MOV_FRAMES, WALK_DOWN + step, f.x, sy, SIZE);
             if (f.bearer) this.flag(f.x, sy, sq.recruit);
             else if (f.hp >= 2) this.chevrons(f.x, sy - SIZE / 2 - 2, f.hp - 1);
           },
@@ -149,11 +154,27 @@ export class Renderer {
             ctx.arc(b.x, sy, BOSS_REACH * (0.5 + 0.5 * p), 0, Math.PI * 2);
             ctx.stroke();
           }
+          if (b.kind === 'rider' && b.phase === 'aim') {
+            // Where he is about to charge: a dashed line to his mark.
+            ctx.strokeStyle = 'rgba(255,60,40,0.85)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.beginPath();
+            ctx.moveTo(b.x, sy);
+            ctx.lineTo(b.aimX, Y(b.aimY));
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
           if (b.hurt > 0) ctx.globalAlpha = 0.5;
-          this.frame(IMG.boss, MOV_FRAMES, WALK_DOWN + step, b.x, sy, 36);
+          if (b.kind === 'rider') {
+            const side = Math.abs(b.vx) > Math.abs(b.vy);
+            const i = b.phase !== 'charge' ? IDLE_DOWN : side ? WALK_LEFT + step : b.vy > 0 ? WALK_UP + step : WALK_DOWN + step;
+            this.frame(IMG.horse, MOV_FRAMES, i, b.x, sy, 46, b.phase === 'charge' && side && b.vx > 0);
+          } else this.frame(IMG.boss, MOV_FRAMES, WALK_DOWN + step, b.x, sy, 36);
           ctx.globalAlpha = 1;
           this.bar(b.x, sy - 30, 64, b.hp / b.maxHp, '#c83a3a');
-          this.text('黄巾渠帅', b.x, sy - 40, 12, '#fff');
+          this.text(b.name, b.x, sy - 40, 12, '#fff');
+          if (b.kind === 'rider' && b.phase === 'rest') this.text('破绽！', b.x, sy + 30, 13, '#fff27a');
         },
       });
     }
@@ -184,6 +205,37 @@ export class Renderer {
       ctx.lineTo(x - (dx / l) * 8, y - (dy / l) * 8);
     }
     ctx.stroke();
+
+    // Enemy arrow rain: a red circle filling up, then a shower of strokes.
+    for (const rn of w.rains) {
+      const sy = Y(rn.y);
+      if (rn.t > 0) {
+        const p = 1 - rn.t / 0.75;
+        ctx.fillStyle = `rgba(220,30,20,${0.12 + 0.18 * p})`;
+        ctx.strokeStyle = 'rgba(255,60,40,0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rn.x, sy, rn.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rn.x, sy, rn.r * p, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,60,40,0.25)';
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#2b1d10';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const ox = (hash(i, Math.round(rn.x)) - 0.5) * rn.r * 1.6;
+          const oy = (hash(Math.round(rn.y), i) - 0.5) * rn.r * 1.6;
+          const d = (rn.fall / 0.35) * 20;
+          ctx.moveTo(rn.x + ox, sy + oy - d - 8);
+          ctx.lineTo(rn.x + ox, sy + oy - d);
+        }
+        ctx.stroke();
+      }
+    }
 
     // Death puffs
     for (const p of w.puffs) {
@@ -295,6 +347,55 @@ export class Renderer {
     this.text('招兵', x - 20, y - 42, 12, '#ffd9a8');
   }
 
+  private fire(f: Fire, Y: (y: number) => number, now: number, vh: number) {
+    const ctx = this.ctx;
+    const top = Y(f.y1);
+    const bot = Y(f.y0);
+    if (bot < -20 || top > vh + 20) return;
+    const burning = fireBurning(f);
+    if (!burning) {
+      // Embers: scorched ground, flickering red just before it flares up again.
+      const warn = fireWarning(f) && Math.floor(now * 8) % 2 === 0;
+      ctx.fillStyle = warn ? 'rgba(220,60,20,0.45)' : 'rgba(40,25,15,0.35)';
+      ctx.fillRect(f.x0, top, f.x1 - f.x0, bot - top);
+      return;
+    }
+    ctx.fillStyle = f.ours ? 'rgba(255,120,30,0.25)' : 'rgba(255,90,20,0.3)';
+    ctx.fillRect(f.x0, top, f.x1 - f.x0, bot - top);
+    if (!ready(IMG.fire)) return;
+    const size = f.ours ? 20 : 28;
+    for (let y = top + size / 2; y < bot; y += size * 0.8) {
+      for (let x = f.x0 + size / 2; x <= f.x1 - size / 3; x += size * 0.8) {
+        const i = Math.floor(now * 12 + hash(Math.round(x), Math.round(y)) * 10) % FIRE_FRAMES;
+        this.frame(IMG.fire, FIRE_FRAMES, i, x, y, size);
+      }
+    }
+  }
+
+  private night(w: World, Y: (y: number) => number) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = 'rgb(95,105,165)';
+    ctx.fillRect(0, 0, W, w.viewH);
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = (x: number, y: number, r: number, a: number) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(255,150,60,${a})`);
+      g.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    for (const f of w.fires) {
+      if (!fireBurning(f)) continue;
+      const cx = (f.x0 + f.x1) / 2;
+      const cy = Y((f.y0 + f.y1) / 2);
+      glow(cx, cy, Math.max(f.x1 - f.x0, f.y1 - f.y0) * 0.8, f.ours ? 0.2 : 0.35);
+    }
+    if (w.soldiers.length > 0) glow(w.ax, Y(w.ay), 90, 0.18);
+    ctx.restore();
+  }
+
   private chevrons(x: number, y: number, n: number) {
     const ctx = this.ctx;
     ctx.strokeStyle = '#ffd34d';
@@ -334,6 +435,7 @@ export class Renderer {
 
 export function gateLabel(fx: World['gates'][number]['fx']): string {
   if (fx.kind === 'arrow') return `箭数 +${fx.n}`;
+  if (fx.kind === 'fire') return '火箭';
   const name = fx.kind === 'inf' ? '步兵' : '弓兵';
   return `${name} ${fx.op === 'x' ? '×' : fx.op === '+' ? '+' : '−'}${fx.n}`;
 }
