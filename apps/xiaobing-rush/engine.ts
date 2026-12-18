@@ -19,7 +19,7 @@ const BOW_EVERY = 2.6;
 const RAIN_WARN = 0.75;
 /** Arrow rain and burning ground kill any soldier they catch (spearmen have 2 HP). */
 const RAIN_DAMAGE = 2;
-const FIRE_TICK = 1.1;
+const FIRE_TICK = 1.8;
 /** A charging boss rider. */
 const RIDER_SPEED = 170;
 /** The boss: walking speed, blade reach, and how much of an arrow's damage gets through. */
