@@ -45,7 +45,7 @@ Stars: 3 = all houses and energy ≥ 300; 2 = at most one lost; 1 = at least hal
 
 Isometric blocks on a canvas, rotatable in quarter turns, or a flat top view with ground
 heights printed in each cell (easier to tap; drag to paint raise/dig). Tap picks the
-front-most column under the finger. Zoom buttons (phones start at 1.8×); when zoomed,
+front-most column under the finger. The whole game fits one phone screen; the map starts fitted to its box and zooms to 3×; when zoomed,
 touch drags scroll the map.
 
 Two ways to build: tap a cell first, then press tools (each press acts on that cell), or
