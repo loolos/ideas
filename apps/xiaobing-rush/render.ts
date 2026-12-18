@@ -1,6 +1,6 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { LEVEL_NAME, W, type World } from './engine';
+import { W, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, GROUND, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
@@ -104,7 +104,7 @@ export class Renderer {
           y: f.y,
           draw: () => {
             this.frame(IMG.foe, MOV_FRAMES, WALK_DOWN + step, f.x, sy, SIZE);
-            if (f.bearer) this.flag(f.x, sy, sq.charge);
+            if (f.bearer) this.flag(f.x, sy, sq.recruit);
             else if (f.hp >= 2) this.chevrons(f.x, sy - SIZE / 2 - 2, f.hp - 1);
           },
         });
@@ -127,12 +127,12 @@ export class Renderer {
     items.sort((a, c) => c.y - a.y);
     for (const it of items) it.draw();
 
-    // Squad labels: level and how much is left to charge.
+    // Banner squads show their head count, which keeps growing.
     for (const sq of w.squads) {
       if (!sq.awake || sq.foes.length === 0) continue;
       const top = Math.max(...sq.foes.map((f) => f.y));
       const sy = Y(top) - (sq.hasBearer ? 50 : 20);
-      if (sq.level > 1 || sq.banner) this.text(`${LEVEL_NAME[sq.level]} ${sq.foes.length}`, sq.x, sy, 12, '#ffe7a8');
+      if (sq.banner) this.text(`${sq.foes.length}人`, sq.x, sy - 4, 12, '#ffe7a8');
     }
 
     // Arrows fly in a low arc.
@@ -235,7 +235,7 @@ export class Renderer {
     this.ctx.drawImage(img, i * fw, 0, fw, img.naturalHeight, x - size / 2, y - size / 2, size, size);
   }
 
-  private flag(x: number, y: number, charge: number) {
+  private flag(x: number, y: number, recruit: number) {
     const ctx = this.ctx;
     ctx.strokeStyle = '#5a3a1a';
     ctx.lineWidth = 2;
@@ -250,7 +250,8 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('黄', x + 16, y - 27);
-    this.bar(x, y - 42, 40, charge, '#ff8a1c');
+    this.bar(x + 8, y - 42, 34, recruit, '#ff8a1c');
+    this.text('招兵', x - 20, y - 42, 12, '#ffd9a8');
   }
 
   private chevrons(x: number, y: number, n: number) {

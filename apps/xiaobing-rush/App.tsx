@@ -264,7 +264,7 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
                 剩 {LEVEL.stars[0]} 人两星，{LEVEL.stars[1]} 人三星。
               </p>
             )}
-            {!result.won && <p className="xr-muted xr-small">将旗下的蓄势条涨满敌人就会变强，要早点冲进去。</p>}
+            {!result.won && <p className="xr-muted xr-small">黄旗敌阵会一直招兵，要早点冲进去砍倒旗手；躲开的敌人会从背后追上来。</p>}
             <Button variant="primary" className="xr-big" onClick={onRetry}>
               再来一次
             </Button>
