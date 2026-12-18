@@ -30,11 +30,11 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
   return out;
 }
 
-/** Name choices for a thing: its own and others of the same kind. */
+/** Name choices for a thing, as ids: its own and others of the same kind. */
 export function nameChoices(thing: Thing, count: number, rand: () => number = Math.random): string[] {
   const others = THINGS.filter((t) => t.id !== thing.id && t.kind === thing.kind);
-  const wrong = shuffle(others, rand).slice(0, count - 1).map((t) => t.name);
-  return shuffle([thing.name, ...wrong], rand);
+  const wrong = shuffle(others, rand).slice(0, count - 1).map((t) => t.id);
+  return shuffle([thing.id, ...wrong], rand);
 }
 
 /** Dawn of `day` (1-based): the memory machine gives back one memory. */
