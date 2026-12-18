@@ -25,7 +25,7 @@ const ISO_MAX_Z = 9;
 export function layout(v: View): Layout {
   if (v.mode === 'top') {
     const cell = Math.min(64, Math.floor(v.width / W));
-    return { hw: 0, hh: 0, hz: 0, ox: Math.floor((v.width - cell * W) / 2), oy: 0, height: cell * D, cell };
+    return { hw: 0, hh: 0, hz: 0, ox: Math.floor((v.width - cell * W) / 2), oy: 0, height: cell * D + Math.ceil(cell * 0.7), cell };
   }
   const hw = Math.min(40, Math.floor(v.width / (W + D)));
   const hh = hw / 2;
@@ -38,7 +38,7 @@ export function layout(v: View): Layout {
     hz,
     ox: v.width / 2 - ((nu - nv) / 2) * hw,
     oy: top,
-    height: Math.ceil(top + (W + D) * hh + 8),
+    height: Math.ceil(top + (W + D) * hh + hw * 1.2 + 6),
     cell: 0,
   };
 }
@@ -189,6 +189,53 @@ export function draw(
       }
     }
   }
+  drawOutletArrows(ctx, w, L, v.rot);
+}
+
+/** Rotated (u, v) of a world point; works for fractional coordinates. */
+function toRot(rot: number, x: number, y: number): [number, number] {
+  switch (rot) {
+    case 1:
+      return [D - 1 - y, x];
+    case 2:
+      return [W - 1 - x, D - 1 - y];
+    case 3:
+      return [y, W - 1 - x];
+    default:
+      return [x, y];
+  }
+}
+
+function arrow(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, head: number) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - head * Math.cos(a - 0.5), y1 - head * Math.sin(a - 0.5));
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - head * Math.cos(a + 0.5), y1 - head * Math.sin(a + 0.5));
+  ctx.stroke();
+}
+
+/** Arrows past the downstream edge: the only edge where water leaves the map. */
+function drawOutletArrows(ctx: CanvasRenderingContext2D, w: World, L: Layout, rot: number) {
+  const scr = (x: number, y: number, z: number): [number, number] => {
+    const [u, vv] = toRot(rot, x, y);
+    return [L.ox + (u - vv) * L.hw, L.oy + (u + vv) * L.hh - z * L.hz];
+  };
+  ctx.lineCap = 'round';
+  for (const [color, width] of [['rgba(255,255,255,0.9)', 4], ['#0b57c9', 2]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (let x = 0; x < W; x++) {
+      const c = w.cells[idx(x, D - 1)];
+      const z = solid(c) + c.water;
+      const [x0, y0] = scr(x, D - 1 + 0.35, z);
+      const [x1, y1] = scr(x, D - 1 + 1.05, z);
+      arrow(ctx, x0, y0, x1, y1, L.hw * 0.45);
+    }
+  }
 }
 
 function drawTop(ctx: CanvasRenderingContext2D, w: World, L: Layout, sel: number | null, maxDepth: Float32Array | null) {
@@ -244,6 +291,16 @@ function drawTop(ctx: CanvasRenderingContext2D, w: World, L: Layout, sel: number
   }
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   for (const x of INLETS) ctx.fillText('↓', L.ox + x * s + s / 2, s / 2);
+  // Outlet strip below the last row: water leaves the map only here.
+  ctx.lineCap = 'round';
+  for (const [color, width] of [['rgba(255,255,255,0.9)', 4], ['#0b57c9', 2]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (let x = 0; x < W; x++) {
+      const cx = L.ox + x * s + s / 2;
+      arrow(ctx, cx, D * s + 2, cx, D * s + s * 0.6, s * 0.25);
+    }
+  }
   if (sel !== null) {
     ctx.strokeStyle = '#ffd400';
     ctx.lineWidth = 3;

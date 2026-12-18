@@ -337,7 +337,7 @@ export function App() {
               －
             </button>
           </div>
-          <div className="fl-legend fl-muted">上游 ↓ 白点处来水，水从下游边流走{zoom > 0 && '。放大后用手指拖动地图'}</div>
+          <div className="fl-legend fl-muted">上游白点处来水；水只能从画着蓝色箭头的下游边流出地图，其他三边都是墙{zoom > 0 && '。放大后用手指拖动地图'}</div>
         </div>
         <p className="fl-msg" aria-live="polite">
           {msg}
