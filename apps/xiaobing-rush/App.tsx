@@ -3,7 +3,7 @@ import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { Sfx } from './audio';
 import { World } from './engine';
-import { LEVEL } from './level';
+import { LEVELS, type Level } from './level';
 import { Renderer } from './render';
 import './rush.css';
 
@@ -23,7 +23,9 @@ type Screen = 'menu' | 'intro' | 'play';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('menu');
-  const [best, setBest] = useState(() => storage.get<number>('best', 0));
+  // Best stars per level; the first version kept one number under 'best'.
+  const [best, setBest] = useState<number[]>(() => storage.get<number[]>('stars', [storage.get<number>('best', 0)]));
+  const [lv, setLv] = useState(0);
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(() => storage.get<boolean>('muted', false));
@@ -33,10 +35,18 @@ export function App() {
   }, [muted]);
 
   const finish = (r: Result) => {
-    if (r.won && r.stars > best) {
-      storage.set('best', r.stars);
-      setBest(r.stars);
+    if (r.won && r.stars > (best[lv] ?? 0)) {
+      const next = [...best];
+      next[lv] = r.stars;
+      storage.set('stars', next);
+      setBest(next);
     }
+  };
+  const play = () => {
+    sfx.unlock();
+    setPaused(false);
+    setRun((n) => n + 1);
+    setScreen('play');
   };
 
   return (
@@ -65,25 +75,28 @@ export function App() {
       {screen === 'menu' && (
         <Menu
           best={best}
-          onStart={() => {
+          onPick={(i) => {
             sfx.unlock();
+            setLv(i);
             setScreen('intro');
           }}
         />
       )}
       {screen === 'intro' && (
-        <Intro
-          onGo={() => {
-            sfx.unlock();
-            setPaused(false);
-            setRun((n) => n + 1);
-            setScreen('play');
-          }}
-        />
+        <Intro level={LEVELS[lv]} onGo={play} />
       )}
       {screen === 'play' && (
         <Field
           key={run}
+          level={LEVELS[lv]}
+          onNext={
+            lv + 1 < LEVELS.length
+              ? () => {
+                  setLv(lv + 1);
+                  setScreen('intro');
+                }
+              : undefined
+          }
           paused={paused}
           onPause={setPaused}
           onFinish={finish}
@@ -98,7 +111,7 @@ export function App() {
   );
 }
 
-function Menu({ best, onStart }: { best: number; onStart: () => void }) {
+function Menu({ best, onPick }: { best: number[]; onPick: (i: number) => void }) {
   return (
     <div className="xr-menu">
       <div className="xr-menu__art" aria-hidden="true">
@@ -106,34 +119,40 @@ function Menu({ best, onStart }: { best: number; onStart: () => void }) {
         <span className="xr-gate xr-gate--good">弓兵 +4</span>
       </div>
       <p className="xr-lead">带着一队小兵一路往前冲：点屏幕指挥走位，挑门加人，弓兵放箭，步兵拼刀，最后打倒敌将。</p>
-      <div className="xr-level">
-        <div>
-          <strong>第一关 · {LEVEL.name}</strong>
-          <div className="xr-muted">{LEVEL.year}</div>
-        </div>
-        <div className="xr-stars" aria-label={`最好成绩 ${best} 星`}>
-          {[1, 2, 3].map((i) => (
-            <span key={i} className={i <= best ? 'on' : ''}>
-              ★
-            </span>
-          ))}
-        </div>
-      </div>
-      <Button variant="primary" className="xr-big" onClick={onStart}>
-        出发
-      </Button>
-      <p className="xr-muted xr-small">更多关卡以后再加。</p>
+      {LEVELS.map((level, i) => {
+        // A level opens once the one before it has been won.
+        const open = i === 0 || (best[i - 1] ?? 0) > 0;
+        const stars = best[i] ?? 0;
+        return (
+          <button key={level.name} type="button" className="xr-level" disabled={!open} onClick={() => onPick(i)}>
+            <div>
+              <strong>
+                第{'一二三四五六七八九'[i]}关 · {level.name}
+              </strong>
+              <div className="xr-muted">{open ? level.year : '🔒 打赢上一关解锁'}</div>
+            </div>
+            <div className="xr-stars" aria-label={`最好成绩 ${stars} 星`}>
+              {[1, 2, 3].map((k) => (
+                <span key={k} className={k <= stars ? 'on' : ''}>
+                  ★
+                </span>
+              ))}
+            </div>
+          </button>
+        );
+      })}
+      <p className="xr-muted xr-small">点一关开始。更多关卡以后再加。</p>
     </div>
   );
 }
 
-function Intro({ onGo }: { onGo: () => void }) {
+function Intro({ level, onGo }: { level: Level; onGo: () => void }) {
   return (
     <article className="xr-intro">
       <p className="xr-muted">
-        {LEVEL.year} · {LEVEL.name}
+        {level.year} · {level.name}
       </p>
-      {LEVEL.intro.map((p, i) => (
+      {level.intro.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
       <Button variant="primary" className="xr-big" onClick={onGo}>
@@ -144,6 +163,8 @@ function Intro({ onGo }: { onGo: () => void }) {
 }
 
 interface FieldProps {
+  level: Level;
+  onNext?: () => void;
   paused: boolean;
   onPause: (p: boolean) => void;
   onFinish: (r: Result) => void;
@@ -151,7 +172,7 @@ interface FieldProps {
   onMenu: () => void;
 }
 
-function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
+function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
@@ -172,7 +193,7 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
   useEffect(() => {
     const box = boxRef.current!;
     const canvas = canvasRef.current!;
-    const world = new World(LEVEL);
+    const world = new World(level);
     const view = new Renderer(canvas);
 
     const fit = () => {
@@ -254,6 +275,8 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
       window.removeEventListener('keydown', key);
       document.removeEventListener('visibilitychange', hide);
     };
+    // The level never changes for a mounted field: a new run remounts it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -278,7 +301,7 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
       {result && (
         <div className="xr-overlay">
           <div className="xr-card">
-            <h2>{result.won ? '渠帅授首！' : '全军覆没'}</h2>
+            <h2>{result.won ? level.winTitle : '全军覆没'}</h2>
             {result.won && (
               <div className="xr-stars xr-stars--big" aria-label={`${result.stars} 星`}>
                 {[1, 2, 3].map((i) => (
@@ -293,11 +316,16 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
             </p>
             {result.won && result.stars < 3 && (
               <p className="xr-muted xr-small">
-                剩 {LEVEL.stars[0]} 人两星，{LEVEL.stars[1]} 人三星。
+                剩 {level.stars[0]} 人两星，{level.stars[1]} 人三星。
               </p>
             )}
-            {!result.won && <p className="xr-muted xr-small">黄旗敌阵会一直招兵，要早点冲进去砍倒旗手；躲开的敌人会从背后追上来。</p>}
-            <Button variant="primary" className="xr-big" onClick={onRetry}>
+            {!result.won && <p className="xr-muted xr-small">{level.tip}</p>}
+            {result.won && onNext && (
+              <Button variant="primary" className="xr-big" onClick={onNext}>
+                下一关
+              </Button>
+            )}
+            <Button variant={result.won && onNext ? 'default' : 'primary'} className="xr-big" onClick={onRetry}>
               再来一次
             </Button>
             <Button variant="ghost" className="xr-big" onClick={onMenu}>
