@@ -1,0 +1,307 @@
+// Draws a World on a canvas. Everything is in world units (the road is W wide);
+// one transform scales them to the canvas, and Y() turns world y into screen y.
+import { LEVEL_NAME, W, type World } from './engine';
+import { ATK_FRAMES, ATTACK_UP, GROUND, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_UP } from './sprites';
+
+const SIZE = 22; // soldier sprite size
+const TILE = 40;
+
+function load(src: string) {
+  const img = new Image();
+  img.src = src;
+  return img;
+}
+
+const IMG = {
+  spear: load(SPRITES.spear),
+  bow: load(SPRITES.bow),
+  bowAtk: load(SPRITES.bowAtk),
+  foe: load(SPRITES.foe),
+  boss: load(SPRITES.boss),
+  ground: load(GROUND),
+  trees: TREES.map(load),
+};
+
+const ready = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
+
+/** Cheap stable hash for picking decorations per tile. */
+const hash = (a: number, b: number) => {
+  let h = (a * 374761393 + b * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+export class Renderer {
+  private ctx: CanvasRenderingContext2D;
+  scale = 1;
+
+  constructor(private canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext('2d')!;
+  }
+
+  /** Fit the canvas to its box; returns the visible world height. */
+  resize(cssW: number, cssH: number): number {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(cssW * dpr);
+    this.canvas.height = Math.round(cssH * dpr);
+    this.scale = cssW / W;
+    this.ctx.setTransform(this.scale * dpr, 0, 0, this.scale * dpr, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
+    return cssH / this.scale;
+  }
+
+  draw(w: World, now: number) {
+    const ctx = this.ctx;
+    const vh = w.viewH;
+    const Y = (y: number) => vh - (y - w.camY);
+
+    this.ground(w, Y);
+
+    // Gates
+    for (const g of w.gates) {
+      const sy = Y(g.y);
+      if (sy < -40 || sy > vh + 40) continue;
+      const bad = g.fx.kind !== 'arrow' && g.fx.op === '-';
+      ctx.globalAlpha = g.taken ? 0.25 : g.used ? 0.35 : 0.92;
+      const x0 = g.x - g.w / 2;
+      ctx.fillStyle = '#6b4423';
+      ctx.fillRect(x0 - 3, sy - 26, 6, 30);
+      ctx.fillRect(x0 + g.w - 3, sy - 26, 6, 30);
+      ctx.fillStyle = bad ? '#c83a3a' : g.fx.kind === 'arrow' ? '#d98a1c' : '#2f6fde';
+      ctx.fillRect(x0, sy - 24, g.w, 22);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x0 + 2, sy - 22, g.w - 4, 18);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(gateLabel(g.fx), g.x, sy - 12.5);
+      ctx.globalAlpha = 1;
+    }
+
+    // Units, far ones first so near ones overlap them.
+    type Item = { y: number; draw: () => void };
+    const items: Item[] = [];
+    const step = Math.floor(now * 6) % 2;
+    for (const s of w.soldiers) {
+      const img = s.kind === 0 ? IMG.spear : IMG.bow;
+      items.push({
+        y: s.y,
+        draw: () => {
+          if (s.kind === 1 && s.shoot > 0 && ready(IMG.bowAtk)) {
+            const f = ATTACK_UP + Math.min(3, Math.floor((0.35 - s.shoot) / 0.09));
+            this.frame(IMG.bowAtk, ATK_FRAMES, f, s.x, Y(s.y), SIZE * 4 / 3);
+          } else this.frame(img, MOV_FRAMES, WALK_UP + step, s.x, Y(s.y), SIZE);
+        },
+      });
+    }
+    for (const sq of w.squads) {
+      for (const f of sq.foes) {
+        const sy = Y(f.y);
+        if (sy < -30 || sy > vh + 30) continue;
+        items.push({
+          y: f.y,
+          draw: () => {
+            this.frame(IMG.foe, MOV_FRAMES, WALK_DOWN + step, f.x, sy, SIZE);
+            if (f.bearer) this.flag(f.x, sy, sq.charge);
+            else if (f.hp >= 2) this.chevrons(f.x, sy - SIZE / 2 - 2, f.hp - 1);
+          },
+        });
+      }
+    }
+    const b = w.boss;
+    if (b && b.alive) {
+      items.push({
+        y: b.y,
+        draw: () => {
+          const sy = Y(b.y);
+          if (b.hurt > 0) ctx.globalAlpha = 0.5;
+          this.frame(IMG.boss, MOV_FRAMES, WALK_DOWN + step, b.x, sy, 36);
+          ctx.globalAlpha = 1;
+          this.bar(b.x, sy - 30, 64, b.hp / b.maxHp, '#c83a3a');
+          this.text('黄巾渠帅', b.x, sy - 40, 12, '#fff');
+        },
+      });
+    }
+    items.sort((a, c) => c.y - a.y);
+    for (const it of items) it.draw();
+
+    // Squad labels: level and how much is left to charge.
+    for (const sq of w.squads) {
+      if (!sq.awake || sq.foes.length === 0) continue;
+      const top = Math.max(...sq.foes.map((f) => f.y));
+      const sy = Y(top) - (sq.hasBearer ? 50 : 20);
+      if (sq.level > 1 || sq.banner) this.text(`${LEVEL_NAME[sq.level]} ${sq.foes.length}`, sq.x, sy, 12, '#ffe7a8');
+    }
+
+    // Arrows fly in a low arc.
+    ctx.strokeStyle = '#2b1d10';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (const a of w.arrows) {
+      if (a.t < 0) continue;
+      const p = Math.min(1, a.t / a.dur);
+      const x = a.x0 + (a.x1 - a.x0) * p;
+      const y = Y(a.y0 + (a.y1 - a.y0) * p) - Math.sin(Math.PI * p) * 14;
+      const dx = a.x1 - a.x0;
+      const dy = -(a.y1 - a.y0) - Math.cos(Math.PI * p) * 14 * Math.PI;
+      const l = Math.hypot(dx, dy) || 1;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - (dx / l) * 8, y - (dy / l) * 8);
+    }
+    ctx.stroke();
+
+    // Death puffs
+    for (const p of w.puffs) {
+      ctx.globalAlpha = 1 - p.t / 0.4;
+      ctx.fillStyle = p.red ? '#ffb0a0' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p.x, Y(p.y), 4 + p.t * 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Army count badge
+    if (w.soldiers.length > 0) {
+      const top = Math.max(...w.soldiers.map((s) => s.y));
+      const label = `步 ${w.infantry} · 弓 ${w.archers}${w.arrowMult > 1 ? ` · 箭×${w.arrowMult}` : ''}`;
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      const tw = ctx.measureText(label).width + 14;
+      const bx = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, w.ax));
+      const by = Math.max(12, Y(top) - SIZE / 2 - 14);
+      ctx.fillStyle = 'rgba(20,40,90,0.85)';
+      roundRect(ctx, bx - tw / 2, by - 10, tw, 20, 10);
+      ctx.fill();
+      this.text(label, bx, by, 13, '#fff', false);
+    }
+
+    // Floating texts
+    for (const f of w.floats) {
+      ctx.globalAlpha = Math.min(1, 2 * (1.4 - f.t));
+      this.text(f.text, Math.max(50, Math.min(W - 50, f.x)), Y(f.y), 17, f.good ? '#fff7c2' : '#ffc2c2');
+    }
+    ctx.globalAlpha = 1;
+
+    // Progress along the level
+    const end = w.level.events[w.level.events.length - 1].y;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(0, 0, W, 4);
+    ctx.fillStyle = '#ffd34d';
+    ctx.fillRect(0, 0, W * Math.min(1, (w.camY + vh * 0.8) / end), 4);
+
+    if (w.time < 4 && w.status === 'playing') {
+      ctx.globalAlpha = Math.min(1, 4 - w.time);
+      this.text('点屏幕或按住拖动，指挥队伍走位', W / 2, vh * 0.55, 15, '#fff');
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  private ground(w: World, Y: (y: number) => number) {
+    const ctx = this.ctx;
+    const vh = w.viewH;
+    ctx.fillStyle = '#8fae5a';
+    ctx.fillRect(0, 0, W, vh);
+    const first = Math.floor(w.camY / TILE);
+    const rows = Math.ceil(vh / TILE) + 1;
+    const cols = Math.ceil(W / TILE);
+    for (let r = first; r <= first + rows; r++) {
+      const sy = Y((r + 1) * TILE);
+      for (let c = 0; c < cols; c++) {
+        if (ready(IMG.ground)) ctx.drawImage(IMG.ground, c * TILE, sy, TILE + 0.5, TILE + 0.5);
+        // A few trees along the two edges, for a sense of speed.
+        const edge = c === 0 || c === cols - 1;
+        if (edge && hash(r, c) < 0.35) {
+          const t = IMG.trees[Math.floor(hash(c, r) * IMG.trees.length)];
+          if (ready(t)) {
+            ctx.globalAlpha = 0.9;
+            ctx.drawImage(t, c === 0 ? -TILE / 2 : W - TILE / 2, sy, TILE, TILE);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+  }
+
+  private frame(img: HTMLImageElement, frames: number, i: number, x: number, y: number, size: number) {
+    if (!ready(img)) {
+      this.ctx.fillStyle = img === IMG.foe || img === IMG.boss ? '#c83a3a' : '#2f5fb8';
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, size / 3, 0, Math.PI * 2);
+      this.ctx.fill();
+      return;
+    }
+    const fw = img.naturalWidth / frames;
+    this.ctx.drawImage(img, i * fw, 0, fw, img.naturalHeight, x - size / 2, y - size / 2, size, size);
+  }
+
+  private flag(x: number, y: number, charge: number) {
+    const ctx = this.ctx;
+    ctx.strokeStyle = '#5a3a1a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 6);
+    ctx.lineTo(x + 6, y - 34);
+    ctx.stroke();
+    ctx.fillStyle = '#e8c23a';
+    ctx.fillRect(x + 7, y - 34, 18, 14);
+    ctx.fillStyle = '#7a1a10';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('黄', x + 16, y - 27);
+    this.bar(x, y - 42, 40, charge, '#ff8a1c');
+  }
+
+  private chevrons(x: number, y: number, n: number) {
+    const ctx = this.ctx;
+    ctx.strokeStyle = '#ffd34d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      ctx.moveTo(x - 4, y - i * 3);
+      ctx.lineTo(x, y - 3 - i * 3);
+      ctx.lineTo(x + 4, y - i * 3);
+    }
+    ctx.stroke();
+  }
+
+  private bar(x: number, y: number, w: number, p: number, color: string) {
+    const ctx = this.ctx;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(x - w / 2 - 1, y - 3, w + 2, 6);
+    ctx.fillStyle = color;
+    ctx.fillRect(x - w / 2, y - 2, w * Math.max(0, Math.min(1, p)), 4);
+  }
+
+  private text(s: string, x: number, y: number, size: number, color: string, outline = true) {
+    const ctx = this.ctx;
+    ctx.font = `bold ${size}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (outline) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(s, x, y);
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(s, x, y);
+  }
+}
+
+export function gateLabel(fx: World['gates'][number]['fx']): string {
+  if (fx.kind === 'arrow') return `箭数 +${fx.n}`;
+  const name = fx.kind === 'inf' ? '步兵' : '弓兵';
+  return `${name} ${fx.op === 'x' ? '×' : fx.op === '+' ? '+' : '−'}${fx.n}`;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
