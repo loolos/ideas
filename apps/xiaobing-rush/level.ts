@@ -9,7 +9,8 @@ export interface LevelEvent {
   y: number;
   gates?: Array<{ x: number; w: number; fx: Effect }>;
   /** wide: a line squad stretched across the road, that many units wide. hp: hits per soldier. */
-  squad?: { x: number; n: number; banner?: boolean; hp?: number; wide?: number };
+  /** cav: a troop of riders that charge you when you come close. */
+  squad?: { x: number; n: number; banner?: boolean; hp?: number; wide?: number; cav?: boolean };
   boss?: { x: number; hp: number };
 }
 
@@ -49,27 +50,33 @@ export const LEVEL: Level = {
     '点屏幕或按住拖动，队伍就往那儿走，前后左右都行。穿过蓝色的门加人，红色的门扣人。弓兵会自己放箭，步兵撞上敌人就拼命。',
     '举着黄旗的敌阵会不停招兵，人越来越多。要趁早冲进去砍倒旗手：步兵在敌阵里厮杀时它招不了兵，旗手一倒还能收编降兵。',
     '躲开的敌人不会消失，会从背后追上来，专砍后排的弓兵。横着排开的敌阵绕不过去，只能硬冲。',
+    '路边的敌骑兵身边有一圈红色虚线，你一进圈它们就冲过来，比你跑得快，每个要挨三下才倒。趁它们冲到前先放箭，再让前排步兵顶住。',
     '最后打倒黄巾渠帅就赢了。',
   ],
   start: { inf: 5, arc: 3 },
   recruitEvery: 3.5,
   recruitCount: 3,
   bannerBonus: 3,
-  stars: [10, 20],
+  stars: [20, 35],
   events: [
-    pair(220, inf('+', 4), arc('+', 2)),
-    { y: 430, squad: { x: 180, n: 5 } },
-    pair(640, arc('+', 3), inf('+', 5)),
-    { y: 860, squad: { x: 180, n: 14, wide: 300 } },
-    pair(1080, arrow, inf('x', 2)),
-    { y: 1300, squad: { x: 180, n: 8, banner: true } },
-    pair(1520, inf('-', 5), arc('x', 2)),
-    { y: 1720, squad: { x: 90, n: 10 } },
-    { y: 1760, squad: { x: 280, n: 8, banner: true } },
-    pair(1980, inf('+', 8), arrow),
-    { y: 2180, squad: { x: 180, n: 20, wide: 300 } },
-    pair(2400, inf('+', 10), arc('+', 4)),
-    { y: 2620, squad: { x: 180, n: 10, banner: true } },
-    { y: 2780, boss: { x: 180, hp: 20 } },
+    pair(200, inf('+', 4), arc('+', 3)),
+    { y: 420, squad: { x: 130, n: 6 } },
+    { y: 470, squad: { x: 260, n: 4 } },
+    pair(620, arc('+', 4), inf('+', 6)),
+    { y: 820, squad: { x: 180, n: 16, wide: 300 } },
+    { y: 980, squad: { x: 60, n: 4, cav: true } },
+    pair(1120, arrow, inf('x', 2)),
+    { y: 1320, squad: { x: 180, n: 14, banner: true } },
+    { y: 1380, squad: { x: 300, n: 10, hp: 2 } },
+    pair(1560, inf('-', 5), arc('+', 3)),
+    { y: 1740, squad: { x: 80, n: 16, hp: 2 } },
+    { y: 1780, squad: { x: 280, n: 14, banner: true } },
+    { y: 1900, squad: { x: 180, n: 6, cav: true } },
+    pair(2080, inf('+', 10), arc('+', 3)),
+    { y: 2260, squad: { x: 180, n: 36, wide: 300 } },
+    pair(2460, inf('+', 12), arc('+', 3)),
+    { y: 2620, squad: { x: 300, n: 6, cav: true } },
+    { y: 2700, squad: { x: 150, n: 18, banner: true, hp: 2 } },
+    { y: 2860, boss: { x: 180, hp: 25 } },
   ],
 };

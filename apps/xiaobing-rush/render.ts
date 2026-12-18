@@ -1,7 +1,7 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { W, type World } from './engine';
-import { ATK_FRAMES, ATTACK_UP, GROUND, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_UP } from './sprites';
+import { CAV_RANGE, W, type World } from './engine';
+import { ATK_FRAMES, ATTACK_UP, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
 const TILE = 40;
@@ -17,6 +17,7 @@ const IMG = {
   bow: load(SPRITES.bow),
   bowAtk: load(SPRITES.bowAtk),
   foe: load(SPRITES.foe),
+  horse: load(SPRITES.horse),
   boss: load(SPRITES.boss),
   ground: load(GROUND),
   trees: TREES.map(load),
@@ -56,6 +57,20 @@ export class Renderer {
     const Y = (y: number) => vh - (y - w.camY);
 
     this.ground(w, Y);
+
+    // Waiting riders show how close you can get before they charge.
+    for (const sq of w.squads) {
+      if (!sq.cav || sq.foes.some((f) => f.charging)) continue;
+      ctx.fillStyle = 'rgba(200,40,30,0.08)';
+      ctx.strokeStyle = 'rgba(200,40,30,0.75)';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sq.x, Y(sq.y), CAV_RANGE, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     // Gates
     for (const g of w.gates) {
@@ -103,6 +118,15 @@ export class Renderer {
         items.push({
           y: f.y,
           draw: () => {
+            if (f.horse) {
+              const vx = f.vx ?? 0;
+              const vy = f.vy ?? 0;
+              const side = Math.abs(vx) > Math.abs(vy);
+              const i = !f.charging ? IDLE_DOWN : side ? WALK_LEFT + step : vy > 0 ? WALK_UP + step : WALK_DOWN + step;
+              this.frame(IMG.horse, MOV_FRAMES, i, f.x, sy, 32, side && vx > 0);
+              if (f.hp < 3) this.bar(f.x, sy - 20, 20, f.hp / 3, '#c83a3a');
+              return;
+            }
             this.frame(IMG.foe, MOV_FRAMES, WALK_DOWN + step, f.x, sy, SIZE);
             if (f.bearer) this.flag(f.x, sy, sq.recruit);
             else if (f.hp >= 2) this.chevrons(f.x, sy - SIZE / 2 - 2, f.hp - 1);
@@ -223,15 +247,23 @@ export class Renderer {
     }
   }
 
-  private frame(img: HTMLImageElement, frames: number, i: number, x: number, y: number, size: number) {
+  private frame(img: HTMLImageElement, frames: number, i: number, x: number, y: number, size: number, flip = false) {
     if (!ready(img)) {
-      this.ctx.fillStyle = img === IMG.foe || img === IMG.boss ? '#c83a3a' : '#2f5fb8';
+      this.ctx.fillStyle = img === IMG.foe || img === IMG.boss || img === IMG.horse ? '#c83a3a' : '#2f5fb8';
       this.ctx.beginPath();
       this.ctx.arc(x, y, size / 3, 0, Math.PI * 2);
       this.ctx.fill();
       return;
     }
     const fw = img.naturalWidth / frames;
+    if (flip) {
+      this.ctx.save();
+      this.ctx.translate(x, y);
+      this.ctx.scale(-1, 1);
+      this.ctx.drawImage(img, i * fw, 0, fw, img.naturalHeight, -size / 2, -size / 2, size, size);
+      this.ctx.restore();
+      return;
+    }
     this.ctx.drawImage(img, i * fw, 0, fw, img.naturalHeight, x - size / 2, y - size / 2, size, size);
   }
 

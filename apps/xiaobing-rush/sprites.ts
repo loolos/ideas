@@ -13,6 +13,7 @@ export const SPRITES = {
   bow: new URL('./sprites/bow-blue/mov.png', import.meta.url).href,
   bowAtk: new URL('./sprites/bow-blue/atk.png', import.meta.url).href,
   foe: new URL('./sprites/spear-red/mov.png', import.meta.url).href,
+  horse: new URL('./sprites/horse-red/mov.png', import.meta.url).href,
   boss: new URL('./sprites/general-red/mov.png', import.meta.url).href,
 } as const;
 
@@ -24,4 +25,6 @@ export const ATK_FRAMES = 12;
 /** First frame of each walk cycle in mov.png and of the up attack in atk.png. */
 export const WALK_DOWN = 0;
 export const WALK_UP = 2;
+export const WALK_LEFT = 4;
+export const IDLE_DOWN = 6;
 export const ATTACK_UP = 4;
