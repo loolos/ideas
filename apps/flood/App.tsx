@@ -1,0 +1,352 @@
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { createStorage } from '../../shared/storage';
+import { AppShell, Button } from '../../shared/ui';
+import { draw, layout, pick, type View, type ViewMode } from './render';
+import {
+  COST,
+  DAYS,
+  ENERGY_GOAL,
+  ENERGY_PER_COIN,
+  INFLOW,
+  SUBSTEPS,
+  apply,
+  canUse,
+  cloneWorld,
+  endDay,
+  housesLeft,
+  newWorld,
+  stars,
+  substep,
+  weatherName,
+  type Tool,
+  type World,
+} from './sim';
+import './flood.css';
+
+const storage = createStorage('flood');
+const SAVE_KEY = 'game-v1';
+const BEST_KEY = 'best';
+
+const TOOLS: Array<{ id: Tool; label: string; hint: string }> = [
+  { id: 'raise', label: '加高', hint: `填土加高一格，筑堤用。${COST.raise} 钱` },
+  { id: 'dig', label: '挖低', hint: `挖低一格，开河道用；挖坝会拆坝。${COST.dig} 钱` },
+  { id: 'dam', label: '筑坝', hint: `筑一段高 4 格的水坝，坝后蓄水成水库。${COST.dam} 钱` },
+  { id: 'gate', label: '闸门', hint: '点坝开关闸门。开闸放水会经过水轮机发电，水头越高电越多。免费' },
+];
+
+const WEATHER_ICON: Record<string, string> = { 晴: '☀️', 小雨: '🌦', 中雨: '🌧', 大雨: '⛈', 暴雨: '🌊' };
+
+function loadGame(): World {
+  const saved = storage.get<World | null>(SAVE_KEY, null);
+  return saved && Array.isArray(saved.cells) ? saved : newWorld();
+}
+
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export function App() {
+  const worldRef = useRef<World>(loadGame());
+  const [, setTick] = useState(0);
+  const rerender = useCallback(() => setTick((t) => t + 1), []);
+  const [tool, setTool] = useState<Tool>('raise');
+  const [mode, setMode] = useState<ViewMode>('iso');
+  const [rot, setRot] = useState(0);
+  const [width, setWidth] = useState(340);
+  const [sel, setSel] = useState<number | null>(null);
+  const [msg, setMsg] = useState('选一个工具，点地图上的格子。');
+  const [running, setRunning] = useState(false);
+  const [help, setHelp] = useState(() => !storage.get('seenHelp', false));
+  const [best, setBest] = useState(() => storage.get<{ stars: number; houses: number } | null>(BEST_KEY, null));
+  const undoRef = useRef<World[]>([]);
+  const maxDepthRef = useRef<Float32Array | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dragRef = useRef<{ last: number | null } | null>(null);
+
+  const w = worldRef.current;
+  const view: View = { mode, rot, width };
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(Math.floor(el.clientWidth)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const paint = useCallback(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const v: View = { mode, rot, width };
+    const L = layout(v);
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(width * dpr) || cv.height !== Math.round(L.height * dpr)) {
+      cv.width = Math.round(width * dpr);
+      cv.height = Math.round(L.height * dpr);
+      cv.style.height = `${L.height}px`;
+    }
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(ctx, worldRef.current, v, sel, maxDepthRef.current);
+  }, [mode, rot, width, sel]);
+
+  useEffect(paint);
+
+  const actAt = (i: number) => {
+    const world = worldRef.current;
+    const why = canUse(world, tool, i);
+    setSel(i);
+    if (why) {
+      setMsg(why);
+      return;
+    }
+    undoRef.current.push(cloneWorld(world));
+    apply(world, tool, i);
+    const c = world.cells[i];
+    if (tool === 'gate') setMsg(c.gateOpen ? '开闸：水从坝下流过，带动水轮机发电。' : '关闸：坝后开始蓄水。');
+    else if (tool === 'dam') setMsg('坝筑好了，默认关闸蓄水。用「闸门」开闸发电。');
+    else setMsg(c.dam ? '这格现在高 ' + (c.ground + c.dam) + '（坝）。' : `这格现在高 ${c.ground}。`);
+    rerender();
+  };
+
+  const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (running) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = pick(worldRef.current, view, e.clientX - r.left, e.clientY - r.top);
+    if (i === null) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { last: i };
+    actAt(i);
+  };
+
+  const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    // Drag to paint dikes or channels in the top view.
+    if (!dragRef.current || mode !== 'top' || (tool !== 'raise' && tool !== 'dig')) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = pick(worldRef.current, view, e.clientX - r.left, e.clientY - r.top);
+    if (i === null || i === dragRef.current.last) return;
+    dragRef.current.last = i;
+    actAt(i);
+  };
+
+  const onUp = () => {
+    dragRef.current = null;
+  };
+
+  const undo = () => {
+    const prev = undoRef.current.pop();
+    if (!prev) return;
+    worldRef.current = prev;
+    setMsg('撤销了一步。');
+    rerender();
+  };
+
+  const finishDay = (depth: Float32Array) => {
+    const world = worldRef.current;
+    endDay(world, depth);
+    undoRef.current = [];
+    storage.set(SAVE_KEY, world);
+    setMsg(world.log[0]);
+    if (world.over) {
+      const st = stars(world);
+      const left = housesLeft(world);
+      if (!best || st > best.stars || (st === best.stars && left > best.houses)) {
+        const b = { stars: st, houses: left };
+        storage.set(BEST_KEY, b);
+        setBest(b);
+      }
+    }
+    setRunning(false);
+    rerender();
+  };
+
+  const nextDay = () => {
+    const world = worldRef.current;
+    if (running || world.over) return;
+    setSel(null);
+    setRunning(true);
+    const q = INFLOW[world.day - 1];
+    const depth = new Float32Array(world.cells.length);
+    maxDepthRef.current = depth;
+    const step = () => {
+      substep(world, q / SUBSTEPS);
+      world.cells.forEach((c, i) => {
+        if (c.water > depth[i]) depth[i] = c.water;
+      });
+    };
+    if (reduceMotion()) {
+      for (let s = 0; s < SUBSTEPS; s++) step();
+      finishDay(depth);
+      return;
+    }
+    let done = 0;
+    const frame = () => {
+      for (let k = 0; k < 3 && done < SUBSTEPS; k++, done++) step();
+      paint();
+      if (done < SUBSTEPS) requestAnimationFrame(frame);
+      else finishDay(depth);
+    };
+    requestAnimationFrame(frame);
+  };
+
+  const restart = () => {
+    worldRef.current = newWorld();
+    undoRef.current = [];
+    maxDepthRef.current = null;
+    storage.remove(SAVE_KEY);
+    setSel(null);
+    setMsg('新的一局。先看看天气预报。');
+    rerender();
+  };
+
+  const closeHelp = () => {
+    storage.set('seenHelp', true);
+    setHelp(false);
+  };
+
+  const forecast = INFLOW.slice(w.day - 1, w.day + 2).map((q, k) => ({ day: w.day + k, q, name: weatherName(q) }));
+  const left = housesLeft(w);
+  const toolInfo = TOOLS.find((t) => t.id === tool)!;
+  const st = w.over ? stars(w) : 0;
+
+  return (
+    <AppShell
+      title="洪水来了"
+      actions={
+        <Button variant="ghost" onClick={() => setHelp(true)} aria-label="玩法说明">
+          ?
+        </Button>
+      }
+    >
+      <div className="fl">
+        <div className="fl-stats">
+          <span>
+            第 <b>{Math.min(w.day, DAYS)}</b>/{DAYS} 天
+          </span>
+          <span>💰 {w.coins}</span>
+          <span>
+            🏠 {left}/{w.housesStart}
+          </span>
+          <span>⚡ {w.energyTotal.toFixed(0)}</span>
+        </div>
+        {!w.over && (
+          <div className="fl-forecast" aria-label="天气预报">
+            {forecast.map((f, k) => (
+              <div key={f.day} className={k === 0 ? 'fl-fc fl-fc--now' : 'fl-fc'}>
+                <span>{k === 0 ? '今天' : `第${f.day}天`}</span>
+                <span>
+                  {WEATHER_ICON[f.name]} {f.name}
+                </span>
+                <span className="fl-muted">来水 {f.q}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="fl-board" ref={wrapRef}>
+          <canvas
+            ref={canvasRef}
+            className="fl-canvas"
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+          />
+          <div className="fl-legend fl-muted">上游 ↓ 白点处来水，水从下游边流走</div>
+        </div>
+        <p className="fl-msg" aria-live="polite">
+          {msg}
+        </p>
+        <div className="fl-tools" role="radiogroup" aria-label="工具">
+          {TOOLS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={tool === t.id}
+              className={tool === t.id ? 'fl-tool fl-tool--on' : 'fl-tool'}
+              onClick={() => {
+                setTool(t.id);
+                setMsg(t.hint);
+              }}
+            >
+              {t.label}
+              {t.id !== 'gate' && <small>{COST[t.id]}</small>}
+            </button>
+          ))}
+        </div>
+        <p className="fl-hint fl-muted">{toolInfo.hint}</p>
+        <div className="fl-row">
+          <Button onClick={() => setMode(mode === 'iso' ? 'top' : 'iso')}>{mode === 'iso' ? '俯视' : '立体'}</Button>
+          <Button onClick={() => setRot((rot + 1) % 4)} disabled={mode !== 'iso'}>
+            转视角
+          </Button>
+          <Button onClick={undo} disabled={!undoRef.current.length || running}>
+            撤销
+          </Button>
+        </div>
+        {w.over ? (
+          <div className="fl-end">
+            <div className="fl-stars" aria-label={`${st} 星`}>
+              {'★'.repeat(st)}
+              {'☆'.repeat(3 - st)}
+            </div>
+            <p>
+              二十天过去，洪水退了。保住 {left}/{w.housesStart} 座房子，发电 {w.energyTotal.toFixed(0)}。
+            </p>
+            <p className="fl-muted">
+              三星：房子一座不少，并且发电 ≥ {ENERGY_GOAL}。
+              {best && ` 最好成绩：${best.stars} 星，保住 ${best.houses} 座。`}
+            </p>
+            <Button variant="primary" onClick={restart}>
+              再来一局
+            </Button>
+          </div>
+        ) : (
+          <Button variant="primary" className="fl-go" onClick={nextDay} disabled={running}>
+            {running ? '水来了……' : `过一天 ▶（${weatherName(INFLOW[w.day - 1])}）`}
+          </Button>
+        )}
+        <details className="fl-log">
+          <summary>水情记录</summary>
+          <ul>
+            {w.log.map((l, k) => (
+              <li key={k}>{l}</li>
+            ))}
+          </ul>
+        </details>
+        {!w.over && (
+          <Button variant="ghost" onClick={restart}>
+            重新开始
+          </Button>
+        )}
+      </div>
+      {help && (
+        <div className="fl-dialog" role="dialog" aria-modal="true" aria-label="玩法说明">
+          <div className="fl-dialog__box">
+            <h2>洪水来了</h2>
+            <p>上游每天来水，雨季会有洪峰。你有 {DAYS} 天，保护下游村子的 8 座房子。</p>
+            <ul>
+              <li>
+                <b>加高</b>：在房子和河之间筑堤，把水挡在河道里。
+              </li>
+              <li>
+                <b>挖低</b>：开挖河道，让水更快流走，或者引到没人的地方。
+              </li>
+              <li>
+                <b>筑坝</b>：上游有一段窄峡谷，在河上筑坝，坝后蓄成水库，挡住洪峰。坝两边要加高到和坝一样高，不然水会绕过去。
+              </li>
+              <li>
+                <b>闸门</b>：开闸放水，水流过水轮机发电，每 {ENERGY_PER_COIN} 度电多 1 块钱收入。水库越满，水头越高，发电越多。
+              </li>
+            </ul>
+            <p>房子被水淹过三分之一格深就进水，进水两次就冲毁。每天基本收入 3 块钱。看天气预报，暴雨前关闸蓄洪、加固堤防。</p>
+            <p className="fl-muted">「俯视」视图里可以拖动手指连续加高或挖低。</p>
+            <Button variant="primary" onClick={closeHelp}>
+              开始
+            </Button>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}
