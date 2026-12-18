@@ -4,6 +4,7 @@
 // forward (up on screen). The camera's camY is the world y at the bottom of the screen;
 // it moves forward at a steady speed until the boss comes into view.
 import { type Effect, type Level } from './level';
+import type { Sound } from './sounds';
 
 export const W = 360;
 const CAMERA_SPEED = 34;
@@ -148,6 +149,8 @@ export class World {
   arrows: Arrow[] = [];
   boss: Boss | null = null;
   floats: Float[] = [];
+  /** Sounds to play, drained by the view every frame. */
+  sounds: Sound[] = [];
   puffs: Puff[] = [];
   /** The camera stops here so the boss stays on screen. */
   private camStop = Infinity;
@@ -306,7 +309,9 @@ export class World {
         text = `${name} −${fx.n}`;
       }
     }
-    this.float(this.ax, this.ay + 30, text, !(fx.kind !== 'arrow' && fx.op === '-'));
+    const good = !(fx.kind !== 'arrow' && fx.op === '-');
+    this.float(this.ax, this.ay + 30, text, good);
+    this.sounds.push(good ? 'gateGood' : 'gateBad');
   }
 
   step(dt: number) {
@@ -372,6 +377,7 @@ export class World {
     this.bestArmy = Math.max(this.bestArmy, this.soldiers.length);
     if (this.soldiers.length === 0) this.status = 'lost';
     else if (this.boss && !this.boss.alive) this.status = 'won';
+    if (this.status !== 'playing') this.sounds.push(this.status === 'won' ? 'win' : 'lose');
   }
 
   /** Bring level events into the world a little before they scroll into view. */
@@ -429,6 +435,7 @@ export class World {
           const n = this.level.recruitCount;
           this.addFoes(sq, n, 1, sq.x < W / 2 ? -10 : W + 10);
           this.float(sq.x, sq.y + 44, `招兵 +${n}`, false);
+          this.sounds.push('recruit');
         }
       }
 
@@ -464,6 +471,7 @@ export class World {
           // The whole troop goes when one of them sees you.
           for (const o of sq.foes) o.charging = true;
           this.float(sq.x, sq.y + 30, '骑兵冲锋！', false);
+          this.sounds.push('charge');
         }
       }
       if (f.charging) {
@@ -505,6 +513,7 @@ export class World {
           s.hp -= 1;
           if (s.hp <= 0) this.kill(s);
           fought = true;
+          this.sounds.push('clash');
           break;
         }
         if (fought) break;
@@ -529,6 +538,7 @@ export class World {
       const bonus = this.level.bannerBonus;
       this.add(0, bonus);
       this.float(f.x, f.y + 20, `夺旗！收编 步 +${bonus}`, true);
+      this.sounds.push('banner');
     }
   }
 
@@ -537,6 +547,7 @@ export class World {
     if (!b || !b.alive) return;
     b.hp -= dmg;
     b.hurt = 0.15;
+    this.sounds.push('bossHit');
     if (b.hp <= 0) {
       b.alive = false;
       this.puffs.push({ x: b.x, y: b.y, t: 0, red: true });
@@ -565,6 +576,7 @@ export class World {
     }
     if (targets.length === 0) return;
     targets.sort((a, b2) => a.d - b2.d);
+    this.sounds.push('arrow');
 
     // Spread arrows so each target gets just enough to die, nearest first.
     let shots = archers.length * this.arrowMult;
