@@ -240,3 +240,153 @@
   font-size: 0.85rem;
   color: var(--ui-muted);
 }
+
+.eco-canvas canvas.is-drawing {
+  touch-action: none;
+}
+
+.eco-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--ui-surface);
+  font-size: 0.9rem;
+}
+
+.eco-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eco-card__head .ui-btn {
+  min-height: 40px;
+  padding: 6px 10px;
+  flex: none;
+}
+
+.eco-card__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.eco-card__name b,
+.eco-card__name small {
+  display: block;
+}
+
+.eco-card__name small {
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+}
+
+.eco-card p {
+  margin: 4px 0 0;
+}
+
+.eco-card__doing {
+  font-weight: 600;
+}
+
+.eco-card__life {
+  color: var(--ui-muted);
+}
+
+.eco-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--ui-muted);
+}
+
+.eco-meter i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ui-border);
+  overflow: hidden;
+}
+
+.eco-meter b {
+  display: block;
+  height: 100%;
+  background: #4caf50;
+}
+
+.eco-tabs {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.eco-tabs .ui-btn {
+  min-width: 42px;
+  padding: 6px 8px;
+  flex: none;
+}
+
+.eco-seg {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.eco-seg button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0 2px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.eco-seg button + button {
+  border-left: 1px solid var(--ui-border);
+}
+
+.eco-seg button.is-on {
+  background: var(--ui-accent);
+  color: var(--ui-accent-text);
+}
+
+.eco-swatch {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 2px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.eco-swatch--water {
+  background: #3a7eb8;
+}
+
+.eco-swatch--rock {
+  background: repeating-linear-gradient(135deg, #8c8a86 0 5px, #a3a19c 5px 10px);
+}
+
+.eco-swatch--soil {
+  background: #8a6a45;
+}
+
+.eco-hint {
+  margin: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ui-muted);
+}

@@ -12,6 +12,9 @@ export const TICKS_PER_SEC = 10;
 export const MAX_POINTS = 100;
 const POINTS_PER_SEASON = 15;
 const MAX_AGENTS = 1200;
+
+export type Terrain = 'water' | 'rock' | 'soil';
+export const TERRAIN_COST: Record<Terrain, number> = { water: 4, rock: 3, soil: 2 };
 const SAMPLE_EVERY = 60;
 const MAX_SAMPLES = 800;
 const BUCKET = 4;
@@ -50,7 +53,19 @@ export interface Agent {
   denX: number;
   denY: number;
   dead: boolean;
+  /** Why it is heading somewhere far: food or a mate. */
+  goal: 'food' | 'mate';
+  bornAt: number;
+  litters: number;
+  /** Prey caught, by kind. */
+  kills: Partial<Record<Sp, number>>;
+  /** Grass eaten, or dead matter broken down by a mushroom. */
+  food: number;
+  cause?: Cause;
+  killer?: Sp;
 }
+
+export type Cause = 'starve' | 'old' | 'eaten' | 'buried' | 'faded';
 
 export type Counts = Record<Kind, number>;
 
@@ -121,6 +136,21 @@ export class Sim {
     return s;
   }
 
+  /** Living creature nearest to (x, y) within r cells. */
+  pick(x: number, y: number, r: number): Agent | null {
+    let best: Agent | null = null;
+    let bd = r;
+    for (const a of this.agents) {
+      if (a.dead) continue;
+      const d = Math.hypot(a.x - x, a.y - y) - (a.sp === 'deer' || a.sp === 'wolf' ? 0.4 : 0);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
   rand() {
     return this.rng.next();
   }
@@ -163,18 +193,7 @@ export class Sim {
         y = Math.max(0, Math.min(H - 1, y + Math.floor(rnd() * 3) - 1));
       }
     }
-    // Moisture falls off with distance to the nearest water cell.
-    const water: number[] = [];
-    for (let i = 0; i < W * H; i++) if (this.terrain[i] === WATER) water.push(i);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        let best = 99;
-        for (const i of water) {
-          const d = Math.hypot((i % W) - x, Math.floor(i / W) - y);
-          if (d < best) best = d;
-        }
-        this.moist[y * W + x] = Math.max(0, 1 - best / 22);
-      }
+    this.computeMoist();
     for (let i = 0; i < W * H; i++) {
       if (this.terrain[i] !== SOIL) continue;
       this.nutrient[i] = 0.5 + rnd() * 0.2;
@@ -184,6 +203,102 @@ export class Sim {
     for (let i = 0; i < W * H; i++)
       if (this.terrain[i] === SOIL && this.moist[i] + rnd() * 0.25 > 0.35) this.grass[i] = 0.35 + rnd() * 0.35;
     this.startSoil = this.avgSoil();
+  }
+
+  /** Moisture falls off with (chamfer) distance to the nearest water cell. */
+  private computeMoist() {
+    const d = new Float32Array(W * H).fill(999);
+    for (let i = 0; i < W * H; i++) if (this.terrain[i] === WATER) d[i] = 0;
+    const D = Math.SQRT2;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (x > 0) d[i] = Math.min(d[i], d[i - 1] + 1);
+        if (y > 0) {
+          d[i] = Math.min(d[i], d[i - W] + 1);
+          if (x > 0) d[i] = Math.min(d[i], d[i - W - 1] + D);
+          if (x < W - 1) d[i] = Math.min(d[i], d[i - W + 1] + D);
+        }
+      }
+    for (let y = H - 1; y >= 0; y--)
+      for (let x = W - 1; x >= 0; x--) {
+        const i = y * W + x;
+        if (x < W - 1) d[i] = Math.min(d[i], d[i + 1] + 1);
+        if (y < H - 1) {
+          d[i] = Math.min(d[i], d[i + W] + 1);
+          if (x < W - 1) d[i] = Math.min(d[i], d[i + W + 1] + D);
+          if (x > 0) d[i] = Math.min(d[i], d[i + W - 1] + D);
+        }
+      }
+    for (let i = 0; i < W * H; i++) this.moist[i] = Math.max(0, 1 - d[i] / 22);
+  }
+
+  /**
+   * Terrain brush: turn a small patch into water, rock or plain soil.
+   * Animals standing there step aside; mushrooms there are lost.
+   */
+  paint(t: Terrain, fx: number, fy: number): 'points' | 'same' | null {
+    const cost = TERRAIN_COST[t];
+    if (this.points < cost) return 'points';
+    const code = t === 'water' ? WATER : t === 'rock' ? ROCK : SOIL;
+    const cx = Math.floor(fx);
+    const cy = Math.floor(fy);
+    let changed = 0;
+    for (let y = cy - 1; y <= cy + 1; y++)
+      for (let x = cx - 1; x <= cx + 1; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        if (Math.hypot(x - fx + 0.5, y - fy + 0.5) > 1.35) continue;
+        const i = y * W + x;
+        if (this.terrain[i] === code) continue;
+        const was = this.terrain[i];
+        this.terrain[i] = code;
+        changed++;
+        if (code === SOIL) {
+          // Fresh ground: a pond bed is rich, broken rock is poor.
+          this.nutrient[i] = was === WATER ? 0.6 : 0.3;
+          this.detritus[i] = 0;
+          this.grass[i] = 0;
+        } else {
+          this.grass[i] = 0;
+          this.nutrient[i] = 0;
+          this.detritus[i] = 0;
+        }
+      }
+    if (!changed) return 'same';
+    this.points -= cost;
+    this.computeMoist();
+    for (const a of [...this.agents, ...this.born]) {
+      if (a.dead || !this.blocked(a.x, a.y)) continue;
+      if (a.sp === 'mushroom') {
+        this.die(a, 'buried');
+        continue;
+      }
+      const spot = this.nearestSoil(a.x, a.y);
+      if (!spot) this.die(a, 'buried');
+      else {
+        a.x = spot.x;
+        a.y = spot.y;
+        a.tx = a.x;
+        a.ty = a.y;
+      }
+    }
+    for (const a of this.agents)
+      if (a.sp === 'rabbit' && !a.dead && this.blocked(a.denX, a.denY)) {
+        a.denX = a.x;
+        a.denY = a.y;
+      }
+    return null;
+  }
+
+  private nearestSoil(fx: number, fy: number) {
+    for (let r = 1; r <= 6; r++)
+      for (let k = 0; k < 16; k++) {
+        const ang = (k / 16) * Math.PI * 2;
+        const x = fx + Math.cos(ang) * r;
+        const y = fy + Math.sin(ang) * r;
+        if (!this.blocked(x, y)) return { x, y };
+      }
+    return null;
   }
 
   private sow(cx: number, cy: number, r: number, amount: number) {
@@ -277,6 +392,11 @@ export class Sim {
       denX: x,
       denY: y,
       dead: false,
+      goal: 'food',
+      bornAt: this.tick,
+      litters: 0,
+      kills: {},
+      food: 0,
     };
     if (!this.seen.has(sp)) this.seen.add(sp);
     this.born.push(a);
@@ -404,8 +524,10 @@ export class Sim {
         }
   }
 
-  private die(a: Agent, bodyShare = 1) {
+  private die(a: Agent, cause: Cause, bodyShare = 1, killer?: Sp) {
     a.dead = true;
+    a.cause = cause;
+    a.killer = killer;
     if (a.sp === 'mushroom') return;
     const i = Math.floor(a.y) * W + Math.floor(a.x);
     this.detritus[i] += ANIMALS[a.sp].body * bodyShare;
@@ -485,7 +607,7 @@ export class Sim {
     if (a.mode === Mode.Flee || a.mode === Mode.Chase) cost *= 2.2;
     a.e -= cost;
     if (a.e <= 0 || a.age > def.maxAge) {
-      this.die(a);
+      this.die(a, a.e <= 0 ? 'starve' : 'old');
       return;
     }
     if (a.e < def.maxE * 0.35) a.hungry++;
@@ -522,7 +644,10 @@ export class Sim {
             a.ty = b.y;
           }
         }
-      if (best < 30) a.mode = Mode.Migrate;
+      if (best < 30) {
+        a.mode = Mode.Migrate;
+        a.goal = 'mate';
+      }
     }
     // Crowded animals stop breeding: a soft cap set by space, not by a number.
     if (!mate || rival || crowd >= CROWD[a.sp as Animal]) return;
@@ -530,6 +655,7 @@ export class Sim {
     const n = lo + Math.floor(this.rand() * (hi - lo + 1));
     a.e -= def.breedCost;
     a.cd = def.cooldown;
+    a.litters++;
     for (let k = 0; k < n; k++) {
       const c = this.spawn(a.sp, a.x + (this.rand() - 0.5) * 0.6, a.y + (this.rand() - 0.5) * 0.6, 0);
       if (this.blocked(c.x, c.y)) {
@@ -605,6 +731,7 @@ export class Sim {
     if (a.hungry > 160) {
       const far = this.findGrass(a, Math.max(W, H), 18);
       a.mode = Mode.Migrate;
+      a.goal = 'food';
       a.tx = far.x;
       a.ty = far.y;
       a.hungry = 0;
@@ -613,6 +740,7 @@ export class Sim {
         this.near(a.x, a.y, 7, (b) => {
           if (b.sp === 'deer' && b !== a && b.mode !== Mode.Migrate) {
             b.mode = Mode.Migrate;
+            b.goal = 'food';
             b.tx = far.x + (this.rand() - 0.5) * 3;
             b.ty = far.y + (this.rand() - 0.5) * 3;
             b.hungry = 0;
@@ -677,6 +805,7 @@ export class Sim {
     if (take <= 0) return;
     this.grass[i] -= take;
     a.e += take;
+    a.food += take;
     this.detritus[i] += take * 0.35;
   }
 
@@ -721,7 +850,8 @@ export class Sim {
             const meal = ANIMALS[p.sp as Animal].gain;
             const eaten = Math.min(meal, def.maxE - a.e);
             a.e += eaten;
-            this.die(p, 0.3 + (meal - eaten) / meal);
+            this.die(p, 'eaten', 0.3 + (meal - eaten) / meal, a.sp);
+            a.kills[p.sp] = (a.kills[p.sp] ?? 0) + 1;
             // Pack mates share a deer.
             if (a.sp === 'wolf' && meal - eaten > 1)
               this.near(a.x, a.y, 3, (b) => {
@@ -755,6 +885,7 @@ export class Sim {
     }
     if (a.hungry > 120) {
       a.mode = Mode.Migrate;
+      a.goal = 'food';
       a.tx = 2 + this.rand() * (W - 4);
       a.ty = 2 + this.rand() * (H - 4);
       a.hungry = 0;
@@ -805,9 +936,10 @@ export class Sim {
         }
     }
     a.e += got * 3 - 0.0012;
+    a.food += got;
     if (a.e > 1.6) a.e = 1.6;
     if (a.e <= 0 || a.age > YEAR * 2) {
-      this.die(a);
+      this.die(a, a.e <= 0 ? 'faded' : 'old');
       return;
     }
     // Spores to a spot with dead matter nearby.
