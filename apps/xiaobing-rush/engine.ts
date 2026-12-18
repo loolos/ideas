@@ -35,6 +35,8 @@ export interface Soldier {
   alive: boolean;
   /** Seconds left of the shooting pose (archers). */
   shoot: number;
+  /** Spearmen can take two hits, archers one. */
+  hp: number;
 }
 
 export interface Foe {
@@ -206,6 +208,7 @@ export class World {
         sy: 0,
         alive: true,
         shoot: 0,
+        hp: kind === 0 ? 2 : 1,
       });
     }
     if (n > 0) this.formationDirty = true;
@@ -485,21 +488,26 @@ export class World {
   private melee() {
     for (const s of this.soldiers) {
       if (!s.alive) continue;
+      // One exchange of blows per soldier per step.
+      let fought = false;
       for (const sq of this.squads) {
         if (Math.abs(sq.x - s.x) > sq.half || Math.abs(sq.y - s.y) > sq.half + 40) continue;
         for (const f of sq.foes) {
           if (!f.alive) continue;
           const range = f.horse ? MELEE_RANGE + 4 : MELEE_RANGE;
           if (Math.abs(f.x - s.x) > range || Math.abs(f.y - s.y) > range) continue;
-          // Spearmen trade one for one; archers caught in melee just fall.
+          // Spearmen strike back and can take two hits;
+          // archers caught in melee just fall.
           if (s.kind === 0) {
             sq.sinceMelee = 0;
             this.hitFoe(f, 1);
           }
-          this.kill(s);
+          s.hp -= 1;
+          if (s.hp <= 0) this.kill(s);
+          fought = true;
           break;
         }
-        if (!s.alive) break;
+        if (fought) break;
       }
       const b = this.boss;
       if (s.alive && b && b.alive && Math.abs(b.x - s.x) < 18 && Math.abs(b.y - s.y) < 18) {

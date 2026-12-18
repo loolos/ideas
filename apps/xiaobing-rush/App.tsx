@@ -74,7 +74,7 @@ function Menu({ best, onStart }: { best: number; onStart: () => void }) {
     <div className="xr-menu">
       <div className="xr-menu__art" aria-hidden="true">
         <span className="xr-gate xr-gate--good">步兵 ×2</span>
-        <span className="xr-gate xr-gate--bad">步兵 −6</span>
+        <span className="xr-gate xr-gate--good">弓兵 +4</span>
       </div>
       <p className="xr-lead">带着一队小兵一路往前冲：点屏幕指挥走位，挑门加人，弓兵放箭，步兵拼刀，最后打倒敌将。</p>
       <div className="xr-level">
