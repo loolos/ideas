@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
+import { Sfx } from './audio';
 import { World } from './engine';
 import { LEVEL } from './level';
 import { Renderer } from './render';
@@ -8,6 +9,8 @@ import './rush.css';
 
 const storage = createStorage('xiaobing-rush');
 const STEP = 1 / 60;
+/** One sound player for the whole page; it survives restarts. */
+const sfx = new Sfx();
 
 interface Result {
   won: boolean;
@@ -23,6 +26,11 @@ export function App() {
   const [best, setBest] = useState(() => storage.get<number>('best', 0));
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(() => storage.get<boolean>('muted', false));
+  useEffect(() => {
+    sfx.muted = muted;
+    storage.set('muted', muted);
+  }, [muted]);
 
   const finish = (r: Result) => {
     if (r.won && r.stars > best) {
@@ -35,17 +43,38 @@ export function App() {
     <AppShell
       title="小兵冲阵"
       actions={
-        screen === 'play' && (
-          <Button variant="ghost" onClick={() => setPaused((p) => !p)}>
-            {paused ? '继续' : '暂停'}
+        <>
+          <Button
+            variant="ghost"
+            aria-label={muted ? '打开音效' : '关闭音效'}
+            onClick={() => {
+              sfx.unlock();
+              setMuted((m) => !m);
+            }}
+          >
+            {muted ? '🔇' : '🔊'}
           </Button>
-        )
+          {screen === 'play' && (
+            <Button variant="ghost" onClick={() => setPaused((p) => !p)}>
+              {paused ? '继续' : '暂停'}
+            </Button>
+          )}
+        </>
       }
     >
-      {screen === 'menu' && <Menu best={best} onStart={() => setScreen('intro')} />}
+      {screen === 'menu' && (
+        <Menu
+          best={best}
+          onStart={() => {
+            sfx.unlock();
+            setScreen('intro');
+          }}
+        />
+      )}
       {screen === 'intro' && (
         <Intro
           onGo={() => {
+            sfx.unlock();
             setPaused(false);
             setRun((n) => n + 1);
             setScreen('play');
@@ -161,6 +190,7 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
       world.steer((e.clientX - r.left) / view.scale, (r.bottom - e.clientY) / view.scale);
     };
     const down = (e: PointerEvent) => {
+      sfx.unlock();
       dragging = true;
       canvas.setPointerCapture(e.pointerId);
       steer(e);
@@ -203,6 +233,8 @@ function Field({ paused, onPause, onFinish, onRetry, onMenu }: FieldProps) {
           acc -= STEP;
         }
       }
+      for (const s of world.sounds) sfx.play(s);
+      world.sounds.length = 0;
       view.draw(world, t / 1000);
       if (!done && world.status !== 'playing') {
         done = true;
