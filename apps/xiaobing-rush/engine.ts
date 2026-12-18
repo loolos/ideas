@@ -10,12 +10,16 @@ const CAMERA_SPEED = 34;
 const ARMY_SPEED = 95;
 const SOLDIER_SPEED = 140;
 const FOE_SPEED = 55;
+/** Enemy riders charge when you come within this distance of them, faster than you can run. */
+export const CAV_RANGE = 150;
+const CAV_SPEED = 112;
+const CAV_HP = 3;
 /** Squads you slipped past turn round and follow you a little faster than the camera. */
 const CHASE_SPEED = CAMERA_SPEED + 16;
 const MELEE_RANGE = 11;
 const ARROW_SPEED = 430;
-const ARCHER_RANGE = 250;
-const VOLLEY_EVERY = 1.1;
+const ARCHER_RANGE = 210;
+const VOLLEY_EVERY = 1.4;
 const MAX_ARMY = 240;
 const MAX_ARROW_MULT = 3;
 
@@ -42,6 +46,12 @@ export interface Foe {
   bearer: boolean;
   alive: boolean;
   squad: Squad;
+  /** Riders: their charge velocity, and seconds until they turn toward you again. */
+  horse?: boolean;
+  charging?: boolean;
+  vx?: number;
+  vy?: number;
+  aim?: number;
 }
 
 export interface Squad {
@@ -52,6 +62,7 @@ export interface Squad {
   /** Half the squad's width: line squads stretch across the road. */
   half: number;
   line: boolean;
+  cav: boolean;
   /** Banner squads: 0..1 toward the flag's next call for recruits. */
   recruit: number;
   /** Seconds since our spearmen last fought this squad. */
@@ -230,9 +241,18 @@ export class World {
     this.formationDirty = false;
   }
 
-  private spawnSquad(x: number, y: number, n: number, banner: boolean, hp: number, wide: number) {
+  private spawnSquad(x: number, y: number, n: number, banner: boolean, hp: number, wide: number, cav: boolean) {
     const line = wide > 0;
-    const sq: Squad = { x, y, banner, hasBearer: banner, half: 40, line, recruit: 0, sinceMelee: 99, awake: false, foes: [] };
+    const sq: Squad = { x, y, banner, hasBearer: banner, half: 40, line, cav, recruit: 0, sinceMelee: 99, awake: false, foes: [] };
+    if (cav) {
+      // A row of riders waiting at the roadside.
+      for (let i = 0; i < n; i++) {
+        const ox = (i - (n - 1) / 2) * 24;
+        sq.foes.push({ x: x + ox, y, ox, oy: 0, hp: CAV_HP, bearer: false, alive: true, squad: sq, horse: true, vx: 0, vy: 0, aim: 0 });
+      }
+      this.squads.push(sq);
+      return;
+    }
     if (banner) sq.foes.push({ x, y, ox: 0, oy: 0, hp: 3, bearer: true, alive: true, squad: sq });
     if (line) {
       // Rows of soldiers across the road: too wide to walk round.
@@ -359,7 +379,7 @@ export class World {
       if (e.gates) {
         for (const g of e.gates) this.gates.push({ x: g.x, y: e.y, w: g.w, fx: g.fx, row: this.next, used: false, taken: false });
       }
-      if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, !!e.squad.banner, e.squad.hp ?? 1, e.squad.wide ?? 0);
+      if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, !!e.squad.banner, e.squad.hp ?? 1, e.squad.wide ?? 0, !!e.squad.cav);
       if (e.boss) {
         this.boss = { x: e.boss.x, y: e.y, hp: e.boss.hp, maxHp: e.boss.hp, alive: true, hurt: 0 };
         this.camStop = e.y - this.viewH * 0.8;
@@ -374,6 +394,10 @@ export class World {
       if (sq.foes.length === 0) continue;
       if (!sq.awake && sq.y < this.camY + this.viewH - 10) sq.awake = true;
       if (!sq.awake) continue;
+      if (sq.cav) {
+        this.moveRiders(sq, dt);
+        continue;
+      }
 
       // Squads march down the road at you and charge when you are close. A squad you
       // slipped past turns round and follows you, so dodging only buys time.
@@ -390,7 +414,7 @@ export class World {
         // Banner squads also shadow you sideways so they are hard to slip past.
         const side = sq.line ? 0 : sq.banner ? 30 : 10;
         sq.x += Math.sign(dx) * Math.min(Math.abs(dx), side * dt);
-        sq.y -= (sq.banner ? 8 : 16) * dt;
+        sq.y -= (sq.banner ? 10 : 24) * dt;
       }
 
       // The flag calls up recruits every few seconds, except while our spearmen are in its ranks.
@@ -420,6 +444,44 @@ export class World {
     this.squads = this.squads.filter((sq) => sq.foes.length > 0 && sq.y > this.camY - (sq.line ? 60 : 300));
   }
 
+  /** Riders wait until you come close, then charge; every so often they wheel round at you again. */
+  private moveRiders(sq: Squad, dt: number) {
+    const reach = CAV_RANGE + this.armyRadius;
+    let sx = 0;
+    let sy = 0;
+    for (const f of sq.foes) {
+      const dx = this.ax - f.x;
+      const dy = this.ay - f.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (!f.charging) {
+        // Drift down the road with the squad, keeping level with you.
+        f.y -= 10 * dt;
+        f.x += Math.sign(dx) * Math.min(Math.abs(dx), 14 * dt);
+        if (d < reach) {
+          // The whole troop goes when one of them sees you.
+          for (const o of sq.foes) o.charging = true;
+          this.float(sq.x, sq.y + 30, '骑兵冲锋！', false);
+        }
+      }
+      if (f.charging) {
+        f.aim = (f.aim ?? 0) - dt;
+        if (f.aim <= 0) {
+          // Aim a little past you, so a rider that misses overshoots and has to turn.
+          f.vx = (dx / d) * CAV_SPEED;
+          f.vy = (dy / d) * CAV_SPEED;
+          f.aim = 1.3;
+        }
+        f.x = Math.max(8, Math.min(W - 8, f.x + (f.vx ?? 0) * dt));
+        f.y += (f.vy ?? 0) * dt;
+      }
+      sx += f.x;
+      sy += f.y;
+    }
+    sq.x = sx / sq.foes.length;
+    sq.y = sy / sq.foes.length;
+    sq.half = Math.max(40, ...sq.foes.map((f) => Math.max(Math.abs(f.x - sq.x), Math.abs(f.y - sq.y)) + 20));
+  }
+
   private melee() {
     for (const s of this.soldiers) {
       if (!s.alive) continue;
@@ -427,7 +489,8 @@ export class World {
         if (Math.abs(sq.x - s.x) > sq.half || Math.abs(sq.y - s.y) > sq.half + 40) continue;
         for (const f of sq.foes) {
           if (!f.alive) continue;
-          if (Math.abs(f.x - s.x) > MELEE_RANGE || Math.abs(f.y - s.y) > MELEE_RANGE) continue;
+          const range = f.horse ? MELEE_RANGE + 4 : MELEE_RANGE;
+          if (Math.abs(f.x - s.x) > range || Math.abs(f.y - s.y) > range) continue;
           // Spearmen trade one for one; archers caught in melee just fall.
           if (s.kind === 0) {
             sq.sinceMelee = 0;
