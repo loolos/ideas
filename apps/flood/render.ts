@@ -24,10 +24,10 @@ const ISO_MAX_Z = 9;
 
 export function layout(v: View): Layout {
   if (v.mode === 'top') {
-    const cell = Math.min(30, Math.floor(v.width / W));
+    const cell = Math.min(64, Math.floor(v.width / W));
     return { hw: 0, hh: 0, hz: 0, ox: Math.floor((v.width - cell * W) / 2), oy: 0, height: cell * D, cell };
   }
-  const hw = Math.min(16, Math.floor(v.width / (W + D)));
+  const hw = Math.min(40, Math.floor(v.width / (W + D)));
   const hh = hw / 2;
   const hz = hw * 0.55;
   const top = ISO_MAX_Z * hz + 6;

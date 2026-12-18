@@ -56,9 +56,42 @@
   }
 }
 
+.fl-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.fl-scroll--zoom {
+  max-height: min(62dvh, 560px);
+}
+
+.fl-zoom {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fl-zoom button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 1.2rem;
+  opacity: 0.92;
+}
+
+.fl-zoom button:disabled {
+  opacity: 0.4;
+}
+
 .fl-canvas {
   display: block;
-  width: 100%;
+  max-width: none;
   touch-action: none;
   cursor: pointer;
 }
