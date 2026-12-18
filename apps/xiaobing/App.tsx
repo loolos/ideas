@@ -1,13 +1,80 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { makeT, useLang, type Lang } from '../../shared/i18n';
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { Game, H, NEW_HERO, ROLES, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
+import { Game, H, NEW_HERO, ROLE_TEXT, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
 import { UnitArt } from './Sprite';
 import { EFFECTS, ICONS, SCENES, TILES } from './sprites';
-import { STAGES } from './stages';
+import { stagesFor } from './stages-en';
 import './xiaobing.css';
 
 const storage = createStorage('xiaobing');
+
+const strings = {
+  title: { zh: '小兵传', en: 'Footsoldier' },
+  menu: { zh: '菜单', en: 'Menu' },
+  switchLang: { zh: 'EN', en: '中文' },
+  stageNo: { zh: '第 {n} 关', en: 'Battle {n}' },
+  go: { zh: '出战', en: 'To battle' },
+  lead: {
+    zh: '你叫阿牛，曹营里一名无名小兵。黄巾、董卓、吕布、官渡、乌桓、赤壁、潼关，三国的大事你都在场，可你碰上的全是小事。你当过步兵，也当过弓兵和骑兵。',
+    en: 'You are Ah Niu, a nameless soldier in Cao Cao’s army. The Yellow Turbans, Dong Zhuo, Lü Bu, Guandu, the Wuhuan, Red Cliffs, Tong Pass: you were there for every big event of the Three Kingdoms, but only ever ran into the small things. You served as a spearman, an archer and a rider.',
+  },
+  leadSmall: {
+    zh: '点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。',
+    en: 'Tap a cell to move and press Attack next to an enemy. You act once, then every enemy moves or attacks once.',
+  },
+  rule1: {
+    zh: '每回合只能做一件事：移动（点亮着的格子，或用方向键走 1 格）、攻击，或者用兵种的本事：步兵防御、弓兵瞄准、骑兵冲锋。',
+    en: 'One action per turn: move (tap a lit cell, or step 1 cell with the arrows), attack, or use your role’s skill: Guard as spearman, Aim as archer, Charge as rider.',
+  },
+  rule2: {
+    zh: '树林、山丘能减少受到的伤害，站在村庄每回合回血。',
+    en: 'Forest and hills cut the damage you take; standing in a village heals you each turn.',
+  },
+  rule3: {
+    zh: '打倒敌人得经验，升级后更强。共 {n} 关。',
+    en: 'Defeating enemies earns experience, and levelling up makes you stronger. {n} battles.',
+  },
+  continue: { zh: '继续第 {n} 关（Lv{lv}）', en: 'Continue battle {n} (Lv{lv})' },
+  restart: { zh: '从头开始', en: 'Start over' },
+  start: { zh: '开始', en: 'Start' },
+  up: { zh: '上', en: 'Up' },
+  left: { zh: '左', en: 'Left' },
+  right: { zh: '右', en: 'Right' },
+  down: { zh: '下', en: 'Down' },
+  dpad: { zh: '方向', en: 'Direction' },
+  turn: { zh: '回合 {n}', en: 'Turn {n}' },
+  strength: { zh: '兵力 {a}/{b}', en: 'HP {a}/{b}' },
+  xp: { zh: '经验', en: 'XP' },
+  stats: { zh: '攻{a} 防{d}', en: 'Atk {a} Def {d}' },
+  enemyTurn: { zh: '敌军行动中… ', en: 'Enemies acting… ' },
+  attack: { zh: '攻击', en: 'Attack' },
+  victory: { zh: '胜利', en: 'Victory' },
+  defeat: { zh: '失败', en: 'Defeat' },
+  theEnd: { zh: '全剧终', en: 'The End' },
+  won: { zh: '胜利！', en: 'Victory!' },
+  finalLevel: { zh: '阿牛最终等级 Lv{lv}。', en: 'Ah Niu’s final level: Lv{lv}.' },
+  healed: { zh: '兵力回满，经验保留。', en: 'Health restored, experience kept.' },
+  backToMenu: { zh: '回到菜单', en: 'Back to menu' },
+  next: { zh: '下一关：{name}', en: 'Next: {name}' },
+  lostTitle: { zh: '战败', en: 'Defeated' },
+  lostText: {
+    zh: '阿牛倒下了。还好这只是他做的一个噩梦。胜败乃兵家常事，换个打法再来。',
+    en: 'Ah Niu falls. Luckily it was only a nightmare. Victory and defeat are all part of war: try another approach.',
+  },
+  retry: { zh: '重打这一关', en: 'Retry this battle' },
+  you: { zh: '你', en: 'you' },
+  canMove: { zh: '可移动', en: 'can move' },
+};
+
+type Key = keyof typeof strings;
+type T = (key: Key, vars?: Record<string, string | number>) => string;
+
+function useT(lang: Lang): T {
+  const t = makeT(strings, lang);
+  return (key, vars) => t(key).replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''));
+}
 
 interface Save {
   stage: number;
@@ -28,6 +95,8 @@ export function App() {
   const [save, setSave] = useState<Save | null>(loadSave);
   const [game, setGame] = useState<Game | null>(null);
   const [briefing, setBriefing] = useState(false);
+  const [lang, setLang] = useLang();
+  const t = useT(lang);
 
   const switchTo = (next: Game | null) => {
     game?.dispose();
@@ -40,38 +109,45 @@ export function App() {
     storage.set('save2', s);
     setSave(s);
     setBriefing(brief);
-    switchTo(new Game(stage, hero));
+    switchTo(new Game(stage, hero, lang));
   };
 
   return (
     <AppShell
-      title="小兵传"
+      title={t('title')}
       actions={
-        game && (
+        game ? (
           <Button variant="ghost" className="xb-top-btn" onClick={() => switchTo(null)}>
-            菜单
+            {t('menu')}
+          </Button>
+        ) : (
+          <Button variant="ghost" className="xb-top-btn" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')} aria-label="language">
+            {t('switchLang')}
           </Button>
         )
       }
     >
       {game && briefing ? (
-        <Story stage={game.stage} onGo={() => setBriefing(false)} />
+        <Story stage={game.stage} lang={lang} t={t} onGo={() => setBriefing(false)} />
       ) : game ? (
         <Battle
           game={game}
+          lang={lang}
+          t={t}
           onRetry={() => save && start(save.stage, save.hero, false)}
           onNext={(hero) => start(game.stage + 1, hero)}
           onMenu={() => switchTo(null)}
         />
       ) : (
-        <Menu save={save} onNew={() => start(0, NEW_HERO)} onContinue={() => save && start(save.stage, save.hero)} />
+        <Menu t={t} save={save} onNew={() => start(0, NEW_HERO)} onContinue={() => save && start(save.stage, save.hero)} />
       )}
     </AppShell>
   );
 }
 
-function Story({ stage, onGo }: { stage: number; onGo: () => void }) {
-  const st = STAGES[stage];
+function Story({ stage, lang, t, onGo }: { stage: number; lang: Lang; t: T; onGo: () => void }) {
+  const st = stagesFor(lang)[stage];
+  const role = ROLE_TEXT[lang][st.role];
   return (
     <article className="xb-story">
       {SCENES[stage] && <img className="xb-story__scene" src={SCENES[stage]} alt="" />}
@@ -79,45 +155,43 @@ function Story({ stage, onGo }: { stage: number; onGo: () => void }) {
         {st.year} · {st.event}
       </p>
       <h2 className="xb-story__title">
-        第 {stage + 1} 关 · {st.name}
+        {t('stageNo', { n: stage + 1 })} · {st.name}
       </h2>
       {st.story.map((line) => (
         <p key={line}>{line}</p>
       ))}
       <p className="xb-story__role">
-        <span className={`xb-role xb-role--${st.role}`}>{ROLES[st.role].name}</span>
-        {ROLES[st.role].help}
+        <span className={`xb-role xb-role--${st.role}`}>{role.name}</span>
+        {role.help}
       </p>
       <Button variant="primary" className="xb-story__go" onClick={onGo}>
-        出战
+        {t('go')}
       </Button>
     </article>
   );
 }
 
-function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => void; onContinue: () => void }) {
+function Menu({ t, save, onNew, onContinue }: { t: T; save: Save | null; onNew: () => void; onContinue: () => void }) {
   return (
     <div className="xb-menu">
       <div className="xb-menu__hero">
         <UnitArt kind="spear" side="blue" pose="idle" facing="down" weak={false} />
       </div>
-      <p className="xb-lead">
-        你叫阿牛，曹营里一名无名小兵。黄巾、董卓、吕布、官渡、乌桓、赤壁、潼关，三国的大事你都在场，可你碰上的全是小事。你当过步兵，也当过弓兵和骑兵。
-      </p>
-      <p className="xb-lead xb-lead--small">点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。</p>
+      <p className="xb-lead">{t('lead')}</p>
+      <p className="xb-lead xb-lead--small">{t('leadSmall')}</p>
       <ul className="xb-rules">
-        <li>每回合只能做一件事：移动（点亮着的格子，或用方向键走 1 格）、攻击，或者用兵种的本事：步兵防御、弓兵瞄准、骑兵冲锋。</li>
-        <li>树林、山丘能减少受到的伤害，站在村庄每回合回血。</li>
-        <li>打倒敌人得经验，升级后更强。共 {STAGES.length} 关。</li>
+        <li>{t('rule1')}</li>
+        <li>{t('rule2')}</li>
+        <li>{t('rule3', { n: stagesFor('zh').length })}</li>
       </ul>
       <div className="xb-menu__row">
         {save && save.stage > 0 && (
           <Button variant="primary" onClick={onContinue}>
-            继续第 {save.stage + 1} 关（Lv{save.hero.level}）
+            {t('continue', { n: save.stage + 1, lv: save.hero.level })}
           </Button>
         )}
         <Button variant={save && save.stage > 0 ? 'default' : 'primary'} onClick={onNew}>
-          {save && save.stage > 0 ? '从头开始' : '开始'}
+          {save && save.stage > 0 ? t('restart') : t('start')}
         </Button>
       </div>
     </div>
@@ -125,21 +199,23 @@ function Menu({ save, onNew, onContinue }: { save: Save | null; onNew: () => voi
 }
 
 /** Direction pad: label, dx, dy, grid area (also the arrow's rotation). */
-const PAD: Array<[string, number, number, 'up' | 'left' | 'right' | 'down']> = [
-  ['上', 0, -1, 'up'],
-  ['左', -1, 0, 'left'],
-  ['右', 1, 0, 'right'],
-  ['下', 0, 1, 'down'],
+const PAD: Array<[Key, number, number, 'up' | 'left' | 'right' | 'down']> = [
+  ['up', 0, -1, 'up'],
+  ['left', -1, 0, 'left'],
+  ['right', 1, 0, 'right'],
+  ['down', 0, 1, 'down'],
 ];
 
 interface BattleProps {
   game: Game;
+  lang: Lang;
+  t: T;
   onRetry: () => void;
   onNext: (hero: Hero) => void;
   onMenu: () => void;
 }
 
-function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
+function Battle({ game, lang, t, onRetry, onNext, onMenu }: BattleProps) {
   const s = useSyncExternalStore(game.subscribe, game.getSnapshot);
   const me = s.units.find((u) => u.id === 'me')!;
   const busy = s.phase !== 'player';
@@ -166,43 +242,45 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [game]);
 
-  const stage = STAGES[s.stage];
-  const last = s.stage === STAGES.length - 1;
+  const stages = stagesFor(lang);
+  const stage = stages[s.stage];
+  const last = s.stage === stages.length - 1;
+  const role = ROLE_TEXT[lang][s.role];
 
   return (
     <div className="xb-play">
       <div className="xb-status">
         <div className="xb-status__stage">
-          第 {s.stage + 1} 关 · {stage.name}
-          <span className="xb-status__turn">回合 {s.turn}</span>
+          {t('stageNo', { n: s.stage + 1 })} · {stage.name}
+          <span className="xb-status__turn">{t('turn', { n: s.turn })}</span>
         </div>
         <div className="xb-status__hero">
           <span className={`xb-tag xb-role--${s.role}`}>
-            {ROLES[s.role].name} Lv{s.hero.level}
+            {role.name} Lv{s.hero.level}
           </span>
-          <Bar value={me.hp} max={me.maxHp} tone="hp" label={`兵力 ${me.hp}/${me.maxHp}`} />
-          <Bar value={s.hero.xp} max={xpNeeded(s.hero.level)} tone="xp" label="经验" />
+          <Bar value={me.hp} max={me.maxHp} tone="hp" label={t('strength', { a: me.hp, b: me.maxHp })} />
+          <Bar value={s.hero.xp} max={xpNeeded(s.hero.level)} tone="xp" label={t('xp')} />
           <span className="xb-stats">
-            攻{me.atk} 防{me.def}
+            {t('stats', { a: me.atk, d: me.def })}
           </span>
         </div>
       </div>
 
-      <Board s={s} onTap={(x, y) => game.tapCell(x, y)} />
+      <Board s={s} lang={lang} t={t} onTap={(x, y) => game.tapCell(x, y)} />
 
       <p className={`xb-log${busy && s.phase === 'busy' ? ' xb-log--enemy' : ''}`} aria-live="polite">
-        {s.phase === 'busy' ? <strong>敌军行动中… </strong> : null}
+        {s.phase === 'busy' ? <strong>{t('enemyTurn')}</strong> : null}
         {s.log}
       </p>
 
       <div className="xb-controls">
-        <div className="xb-pad" role="group" aria-label="方向">
+        <div className="xb-pad" role="group" aria-label={t('dpad')}>
           {PAD.map(([label, dx, dy, area]) => (
             <button
               key={area}
               type="button"
               className={`xb-pad__btn xb-pad__btn--${area}`}
-              aria-label={label}
+              aria-label={t(label)}
               disabled={busy}
               onClick={() => game.step(dx, dy)}
             >
@@ -217,7 +295,7 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
           onClick={() => game.pressSpecial()}
           disabled={busy}
         >
-          {ROLES[s.role].special}
+          {role.special}
         </Button>
         <Button
           variant="primary"
@@ -225,43 +303,43 @@ function Battle({ game, onRetry, onNext, onMenu }: BattleProps) {
           onClick={() => game.pressAttack()}
           disabled={busy}
         >
-          攻击
+          {t('attack')}
         </Button>
       </div>
 
       {(s.phase === 'won' || s.phase === 'lost') && (
-        <div className="xb-overlay" role="dialog" aria-label={s.phase === 'won' ? '胜利' : '失败'}>
+        <div className="xb-overlay" role="dialog" aria-label={s.phase === 'won' ? t('victory') : t('defeat')}>
           <div className="xb-result">
             <div className="xb-result__art">
               <UnitArt kind="spear" side="blue" pose={s.phase === 'won' ? 'cheer' : 'dead'} facing="down" weak={false} />
             </div>
             {s.phase === 'won' ? (
               <>
-                <h2>{last ? '全剧终' : '胜利！'}</h2>
+                <h2>{last ? t('theEnd') : t('won')}</h2>
                 <div className="xb-result__story">
                   {stage.ending.map((line) => (
                     <p key={line}>{line}</p>
                   ))}
                 </div>
-                <p className="xb-result__note">{last ? `阿牛最终等级 Lv${s.hero.level}。` : '兵力回满，经验保留。'}</p>
+                <p className="xb-result__note">{last ? t('finalLevel', { lv: s.hero.level }) : t('healed')}</p>
                 {last ? (
                   <Button variant="primary" onClick={onMenu}>
-                    回到菜单
+                    {t('backToMenu')}
                   </Button>
                 ) : (
                   <Button variant="primary" onClick={() => onNext(game.heroAfter())}>
-                    下一关：{STAGES[s.stage + 1].name}
+                    {t('next', { name: stages[s.stage + 1].name })}
                   </Button>
                 )}
               </>
             ) : (
               <>
-                <h2>战败</h2>
-                <p>阿牛倒下了。还好这只是他做的一个噩梦。胜败乃兵家常事，换个打法再来。</p>
+                <h2>{t('lostTitle')}</h2>
+                <p>{t('lostText')}</p>
                 <Button variant="primary" onClick={onRetry}>
-                  重打这一关
+                  {t('retry')}
                 </Button>
-                <Button onClick={onMenu}>菜单</Button>
+                <Button onClick={onMenu}>{t('menu')}</Button>
               </>
             )}
           </div>
@@ -280,16 +358,17 @@ function Bar({ value, max, tone, label }: { value: number; max: number; tone: 'h
   );
 }
 
-function Board({ s, onTap }: { s: Snapshot; onTap: (x: number, y: number) => void }) {
+function Board({ s, lang, t, onTap }: { s: Snapshot; lang: Lang; t: T; onTap: (x: number, y: number) => void }) {
+  const sep = lang === 'zh' ? '，' : ', ';
   const reach = new Set(s.reach);
   const targets = new Set(s.targets);
   const cells = [];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const t = s.map[y][x];
+      const tile = s.map[y][x];
       const u = s.units.find((v) => v.hp > 0 && v.x === x && v.y === y);
       const trig = s.triggers.find((g) => g.x === x && g.y === y);
-      const label = `${TERRAIN_NAME[t]}${trig ? `，${trig.name}` : ''}${u ? `，${u.id === 'me' ? '你' : u.name}` : ''}${reach.has(key(x, y)) ? '，可移动' : ''}`;
+      const label = `${TERRAIN_NAME[lang][tile]}${trig ? sep + trig.name : ''}${u ? sep + (u.id === 'me' ? t('you') : u.name) : ''}${reach.has(key(x, y)) ? sep + t('canMove') : ''}`;
       cells.push(
         <button
           key={key(x, y)}
@@ -306,12 +385,12 @@ function Board({ s, onTap }: { s: Snapshot; onTap: (x: number, y: number) => voi
       <Terrain map={s.map} />
       <div className="xb-cells">{cells}</div>
       <div className="xb-units">
-        {s.triggers.flatMap((t) =>
-          t.area.map(([x, y]) => <span key={`a${t.x},${t.y}-${x},${y}`} className={`xb-area xb-area--${t.kind}`} style={cellStyle(x, y)} />),
+        {s.triggers.flatMap((g) =>
+          g.area.map(([x, y]) => <span key={`a${g.x},${g.y}-${x},${y}`} className={`xb-area xb-area--${g.kind}`} style={cellStyle(x, y)} />),
         )}
-        {s.triggers.map((t) => (
-          <span key={`t${t.x},${t.y}`} className="xb-trigger" style={cellStyle(t.x, t.y)} title={t.name}>
-            <img src={ICONS[t.icon]} alt="" />
+        {s.triggers.map((g) => (
+          <span key={`t${g.x},${g.y}`} className="xb-trigger" style={cellStyle(g.x, g.y)} title={g.name}>
+            <img src={ICONS[g.icon]} alt="" />
           </span>
         ))}
         {s.units.map((u) => (

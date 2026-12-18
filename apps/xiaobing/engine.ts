@@ -1,6 +1,8 @@
 // Game rules and turn flow. The Game class owns the state and pushes immutable
 // snapshots to React through subscribe/getSnapshot (useSyncExternalStore).
-import { STAGES, type Kind, type Role, type Trigger } from './stages';
+import type { Lang } from '../../shared/i18n';
+import { stagesFor } from './stages-en';
+import type { Kind, Role, Trigger } from './stages';
 
 export type Terrain = 'plain' | 'forest' | 'hill' | 'rock' | 'water' | 'bridge' | 'village';
 /** blue: the hero; yellow: allies the game moves; red: enemies. */
@@ -87,46 +89,62 @@ export interface Snapshot {
 }
 
 /** What the soldier serves as in a stage, and how that changes him. */
-export const ROLES: Record<Role, { name: string; move: number; range: [number, number]; atk: number; def: number; special: string; help: string }> = {
+export const ROLES: Record<Role, { move: number; range: [number, number]; atk: number; def: number }> = {
   spear: {
-    name: '步兵',
     move: 2,
     range: [1, 1],
     atk: 0,
     def: 0,
-    special: '防御',
-    help: '一次走 2 格，攻击身边的敌人。「防御」让这一轮受到的伤害减半。',
   },
   bow: {
-    name: '弓兵',
     move: 2,
     range: [1, 3],
     atk: -1,
     def: -2,
-    special: '瞄准',
-    help: '能射 2–3 格远的敌人，贴身只能拔短刀（伤害减半）。「瞄准」花一回合，下一箭必中且暴击。',
   },
   horse: {
-    name: '骑兵',
     move: 4,
     range: [1, 1],
     atk: 1,
     def: 0,
-    special: '冲锋',
-    help: '一次走 4 格。「冲锋」沿直线冲到同一行或同一列的敌人面前，一回合里又冲又砍，伤害 ×1.5。',
+  },
+};
+
+/** Name, special button and help line of each role, per language. */
+export const ROLE_TEXT: Record<Lang, Record<Role, { name: string; special: string; help: string }>> = {
+  zh: {
+    spear: { name: '步兵', special: '防御', help: '一次走 2 格，攻击身边的敌人。「防御」让这一轮受到的伤害减半。' },
+    bow: {
+      name: '弓兵',
+      special: '瞄准',
+      help: '能射 2–3 格远的敌人，贴身只能拔短刀（伤害减半）。「瞄准」花一回合，下一箭必中且暴击。',
+    },
+    horse: {
+      name: '骑兵',
+      special: '冲锋',
+      help: '一次走 4 格。「冲锋」沿直线冲到同一行或同一列的敌人面前，一回合里又冲又砍，伤害 ×1.5。',
+    },
+  },
+  en: {
+    spear: { name: 'Spearman', special: 'Guard', help: 'Moves 2 cells and attacks enemies next to him. Guard halves the damage taken this round.' },
+    bow: {
+      name: 'Archer',
+      special: 'Aim',
+      help: 'Shoots enemies 2–3 cells away; up close he only has a short knife (half damage). Aim takes a turn: the next arrow always hits, as a critical.',
+    },
+    horse: {
+      name: 'Rider',
+      special: 'Charge',
+      help: 'Moves 4 cells. Charge rushes in a straight line at an enemy in the same row or column and strikes in the same turn, for ×1.5 damage.',
+    },
   },
 };
 
 export const NEW_HERO: Hero = { level: 1, xp: 0, maxHp: 50, atk: 15, def: 7 };
 
-export const TERRAIN_NAME: Record<Terrain, string> = {
-  plain: '平原',
-  forest: '树林',
-  hill: '山丘',
-  rock: '岩山',
-  water: '河流',
-  bridge: '桥',
-  village: '村庄',
+export const TERRAIN_NAME: Record<Lang, Record<Terrain, string>> = {
+  zh: { plain: '平原', forest: '树林', hill: '山丘', rock: '岩山', water: '河流', bridge: '桥', village: '村庄' },
+  en: { plain: 'plain', forest: 'forest', hill: 'hill', rock: 'crag', water: 'river', bridge: 'bridge', village: 'village' },
 };
 
 /** Damage reduction for whoever stands on the terrain. */
@@ -150,12 +168,98 @@ const LEGEND: Record<string, Terrain> = {
   v: 'village',
 };
 
-const FOE_BASE: Record<Kind, { name: string; hp: number; atk: number; def: number; move: number; range: [number, number]; xp: number }> = {
-  spear: { name: '步兵', hp: 20, atk: 10, def: 4, move: 2, range: [1, 1], xp: 10 },
-  bow: { name: '弓兵', hp: 15, atk: 9, def: 2, move: 1, range: [1, 2], xp: 10 },
-  horse: { name: '骑兵', hp: 22, atk: 11, def: 5, move: 3, range: [1, 1], xp: 14 },
-  general: { name: '部将', hp: 48, atk: 14, def: 8, move: 2, range: [1, 1], xp: 40 },
+const FOE_BASE: Record<Kind, { hp: number; atk: number; def: number; move: number; range: [number, number]; xp: number }> = {
+  spear: { hp: 20, atk: 10, def: 4, move: 2, range: [1, 1], xp: 10 },
+  bow: { hp: 15, atk: 9, def: 2, move: 1, range: [1, 2], xp: 10 },
+  horse: { hp: 22, atk: 11, def: 5, move: 3, range: [1, 1], xp: 14 },
+  general: { hp: 48, atk: 14, def: 8, move: 2, range: [1, 1], xp: 40 },
 };
+
+const FOE_NAME: Record<Lang, Record<Kind, string>> = {
+  zh: { spear: '步兵', bow: '弓兵', horse: '骑兵', general: '部将' },
+  en: { spear: 'spearman', bow: 'archer', horse: 'rider', general: 'officer' },
+};
+
+/** Battle log lines per language. */
+const TEXT = {
+  zh: {
+    hero: '小兵',
+    you: '你',
+    foeName: (faction: string, kind: string) => faction + kind,
+    foeInfo: (u: Unit) =>
+      `${u.name}：兵力 ${u.hp}/${u.maxHp}，攻 ${u.atk}，防 ${u.def}，移动 ${u.move}${u.rangeMax > 1 ? `，射程 ${u.rangeMax}` : ''}。`,
+    allyInfo: (u: Unit) => `友军${u.name}：兵力 ${u.hp}/${u.maxHp}，攻 ${u.atk}，防 ${u.def}。他会在你之后行动。`,
+    cancelled: '已取消。点亮着的格子移动。',
+    standOn: (t: string, cut: number) => `你站在${t}上${cut ? `，受到伤害减少 ${cut}%` : ''}。`,
+    tooFar: (n: number) => `太远了，一次最多走 ${n} 格。`,
+    blocked: (t: string) => `${t}过不去。`,
+    edge: '前面是战场边缘，走不过去。',
+    noTargetFar: '射程里没有敌人（2–3 格）。先走近一点。',
+    noTargetNear: '身边没有敌人。先走到敌人旁边再攻击。',
+    pickTarget: '点一个闪着红光的敌人进行攻击。',
+    aimFx: '瞄准',
+    aim: '你屏住呼吸拉满弓：下一箭必中，而且是暴击。',
+    noCharge: '冲锋要敌人和你在同一行或同一列，中间没有阻挡，相隔 2–5 格。',
+    pickCharge: '点一个闪着红光的敌人，向他冲锋。',
+    guard: '你举盾防御，这一轮受到的伤害减半。',
+    dodgeFx: '闪避',
+    dodge: (who: string) => `${who}闪开了这一击。`,
+    critFx: (n: number) => `暴击 ${n}`,
+    hit: (who: string, verb: 'charge' | 'knife' | 'arrow' | 'heavy' | 'attack', whom: string, n: number, crit: boolean, guarded: boolean) =>
+      `${who}${{ charge: '冲锋撞向', knife: '拔刀砍向', arrow: '一箭射中', heavy: '奋力一击', attack: '攻击' }[verb]}${whom}，造成 ${n} 点伤害${crit ? '（暴击）' : ''}${guarded ? '（已防御）' : ''}。`,
+    youFall: '你倒下了……',
+    fell: (name: string) => `${name}被击倒！`,
+    movedTo: (t: string) => `移动到${t}。`,
+    levelFx: (n: number) => `升级 Lv${n}`,
+    levelUp: (n: number) => ` 升到 ${n} 级！`,
+    caught: (n: number) => (n ? ` ${n} 个敌人被卷了进去！` : ' 可惜没有敌人在那里。'),
+    won: '敌人全部击退！',
+    lost: '你被击倒了。',
+  },
+  en: {
+    hero: 'Soldier',
+    you: 'You',
+    foeName: (faction: string, kind: string) => `${faction} ${kind}`,
+    foeInfo: (u: Unit) =>
+      `${u.name}: strength ${u.hp}/${u.maxHp}, attack ${u.atk}, defence ${u.def}, move ${u.move}${u.rangeMax > 1 ? `, range ${u.rangeMax}` : ''}.`,
+    allyInfo: (u: Unit) => `Ally ${u.name}: strength ${u.hp}/${u.maxHp}, attack ${u.atk}, defence ${u.def}. Acts after you.`,
+    cancelled: 'Cancelled. Tap a lit cell to move.',
+    standOn: (t: string, cut: number) => `You are standing on ${t}${cut ? `, taking ${cut}% less damage` : ''}.`,
+    tooFar: (n: number) => `Too far. You can move at most ${n} cells at a time.`,
+    blocked: (t: string) => `You can’t cross the ${t}.`,
+    edge: 'That is the edge of the battlefield.',
+    noTargetFar: 'No enemy in range (2–3 cells). Get a little closer.',
+    noTargetNear: 'No enemy next to you. Walk up to one first.',
+    pickTarget: 'Tap an enemy glowing red to attack it.',
+    aimFx: 'Aim',
+    aim: 'You hold your breath and draw the bow full: the next arrow will hit, and hit hard.',
+    noCharge: 'To charge, an enemy must be in your row or column, 2–5 cells away, with nothing in between.',
+    pickCharge: 'Tap an enemy glowing red to charge it.',
+    guard: 'You raise your shield: damage taken this round is halved.',
+    dodgeFx: 'Miss',
+    dodge: (who: string) => (who === 'You' ? 'You dodge the blow.' : `${who} dodges the blow.`),
+    critFx: (n: number) => `Crit ${n}`,
+    hit: (who: string, verb: 'charge' | 'knife' | 'arrow' | 'heavy' | 'attack', whom: string, n: number, crit: boolean, guarded: boolean) => {
+      const me = who === 'You';
+      const v = {
+        charge: me ? 'charge into' : 'charges into',
+        knife: me ? 'slash at' : 'slashes at',
+        arrow: me ? 'shoot' : 'shoots',
+        heavy: me ? 'strike hard at' : 'strikes hard at',
+        attack: me ? 'attack' : 'attacks',
+      }[verb];
+      return `${who} ${v} ${whom === 'You' ? 'you' : whom} for ${n} damage${crit ? ' (critical)' : ''}${guarded ? ' (guarded)' : ''}.`;
+    },
+    youFall: ' You fall…',
+    fell: (name: string) => ` ${name} is down!`,
+    movedTo: (t: string) => `Moved onto ${t}.`,
+    levelFx: (n: number) => `Lv${n}!`,
+    levelUp: (n: number) => ` Reached level ${n}!`,
+    caught: (n: number) => (n ? ` ${n} ${n === 1 ? 'enemy was' : 'enemies were'} caught in it!` : ' Sadly no enemy was there.'),
+    won: 'All enemies driven off!',
+    lost: 'You have been knocked down.',
+  },
+} satisfies Record<Lang, unknown>;
 
 export const xpNeeded = (level: number) => 20 + level * 10;
 export const key = (x: number, y: number) => `${x},${y}`;
@@ -196,11 +300,15 @@ export class Game {
   private listeners = new Set<() => void>();
   private snap!: Snapshot;
   readonly stage: number;
+  private lang: Lang;
+  private tx: (typeof TEXT)[Lang];
 
-  constructor(stage: number, hero: Hero) {
+  constructor(stage: number, hero: Hero, lang: Lang = 'zh') {
     this.stage = stage;
+    this.lang = lang;
+    this.tx = TEXT[lang];
     this.hero = { ...hero };
-    const def = STAGES[stage];
+    const def = stagesFor(lang)[stage];
     this.role = def.role;
     const role = ROLES[def.role];
     this.map = def.map.map((row) => [...row].map((c) => LEGEND[c] ?? 'plain'));
@@ -208,7 +316,7 @@ export class Game {
       id: 'me',
       side: 'blue',
       kind: def.role,
-      name: '小兵',
+      name: this.tx.hero,
       x: def.start.x,
       y: def.start.y,
       hp: hero.maxHp,
@@ -231,7 +339,7 @@ export class Game {
         id: `foe${i}`,
         side: 'red',
         kind: f.kind,
-        name: def.faction + b.name,
+        name: this.tx.foeName(def.faction, FOE_NAME[lang][f.kind]),
         x: f.x,
         y: f.y,
         hp,
@@ -450,20 +558,20 @@ export class Game {
       } else {
         this.mode = 'move';
         this.targets = [];
-        this.log = `${other.name}：兵力 ${other.hp}/${other.maxHp}，攻 ${other.atk}，防 ${other.def}，移动 ${other.move}${other.rangeMax > 1 ? `，射程 ${other.rangeMax}` : ''}。`;
+        this.log = this.tx.foeInfo(other);
         this.emit();
       }
       return;
     }
     if (other && other.side === 'yellow' && this.mode === 'move') {
-      this.log = `友军${other.name}：兵力 ${other.hp}/${other.maxHp}，攻 ${other.atk}，防 ${other.def}。他会在你之后行动。`;
+      this.log = this.tx.allyInfo(other);
       this.emit();
       return;
     }
     if (this.mode !== 'move') {
       this.mode = 'move';
       this.targets = [];
-      this.log = '已取消。点亮着的格子移动。';
+      this.log = this.tx.cancelled;
       this.emit();
       return;
     }
@@ -472,11 +580,11 @@ export class Game {
       void this.playerMove(me, path);
     } else if (other === me) {
       const t = this.map[y][x];
-      this.log = `你站在${TERRAIN_NAME[t]}上${TERRAIN_DEF[t] ? `，受到伤害减少 ${TERRAIN_DEF[t] * 100}%` : ''}。`;
+      this.log = this.tx.standOn(TERRAIN_NAME[this.lang][t], TERRAIN_DEF[t] * 100);
       this.emit();
     } else {
       const t = this.map[y][x];
-      this.log = this.passable(x, y) ? `太远了，一次最多走 ${me.move} 格。` : `${TERRAIN_NAME[t]}过不去。`;
+      this.log = this.passable(x, y) ? this.tx.tooFar(me.move) : this.tx.blocked(TERRAIN_NAME[this.lang][t]);
       this.emit();
     }
   }
@@ -489,7 +597,7 @@ export class Game {
     const y = me.y + dy;
     if (x < 0 || y < 0 || x >= W || y >= H) {
       me.facing = dirOf(dx, dy);
-      this.log = '前面是战场边缘，走不过去。';
+      this.log = this.tx.edge;
       this.emit();
       return;
     }
@@ -504,14 +612,14 @@ export class Game {
     if (!me) return;
     const near = this.foes().filter((f) => this.inRange(me, f));
     if (near.length === 0) {
-      this.log = me.rangeMax > 1 ? '射程里没有敌人（2–3 格）。先走近一点。' : '身边没有敌人。先走到敌人旁边再攻击。';
+      this.log = me.rangeMax > 1 ? this.tx.noTargetFar : this.tx.noTargetNear;
       this.emit();
     } else if (near.length === 1) {
       void this.playerAttack(near[0]);
     } else {
       this.mode = 'target';
       this.targets = near.map((f) => f.id);
-      this.log = '点一个闪着红光的敌人进行攻击。';
+      this.log = this.tx.pickTarget;
       this.emit();
     }
   }
@@ -523,8 +631,8 @@ export class Game {
     if (!me) return;
     if (this.role === 'bow') {
       this.aim = true;
-      this.addFx(me.x, me.y, '瞄准', 'up');
-      this.log = '你屏住呼吸拉满弓：下一箭必中，而且是暴击。';
+      this.addFx(me.x, me.y, this.tx.aimFx, 'up');
+      this.log = this.tx.aim;
       this.endPlayerTurn();
       return;
     }
@@ -532,7 +640,7 @@ export class Game {
       this.charges = this.chargeTargets(me);
       const ids = [...this.charges.keys()];
       if (ids.length === 0) {
-        this.log = '冲锋要敌人和你在同一行或同一列，中间没有阻挡，相隔 2–5 格。';
+        this.log = this.tx.noCharge;
         this.emit();
       } else if (ids.length === 1) {
         const t = this.units.find((u) => u.id === ids[0])!;
@@ -540,14 +648,14 @@ export class Game {
       } else {
         this.mode = 'charge';
         this.targets = ids;
-        this.log = '点一个闪着红光的敌人，向他冲锋。';
+        this.log = this.tx.pickCharge;
         this.emit();
       }
       return;
     }
     me.guard = true;
     me.pose = 'guard';
-    this.log = '你举盾防御，这一轮受到的伤害减半。';
+    this.log = this.tx.guard;
     this.endPlayerTurn();
   }
 
@@ -631,8 +739,8 @@ export class Game {
     const missChance = 0.06 + (terrain === 'forest' ? 0.08 : 0);
     let text: string;
     if (!sure && Math.random() < missChance) {
-      this.addFx(b.x, b.y, '闪避', 'miss');
-      text = `${b.id === 'me' ? '你' : b.name}闪开了这一击。`;
+      this.addFx(b.x, b.y, this.tx.dodgeFx, 'miss');
+      text = this.tx.dodge(b.id === 'me' ? this.tx.you : b.name);
     } else {
       const crit = sure || Math.random() < 0.12;
       let dmg = (a.atk - b.def / 2) * (1 - TERRAIN_DEF[terrain]) * (0.85 + Math.random() * 0.3) * mult;
@@ -642,12 +750,12 @@ export class Game {
       const n = Math.max(1, Math.round(dmg));
       b.hp = Math.max(0, b.hp - n);
       b.pose = b.hp > 0 ? 'hit' : 'dead';
-      this.addFx(b.x, b.y, crit ? `暴击 ${n}` : `${n}`, crit ? 'crit' : 'dmg');
-      const who = a.id === 'me' ? '你' : a.name;
-      const whom = b.id === 'me' ? '你' : b.name;
-      const verb = mult > 1 ? '冲锋撞向' : close ? '拔刀砍向' : far ? '一箭射中' : crit ? '奋力一击' : '攻击';
-      text = `${who}${verb}${whom}，造成 ${n} 点伤害${crit && mult === 1 && verb !== '奋力一击' ? '（暴击）' : ''}${b.guard ? '（已防御）' : ''}。`;
-      if (b.hp === 0) text += b.id === 'me' ? '你倒下了……' : `${b.name}被击倒！`;
+      this.addFx(b.x, b.y, crit ? this.tx.critFx(n) : `${n}`, crit ? 'crit' : 'dmg');
+      const who = a.id === 'me' ? this.tx.you : a.name;
+      const whom = b.id === 'me' ? this.tx.you : b.name;
+      const verb = mult > 1 ? 'charge' : close ? 'knife' : far ? 'arrow' : crit ? 'heavy' : 'attack';
+      text = this.tx.hit(who, verb, whom, n, crit && mult === 1 && verb !== 'heavy', b.guard);
+      if (b.hp === 0) text += b.id === 'me' ? this.tx.youFall : this.tx.fell(b.name);
     }
     this.log = text;
     this.emit();
@@ -666,7 +774,7 @@ export class Game {
     await this.walk(me, path);
     if (!this.alive) return;
     const t = this.map[me.y][me.x];
-    this.log = `移动到${TERRAIN_NAME[t]}。`;
+    this.log = this.tx.movedTo(TERRAIN_NAME[this.lang][t]);
     await this.checkTrigger(me);
     if (!this.alive) return;
     this.endPlayerTurn();
@@ -723,8 +831,8 @@ export class Game {
       me.atk = h.atk + ROLES[this.role].atk;
       me.def = h.def + ROLES[this.role].def;
       me.hp = Math.min(me.maxHp, me.hp + 10);
-      this.addFx(me.x, me.y, `升级 Lv${h.level}`, 'up');
-      this.log += ` 升到 ${h.level} 级！`;
+      this.addFx(me.x, me.y, this.tx.levelFx(h.level), 'up');
+      this.log += this.tx.levelUp(h.level);
     }
   }
 
@@ -856,7 +964,7 @@ export class Game {
         this.addFx(u.x, u.y, `${n}`, 'crit');
         if (u.hp === 0) this.gainXp(FOE_BASE[u.kind].xp, me);
       }
-      this.log += hit ? ` ${hit} 个敌人被卷了进去！` : ' 可惜没有敌人在那里。';
+      this.log += this.tx.caught(hit);
     }
     this.emit();
     await this.wait(450);
@@ -867,9 +975,9 @@ export class Game {
     const me = this.units.find((u) => u.id === 'me')!;
     if (result === 'won') {
       me.pose = 'cheer';
-      this.log = '敌人全部击退！';
+      this.log = this.tx.won;
     } else {
-      this.log = '你被击倒了。';
+      this.log = this.tx.lost;
     }
     this.phase = 'busy';
     this.emit();
