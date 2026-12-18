@@ -6,7 +6,6 @@
 
 export const W = 14;
 export const D = 18;
-export const DAYS = 20;
 export const SUBSTEPS = 180;
 export const MAX_GROUND = 14;
 export const DAM_RISE = 4;
@@ -17,8 +16,10 @@ export const FLOOD_DEPTH = 0.35;
 export const HOUSE_HP = 2;
 /** Energy needed for one extra coin of income. */
 export const ENERGY_PER_COIN = 20;
-/** Energy for the third star. */
-export const ENERGY_GOAL = 300;
+/** Soft landslide ground lost per block of water flowing off it. */
+export const ERODE = 0.6;
+/** Flow over debris below this (per substep) is too slow to erode it. */
+export const ERODE_MIN_Q = 0.06;
 
 export type Tool = 'raise' | 'dig' | 'dam' | 'gate';
 
@@ -33,9 +34,22 @@ export interface Cell {
   house: number; // 0 = none, otherwise remaining hp
   /** Energy made by this dam's turbine today. */
   power: number;
+  /** Landslide debris: water flowing over it wears it down to this height. */
+  soft?: number;
 }
 
 export interface World {
+  level: string;
+  name: string;
+  days: number;
+  /** Day-by-day inflow for each source (river), in blocks of water. */
+  inflow: number[][];
+  /** Inlet cells of each source. */
+  inlets: number[][];
+  /** Sea level outside the downstream edge per day, or null for a free outfall. */
+  sea: number[] | null;
+  /** Energy needed (with every house kept) for the third star. */
+  energyGoal: number;
   cells: Cell[];
   day: number; // 1-based day about to be played
   coins: number;
@@ -45,9 +59,6 @@ export interface World {
   log: string[];
   over: boolean;
 }
-
-/** Water entering at the upstream edge, per day, in blocks of water. */
-export const INFLOW = [8, 10, 12, 16, 12, 20, 28, 20, 16, 32, 48, 64, 44, 28, 20, 16, 60, 80, 44, 20];
 
 export function weatherName(q: number): string {
   if (q <= 24) return '晴';
@@ -59,57 +70,16 @@ export function weatherName(q: number): string {
 
 export const idx = (x: number, y: number) => y * W + x;
 
-/** River centre line: upstream at y = 0, downstream at y = D - 1. */
-export function riverX(y: number): number {
-  return Math.round(6.5 + 2.4 * Math.sin(y / 3 + 0.3));
+export function dayInflow(w: World, day = w.day): number {
+  return w.inflow.reduce((sum, src) => sum + (src[day - 1] ?? 0), 0);
 }
 
-export const INLETS = [riverX(0) - 1, riverX(0), riverX(0) + 1];
-
-/** Houses as [row, side, distance from the river]. */
-const HOUSES: Array<[number, number, number]> = [
-  [9, -1, 2], [10, -1, 3], [11, 1, 2], [12, 1, 3], [14, -1, 2], [15, -1, 3], [15, 1, 2], [16, 1, 3],
-];
-
-export function newWorld(): World {
-  const cells: Cell[] = [];
-  for (let y = 0; y < D; y++) {
-    const rx = riverX(y);
-    const base = 5 - (4 * y) / (D - 1);
-    for (let x = 0; x < W; x++) {
-      const dist = Math.abs(x - rx);
-      let g: number;
-      if (dist === 0) g = base - 2;
-      else if (dist === 1) g = base - 1;
-      else if (y >= 4 && y <= 6) g = base + Math.min(dist - 1, 3) * 1.6; // gorge: a natural dam site
-      else if (y <= 3 && dist <= 5) g = base - 1; // basin above the gorge
-      else if (dist <= 4) g = base; // flat flood plain
-      else g = base + (dist - 4);
-      if ((x * 7 + y * 13) % 11 === 0 && dist > 1) g += 1;
-      g = Math.max(0, Math.min(MAX_GROUND, Math.round(g)));
-      cells.push({ ground: g, water: 0, dam: 0, gateOpen: false, house: 0, power: 0 });
-    }
-  }
-  for (const [y, side, dist] of HOUSES) {
-    const c = cells[idx(riverX(y) + side * dist, y)];
-    c.house = HOUSE_HP;
-  }
-  // Start with the river bed holding a little water.
-  for (let y = 0; y < D; y++) cells[idx(riverX(y), y)].water = 0.6;
-  return {
-    cells,
-    day: 1,
-    coins: 12,
-    energyTotal: 0,
-    energyToday: 0,
-    housesStart: HOUSES.length,
-    log: ['上游来水了。修堤、挖渠、筑坝，保住村子。'],
-    over: false,
-  };
+export function seaLevel(w: World, day = w.day): number | null {
+  return w.sea ? (w.sea[day - 1] ?? null) : null;
 }
 
 export function cloneWorld(w: World): World {
-  return { ...w, cells: w.cells.map((c) => ({ ...c })), log: [...w.log] };
+  return { ...w, cells: w.cells.map((c) => ({ ...c })), log: [...w.log], inlets: w.inlets.map((l) => [...l]) };
 }
 
 /** Height that blocks water: ground plus a closed dam. */
@@ -154,15 +124,23 @@ const NB: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const K = 0.08;
 const MAX_CONVEY = 3;
 
-/** One small flow step. `inflow` is added at the upstream inlets. */
-export function substep(w: World, inflow: number): void {
+/** One small flow step: today's inflow enters at the inlets, then water moves. */
+export function substep(w: World): void {
   const { cells } = w;
-  for (const x of INLETS) cells[idx(x, 0)].water += inflow / INLETS.length;
+  w.inlets.forEach((cellsOfSrc, k) => {
+    const q = (w.inflow[k][w.day - 1] ?? 0) / SUBSTEPS;
+    for (const i of cellsOfSrc) cells[i].water += q / cellsOfSrc.length;
+  });
+  const sea = seaLevel(w);
   const delta = new Float32Array(cells.length);
   for (let y = 0; y < D; y++) {
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       const c = cells[i];
+      if (y === D - 1 && sea !== null && sea > surface(c)) {
+        // Storm surge: the sea pours in over the downstream edge.
+        delta[i] += K * (sea - surface(c)) * Math.min(MAX_CONVEY, 0.3 + sea - solid(c));
+      }
       if (c.water <= 1e-4) continue;
       const s = surface(c);
       const convey = Math.min(MAX_CONVEY, 0.3 + c.water);
@@ -174,7 +152,7 @@ export function substep(w: World, inflow: number): void {
         let ns: number;
         let j = -1;
         if (nx < 0 || nx >= W || ny < 0) continue; // walls
-        if (ny >= D) ns = solid(c) - 1; // downstream edge drains away
+        if (ny >= D) ns = Math.max(solid(c) - 1, sea ?? -Infinity); // downstream edge drains away
         else {
           j = idx(nx, ny);
           ns = surface(cells[j]);
@@ -193,6 +171,10 @@ export function substep(w: World, inflow: number): void {
         const q = f * scale;
         delta[i] -= q;
         if (j >= 0) delta[j] += q;
+      }
+      if (c.soft !== undefined && c.ground > c.soft) {
+        // Water pouring over landslide debris cuts it down: the breach grows.
+        c.ground = Math.max(c.soft, c.ground - ERODE * Math.max(0, total * scale - ERODE_MIN_Q));
       }
       if (c.dam && c.gateOpen) {
         // Turbine: energy = flow × head across the dam.
@@ -217,7 +199,7 @@ export function substep(w: World, inflow: number): void {
   }
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
-    c.water = Math.max(0, c.water + delta[i] - 0.0008);
+    c.water = Math.max(0, c.water + delta[i] - 0.0008); // soaking in and evaporation
   }
 }
 
@@ -247,15 +229,16 @@ export function endDay(w: World, maxDepth: Float32Array): DayResult {
   w.energyToday = 0;
   w.coins += income;
   for (const c of w.cells) c.power = 0;
-  const q = INFLOW[w.day - 1];
-  let msg = `第${w.day}天 ${weatherName(q)}，来水 ${q}。`;
+  const q = dayInflow(w);
+  const sl = seaLevel(w);
+  let msg = `第${w.day}天 ${weatherName(q)}，来水 ${q}${sl !== null && sl > 0 ? `，海潮 ${sl}` : ''}。`;
   if (lost.length) msg += ` ${lost.length} 座房子被冲毁！`;
   else if (flooded.length) msg += ` ${flooded.length} 座房子进水了。`;
   if (energy > 0.5) msg += ` 发电 ${energy.toFixed(0)}。`;
   msg += ` 收入 ${income}。`;
   w.log = [msg, ...w.log].slice(0, 30);
   w.day += 1;
-  if (w.day > DAYS) w.over = true;
+  if (w.day > w.days) w.over = true;
   return { flooded, lost, energy, income };
 }
 
@@ -265,7 +248,7 @@ export function housesLeft(w: World): number {
 
 export function stars(w: World): number {
   const left = housesLeft(w);
-  if (left === w.housesStart && w.energyTotal >= ENERGY_GOAL) return 3;
+  if (left === w.housesStart && w.energyTotal >= w.energyGoal) return 3;
   if (left >= w.housesStart - 1) return 2;
   if (left >= w.housesStart / 2) return 1;
   return 0;
@@ -274,9 +257,8 @@ export function stars(w: World): number {
 /** Runs a whole day without animation (used for tests and fast-forward). */
 export function runDay(w: World): DayResult {
   const maxDepth = new Float32Array(w.cells.length);
-  const q = INFLOW[w.day - 1];
   for (let s = 0; s < SUBSTEPS; s++) {
-    substep(w, q / SUBSTEPS);
+    substep(w);
     w.cells.forEach((c, i) => {
       if (c.water > maxDepth[i]) maxDepth[i] = c.water;
     });
