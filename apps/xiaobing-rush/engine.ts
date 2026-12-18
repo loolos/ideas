@@ -17,6 +17,7 @@ export const CAV_RANGE = 150;
 const BOW_RANGE = 330;
 const BOW_EVERY = 2.6;
 const RAIN_WARN = 0.75;
+/** Arrow rain and burning ground kill any soldier they catch (spearmen have 2 HP). */
 const RAIN_DAMAGE = 2;
 const FIRE_TICK = 1.1;
 /** A charging boss rider. */
@@ -769,7 +770,8 @@ export class World {
       if (!f.ours) {
         for (const s of this.soldiers) {
           if (!s.alive || !inside(s.x, s.y)) continue;
-          s.hp -= 1;
+          // Fire, like arrow rain, kills spearmen and archers alike.
+          s.hp -= RAIN_DAMAGE;
           if (s.hp <= 0) this.kill(s);
         }
       }
