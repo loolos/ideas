@@ -1,6 +1,6 @@
 // Canvas drawing for 洪水来了: an isometric block view (rotatable) and a flat
 // top-down view. Both also answer "which cell is under this point?".
-import { D, FLOOD_DEPTH, INLETS, W, idx, solid, type Cell, type World } from './sim';
+import { D, FLOOD_DEPTH, W, idx, seaLevel, solid, type Cell, type World } from './sim';
 
 export type ViewMode = 'iso' | 'top';
 
@@ -135,7 +135,7 @@ export function draw(
   ctx.clearRect(0, 0, v.width, L.height);
   if (v.mode === 'top') return drawTop(ctx, w, L, sel, maxDepth);
   const [nu, nv] = rotDims(v.rot);
-  const inlet = new Set(INLETS.map((x) => idx(x, 0)));
+  const inlet = new Set(w.inlets.flat());
   for (let s = 0; s < nu + nv - 1; s++) {
     for (let u = 0; u < nu; u++) {
       const vv = s - u;
@@ -145,7 +145,8 @@ export function draw(
       const c = w.cells[i];
       const cx = L.ox + (u - vv) * L.hw;
       const cy = L.oy + (u + vv) * L.hh;
-      prism(ctx, L, cx, cy, 0, c.ground, groundColor(c.ground, 1), groundColor(c.ground, 0.75), groundColor(c.ground, 0.6));
+      if (c.soft !== undefined) prism(ctx, L, cx, cy, 0, c.ground, '#a08a6c', '#7f6c54', '#6a5945');
+      else prism(ctx, L, cx, cy, 0, c.ground, groundColor(c.ground, 1), groundColor(c.ground, 0.75), groundColor(c.ground, 0.6));
       let top = c.ground;
       if (c.dam) {
         const open = c.gateOpen;
@@ -225,7 +226,8 @@ function drawOutletArrows(ctx: CanvasRenderingContext2D, w: World, L: Layout, ro
     return [L.ox + (u - vv) * L.hw, L.oy + (u + vv) * L.hh - z * L.hz];
   };
   ctx.lineCap = 'round';
-  for (const [color, width] of [['rgba(255,255,255,0.9)', 4], ['#0b57c9', 2]] as const) {
+  const surge = (seaLevel(w) ?? 0) >= 1;
+  for (const [color, width] of [['rgba(255,255,255,0.9)', 4], [surge ? '#d9480f' : '#0b57c9', 2]] as const) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     for (let x = 0; x < W; x++) {
@@ -233,7 +235,8 @@ function drawOutletArrows(ctx: CanvasRenderingContext2D, w: World, L: Layout, ro
       const z = solid(c) + c.water;
       const [x0, y0] = scr(x, D - 1 + 0.35, z);
       const [x1, y1] = scr(x, D - 1 + 1.05, z);
-      arrow(ctx, x0, y0, x1, y1, L.hw * 0.45);
+      if (surge) arrow(ctx, x1, y1, x0, y0, L.hw * 0.45);
+      else arrow(ctx, x0, y0, x1, y1, L.hw * 0.45);
     }
   }
 }
@@ -249,7 +252,7 @@ function drawTop(ctx: CanvasRenderingContext2D, w: World, L: Layout, sel: number
       const c = w.cells[i];
       const px = L.ox + x * s;
       const py = y * s;
-      ctx.fillStyle = groundColor(c.ground, 1);
+      ctx.fillStyle = c.soft !== undefined ? '#a08a6c' : groundColor(c.ground, 1);
       ctx.fillRect(px, py, s, s);
       if (c.dam) {
         ctx.fillStyle = c.gateOpen ? '#9fb0bd' : '#c2cad1';
@@ -266,7 +269,7 @@ function drawTop(ctx: CanvasRenderingContext2D, w: World, L: Layout, sel: number
       if (c.house) drawHouse(ctx, px + s / 2, py + s * 0.85, s * 0.8, c);
       else if (s >= 18 && !c.dam) {
         ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.fillText(String(c.ground), px + s / 2, py + s / 2 + 1);
+        ctx.fillText(String(Math.round(c.ground)), px + s / 2, py + s / 2 + 1);
       }
       if (maxDepth && c.house > 0 && maxDepth[i] > FLOOD_DEPTH) {
         ctx.strokeStyle = '#ff3b30';
@@ -290,15 +293,17 @@ function drawTop(ctx: CanvasRenderingContext2D, w: World, L: Layout, sel: number
     ctx.stroke();
   }
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  for (const x of INLETS) ctx.fillText('↓', L.ox + x * s + s / 2, s / 2);
+  for (const i of w.inlets.flat()) ctx.fillText('↓', L.ox + (i % W) * s + s / 2, s / 2);
   // Outlet strip below the last row: water leaves the map only here.
   ctx.lineCap = 'round';
-  for (const [color, width] of [['rgba(255,255,255,0.9)', 4], ['#0b57c9', 2]] as const) {
+  const surge = (seaLevel(w) ?? 0) >= 1;
+  for (const [color, width] of [['rgba(255,255,255,0.9)', 4], [surge ? '#d9480f' : '#0b57c9', 2]] as const) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     for (let x = 0; x < W; x++) {
       const cx = L.ox + x * s + s / 2;
-      arrow(ctx, cx, D * s + 2, cx, D * s + s * 0.6, s * 0.25);
+      if (surge) arrow(ctx, cx, D * s + s * 0.6, cx, D * s + 2, s * 0.25);
+      else arrow(ctx, cx, D * s + 2, cx, D * s + s * 0.6, s * 0.25);
     }
   }
   if (sel !== null) {

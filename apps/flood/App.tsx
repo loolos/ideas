@@ -4,29 +4,30 @@ import { AppShell, Button } from '../../shared/ui';
 import { draw, layout, pick, type View, type ViewMode } from './render';
 import {
   COST,
-  DAYS,
   HOUSE_HP,
-  ENERGY_GOAL,
   ENERGY_PER_COIN,
-  INFLOW,
   SUBSTEPS,
   apply,
   canUse,
   cloneWorld,
   endDay,
+  dayInflow,
   housesLeft,
-  newWorld,
+  seaLevel,
   stars,
   substep,
   weatherName,
   type Tool,
   type World,
 } from './sim';
+import { LEVELS, levelById } from './levels';
 import './flood.css';
 
 const storage = createStorage('flood');
-const SAVE_KEY = 'game-v1';
-const BEST_KEY = 'best';
+const SAVE_KEY = 'game-v2';
+const BEST_KEY = 'best-v2';
+
+type Best = Record<string, { stars: number; houses: number }>;
 
 const TOOLS: Array<{ id: Tool; label: string; hint: string }> = [
   { id: 'raise', label: '加高', hint: `填土加高一格，筑堤用。${COST.raise} 钱` },
@@ -41,7 +42,8 @@ const START_MSG = '点地图选一格，再点下面的工具；也可以先选�
 
 function describe(w: World, i: number): string {
   const c = w.cells[i];
-  const parts = [`这格地面高 ${c.ground}`];
+  const parts = [`这格地面高 ${Math.round(c.ground)}`];
+  if (c.soft !== undefined) parts.push('是山崩的土石，水漫过就会被冲走');
   if (c.dam) parts.push(`坝高 ${c.dam}（${c.gateOpen ? '开闸' : '关闸'}）`);
   if (c.water > 0.05) parts.push(`水深 ${c.water.toFixed(1)}`);
   if (c.house > 0) parts.push(c.house === HOUSE_HP ? '有房子' : '房子进过水');
@@ -62,15 +64,19 @@ function fitWidth(mode: ViewMode, rot: number, w: number, h: number): number {
 
 const WEATHER_ICON: Record<string, string> = { 晴: '☀️', 小雨: '🌦', 中雨: '🌧', 大雨: '⛈', 暴雨: '🌊' };
 
-function loadGame(): World {
+function loadGame(): World | null {
   const saved = storage.get<World | null>(SAVE_KEY, null);
-  return saved && Array.isArray(saved.cells) ? saved : newWorld();
+  return saved && Array.isArray(saved.cells) && Array.isArray(saved.inflow) ? saved : null;
 }
+
+const STARS = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function App() {
-  const worldRef = useRef<World>(loadGame());
+  const [saved] = useState(loadGame);
+  const worldRef = useRef<World>(saved ?? LEVELS[0].build());
+  const [picking, setPicking] = useState<boolean>(() => !saved && storage.get('seenHelp', false));
   const [, setTick] = useState(0);
   const rerender = useCallback(() => setTick((t) => t + 1), []);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -82,7 +88,7 @@ export function App() {
   const [msg, setMsg] = useState(START_MSG);
   const [running, setRunning] = useState(false);
   const [help, setHelp] = useState(() => !storage.get('seenHelp', false));
-  const [best, setBest] = useState(() => storage.get<{ stars: number; houses: number } | null>(BEST_KEY, null));
+  const [best, setBest] = useState(() => storage.get<Best>(BEST_KEY, {}));
   const undoRef = useRef<World[]>([]);
   const maxDepthRef = useRef<Float32Array | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -238,8 +244,9 @@ export function App() {
     if (world.over) {
       const st = stars(world);
       const left = housesLeft(world);
-      if (!best || st > best.stars || (st === best.stars && left > best.houses)) {
-        const b = { stars: st, houses: left };
+      const old = best[world.level];
+      if (!old || st > old.stars || (st === old.stars && left > old.houses)) {
+        const b = { ...best, [world.level]: { stars: st, houses: left } };
         storage.set(BEST_KEY, b);
         setBest(b);
       }
@@ -253,11 +260,10 @@ export function App() {
     if (running || world.over) return;
     setSel(null);
     setRunning(true);
-    const q = INFLOW[world.day - 1];
     const depth = new Float32Array(world.cells.length);
     maxDepthRef.current = depth;
     const step = () => {
-      substep(world, q / SUBSTEPS);
+      substep(world);
       world.cells.forEach((c, i) => {
         if (c.water > depth[i]) depth[i] = c.water;
       });
@@ -277,22 +283,32 @@ export function App() {
     requestAnimationFrame(frame);
   };
 
-  const restart = () => {
-    worldRef.current = newWorld();
+  const startLevel = (id: string) => {
+    worldRef.current = levelById(id).build();
     undoRef.current = [];
     maxDepthRef.current = null;
-    storage.remove(SAVE_KEY);
+    storage.set(SAVE_KEY, worldRef.current);
     setSel(null);
-    setMsg('新的一局。先看看天气预报。');
+    setTool(null);
+    setPicking(false);
+    setMsg(`${worldRef.current.log[0]}（点 ? 看这一关的提示）`);
     rerender();
   };
+
+  const restart = () => startLevel(worldRef.current.level);
 
   const closeHelp = () => {
     storage.set('seenHelp', true);
     setHelp(false);
   };
 
-  const forecast = INFLOW.slice(w.day - 1, w.day + 2).map((q, k) => ({ day: w.day + k, q, name: weatherName(q) }));
+  const forecast = [0, 1, 2]
+    .map((k) => w.day + k)
+    .filter((d) => d <= w.days)
+    .map((d) => ({ day: d, q: dayInflow(w, d), sea: seaLevel(w, d), name: weatherName(dayInflow(w, d)) }));
+  const level = levelById(w.level);
+  const levelIndex = LEVELS.indexOf(level);
+  const next = LEVELS[levelIndex + 1];
   const left = housesLeft(w);
   const st = w.over ? stars(w) : 0;
 
@@ -300,15 +316,20 @@ export function App() {
     <AppShell
       title="洪水来了"
       actions={
-        <Button variant="ghost" onClick={() => setHelp(true)} aria-label="玩法说明">
-          ?
-        </Button>
+        <>
+          <Button variant="ghost" onClick={() => setPicking(true)}>
+            选关
+          </Button>
+          <Button variant="ghost" onClick={() => setHelp(true)} aria-label="玩法说明">
+            ?
+          </Button>
+        </>
       }
     >
       <div className="fl">
         <div className="fl-stats">
           <span>
-            第 <b>{Math.min(w.day, DAYS)}</b>/{DAYS} 天
+            {level.name} 第 <b>{Math.min(w.day, w.days)}</b>/{w.days} 天
           </span>
           <span>💰 {w.coins}</span>
           <span>
@@ -322,6 +343,7 @@ export function App() {
               <div key={f.day} className={k === 0 ? 'fl-fc fl-fc--now' : 'fl-fc'}>
                 {k === 0 ? '今天' : k === 1 ? '明天' : '后天'} {WEATHER_ICON[f.name]}
                 {f.name} <span className="fl-muted">{f.q}</span>
+                {f.sea !== null && f.sea > 0 && <span className="fl-sea"> 潮{f.sea}</span>}
               </div>
             ))}
           </div>
@@ -356,7 +378,9 @@ export function App() {
               －
             </button>
           </div>
-          <div className="fl-legend">白点处来水 · 只能从蓝箭头那条边流出</div>
+          <div className="fl-legend">
+            {w.sea && (seaLevel(w) ?? 0) >= 1 ? `白点处来水 · 今天海潮 ${seaLevel(w)}，橙箭头处海水倒灌` : '白点处来水 · 只能从蓝箭头那条边流出'}
+          </div>
         </div>
         <p className="fl-msg" aria-live="polite">
           {msg}
@@ -382,23 +406,31 @@ export function App() {
         {w.over ? (
           <div className="fl-end">
             <div className="fl-stars" aria-label={`${st} 星`}>
-              {'★'.repeat(st)}
-              {'☆'.repeat(3 - st)}
+              {STARS(st)}
             </div>
             <p>
-              二十天过去，洪水退了。保住 {left}/{w.housesStart} 座房子，发电 {w.energyTotal.toFixed(0)}。
+              {w.days} 天过去，洪水退了。保住 {left}/{w.housesStart} 座房子，发电 {w.energyTotal.toFixed(0)}。
             </p>
             <p className="fl-muted">
-              三星：房子一座不少，并且发电 ≥ {ENERGY_GOAL}。
-              {best && ` 最好成绩：${best.stars} 星，保住 ${best.houses} 座。`}
+              三星：房子一座不少{w.energyGoal > 0 && `，并且发电 ≥ ${w.energyGoal}`}。
+              {best[w.level] && ` 最好成绩：${best[w.level].stars} 星，保住 ${best[w.level].houses} 座。`}
             </p>
-            <Button variant="primary" onClick={restart}>
-              再来一局
-            </Button>
+            <div className="fl-end-row">
+              <Button onClick={restart}>再来一局</Button>
+              {next ? (
+                <Button variant="primary" onClick={() => startLevel(next.id)}>
+                  下一关：{next.name}
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={() => setPicking(true)}>
+                  选关
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
           <Button variant="primary" className="fl-go" onClick={nextDay} disabled={running}>
-            {running ? '水来了……' : `过一天 ▶（${weatherName(INFLOW[w.day - 1])}）`}
+            {running ? '水来了……' : `过一天 ▶（${weatherName(dayInflow(w))}）`}
           </Button>
         )}
       </div>
@@ -417,11 +449,39 @@ export function App() {
           </Button>
         )}
       </div>
+      {picking && !help && (
+        <div className="fl-dialog" role="dialog" aria-modal="true" aria-label="选关">
+          <div className="fl-dialog__box">
+            <h2>选关</h2>
+            <ul className="fl-levels">
+              {LEVELS.map((l, k) => (
+                <li key={l.id}>
+                  <button type="button" className="fl-level" onClick={() => startLevel(l.id)}>
+                    <span className="fl-level__name">
+                      {k + 1}. {l.name}
+                      <span className="fl-level__stars">{best[l.id] ? STARS(best[l.id].stars) : ''}</span>
+                    </span>
+                    <span className="fl-muted">{l.short}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="fl-muted">选一关会从头开始这一关。</p>
+            <Button onClick={() => setPicking(false)}>{saved || w.day > 1 ? '继续当前这局' : '关闭'}</Button>
+          </div>
+        </div>
+      )}
       {help && (
         <div className="fl-dialog" role="dialog" aria-modal="true" aria-label="玩法说明">
           <div className="fl-dialog__box">
             <h2>洪水来了</h2>
-            <p>上游每天来水，雨季会有洪峰。你有 {DAYS} 天，保护下游村子的 8 座房子。</p>
+            <p>上游每天来水，雨季会有洪峰。每关要撑过几十天的天气，保护村子里的房子。</p>
+            <p className="fl-level-tip">
+              <b>
+                第 {levelIndex + 1} 关 {level.name}
+              </b>
+              ：{level.intro} {level.tip}
+            </p>
             <ul>
               <li>
                 <b>加高</b>：在房子和河之间筑堤，把水挡在河道里。
