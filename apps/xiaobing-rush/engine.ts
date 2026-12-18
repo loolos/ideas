@@ -17,6 +17,7 @@ export const CAV_RANGE = 150;
 const BOW_RANGE = 330;
 const BOW_EVERY = 2.6;
 const RAIN_WARN = 0.75;
+const RAIN_DAMAGE = 2;
 const FIRE_TICK = 1.1;
 /** A charging boss rider. */
 const RIDER_SPEED = 170;
@@ -745,9 +746,10 @@ export class World {
         rn.t -= dt;
         if (rn.t > 0) continue;
         this.sounds.push('arrow');
+        // A shower of arrows kills whoever it catches, spearmen included.
         for (const s of this.soldiers) {
           if (!s.alive || Math.hypot(s.x - rn.x, s.y - rn.y) > rn.r) continue;
-          s.hp -= 1;
+          s.hp -= RAIN_DAMAGE;
           if (s.hp <= 0) this.kill(s);
         }
       } else rn.fall -= dt;
