@@ -1,6 +1,6 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { CAV_RANGE, W, type World } from './engine';
+import { BOSS_REACH, CAV_RANGE, W, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
@@ -140,6 +140,15 @@ export class Renderer {
         y: b.y,
         draw: () => {
           const sy = Y(b.y);
+          if (b.slam > 0) {
+            // The blade sweep: a ring that flashes out to his reach.
+            const p = 1 - b.slam / 0.4;
+            ctx.strokeStyle = `rgba(255,80,40,${1 - p})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(b.x, sy, BOSS_REACH * (0.5 + 0.5 * p), 0, Math.PI * 2);
+            ctx.stroke();
+          }
           if (b.hurt > 0) ctx.globalAlpha = 0.5;
           this.frame(IMG.boss, MOV_FRAMES, WALK_DOWN + step, b.x, sy, 36);
           ctx.globalAlpha = 1;

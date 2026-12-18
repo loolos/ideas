@@ -13,6 +13,10 @@ const SOLDIER_SPEED = 140;
 const FOE_SPEED = 55;
 /** Enemy riders charge when you come within this distance of them, faster than you can run. */
 export const CAV_RANGE = 150;
+/** The boss: walking speed, blade reach, and how much of an arrow's damage gets through. */
+export const BOSS_REACH = 46;
+const BOSS_SPEED = 14;
+const BOSS_ARROW = 0.34;
 const CAV_SPEED = 112;
 const CAV_HP = 3;
 /** Squads you slipped past turn round and follow you a little faster than the camera. */
@@ -34,7 +38,7 @@ export interface Soldier {
   sx: number;
   sy: number;
   alive: boolean;
-  /** Seconds left of the shooting pose (archers). */
+  /** Seconds left of the shooting pose (archers), or until the next blow at the boss (spearmen). */
   shoot: number;
   /** Spearmen can take two hits, archers one. */
   hp: number;
@@ -103,6 +107,11 @@ export interface Boss {
   maxHp: number;
   alive: boolean;
   hurt: number;
+  /** Seconds until the next sweep of his blade and the next call for guards. */
+  swing: number;
+  summon: number;
+  /** Seconds left of the sweep animation. */
+  slam: number;
 }
 
 export interface Float {
@@ -368,6 +377,7 @@ export class World {
     }
 
     this.moveFoes(dt);
+    this.moveBoss(dt);
     this.melee();
     this.shoot(dt);
     this.moveArrows(dt);
@@ -390,7 +400,7 @@ export class World {
       }
       if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, !!e.squad.banner, e.squad.hp ?? 1, e.squad.wide ?? 0, !!e.squad.cav);
       if (e.boss) {
-        this.boss = { x: e.boss.x, y: e.y, hp: e.boss.hp, maxHp: e.boss.hp, alive: true, hurt: 0 };
+        this.boss = { x: e.boss.x, y: e.y, hp: e.boss.hp, maxHp: e.boss.hp, alive: true, hurt: 0, swing: 2, summon: 5, slam: 0 };
         this.camStop = e.y - this.viewH * 0.8;
       }
     }
@@ -519,9 +529,14 @@ export class World {
         if (fought) break;
       }
       const b = this.boss;
-      if (s.alive && b && b.alive && Math.abs(b.x - s.x) < 18 && Math.abs(b.y - s.y) < 18) {
-        if (s.kind === 0) this.hitBoss(1);
-        this.kill(s);
+      // Spearmen next to the boss hack at him every couple of seconds; his sweep is what
+      // hurts them. Archers that reach him are cut down at once.
+      if (s.alive && b && b.alive && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
+        if (s.kind === 1) this.kill(s);
+        else if (s.shoot <= 0) {
+          s.shoot = 2;
+          this.hitBoss(1);
+        }
       }
     }
   }
@@ -539,6 +554,42 @@ export class World {
       this.add(0, bonus);
       this.float(f.x, f.y + 20, `夺旗！收编 步 +${bonus}`, true);
       this.sounds.push('banner');
+    }
+  }
+
+  /**
+   * The boss walks at you, sweeps his blade every few seconds (one hit to everyone close
+   * by), and calls up a few guards now and then. Arrows barely scratch his armour.
+   */
+  private moveBoss(dt: number) {
+    const b = this.boss;
+    if (!b || !b.alive || b.y > this.camY + this.viewH) return;
+    b.slam = Math.max(0, b.slam - dt);
+    const dx = this.ax - b.x;
+    const dy = this.ay - b.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d > 30) {
+      b.x += (dx / d) * BOSS_SPEED * dt;
+      b.y += (dy / d) * BOSS_SPEED * dt;
+    }
+    b.swing -= dt;
+    if (b.swing <= 0 && this.soldiers.some((s) => Math.hypot(s.x - b.x, s.y - b.y) < BOSS_REACH)) {
+      b.swing = 2.6;
+      b.slam = 0.4;
+      for (const s of this.soldiers) {
+        if (Math.hypot(s.x - b.x, s.y - b.y) >= BOSS_REACH) continue;
+        s.hp -= 1;
+        if (s.hp <= 0) this.kill(s);
+      }
+      this.sounds.push('slam');
+    }
+    b.summon -= dt;
+    if (b.summon <= 0) {
+      b.summon = 8;
+      this.spawnSquad(b.x, b.y - 24, 4, false, 1, 0, false);
+      this.squads[this.squads.length - 1].awake = true;
+      this.float(b.x, b.y + 30, '渠帅召来亲兵', false);
+      this.sounds.push('recruit');
     }
   }
 
@@ -604,7 +655,7 @@ export class World {
     for (const a of this.arrows) {
       a.t += dt;
       if (a.t < a.dur) continue;
-      if (a.boss) this.hitBoss(a.dmg);
+      if (a.boss) this.hitBoss(a.dmg * BOSS_ARROW);
       else if (a.foe && a.foe.alive) this.hitFoe(a.foe, a.dmg);
       else {
         // The target already fell: the arrow may still find someone standing there.
