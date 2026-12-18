@@ -6,10 +6,12 @@
 import { type Effect, type Level } from './level';
 
 export const W = 360;
-const CAMERA_SPEED = 46;
-const ARMY_SPEED = 170;
-const SOLDIER_SPEED = 230;
-const FOE_SPEED = 70;
+const CAMERA_SPEED = 34;
+const ARMY_SPEED = 95;
+const SOLDIER_SPEED = 140;
+const FOE_SPEED = 55;
+/** Squads you slipped past turn round and follow you a little faster than the camera. */
+const CHASE_SPEED = CAMERA_SPEED + 16;
 const MELEE_RANGE = 11;
 const ARROW_SPEED = 430;
 const ARCHER_RANGE = 250;
@@ -47,9 +49,11 @@ export interface Squad {
   y: number;
   banner: boolean;
   hasBearer: boolean;
-  level: number;
-  /** Banner charge 0..1; when full the squad grows and levels up. */
-  charge: number;
+  /** Half the squad's width: line squads stretch across the road. */
+  half: number;
+  line: boolean;
+  /** Banner squads: 0..1 toward the flag's next call for recruits. */
+  recruit: number;
   /** Seconds since our spearmen last fought this squad. */
   sinceMelee: number;
   awake: boolean;
@@ -226,19 +230,32 @@ export class World {
     this.formationDirty = false;
   }
 
-  private spawnSquad(x: number, y: number, n: number, banner: boolean, level: number) {
-    const sq: Squad = { x, y, banner, hasBearer: banner, level, charge: 0, sinceMelee: 99, awake: false, foes: [] };
+  private spawnSquad(x: number, y: number, n: number, banner: boolean, hp: number, wide: number) {
+    const line = wide > 0;
+    const sq: Squad = { x, y, banner, hasBearer: banner, half: 40, line, recruit: 0, sinceMelee: 99, awake: false, foes: [] };
     if (banner) sq.foes.push({ x, y, ox: 0, oy: 0, hp: 3, bearer: true, alive: true, squad: sq });
-    this.addFoes(sq, n);
+    if (line) {
+      // Rows of soldiers across the road: too wide to walk round.
+      const cols = Math.max(1, Math.floor(wide / 13));
+      for (let i = 0; i < n; i++) {
+        const ox = ((i % cols) - (cols - 1) / 2) * 13;
+        const oy = Math.floor(i / cols) * 13;
+        sq.foes.push({ x: x + ox, y: y + oy, ox, oy, hp, bearer: false, alive: true, squad: sq });
+      }
+      sq.half = wide / 2 + 20;
+    } else this.addFoes(sq, n, hp, null);
     this.squads.push(sq);
   }
 
-  private addFoes(sq: Squad, n: number) {
+  /** Adds soldiers to a round squad; recruits (from) run in from the roadside. */
+  private addFoes(sq: Squad, n: number, hp: number, from: number | null) {
     const start = sq.foes.length;
     for (let i = 0; i < n; i++) {
-      const [ox, oy] = spiral(start + i + (sq.banner ? 0 : 0), 8);
-      sq.foes.push({ x: sq.x + ox, y: sq.y + oy, ox, oy, hp: sq.level, bearer: false, alive: true, squad: sq });
+      const [ox, oy] = spiral(start + i, 8);
+      const x = from ?? sq.x + ox;
+      sq.foes.push({ x, y: sq.y + oy, ox, oy, hp, bearer: false, alive: true, squad: sq });
     }
+    sq.half = Math.max(sq.half, 8 * Math.sqrt(sq.foes.length) + 30);
   }
 
   private float(x: number, y: number, text: string, good: boolean) {
@@ -342,7 +359,7 @@ export class World {
       if (e.gates) {
         for (const g of e.gates) this.gates.push({ x: g.x, y: e.y, w: g.w, fx: g.fx, row: this.next, used: false, taken: false });
       }
-      if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, !!e.squad.banner, e.squad.level ?? 1);
+      if (e.squad) this.spawnSquad(e.squad.x, e.y, e.squad.n, !!e.squad.banner, e.squad.hp ?? 1, e.squad.wide ?? 0);
       if (e.boss) {
         this.boss = { x: e.boss.x, y: e.y, hp: e.boss.hp, maxHp: e.boss.hp, alive: true, hurt: 0 };
         this.camStop = e.y - this.viewH * 0.8;
@@ -358,31 +375,33 @@ export class World {
       if (!sq.awake && sq.y < this.camY + this.viewH - 10) sq.awake = true;
       if (!sq.awake) continue;
 
-      // Squads march down the road at you and charge when you are close.
+      // Squads march down the road at you and charge when you are close. A squad you
+      // slipped past turns round and follows you, so dodging only buys time.
       const dx = this.ax - sq.x;
       const dy = this.ay - sq.y;
       const d = Math.hypot(dx, dy) || 1;
-      if (d < reach) {
-        sq.x += (dx / d) * 34 * dt;
-        sq.y += (dy / d) * 34 * dt;
+      if (sq.y < this.ay - 20 && !sq.line) {
+        sq.x += (dx / d) * CHASE_SPEED * dt;
+        sq.y += (dy / d) * CHASE_SPEED * dt;
+      } else if (d < reach && !sq.line) {
+        sq.x += (dx / d) * 28 * dt;
+        sq.y += (dy / d) * 28 * dt;
       } else {
-        // Banner squads shadow you sideways so they are hard to slip past.
-        const side = sq.banner ? 40 : 12;
+        // Banner squads also shadow you sideways so they are hard to slip past.
+        const side = sq.line ? 0 : sq.banner ? 30 : 10;
         sq.x += Math.sign(dx) * Math.min(Math.abs(dx), side * dt);
-        sq.y -= (sq.banner ? 12 : 22) * dt;
+        sq.y -= (sq.banner ? 8 : 16) * dt;
       }
 
-      // Banner charge: grows while left alone, falls while our spearmen are in its ranks.
+      // The flag calls up recruits every few seconds, except while our spearmen are in its ranks.
       sq.sinceMelee += dt;
-      if (sq.banner && sq.hasBearer) {
-        if (sq.sinceMelee < 0.4) sq.charge = Math.max(0, sq.charge - 0.3 * dt);
-        else sq.charge += dt / this.level.bannerSeconds;
-        if (sq.charge >= 1) {
-          sq.charge = 0;
-          sq.level = Math.min(3, sq.level + 1);
-          for (const f of sq.foes) if (!f.bearer) f.hp = Math.max(f.hp, sq.level);
-          this.addFoes(sq, 3 + sq.level);
-          this.float(sq.x, sq.y + 40, sq.level >= 3 ? '敌军增援' : `敌军变强 ${LEVEL_NAME[sq.level]}`, false);
+      if (sq.banner && sq.hasBearer && sq.sinceMelee > 0.4) {
+        sq.recruit += dt / this.level.recruitEvery;
+        if (sq.recruit >= 1) {
+          sq.recruit = 0;
+          const n = this.level.recruitCount;
+          this.addFoes(sq, n, 1, sq.x < W / 2 ? -10 : W + 10);
+          this.float(sq.x, sq.y + 44, `招兵 +${n}`, false);
         }
       }
 
@@ -397,14 +416,15 @@ export class World {
         }
       }
     }
-    this.squads = this.squads.filter((sq) => sq.foes.length > 0 && sq.y > this.camY - 80);
+    // Chasers may drop out of sight for a while; line squads behind you are done.
+    this.squads = this.squads.filter((sq) => sq.foes.length > 0 && sq.y > this.camY - (sq.line ? 60 : 300));
   }
 
   private melee() {
     for (const s of this.soldiers) {
       if (!s.alive) continue;
       for (const sq of this.squads) {
-        if (Math.abs(sq.x - s.x) > 90 || Math.abs(sq.y - s.y) > 90) continue;
+        if (Math.abs(sq.x - s.x) > sq.half || Math.abs(sq.y - s.y) > sq.half + 40) continue;
         for (const f of sq.foes) {
           if (!f.alive) continue;
           if (Math.abs(f.x - s.x) > MELEE_RANGE || Math.abs(f.y - s.y) > MELEE_RANGE) continue;
@@ -435,12 +455,9 @@ export class World {
     const sq = f.squad;
     if (f.bearer) {
       sq.hasBearer = false;
-      sq.charge = 0;
-      sq.level = Math.max(1, sq.level - 1);
-      for (const o of sq.foes) if (o.alive) o.hp = Math.min(o.hp, sq.level);
       const bonus = this.level.bannerBonus;
       this.add(0, bonus);
-      this.float(f.x, f.y + 20, `夺旗！步 +${bonus}`, true);
+      this.float(f.x, f.y + 20, `夺旗！收编 步 +${bonus}`, true);
     }
   }
 
@@ -531,5 +548,3 @@ export class World {
     if (this.boss) this.boss.hurt = Math.max(0, this.boss.hurt - dt);
   }
 }
-
-export const LEVEL_NAME = ['', '乡勇', '精兵', '铁甲'];
