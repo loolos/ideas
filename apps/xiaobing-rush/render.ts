@@ -1,6 +1,6 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { BOSS_REACH, CAV_RANGE, W, fireBurning, fireWarning, type Fire, type World } from './engine';
+import { BOSS_REACH, CAV_RANGE, GATE_HALF, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, FIRE, FIRE_FRAMES, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
@@ -77,6 +77,9 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
+    const wb = w.boss;
+    if (wb && wb.kind === 'gate') this.wall(wb, Y(wb.y));
+
     // Gates
     for (const g of w.gates) {
       const sy = Y(g.y);
@@ -87,7 +90,7 @@ export class Renderer {
       ctx.fillStyle = '#6b4423';
       ctx.fillRect(x0 - 3, sy - 26, 6, 30);
       ctx.fillRect(x0 + g.w - 3, sy - 26, 6, 30);
-      ctx.fillStyle = bad ? '#c83a3a' : g.fx.kind === 'fire' ? '#e2561b' : g.fx.kind === 'arrow' ? '#d98a1c' : '#2f6fde';
+      ctx.fillStyle = bad ? '#c83a3a' : g.fx.kind === 'ram' ? '#8a5a2b' : g.fx.kind === 'fire' ? '#e2561b' : g.fx.kind === 'arrow' ? '#d98a1c' : '#2f6fde';
       ctx.fillRect(x0, sy - 24, g.w, 22);
       ctx.strokeStyle = 'rgba(255,255,255,0.7)';
       ctx.lineWidth = 1.5;
@@ -139,8 +142,10 @@ export class Renderer {
         });
       }
     }
+    const ram = w.ram;
+    if (ram) items.push({ y: ram.y, draw: () => this.ram(ram, Y(ram.y)) });
     const b = w.boss;
-    if (b && b.alive) {
+    if (b && b.alive && b.kind !== 'gate') {
       items.push({
         y: b.y,
         draw: () => {
@@ -249,7 +254,8 @@ export class Renderer {
 
     // Army count badge
     if (w.soldiers.length > 0) {
-      const top = Math.max(...w.soldiers.map((s) => s.y));
+      // Above the front soldier, or above the ram rolling ahead of them.
+      const top = Math.max(...w.soldiers.map((s) => s.y), w.ram ? w.ram.y + 22 : -Infinity);
       const label = `步 ${w.infantry} · 弓 ${w.archers}${w.arrowMult > 1 ? ` · 箭×${w.arrowMult}` : ''}`;
       ctx.font = 'bold 13px system-ui, sans-serif';
       const tw = ctx.measureText(label).width + 14;
@@ -396,6 +402,85 @@ export class Renderer {
     ctx.restore();
   }
 
+  /** The city wall across the road, the gate in the middle with its hit points. */
+  private wall(b: NonNullable<World['boss']>, sy: number) {
+    const ctx = this.ctx;
+    const top = sy - 46;
+    ctx.fillStyle = '#7d7466';
+    ctx.fillRect(0, top, W, 52);
+    ctx.fillStyle = '#958b7b';
+    for (let x = 0; x < W; x += 24) ctx.fillRect(x, top - 8, 14, 10);
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let row = 0; row < 4; row++) {
+      const y = top + 6 + row * 12;
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      for (let x = (row % 2) * 12; x < W; x += 24) {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 12);
+      }
+    }
+    ctx.stroke();
+    if (!b.alive) {
+      ctx.fillStyle = '#1b130c';
+      ctx.fillRect(b.x - GATE_HALF, sy - 34, GATE_HALF * 2, 40);
+      return;
+    }
+    // Doors shake when the ram hits them.
+    const shake = b.slam > 0 ? Math.sin(b.slam * 80) * 2 : 0;
+    ctx.fillStyle = b.hurt > 0 ? '#a5683a' : '#6b4423';
+    ctx.fillRect(b.x - GATE_HALF + shake, sy - 34, GATE_HALF * 2, 40);
+    ctx.strokeStyle = '#3a2410';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(b.x - GATE_HALF + shake, sy - 34, GATE_HALF * 2, 40);
+    ctx.beginPath();
+    ctx.moveTo(b.x + shake, sy - 34);
+    ctx.lineTo(b.x + shake, sy + 6);
+    ctx.stroke();
+    ctx.fillStyle = '#d9b44a';
+    for (const dx of [-GATE_HALF / 2, GATE_HALF / 2]) {
+      for (const dy of [-24, -12, 0]) {
+        ctx.beginPath();
+        ctx.arc(b.x + dx + shake, sy + dy - 2, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    this.bar(b.x, sy - 56, 90, b.hp / b.maxHp, '#c83a3a');
+    this.text(b.name, b.x, sy - 68, 12, '#fff');
+  }
+
+  /** The battering ram: a roofed cart with a log, and the shelter it gives. */
+  private ram(r: NonNullable<World['ram']>, sy: number) {
+    const ctx = this.ctx;
+    ctx.strokeStyle = 'rgba(255,230,160,0.35)';
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(r.x, sy, RAM_COVER, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = r.hurt > 0 ? '#c88a5a' : '#7a4f25';
+    ctx.fillRect(r.x - 13, sy - 8, 26, 18);
+    ctx.fillStyle = '#5a3a1a';
+    ctx.beginPath();
+    ctx.moveTo(r.x - 16, sy - 8);
+    ctx.lineTo(r.x, sy - 18);
+    ctx.lineTo(r.x + 16, sy - 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4a3018';
+    ctx.fillRect(r.x - 3, sy - 26, 6, 12);
+    ctx.fillStyle = '#2b1d10';
+    for (const dx of [-11, 11]) {
+      ctx.beginPath();
+      ctx.arc(r.x + dx, sy + 10, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    this.bar(r.x, sy + 18, 28, r.hp / RAM_HP, '#ffd34d');
+  }
+
   private chevrons(x: number, y: number, n: number) {
     const ctx = this.ctx;
     ctx.strokeStyle = '#ffd34d';
@@ -436,6 +521,7 @@ export class Renderer {
 export function gateLabel(fx: World['gates'][number]['fx']): string {
   if (fx.kind === 'arrow') return `箭数 +${fx.n}`;
   if (fx.kind === 'fire') return '火箭';
+  if (fx.kind === 'ram') return '冲车';
   const name = fx.kind === 'inf' ? '步兵' : '弓兵';
   return `${name} ${fx.op === 'x' ? '×' : fx.op === '+' ? '+' : '−'}${fx.n}`;
 }

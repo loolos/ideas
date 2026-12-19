@@ -5,7 +5,9 @@ export type Effect =
   | { kind: 'inf' | 'arc'; op: '+' | 'x' | '-'; n: number }
   | { kind: 'arrow'; n: number }
   /** Fire arrows for the rest of the level: a couple per volley set the ground alight. */
-  | { kind: 'fire' };
+  | { kind: 'fire' }
+  /** A battering ram rolls in front of the army: it shields those behind it and smashes the city gate. */
+  | { kind: 'ram' };
 
 export interface LevelEvent {
   y: number;
@@ -17,7 +19,8 @@ export interface LevelEvent {
   /** Burning ground from x0 to x1, h deep: burns for on seconds, dies down for off, starting phase seconds in. */
   fire?: { x0: number; x1: number; h: number; on: number; off: number; phase?: number };
   /** kind rider: a mounted boss who charges back and forth instead of walking and sweeping. */
-  boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' };
+  /** kind gate: a city wall across the road with a gate in the middle; break the gate to win. */
+  boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' | 'gate' };
 }
 
 export interface Level {
@@ -44,6 +47,7 @@ const inf = (op: '+' | 'x' | '-', n: number): Effect => ({ kind: 'inf', op, n })
 const arc = (op: '+' | 'x' | '-', n: number): Effect => ({ kind: 'arc', op, n });
 const arrow: Effect = { kind: 'arrow', n: 1 };
 const fire: Effect = { kind: 'fire' };
+const ram: Effect = { kind: 'ram' };
 
 /** Two gates side by side across the whole road: you must take one of them. Pair
  * two good gates or two bad ones, so the pick is a real trade-off. */
@@ -155,4 +159,51 @@ const PUYANG: Level = {
   ],
 };
 
-export const LEVELS: Level[] = [HUANGJIN, PUYANG];
+const XIAPI: Level = {
+  name: '下邳攻城',
+  year: '建安三年（198）',
+  winTitle: '城门已破！',
+  tip: '墙头弓兵会一直放箭，红圈里的人会死。冲车能挡箭，撞门也最狠，躲在冲车后面一起冲到城门下。',
+  intro: [
+    '吕布退守下邳，曹操把城围了起来。阿牛这回跟着攻城的队伍，一路打到城下。',
+    '关底是一道城墙，挡着过不去。城门上有血条，步兵贴着城门砍，撞开城门就赢。',
+    '墙头站着一排敌弓兵，会不停往下放箭雨，看见红圈就挪开。你的弓兵能射墙头，射死一个少一个，可步兵够不着他们。',
+    '路上有「冲车」门：拿到后队伍前面多一辆冲车。它撞门最狠，还能替身后的人挨箭，挨多了会被打烂。',
+  ],
+  start: { inf: 6, arc: 3 },
+  recruitEvery: 3.5,
+  recruitCount: 3,
+  bannerBonus: 3,
+  stars: [15, 30],
+  events: [
+    pair(200, inf('+', 5), arc('+', 4)),
+    { y: 340, squad: { x: 110, n: 6 } },
+    { y: 380, squad: { x: 260, n: 6 } },
+    pair(560, arc('+', 4), inf('+', 6)),
+    { y: 700, squad: { x: 320, n: 4, bow: true } },
+    { y: 760, squad: { x: 150, n: 6 } },
+    { y: 900, squad: { x: 240, n: 12, banner: true } },
+    pair(1080, inf('x', 2), arrow),
+    { y: 1220, squad: { x: 300, n: 4, cav: true } },
+    { y: 1300, squad: { x: 100, n: 5 } },
+    { y: 1340, squad: { x: 40, n: 3, bow: true } },
+    pair(1480, ram, inf('+', 10)),
+    { y: 1620, squad: { x: 180, n: 24, wide: 300 } },
+    { y: 1760, squad: { x: 120, n: 7 } },
+    { y: 1790, squad: { x: 270, n: 7 } },
+    pair(1920, inf('-', 4), arc('-', 2)),
+    { y: 2040, squad: { x: 320, n: 4, bow: true } },
+    { y: 2100, squad: { x: 150, n: 16, banner: true, hp: 2 } },
+    pair(2260, arc('+', 5), inf('x', 2)),
+    { y: 2380, squad: { x: 60, n: 5, cav: true } },
+    { y: 2450, squad: { x: 180, n: 28, wide: 300, hp: 2 } },
+    pair(2600, ram, inf('+', 12)),
+    { y: 2720, squad: { x: 110, n: 6 } },
+    { y: 2740, squad: { x: 260, n: 6 } },
+    { y: 2900, boss: { x: 180, hp: 50, name: '下邳城门', kind: 'gate' } },
+    { y: 2918, squad: { x: 55, n: 3, bow: true } },
+    { y: 2918, squad: { x: 305, n: 3, bow: true } },
+  ],
+};
+
+export const LEVELS: Level[] = [HUANGJIN, PUYANG, XIAPI];
