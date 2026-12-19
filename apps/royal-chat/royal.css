@@ -379,3 +379,4 @@ button {
 .rc-order { display: flex; gap: 6px; padding: 0 14px 8px; }
 .rc-order__btn { flex: 1; min-height: 40px; border: 1px solid var(--rc-line); border-radius: 8px; background: var(--rc-surface); font-size: 14px; color: var(--rc-muted); cursor: pointer; }
 .rc-order__btn.is-on { border-color: var(--rc-accent); color: var(--rc-accent); font-weight: 600; }
+.rc-taker-why { display: block; margin-top: 2px; }
