@@ -428,6 +428,28 @@ button {
   border: 1px solid var(--sc-line);
 }
 
+.sc-plain {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--sc-line);
+  font-size: 14px;
+  color: var(--sc-text);
+}
+.sc-plain__label {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sc-accent);
+  color: var(--sc-surface);
+  font-size: 12px;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+.sc-claim .sc-plain {
+  font-size: 15px;
+}
+
 .sc-claim {
   margin: 12px 0;
   padding: 14px;

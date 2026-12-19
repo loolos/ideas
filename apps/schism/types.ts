@@ -45,11 +45,15 @@ export interface Speech {
   city: string;
   side: string;
   text: string;
+  /** Everyday-language retelling, shown under a hard quote. */
+  plain?: string;
   tag: Tag;
 }
 
 export interface Claim {
   text: string;
+  /** Everyday-language retelling of the claim. */
+  plain?: string;
   side: string;
   why: string;
 }

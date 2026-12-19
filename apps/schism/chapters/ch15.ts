@@ -21,7 +21,7 @@ export const ch15: Chapter = {
     { id: 'friar', name: '托钵修会与教廷', who: '多明我会士黎玉范、方济各会士，教宗克雷芒十一世', color: '#8b6b45' },
   ],
   speeches: [
-    { name: '利玛窦', title: '耶稣会士', city: 'beijing', side: 'jesuit', text: '吾天主，乃古经书所称上帝也。（《天主实义》）', tag: 'quote' },
+    { name: '利玛窦', title: '耶稣会士', city: 'beijing', side: 'jesuit', text: '吾天主，乃古经书所称上帝也。（《天主实义》）', plain: '我们拜的天主，就是你们古书里说的“上帝”。', tag: 'quote' },
     { name: '利玛窦', title: '耶稣会士', city: 'beijing', side: 'jesuit', text: '中国人祭祖，是表达孝敬；祭孔，是尊师。这些是礼，不是拜偶像。', tag: 'gist' },
     { name: '黎玉范', title: '多明我会士', city: 'fujian', side: 'friar', text: '1643 年他到罗马陈情：中国教徒在祠堂里给祖先牌位上供磕头，求祖先保佑，这就是迷信。', tag: 'gist' },
     {
@@ -37,7 +37,7 @@ export const ch15: Chapter = {
       title: '清朝皇帝',
       city: 'beijing',
       side: '-',
-      text: '览此告示，只可说得西洋人等小人，如何言得中国之大理……以后不必西洋人在中国行教，禁止可也，免得多事。（1721 年朱批）',
+      text: '览此告示，只可说得西洋人等小人，如何言得中国之大理……以后不必西洋人在中国行教，禁止可也，免得多事。（1721 年朱批）', plain: '看了这告示，你们西洋人根本不懂中国的道理……那以后西洋人就别在中国传教了，省得麻烦。',
       tag: 'quote',
     },
   ],

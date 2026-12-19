@@ -22,9 +22,9 @@ export const ch16: Chapter = {
     { id: 'church', name: '国教会', who: '国王詹姆斯一世、查理一世，劳德大主教', color: col('anglican') },
   ],
   speeches: [
-    { name: '卡特赖特', title: '剑桥神学教授', city: 'cambridge', side: 'puritan', text: '教会应当照新约的样式由长老治理。主教制，圣经里找不到。', tag: 'gist' },
-    { name: '詹姆斯一世', title: '英格兰国王', city: 'london', side: 'church', text: '没有主教，就没有国王！（1604 年汉普顿宫会议）', tag: 'quote' },
-    { name: '劳德', title: '坎特伯雷大主教', city: 'canterbury', side: 'church', text: '祭坛要移回东墙、围上栏杆，神父要穿法衣。敬拜要有“圣洁之美”。', tag: 'gist' },
+    { name: '卡特赖特', title: '剑桥神学教授', city: 'cambridge', side: 'puritan', text: '教会应当照新约的样式由长老治理。主教制，圣经里找不到。', plain: '教会应该由信徒选出的长老一起管，像新约里那样；主教这一级，圣经里没有。', tag: 'gist' },
+    { name: '詹姆斯一世', title: '英格兰国王', city: 'london', side: 'church', text: '没有主教，就没有国王！（1604 年汉普顿宫会议）', plain: '主教听国王的，国王靠主教撑腰。废了主教，下一个就轮到国王。', tag: 'quote' },
+    { name: '劳德', title: '坎特伯雷大主教', city: 'canterbury', side: 'church', text: '祭坛要移回东墙、围上栏杆，神父要穿法衣。敬拜要有“圣洁之美”。', plain: '教堂要布置得庄重讲究：祭坛摆回东头围起来，神父穿法衣。', tag: 'gist' },
     {
       name: '克伦威尔',
       title: '议会军将领',
@@ -39,8 +39,8 @@ export const ch16: Chapter = {
   claims: [
     { text: '教会应当由长老治理，主教制圣经里没有。', side: 'puritan', why: '长老派的核心主张，在苏格兰实现了。' },
     { text: '没有主教，就没有国王。', side: 'church', why: '詹姆斯一世明白：主教制和君主制互相撑腰。' },
-    { text: '法衣、跪领圣餐、婚戒都是天主教的残余，要除掉。', side: 'puritan', why: '清教徒“洁净”教会的具体清单。' },
-    { text: '祭坛要围上栏杆，敬拜要有圣洁之美。', side: 'church', why: '劳德的改革被清教徒看作偷偷回到罗马。' },
+    { text: '法衣、跪领圣餐、婚戒都是天主教的残余，要除掉。', plain: '牧师的法衣、跪着领圣餐、结婚戴戒指，都是天主教留下的，该去掉。', side: 'puritan', why: '清教徒“洁净”教会的具体清单。' },
+    { text: '祭坛要围上栏杆，敬拜要有圣洁之美。', plain: '教堂要布置得庄重，礼拜要讲究。', side: 'church', why: '劳德的改革被清教徒看作偷偷回到罗马。' },
     { text: '每个会众自己管理自己，不受上级管辖。', side: 'puritan', why: '独立派、公理会的立场，克伦威尔的军队里很流行。' },
     { text: '全国人都应当用同一本《公祷书》。', side: 'church', why: '1662 年统一法案的要求。' },
   ],

@@ -22,12 +22,12 @@ export const ch13: Chapter = {
     { id: 'rome', name: '罗马一方', who: '教宗、托马斯·莫尔、玛丽一世', color: col('trunk') },
   ],
   speeches: [
-    { name: '亨利八世', title: '英格兰国王', city: 'london', side: 'crown', text: '我娶了兄长的遗孀，违背了《利未记》，所以神不给我儿子。教宗必须宣布这桩婚姻无效。', tag: 'gist' },
+    { name: '亨利八世', title: '英格兰国王', city: 'london', side: 'crown', text: '我娶了兄长的遗孀，违背了《利未记》，所以神不给我儿子。教宗必须宣布这桩婚姻无效。', plain: '我娶了哥哥的遗孀，犯了圣经的禁忌，所以神不给我儿子。教宗得宣布这婚不算数。', tag: 'gist' },
     { name: '克雷芒七世', title: '罗马教宗', city: 'rome', side: 'rome', text: '他迟迟不批：凯瑟琳的外甥查理五世皇帝，1527 年刚让军队洗劫了罗马。', tag: 'gist' },
-    { name: '托马斯·莫尔', title: '前大法官', city: 'london', side: 'rome', text: '我死时是国王的好仆人，但首先是神的仆人。（1535 年临刑前）', tag: 'quote' },
+    { name: '托马斯·莫尔', title: '前大法官', city: 'london', side: 'rome', text: '我死时是国王的好仆人，但首先是神的仆人。（1535 年临刑前）', plain: '我忠于国王，但神排在国王前面。（他因为不肯认国王为教会首脑被砍了头）', tag: 'quote' },
     { name: '克兰麦', title: '坎特伯雷大主教', city: 'canterbury', side: 'crown', text: '教会的祈祷要用百姓听得懂的英语，全国用同一本《公祷书》。', tag: 'gist' },
     { name: '玛丽一世', title: '英格兰女王', city: 'london', side: 'rome', text: '1553 年即位，恢复天主教，约 280 名新教徒被烧死，后世叫她“血腥玛丽”。', tag: 'gist' },
-    { name: '伊丽莎白一世', title: '英格兰女王', city: 'westminster', side: 'crown', text: '我不想在人的灵魂上开窗户。（据培根转述）', tag: 'gist' },
+    { name: '伊丽莎白一世', title: '英格兰女王', city: 'westminster', side: 'crown', text: '我不想在人的灵魂上开窗户。（据培根转述）', plain: '女王只要大家表面上守国教的规矩，心里信什么她不去追查。', tag: 'gist' },
   ],
   claims: [
     { text: '国王是英格兰教会在地上的最高元首。', side: 'crown', why: '1534 年《至尊法案》。伊丽莎白改称“最高管理者”，措辞更谦和。' },
@@ -35,7 +35,7 @@ export const ch13: Chapter = {
     { text: '礼拜和圣经要用英语。', side: 'crown', why: '1538 年起每个教堂都要放一本英文圣经，1549 年有了英文《公祷书》。' },
     { text: '宁可死，也不宣誓承认国王是教会元首。', side: 'rome', why: '拒绝宣誓的加尔都西会修士也被处死。' },
     { text: '弥撒是真实的献祭，用拉丁语举行。', side: 'rome', why: '玛丽一世时期恢复了拉丁弥撒。' },
-    { text: '保留主教和古老的礼服，信条却偏向新教。', side: 'crown', why: '1559 年伊丽莎白宗教和解的“中间路线”，后来圣公会的特色。' },
+    { text: '保留主教和古老的礼服，信条却偏向新教。', plain: '保留主教和传统礼服，教义却向新教靠拢，走“中间道路”。', side: 'crown', why: '1559 年伊丽莎白宗教和解的“中间路线”，后来圣公会的特色。' },
   ],
   vote: {
     question: '1559 年，伊丽莎白一世的宗教和解。你怎么选？',
