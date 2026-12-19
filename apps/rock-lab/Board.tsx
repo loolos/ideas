@@ -305,10 +305,12 @@ interface BoardProps {
   label: string;
   cursor?: [number, number];
   onKey?: (e: KeyboardEvent) => void;
+  /** A cell the tutorial points at. */
+  pointAt?: [number, number] | null;
 }
 
 /** The interactive cross-section. Sized from its container's width. */
-export function Board({ world, onTap, label, cursor, onKey }: BoardProps) {
+export function Board({ world, onTap, label, cursor, onKey, pointAt }: BoardProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -365,6 +367,15 @@ export function Board({ world, onTap, label, cursor, onKey }: BoardProps) {
           onTap(row, col);
         }}
       />
+      {pointAt && width > 0 && (
+        <div
+          className="rl-point"
+          aria-hidden="true"
+          style={{ left: pointAt[1] * (width / W), top: pointAt[0] * (width / W), width: width / W, height: width / W }}
+        >
+          <span className="rl-point__hand">👆</span>
+        </div>
+      )}
     </div>
   );
 }

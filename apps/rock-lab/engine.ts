@@ -338,7 +338,7 @@ function run(w: World, tool: Tool, row: number, ci: number): Result {
         const amount = n === ci ? 2 : 1;
         if (tool === 'compress') {
           col.regime = 'arc';
-          for (let k = 0; k < amount; k++) col.solid.unshift({ ...col.solid[0], f: false, a: 0 });
+          for (let k = 0; k < amount; k++) col.solid.unshift({ ...col.solid[0], f: false });
           while (col.solid.length > H - 1) col.solid.pop();
           col.solid.forEach((s, i) => {
             if (coverAbove(col, i) < 2) return;
@@ -372,7 +372,7 @@ function run(w: World, tool: Tool, row: number, ci: number): Result {
       // Everything from the tapped column to the right edge is pushed up one cell.
       for (let n = ci; n < W; n++) {
         const col = w.cols[n];
-        col.solid.unshift({ ...col.solid[0], f: false, a: 0 });
+        col.solid.unshift({ ...col.solid[0], f: false });
         while (col.solid.length > H - 1) col.solid.pop();
       }
       return {
