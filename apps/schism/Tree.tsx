@@ -13,11 +13,11 @@ interface Props {
 const STEP = 26;
 const LEFT = 24;
 const X = (c: number) => LEFT + 12 + c * STEP;
-const END = X(17) + 14;
+const END = X(18) + 14;
 const ROW = 26;
 const TOP = 52;
-/** Lanes run from -5 (top) to 8 (bottom); the trunk (0) gets extra room for its marks. */
-const Y = (lane: number) => TOP + (lane + 5) * ROW + (lane > 0 ? 14 : 0) + (lane >= 0 ? 14 : 0);
+/** Lanes run from -6 (top) to 8 (bottom); the trunk (0) gets extra room for its marks. */
+const Y = (lane: number) => TOP + (lane + 6) * ROW + (lane > 0 ? 14 : 0) + (lane >= 0 ? 14 : 0);
 const WIDTH = END + 190;
 const HEIGHT = Y(8) + 30;
 
@@ -61,8 +61,8 @@ export function Tree({ done, kinds, mine, onBranch }: Props) {
         {kinds.map((kind, i) => {
           const c = i + 1;
           if (kind === 'split') return null;
-          const y = c === 17 ? Y(BRANCH.anglican.lane) : trunkY;
-          const x = X(c) + (c === 17 ? 6 : 0);
+          const y = c === 18 ? Y(BRANCH.anglican.lane) : trunkY;
+          const x = X(c) + (c === 18 ? 6 : 0);
           const cls = `sc-tree__mark${seen(c) ? '' : ' sc-tree__mark--off'}`;
           return kind === 'interlude' ? (
             <path key={c} d={`M${x} ${y - 8}l8 8l-8 8l-8 -8z`} className={cls} />

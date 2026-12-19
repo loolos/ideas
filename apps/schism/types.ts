@@ -1,6 +1,7 @@
 /** Ids of the branches on the tree (see branches.ts). */
 export type BranchId =
   | 'judaism'
+  | 'islam'
   | 'trunk'
   | 'arian'
   | 'east'
@@ -16,7 +17,7 @@ export type BranchId =
   | 'methodist';
 
 /** What a region on the map is coloured with: a branch, or a non-branch state. */
-export type Fill = BranchId | 'none' | 'islam' | 'rome' | 'avignon';
+export type Fill = BranchId | 'none' | 'rome' | 'avignon';
 
 /** 原话 = a documented quote; 大意 = a faithful paraphrase of a source. */
 export type Tag = 'quote' | 'gist' | 'legend' | 'disputed';
