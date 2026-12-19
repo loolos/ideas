@@ -39,6 +39,7 @@ export const ch14: Chapter = {
   ],
   vote: {
     question: '1559 年，伊丽莎白一世的宗教和解。你怎么选？',
+    history: '英格兰多数人随国家接受了国教会，少数天主教家庭坚持了下来。',
     from: ['trunk'],
     options: [
       { label: '国教会：英语公祷书，女王为最高管理者', branch: 'anglican', fate: '你接受了国教会，用英语祈祷，女王是教会的最高管理者。1570 年教宗绝罚了伊丽莎白。' },

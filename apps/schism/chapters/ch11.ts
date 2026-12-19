@@ -52,6 +52,7 @@ export const ch11: Chapter = {
   ],
   vote: {
     question: '1415 年 7 月 6 日胡斯被烧死，波希米亚愤怒了。你站在哪边？',
+    history: '波希米亚多数人站在胡斯派一边，帝国其他地方服从公会议。',
     from: ['trunk'],
     options: [
       { label: '与胡斯派同在，饼酒同领', branch: 'hussite', fate: '你成了胡斯派。教宗前后五次派十字军来打，都被杰士卡的战车阵打退。1436 年你们争取到了饼酒同领的权利。' },

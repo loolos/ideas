@@ -91,6 +91,7 @@ export const ch05: Chapter = {
   ],
   vote: {
     question: '你是 7 世纪叙利亚或埃及的一个基督徒（或犹太人）。新来的统治者说：交人头税，你可以照旧信你的；改信伊斯兰，就不用交，还有机会当官。你怎么选？',
+    history: '起初大多数人保留了原来的信仰，改信是在几百年里慢慢发生的。',
     from: ['trunk', 'east', 'oriental', 'arian', 'judaism'],
     options: [
       { label: '照旧信我的，交税', branch: null, fate: '你守住了自己的信仰，一代一代交人头税。你的教会在伊斯兰统治下又存续了一千多年，不少至今还在。' },

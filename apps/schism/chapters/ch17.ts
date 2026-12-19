@@ -46,6 +46,7 @@ export const ch17: Chapter = {
   ],
   vote: {
     question: '1662 年，统一法案要求所有牧师接受《公祷书》。你呢？',
+    history: '约两千名牧师离开了国教会，多数人留下。',
     from: ['anglican'],
     options: [
       { label: '离开国教会，做不从国教者', branch: 'nonconformist', fate: '你成了不从国教者：不能进牛津剑桥、不能当官，有时还要坐牢。1689 年宽容法案之后，你总算能在自己的礼拜堂里公开敬拜。' },

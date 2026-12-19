@@ -59,6 +59,7 @@ export const ch12: Chapter = {
   ],
   vote: {
     question: '沃尔姆斯会议之后，你跟谁走？',
+    history: '北德意志和北欧大多改信路德宗，南德和奥地利留在罗马。',
     from: ['trunk'],
     options: [
       { label: '跟路德：唯独信心，唯独圣经', branch: 'lutheran', fate: '你成了路德宗。1555 年奥格斯堡和约承认了路德宗，但规定“教随国定”：你信什么，要看你的诸侯信什么。' },

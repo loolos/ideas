@@ -51,6 +51,7 @@ export const ch10: Chapter = {
   ],
   vote: {
     question: '1378 年，两位教宗都说自己是真的。你认哪一位？',
+    history: '欧洲按国家分成两边，当时谁是真教宗并无定论。',
     from: ['trunk'],
     options: [
       { label: '罗马的乌尔班六世', branch: 'trunk', fate: '你认罗马的教宗。意大利北部、神圣罗马帝国、英格兰都和你站在一起；后来天主教会也认定罗马这一系是合法的。' },

@@ -73,6 +73,7 @@ export const ch01: Chapter = {
   ],
   vote: {
     question: '公元 135 年，两条路已经分开。你走哪一条？',
+    history: '两条路都有很多人走。到 2 世纪中叶，犹太教和基督教已经基本分开。',
     from: ['trunk'],
     options: [
       { label: '留在雅弗内的拉比身边，研读托拉', branch: 'judaism', fate: '你和拉比们一起在雅弗内重建了犹太教：会堂、祈祷和后来的《密释纳》取代了圣殿。两千年后，你的后人仍在安息日点蜡烛。' },

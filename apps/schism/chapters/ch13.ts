@@ -40,6 +40,7 @@ export const ch13: Chapter = {
   ],
   vote: {
     question: '马尔堡会谈破裂，苏黎世出现了再洗礼。你站哪边？',
+    history: '瑞士城市和荷兰、苏格兰走向改革宗，路德宗守住北德，再洗礼派是被追捕的少数，南欧留在罗马。',
     from: ['trunk', 'lutheran'],
     options: [
       { label: '苏黎世和日内瓦的改革宗', branch: 'reformed', fate: '你成了改革宗。从日内瓦出发，你的教会传到了法国（胡格诺派）、荷兰、苏格兰（长老会），后来又跟着清教徒到了新英格兰。' },

@@ -52,6 +52,7 @@ export const ch06: Chapter = {
   ],
   vote: {
     question: '你站在卡诺莎城堡门口，雪很大。你支持谁？',
+    history: '亨利四世在卡诺莎低头，教宗撤销了绝罚；几年后两人再次翻脸。',
     from: ['trunk'],
     options: [
       { label: '教宗：教会要摆脱世俗权力', branch: 'trunk', fate: '你站在教宗这边。1122 年沃尔姆斯协定各让一步：主教由教会选，国王只授予世俗权力。此后两百年，教宗的权威到了顶峰。' },

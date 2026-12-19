@@ -45,6 +45,7 @@ export const ch18: Chapter = {
   ],
   vote: {
     question: '你是 1840 年代英格兰国教会的信徒。你偏向哪边？',
+    history: '三股力量都留了下来：卫理会自立门户，高教会和低教会在圣公会里并存到今天。',
     from: ['anglican'],
     options: [
       { label: '卫理会：心被温暖，到外面去讲道', branch: 'methodist', fate: '你跟着卫斯理走进田野和矿场。卫斯理到死都说自己是国教会的人，但他死后不久，卫理会就自立成了一个宗派。' },

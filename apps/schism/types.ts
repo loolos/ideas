@@ -93,6 +93,8 @@ export interface Chapter {
   claims: Claim[];
   vote: {
     question: string;
+    /** What most people actually did, shown at the reveal. */
+    history: string;
     /** The vote moves the player only if they are on one of these branches. */
     from: BranchId[];
     options: VoteOption[];

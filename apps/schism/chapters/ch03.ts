@@ -37,6 +37,7 @@ export const ch03: Chapter = {
   ],
   vote: {
     question: '以弗所会议革除了聂斯托利。你跟谁走？',
+    history: '会议支持西里尔，聂斯托利被革职流放。波斯的东方教会后来被看作他那一派。',
     from: ['trunk'],
     options: [
       { label: '跟西里尔：马利亚是生神者', branch: 'trunk', fate: '你留在帝国教会。431 年后“生神者”成了正统，马利亚在东西方的地位都越来越高。' },

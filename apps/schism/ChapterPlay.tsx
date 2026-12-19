@@ -325,19 +325,28 @@ export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit, onShowT
         {chosen ? (
           <>
             <p>
-              {eligible ? '你选了' : '如果你当时在场，你会选'}“{chosen.label}”。{chosen.fate}
+              {eligible ? '你选了' : '如果你当时在场，你会选'}“{chosen.label}”。
             </p>
-            <p className="sc-muted">
-              {!eligible
-                ? `这一章的分歧发生在别的枝上。你实际在“${BRANCH[mine].name}”，位置不变。`
-                : after !== mine
-                  ? `你从“${BRANCH[mine].name}”走到了“${BRANCH[after].name}”。`
-                  : `你仍在“${BRANCH[mine].name}”。`}
+            <p>
+              <span className="sc-tag sc-tag--gist">史实</span> 走这条路的人后来：{chosen.fate}
             </p>
           </>
         ) : (
-          <p>你没有选边，历史照样往前走。你仍在“{BRANCH[mine].name}”。</p>
+          <p>你没有选边。</p>
         )}
+        <p>
+          <span className="sc-tag sc-tag--gist">史实</span> 当时大多数人：{ch.vote.history}
+        </p>
+        <p className="sc-muted">
+          <span className="sc-tag sc-tag--legend">架空</span>{' '}
+          {!chosen || !eligible
+            ? `你的位置不变，仍在“${BRANCH[mine].name}”。`
+            : after !== mine
+              ? `你从“${BRANCH[mine].name}”走到了“${BRANCH[after].name}”。`
+              : `你仍在“${BRANCH[mine].name}”。`}
+          {!eligible && chosen ? '这一章的分歧发生在别的枝上，这一票只是假设。' : ''}
+          你一路走过的路线是你自己选的，不是哪个真实人物的经历。
+        </p>
         <button type="button" className="sc-btn" onClick={onShowTree}>
           在树上看我在哪
         </button>

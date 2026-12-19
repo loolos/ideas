@@ -52,6 +52,7 @@ export const ch07: Chapter = {
   ],
   vote: {
     question: '两边互相绝罚。你跟谁走？',
+    history: '西欧跟了罗马，希腊、巴尔干和罗斯跟了君士坦丁堡。',
     from: ['trunk'],
     options: [
       { label: '跟罗马走', branch: 'trunk', fate: '你跟罗马走。西方教会从此在教宗之下越来越统一，拉丁语成了整个西欧的教会语言。' },

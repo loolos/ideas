@@ -45,6 +45,7 @@ export const ch04: Chapter = {
   ],
   vote: {
     question: '迦克墩会议要你签字。你怎么做？',
+    history: '会议上多数主教签了字，但埃及、叙利亚、亚美尼亚的大多数信徒拒绝接受。',
     from: ['trunk'],
     options: [
       { label: '签：两性一位格', branch: 'trunk', fate: '你签了字，和罗马、君士坦丁堡站在一起。但在埃及和叙利亚，你成了少数派，被当地人叫作“御用派”。' },
