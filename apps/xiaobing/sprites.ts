@@ -37,6 +37,7 @@ export const SPRITES: Partial<Record<`${Kind}-${Side}`, SpriteSet>> = {
   'bow-red': set('bow-red'),
   'horse-red': set('horse-red'),
   'general-red': set('general-red'),
+  'shield-red': set('shield-red'),
 };
 
 export const FRAMES = { mov: 11, atk: 12, spc: 5 } as const;
@@ -70,6 +71,7 @@ export const ICONS: Record<Trigger['icon'], string> = {
   hay: icon('hay'),
   rock: icon('rock'),
   gate: icon('gate'),
+  blade: icon('blade'),
 };
 
 export const EFFECTS: Record<Trigger['kind'], { src: string; frames: number }> = {
