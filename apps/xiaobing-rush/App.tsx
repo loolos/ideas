@@ -260,7 +260,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
       view.draw(world, t / 1000);
       if (!done && world.status !== 'playing') {
         done = true;
-        const r = { won: world.status === 'won', title: world.status === 'won' ? level.winTitle : world.lostTitle, stars: world.stars(), left: world.soldiers.length, peak: world.peak };
+        const r = { won: world.status === 'won', title: world.status === 'won' ? level.winTitle : '全军覆没', stars: world.stars(), left: world.soldiers.length, peak: world.peak };
         // Let the last puffs play before the result card.
         setTimeout(() => {
           finishRef.current(r);

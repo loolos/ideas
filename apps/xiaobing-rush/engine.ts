@@ -34,6 +34,8 @@ const GATE_SALLY_EVERY = 8;
 /** Granaries: how close spearmen must stand to set them alight, and the great granary's size. */
 export const GRANARY_R = 20;
 export const DEPOT_R = 44;
+/** Seconds between waves of relief troops once the great granary's clock runs out. */
+const RELIEF_EVERY = 3;
 /** The battering ram: hit points, how hard and how often it strikes the gate, and the shelter it gives. */
 export const RAM_HP = 8;
 const RAM_HIT = 5;
@@ -138,6 +140,8 @@ export interface Boss {
   /** Seconds left of the sweep animation. */
   slam: number;
   kind: 'guard' | 'rider' | 'gate' | 'depot';
+  /** Great granary: relief waves sent so far once its clock ran out. */
+  wave?: number;
   name: string;
   /** Riders: resting (open to attack), aiming, or charging. */
   phase: 'rest' | 'aim' | 'charge';
@@ -250,8 +254,6 @@ export class World {
   rains: Rain[] = [];
   fireArrows = false;
   ram: Ram | null = null;
-  /** Result title for a defeat. */
-  lostTitle = '全军覆没';
   granaries: Granary[] = [];
   /** Soldiers the boss rider has already ridden over in this charge. */
   private trampled = new Set<Soldier>();
@@ -519,12 +521,7 @@ export class World {
 
     if (this.formationDirty) this.reform();
     this.bestArmy = Math.max(this.bestArmy, this.soldiers.length);
-    const dep = this.boss;
     if (this.soldiers.length === 0) this.status = 'lost';
-    else if (dep && dep.alive && dep.kind === 'depot' && dep.pt <= 0) {
-      this.status = 'lost';
-      this.lostTitle = '援兵到了';
-    }
     else if (this.boss && !this.boss.alive) this.status = 'won';
     if (this.status !== 'playing') this.sounds.push(this.status === 'won' ? 'win' : 'lose');
   }
@@ -747,6 +744,21 @@ export class World {
     if (b.kind === 'depot') {
       // The clock runs once the granary is in sight; its guards come out every few seconds.
       b.pt -= dt;
+      if (b.pt <= 0) {
+        // Yuan Shao's relief army arrives: ever bigger waves from behind until the
+        // granary burns or nobody is left.
+        b.swing -= dt;
+        if (b.swing <= 0) {
+          b.wave = (b.wave ?? 0) + 1;
+          b.swing = RELIEF_EVERY;
+          const n = 8 + 4 * b.wave;
+          const x = b.wave % 2 ? 70 : W - 70;
+          this.spawnSquad(x, this.camY - 30, n, { hp: 2 });
+          this.squads[this.squads.length - 1].awake = true;
+          this.float(W / 2, this.camY + this.viewH * 0.3, `援兵第 ${b.wave} 波 ${n} 人`, false);
+          this.sounds.push('charge');
+        }
+      }
       b.summon -= dt;
       if (b.summon <= 0) {
         b.summon = GATE_SALLY_EVERY;

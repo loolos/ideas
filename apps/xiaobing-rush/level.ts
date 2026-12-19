@@ -20,7 +20,7 @@ export interface LevelEvent {
   fire?: { x0: number; x1: number; h: number; on: number; off: number; phase?: number };
   /** kind rider: a mounted boss who charges back and forth instead of walking and sweeping. */
   /** kind gate: a city wall across the road with a gate in the middle; break the gate to win. */
-  /** kind depot: a great granary to burn before time (seconds once in view) runs out; guards come out of it. */
+  /** kind depot: a great granary to burn; once time (seconds in view) runs out, ever bigger relief waves arrive. */
   boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' | 'gate' | 'depot'; time?: number };
   /** A granary at the roadside: burn it (spearmen set it alight, fire burns it) and bonus prisoners join you. */
   granary?: { x: number; hp: number; bonus: number };
@@ -214,13 +214,13 @@ const WUCHAO: Level = {
   name: '火烧乌巢',
   year: '建安五年（200）',
   winTitle: '乌巢火起！',
-  tip: '路边的粮仓烧掉能收编降兵：步兵贴上去点火，拿了「火箭」门弓兵也能远远点着。关底的大粮仓要在援兵到之前烧掉。',
+  tip: '路边的粮仓烧掉能收编降兵：步兵贴上去点火，拿了「火箭」门弓兵也能远远点着。关底的大粮仓要赶在援兵到之前烧掉，援兵一到就一波比一波多。',
   night: true,
   intro: [
     '官渡相持，曹军快断粮了。许攸来投，说袁绍的粮草全囤在乌巢。曹操亲率五千步骑，打着袁军旗号连夜奔袭，阿牛也在其中。',
     '路边散着一座座粮仓。步兵贴上去就能点火，烧掉一座，看粮的兵就投降跟你走。',
     '拿到「火箭」门以后，弓兵会远远朝粮仓放火箭，落地烧起一片火。',
-    '最后是乌巢大粮仓。它一出现，屏幕上方就开始倒数，袁绍的援兵正赶过来。守将淳于琼会不断派兵杀出来，要在倒数结束前把粮仓烧光。',
+    '最后是乌巢大粮仓。它一出现，屏幕上方就开始倒数，袁绍的援兵正赶过来。守将淳于琼会不断派兵杀出来，要赶在倒数结束前把粮仓烧光。倒数一完，袁军援兵就从背后一波接一波杀到，一波比一波多。',
   ],
   start: { inf: 6, arc: 3 },
   recruitEvery: 3.5,

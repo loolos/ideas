@@ -304,7 +304,8 @@ export class Renderer {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       roundRect(ctx, W / 2 - 78, 10, 156, 26, 13);
       ctx.fill();
-      this.text(`袁军援兵 ${left} 秒后到`, W / 2, 23, 14, left <= 5 ? '#ff8a7a' : '#ffe7a8', false);
+      const label = left > 0 ? `袁军援兵 ${left} 秒后到` : '袁军援兵杀到！';
+      this.text(label, W / 2, 23, 14, left <= 5 ? '#ff8a7a' : '#ffe7a8', false);
     }
 
     if (w.time < 4 && w.status === 'playing') {
