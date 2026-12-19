@@ -116,6 +116,24 @@ export function drawCreature(g: CanvasRenderingContext2D, sp: Sp, grown: number,
     tri(g, [0.56, 0.12, 0.48, 0.3, 0.66, 0.16], '#59606a');
     tri(g, [0.56, -0.12, 0.48, -0.3, 0.66, -0.16], '#59606a');
     ellipse(g, 0.88, 0, 0.07, 0.06, '#2b2f35');
+  } else if (sp === 'hawk') {
+    // Spread wings across y, tail fan behind, hooked head in front.
+    tri(g, [-0.35, 0, -0.85, 0.28, -0.85, -0.28], '#6b4a2e');
+    g.beginPath();
+    g.moveTo(0.18, 0.08);
+    g.quadraticCurveTo(0.12, 0.62, -0.22, 0.98);
+    g.lineTo(-0.3, 0.6);
+    g.quadraticCurveTo(-0.22, 0.3, -0.2, 0.08);
+    g.moveTo(0.18, -0.08);
+    g.quadraticCurveTo(0.12, -0.62, -0.22, -0.98);
+    g.lineTo(-0.3, -0.6);
+    g.quadraticCurveTo(-0.22, -0.3, -0.2, -0.08);
+    g.fillStyle = '#8a6240';
+    g.fill();
+    g.stroke();
+    ellipse(g, -0.05, 0, 0.36, 0.13, '#7a5534');
+    ellipse(g, 0.36, 0, 0.13, 0.11, '#efe6d6');
+    tri(g, [0.46, 0.04, 0.46, -0.04, 0.56, 0], '#e2b230');
   } else {
     const k = 0.55 + 0.45 * Math.min(1, energy);
     g.scale(k, k);
@@ -145,7 +163,7 @@ export function drawCreature(g: CanvasRenderingContext2D, sp: Sp, grown: number,
 
 function grownOf(a: Agent) {
   if (a.sp === 'mushroom') return 1;
-  const adult = { rabbit: 600, deer: 2400, fox: 1800, wolf: 2400 }[a.sp];
+  const adult = { rabbit: 600, deer: 2400, fox: 1800, wolf: 2400, hawk: 2400 }[a.sp] ?? 1;
   return Math.min(1, a.age / adult);
 }
 
@@ -184,7 +202,7 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, o: FrameOpts) {
     g.stroke();
     g.setLineDash([]);
   }
-  const order: Sp[] = ['mushroom', 'rabbit', 'fox', 'deer', 'wolf'];
+  const order: Sp[] = ['mushroom', 'rabbit', 'fox', 'deer', 'wolf', 'hawk'];
   for (const sp of order)
     for (const a of sim.agents) {
       if (a.sp !== sp || a.dead) continue;
@@ -193,6 +211,13 @@ export function drawFrame(g: CanvasRenderingContext2D, sim: Sim, o: FrameOpts) {
       g.translate(a.x * cs, a.y * cs);
       // Drawn larger than a cell so they stay readable on a phone.
       g.scale(cs * 1.6, cs * 1.6);
+      if (sp === 'hawk') {
+        // Ground shadow, offset so the bird reads as flying above.
+        g.beginPath();
+        g.ellipse(0.35, 0.45, 0.5, 0.22, 0, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        g.fill();
+      }
       if (sp !== 'mushroom') g.rotate(Math.atan2(a.hy, a.hx));
       drawCreature(g, sp, grownOf(a), a.e);
       g.restore();
@@ -277,7 +302,7 @@ export function drawChart(
     if (max === 0) continue;
     g.beginPath();
     for (let k = 0; k < n; k++) {
-      const y = h - pad - (history[k][kind] / max) * (h - pad * 2);
+      const y = h - pad - ((history[k][kind] ?? 0) / max) * (h - pad * 2);
       if (k === 0) g.moveTo(x(k), y);
       else g.lineTo(x(k), y);
     }

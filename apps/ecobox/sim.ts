@@ -28,8 +28,8 @@ export const ROCK = 2;
 const GROWTH = [0.009, 0.006, 0.0035, 0.0003];
 const META_SEASON = [1, 1, 1, 1.1];
 const DIEBACK = [0, 0, 0.0001, 0.00025];
-const CROWD: Record<Animal, number> = { rabbit: 2, deer: 8, fox: 2, wolf: 4 };
-const HUNT_AT: Record<Animal, number> = { rabbit: 0, deer: 0, fox: 0.8, wolf: 0.6 };
+const CROWD: Record<Animal, number> = { rabbit: 2, deer: 8, fox: 2, wolf: 4, hawk: 2 };
+const HUNT_AT: Record<Animal, number> = { rabbit: 0, deer: 0, fox: 0.8, wolf: 0.6, hawk: 0.45 };
 
 export const Mode = { Wander: 0, Eat: 1, Flee: 2, Hunt: 3, Chase: 4, Migrate: 5, Hide: 6 } as const;
 export type Mode = (typeof Mode)[keyof typeof Mode];
@@ -328,7 +328,7 @@ export class Sim {
   }
 
   counts(): Counts {
-    const c: Counts = { grass: 0, rabbit: 0, deer: 0, fox: 0, wolf: 0, mushroom: 0 };
+    const c: Counts = { grass: 0, rabbit: 0, deer: 0, fox: 0, wolf: 0, hawk: 0, mushroom: 0 };
     for (const a of this.agents) if (!a.dead) c[a.sp]++;
     let g = 0;
     let n = 0;
@@ -365,7 +365,10 @@ export class Sim {
       if (kind === 'mushroom') {
         if (this.agents.some((a) => a.sp === 'mushroom' && Math.floor(a.x) === x && Math.floor(a.y) === y)) return 'full';
         this.spawn('mushroom', x + 0.5, y + 0.5, 0, true);
-      } else this.spawn(kind, fx, fy, ANIMALS[kind].adult, true);
+      } else {
+        const a = this.spawn(kind, fx, fy, ANIMALS[kind].adult, true);
+        if (kind === 'hawk') this.findNest(a);
+      }
     }
     this.points -= COST[kind];
     return null;
@@ -452,11 +455,11 @@ export class Sim {
     if (!recent.length) return 0;
     const now = recent[recent.length - 1];
     const kinds: Kind[] = ['grass', ...SPECIES];
-    const alive = kinds.filter((k) => now[k] > 0);
+    const alive = kinds.filter((k) => (now[k] ?? 0) > 0);
     if (alive.length <= 1) return Math.round(alive.length * 5);
     let cv = 0;
     for (const k of alive) {
-      const xs = recent.map((c) => c[k]);
+      const xs = recent.map((c) => c[k] ?? 0);
       const m = xs.reduce((s, v) => s + v, 0) / xs.length;
       const sd = Math.sqrt(xs.reduce((s, v) => s + (v - m) ** 2, 0) / xs.length);
       cv += m > 0 ? Math.min(1, sd / m) : 1;
@@ -551,7 +554,8 @@ export class Sim {
       const vy = dx * s + dy * c;
       const nx = a.x + vx * speed;
       const ny = a.y + vy * speed;
-      if (!this.blocked(nx, ny)) {
+      const free = a.sp === 'hawk' ? nx >= 0 && ny >= 0 && nx < W && ny < H : !this.blocked(nx, ny);
+      if (free) {
         a.x = nx;
         a.y = ny;
         a.hx = a.hx * 0.6 + vx * 0.4;
@@ -623,7 +627,7 @@ export class Sim {
     let mate = false;
     let rival = false;
     let crowd = 0;
-    const room = a.sp === 'wolf' ? 20 : a.sp === 'rabbit' ? 7 : 6;
+    const room = a.sp === 'wolf' ? 20 : a.sp === 'hawk' ? 16 : a.sp === 'rabbit' ? 7 : 6;
     this.near(a.x, a.y, room, (b, d) => {
       if (b === a || b.sp !== a.sp) return;
       if (d < room) crowd++;
@@ -651,6 +655,8 @@ export class Sim {
     }
     // Crowded animals stop breeding: a soft cap set by space, not by a number.
     if (!mate || rival || crowd >= CROWD[a.sp as Animal]) return;
+    // Hawks raise chicks only in a nest on rock.
+    if (a.sp === 'hawk' && (!this.isRock(a.denX, a.denY) || Math.hypot(a.denX - a.x, a.denY - a.y) > 3)) return;
     const [lo, hi] = def.litter;
     const n = lo + Math.floor(this.rand() * (hi - lo + 1));
     a.e -= def.breedCost;
@@ -664,6 +670,7 @@ export class Sim {
       }
       c.denX = a.sp === 'rabbit' ? a.denX : c.x;
       c.denY = a.sp === 'rabbit' ? a.denY : c.y;
+      if (a.sp === 'hawk') this.findNest(c, true);
     }
     if (!this.bornLogged.has(a.sp)) {
       this.bornLogged.add(a.sp);
@@ -678,7 +685,8 @@ export class Sim {
     let td = 99;
     this.near(a.x, a.y, a.sp === 'deer' ? 5 : 4, (b, d) => {
       if (!ANIMALS[b.sp as Animal]?.prey.includes(a.sp as Animal)) return;
-      const noticed = a.sp === 'deer' || b.mode === Mode.Chase || d < 1.5;
+      // A diving hawk is seen only at the last moment.
+      const noticed = b.sp === 'hawk' ? d < 2 : a.sp === 'deer' || b.mode === Mode.Chase || d < 1.5;
       if (noticed && d < td) {
         td = d;
         threat = b;
@@ -814,7 +822,7 @@ export class Sim {
     this.breed(a, season);
     if (a.e < def.maxE * HUNT_AT[a.sp as Animal]) {
       let prey = a.target >= 0 ? this.byId.get(a.target) : undefined;
-      if (prey && (prey.dead || prey.mode === Mode.Hide || a.chase > 70 || Math.hypot(prey.x - a.x, prey.y - a.y) > def.vision * 1.3)) {
+      if (prey && (prey.dead || prey.mode === Mode.Hide || (a.sp === 'hawk' && this.nearDen(prey)) || a.chase > 70 || Math.hypot(prey.x - a.x, prey.y - a.y) > def.vision * 1.3)) {
         if (a.chase > 70) a.cd = Math.max(a.cd, 20);
         prey = undefined;
         a.target = -1;
@@ -828,6 +836,8 @@ export class Sim {
           if (rank < 0) return;
           // Wolves bother with rabbits only when really hungry.
           if (a.sp === 'wolf' && b.sp === 'rabbit' && a.e > def.maxE * 0.3) return;
+          // Hawks take rabbits only out on open ground, away from the burrow.
+          if (a.sp === 'hawk' && this.nearDen(b)) return;
           const score = d + rank * 4;
           if (score < best) {
             best = score;
@@ -841,7 +851,7 @@ export class Sim {
         a.hungry = Math.max(0, a.hungry - 1);
         const d = Math.hypot(p.x - a.x, p.y - a.y);
         if (d < 0.6) {
-          let odds = a.sp === 'fox' ? 0.35 : p.sp === 'deer' ? 0.06 : 0.5;
+          let odds = a.sp === 'fox' ? 0.35 : a.sp === 'hawk' ? 0.2 : p.sp === 'deer' ? 0.06 : 0.5;
           if (a.sp === 'wolf' && p.sp === 'deer')
             this.near(p.x, p.y, 3, (b) => {
               if (b.sp === 'wolf' && b !== a) odds += 0.12;
@@ -908,7 +918,52 @@ export class Sim {
         return;
       }
     }
+    if (a.sp === 'hawk') {
+      // Circle around the nest; in spring stay close to it.
+      if (!this.isRock(a.denX, a.denY) && this.tick % 300 === a.id % 300) this.findNest(a);
+      const r = season === 0 ? 2 : 8;
+      if (Math.hypot(a.denX - a.x, a.denY - a.y) > r) {
+        this.moveTo(a, a.denX, a.denY, def.walk * 0.8);
+        return;
+      }
+    }
     this.wander(a, def.walk * 0.6);
+  }
+
+  isRock(x: number, y: number) {
+    const fx = Math.floor(x);
+    const fy = Math.floor(y);
+    return fx >= 0 && fy >= 0 && fx < W && fy < H && this.terrain[fy * W + fx] === ROCK;
+  }
+
+  private nearDen(b: Agent) {
+    return b.denX >= 0 && Math.hypot(b.denX - b.x, b.denY - b.y) < 2;
+  }
+
+  /** Pick a rock to nest on: the nearest one, or for a young hawk the least crowded of a few. */
+  private findNest(a: Agent, spread = false) {
+    const rocks: number[] = [];
+    for (let i = 0; i < W * H; i++) if (this.terrain[i] === ROCK) rocks.push(i);
+    if (!rocks.length) return;
+    let best = -1;
+    let score = Infinity;
+    const tries = spread ? Math.min(12, rocks.length) : rocks.length;
+    for (let k = 0; k < tries; k++) {
+      const i = spread ? rocks[Math.floor(this.rand() * rocks.length)] : rocks[k];
+      const x = (i % W) + 0.5;
+      const y = Math.floor(i / W) + 0.5;
+      let sc = Math.hypot(x - a.x, y - a.y);
+      if (spread) {
+        sc = 0;
+        for (const b of this.agents) if (b.sp === 'hawk' && !b.dead && b !== a && Math.hypot(b.denX - x, b.denY - y) < 8) sc++;
+      }
+      if (sc < score) {
+        score = sc;
+        best = i;
+      }
+    }
+    a.denX = (best % W) + 0.5;
+    a.denY = Math.floor(best / W) + 0.5;
   }
 
   private mushroom(a: Agent, season: number) {
