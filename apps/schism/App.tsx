@@ -70,7 +70,7 @@ export default function App() {
     panel = (
       <div className="sc-panel">
         <p className="sc-lead">
-          从耶路撒冷到牛津，十七个分裂与改革的节点。每章听各方说理、给主张站队、投下你的一票，再看地图怎么换色、树怎么分枝。
+          从耶路撒冷到牛津，十八个分裂与改革的节点。每章听各方说理、给主张站队、投下你的一票，再看地图怎么换色、树怎么分枝。
         </p>
         {VOLUMES.map((v) => (
           <section key={v.no} className="sc-vol">
@@ -140,7 +140,7 @@ export default function App() {
             {sheet.kind === 'tree' && (
               <>
                 <h2 className="sc-title">教派之树</h2>
-                <p className="sc-muted">横向是章节 1–17。没玩到的枝是虚线和问号；圆圈是运动章，菱形是插曲。点枝的名字看介绍。</p>
+                <p className="sc-muted">横向是章节 1–{CHAPTERS.length}。没玩到的枝是虚线和问号；圆圈是运动章，菱形是插曲。点枝的名字看介绍。</p>
                 <Tree done={done} kinds={kinds} mine={done.size ? mine : null} onBranch={(id) => setSheet({ kind: 'branch', id })} />
               </>
             )}

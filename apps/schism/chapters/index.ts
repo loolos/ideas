@@ -16,6 +16,7 @@ import { ch14 } from './ch14';
 import { ch15 } from './ch15';
 import { ch16 } from './ch16';
 import { ch17 } from './ch17';
+import { ch18 } from './ch18';
 
 export const VOLUMES = [
   { no: 1, cn: '一', title: '分道与信经' },
@@ -25,4 +26,4 @@ export const VOLUMES = [
   { no: 5, cn: '五', title: '远方与英伦' },
 ];
 
-export const CHAPTERS: Chapter[] = [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17];
+export const CHAPTERS: Chapter[] = [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17, ch18];
