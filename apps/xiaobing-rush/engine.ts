@@ -29,6 +29,8 @@ const BOSS_ARROW = 0.34;
 /** A city gate: half its width, and how far below the wall the army must stay. */
 export const GATE_HALF = 34;
 const WALL_GAP = 14;
+/** Seconds between sallies of defenders from beside the gate. */
+const GATE_SALLY_EVERY = 8;
 /** The battering ram: hit points, how hard and how often it strikes the gate, and the shelter it gives. */
 export const RAM_HP = 8;
 const RAM_HIT = 5;
@@ -691,6 +693,17 @@ export class World {
     }
     if (b.kind === 'gate') {
       b.slam = Math.max(0, b.slam - dt);
+      // Defenders sally out by the gate every few seconds, more of them as it weakens.
+      b.summon -= dt;
+      if (b.summon <= 0) {
+        b.summon = GATE_SALLY_EVERY;
+        const n = b.hp > b.maxHp / 2 ? 4 : 6;
+        const side = this.ax < b.x ? -1 : 1;
+        this.spawnSquad(b.x + side * (GATE_HALF + 30), b.y - WALL_GAP - 20, n);
+        this.squads[this.squads.length - 1].awake = true;
+        this.float(b.x, b.y - 40, `守军出城 ${n} 人`, false);
+        this.sounds.push('recruit');
+      }
       return;
     }
     b.slam = Math.max(0, b.slam - dt);
