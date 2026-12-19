@@ -1,6 +1,6 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { BOSS_REACH, CAV_RANGE, GATE_HALF, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
+import { BOSS_REACH, CAV_RANGE, DEPOT_R, GATE_HALF, GRANARY_R, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, FIRE, FIRE_FRAMES, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
@@ -142,10 +142,22 @@ export class Renderer {
         });
       }
     }
+    for (const g of w.granaries) {
+      if (g.alive) items.push({ y: g.y, draw: () => this.granary(g.x, Y(g.y), GRANARY_R * 1.3, g.hp / g.maxHp, g.hurt > 0) });
+    }
     const ram = w.ram;
     if (ram) items.push({ y: ram.y, draw: () => this.ram(ram, Y(ram.y)) });
     const b = w.boss;
-    if (b && b.alive && b.kind !== 'gate') {
+    if (b && b.alive && b.kind === 'depot') {
+      items.push({
+        y: b.y,
+        draw: () => {
+          const sy = Y(b.y);
+          this.granary(b.x, sy, DEPOT_R, b.hp / b.maxHp, b.hurt > 0);
+        },
+      });
+    }
+    if (b && b.alive && b.kind !== 'gate' && b.kind !== 'depot') {
       items.push({
         y: b.y,
         draw: () => {
@@ -185,6 +197,12 @@ export class Renderer {
     }
     items.sort((a, c) => c.y - a.y);
     for (const it of items) it.draw();
+    // The great granary's name and health stay on top of the crowd around it.
+    if (b && b.alive && b.kind === 'depot') {
+      const sy = Y(b.y);
+      this.bar(b.x, sy - DEPOT_R - 10, 80, b.hp / b.maxHp, '#ff8a1c');
+      this.text(b.name, b.x, sy - DEPOT_R - 22, 12, '#fff');
+    }
 
     // Banner squads show their head count, which keeps growing.
     for (const sq of w.squads) {
@@ -280,6 +298,14 @@ export class Renderer {
     ctx.fillRect(0, 0, W, 4);
     ctx.fillStyle = '#ffd34d';
     ctx.fillRect(0, 0, W * Math.min(1, (w.camY + vh * 0.8) / end), 4);
+
+    if (b && b.alive && b.kind === 'depot' && b.y < w.camY + vh) {
+      const left = Math.max(0, Math.ceil(b.pt));
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      roundRect(ctx, W / 2 - 78, 10, 156, 26, 13);
+      ctx.fill();
+      this.text(`袁军援兵 ${left} 秒后到`, W / 2, 23, 14, left <= 5 ? '#ff8a7a' : '#ffe7a8', false);
+    }
 
     if (w.time < 4 && w.status === 'playing') {
       ctx.globalAlpha = Math.min(1, 4 - w.time);
@@ -479,6 +505,34 @@ export class Renderer {
       ctx.fill();
     }
     this.bar(r.x, sy + 18, 28, r.hp / RAM_HP, '#ffd34d');
+  }
+
+  /** A granary: a round thatched store, its health bar, smoke when it is catching fire. */
+  private granary(x: number, sy: number, r: number, p: number, hurt: boolean) {
+    const ctx = this.ctx;
+    ctx.fillStyle = hurt ? '#e0a050' : '#b98a4a';
+    ctx.fillRect(x - r * 0.8, sy - r * 0.3, r * 1.6, r);
+    ctx.strokeStyle = '#6b4a22';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - r * 0.8, sy - r * 0.3, r * 1.6, r);
+    ctx.fillStyle = '#d8b45a';
+    ctx.beginPath();
+    ctx.moveTo(x - r, sy - r * 0.25);
+    ctx.lineTo(x, sy - r);
+    ctx.lineTo(x + r, sy - r * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4a3018';
+    ctx.fillRect(x - r * 0.18, sy + r * 0.2, r * 0.36, r * 0.5);
+    if (p < 1) {
+      // Smoke thickens as it burns down.
+      ctx.fillStyle = `rgba(60,55,50,${0.25 + 0.4 * (1 - p)})`;
+      ctx.beginPath();
+      ctx.arc(x + r * 0.3, sy - r * 1.1, r * 0.35 * (1.5 - p), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    this.bar(x, sy - r - 10, Math.max(30, r * 1.6), p, '#ff8a1c');
   }
 
   private chevrons(x: number, y: number, n: number) {

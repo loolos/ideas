@@ -20,7 +20,10 @@ export interface LevelEvent {
   fire?: { x0: number; x1: number; h: number; on: number; off: number; phase?: number };
   /** kind rider: a mounted boss who charges back and forth instead of walking and sweeping. */
   /** kind gate: a city wall across the road with a gate in the middle; break the gate to win. */
-  boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' | 'gate' };
+  /** kind depot: a great granary to burn before time (seconds once in view) runs out; guards come out of it. */
+  boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' | 'gate' | 'depot'; time?: number };
+  /** A granary at the roadside: burn it (spearmen set it alight, fire burns it) and bonus prisoners join you. */
+  granary?: { x: number; hp: number; bonus: number };
 }
 
 export interface Level {
@@ -207,4 +210,50 @@ const XIAPI: Level = {
   ],
 };
 
-export const LEVELS: Level[] = [HUANGJIN, PUYANG, XIAPI];
+const WUCHAO: Level = {
+  name: '火烧乌巢',
+  year: '建安五年（200）',
+  winTitle: '乌巢火起！',
+  tip: '路边的粮仓烧掉能收编降兵：步兵贴上去点火，拿了「火箭」门弓兵也能远远点着。关底的大粮仓要在援兵到之前烧掉。',
+  night: true,
+  intro: [
+    '官渡相持，曹军快断粮了。许攸来投，说袁绍的粮草全囤在乌巢。曹操亲率五千步骑，打着袁军旗号连夜奔袭，阿牛也在其中。',
+    '路边散着一座座粮仓。步兵贴上去就能点火，烧掉一座，看粮的兵就投降跟你走。',
+    '拿到「火箭」门以后，弓兵会远远朝粮仓放火箭，落地烧起一片火。',
+    '最后是乌巢大粮仓。它一出现，屏幕上方就开始倒数，袁绍的援兵正赶过来。守将淳于琼会不断派兵杀出来，要在倒数结束前把粮仓烧光。',
+  ],
+  start: { inf: 6, arc: 3 },
+  recruitEvery: 3.5,
+  recruitCount: 3,
+  bannerBonus: 3,
+  stars: [15, 30],
+  events: [
+    pair(200, inf('+', 5), arc('+', 4)),
+    { y: 330, granary: { x: 60, hp: 6, bonus: 3 } },
+    { y: 360, squad: { x: 250, n: 6 } },
+    { y: 520, squad: { x: 130, n: 7 } },
+    pair(640, fire, inf('x', 2)),
+    { y: 760, granary: { x: 300, hp: 8, bonus: 3 } },
+    { y: 800, squad: { x: 120, n: 12, banner: true } },
+    { y: 900, squad: { x: 40, n: 3, bow: true } },
+    pair(1060, arc('+', 5), inf('+', 8)),
+    { y: 1180, squad: { x: 180, n: 22, wide: 300 } },
+    { y: 1300, granary: { x: 70, hp: 8, bonus: 3 } },
+    { y: 1320, granary: { x: 290, hp: 8, bonus: 3 } },
+    { y: 1360, squad: { x: 180, n: 5, cav: true } },
+    pair(1540, inf('+', 6), arc('+', 3)),
+    { y: 1660, squad: { x: 110, n: 9, hp: 2 } },
+    { y: 1690, squad: { x: 260, n: 9, hp: 2 } },
+    { y: 1820, squad: { x: 320, n: 4, bow: true } },
+    pair(1950, fire, arrow),
+    { y: 2080, squad: { x: 150, n: 16, banner: true, hp: 2 } },
+    { y: 2200, granary: { x: 300, hp: 10, bonus: 4 } },
+    { y: 2320, squad: { x: 180, n: 26, wide: 300, hp: 2 } },
+    pair(2460, inf('-', 6), arc('-', 3)),
+    { y: 2580, squad: { x: 60, n: 5, cav: true } },
+    { y: 2640, squad: { x: 260, n: 12, hp: 2 } },
+    { y: 2900, boss: { x: 180, hp: 160, name: '乌巢大粮仓', kind: 'depot', time: 22 } },
+  ],
+};
+
+export const LEVELS: Level[] = [HUANGJIN, PUYANG, XIAPI, WUCHAO];
