@@ -26,6 +26,14 @@ const RIDER_SPEED = 170;
 export const BOSS_REACH = 46;
 const BOSS_SPEED = 14;
 const BOSS_ARROW = 0.34;
+/** A city gate: half its width, and how far below the wall the army must stay. */
+export const GATE_HALF = 34;
+const WALL_GAP = 14;
+/** The battering ram: hit points, how hard and how often it strikes the gate, and the shelter it gives. */
+export const RAM_HP = 8;
+const RAM_HIT = 5;
+const RAM_EVERY = 1.5;
+export const RAM_COVER = 30;
 const CAV_SPEED = 112;
 const CAV_HP = 3;
 /** Squads you slipped past turn round and follow you a little faster than the camera. */
@@ -123,7 +131,7 @@ export interface Boss {
   summon: number;
   /** Seconds left of the sweep animation. */
   slam: number;
-  kind: 'guard' | 'rider';
+  kind: 'guard' | 'rider' | 'gate';
   name: string;
   /** Riders: resting (open to attack), aiming, or charging. */
   phase: 'rest' | 'aim' | 'charge';
@@ -135,6 +143,15 @@ export interface Boss {
 }
 
 /** A patch of burning ground. Map fires burn and die down in turn; ours come from fire arrows. */
+export interface Ram {
+  x: number;
+  y: number;
+  hp: number;
+  /** Seconds until its next blow at the gate, and of the hurt flash. */
+  hit: number;
+  hurt: number;
+}
+
 export interface Fire {
   x0: number;
   x1: number;
@@ -215,6 +232,7 @@ export class World {
   fires: Fire[] = [];
   rains: Rain[] = [];
   fireArrows = false;
+  ram: Ram | null = null;
   /** Soldiers the boss rider has already ridden over in this charge. */
   private trampled = new Set<Soldier>();
   private firePatches = 0;
@@ -375,6 +393,10 @@ export class World {
     if (fx.kind === 'fire') {
       this.fireArrows = true;
       text = '火箭！';
+    } else if (fx.kind === 'ram') {
+      if (this.ram) this.ram.hp = RAM_HP;
+      else this.ram = { x: this.ax, y: this.ay + this.armyRadius + 14, hp: RAM_HP, hit: 0, hurt: 0 };
+      text = '冲车！';
     } else if (fx.kind === 'arrow') {
       this.arrowMult = Math.min(MAX_ARROW_MULT, this.arrowMult + fx.n);
       text = `箭 ×${this.arrowMult}`;
@@ -423,6 +445,8 @@ export class World {
       this.ay += (dy / d) * m;
     }
     this.ay = Math.max(this.ay, this.camY + 14);
+    const wall = this.wallY();
+    this.ay = Math.min(this.ay, wall - WALL_GAP - (this.ram ? 26 : 6));
 
     // Gates: the army centre decides which one you went through.
     for (const g of this.gates) {
@@ -448,8 +472,10 @@ export class World {
         s.x += (gx / gd) * m;
         s.y += (gy / gd) * m;
       }
+      s.y = Math.min(s.y, wall - WALL_GAP);
       s.shoot = Math.max(0, s.shoot - dt);
     }
+    this.moveRam(dt, wall);
 
     this.moveFoes(dt);
     this.moveBoss(dt);
@@ -620,7 +646,13 @@ export class World {
       const b = this.boss;
       // Spearmen next to the boss hack at him every couple of seconds; his sweep is what
       // hurts them. Archers that reach him are cut down at once.
-      if (s.alive && b && b.alive && (b.kind === 'guard' || b.phase === 'rest') && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
+      if (s.alive && s.kind === 0 && b && b.alive && b.kind === 'gate') {
+        // Spearmen at the foot of the gate hack at it; the wall keeps everyone else off.
+        if (Math.abs(s.x - b.x) < GATE_HALF && s.y > b.y - WALL_GAP - 12 && s.shoot <= 0) {
+          s.shoot = 2;
+          this.hitBoss(1);
+        }
+      } else if (s.alive && b && b.alive && b.kind !== 'gate' && (b.kind === 'guard' || b.phase === 'rest') && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
         if (s.kind === 1) this.kill(s);
         else if (s.shoot <= 0) {
           s.shoot = 2;
@@ -655,6 +687,10 @@ export class World {
     if (!b || !b.alive || b.y > this.camY + this.viewH) return;
     if (b.kind === 'rider') {
       this.moveRiderBoss(b, dt);
+      return;
+    }
+    if (b.kind === 'gate') {
+      b.slam = Math.max(0, b.slam - dt);
       return;
     }
     b.slam = Math.max(0, b.slam - dt);
@@ -747,9 +783,14 @@ export class World {
         rn.t -= dt;
         if (rn.t > 0) continue;
         this.sounds.push('arrow');
+        // The ram takes the arrows meant for whoever sheltering behind it.
+        const ram = this.ram;
+        const shield = ram && Math.hypot(ram.x - rn.x, ram.y - rn.y) < rn.r + RAM_COVER;
+        if (ram && shield) this.hitRam(ram);
         // A shower of arrows kills whoever it catches, spearmen included.
         for (const s of this.soldiers) {
           if (!s.alive || Math.hypot(s.x - rn.x, s.y - rn.y) > rn.r) continue;
+          if (ram && shield && Math.hypot(s.x - ram.x, s.y - ram.y) < RAM_COVER) continue;
           s.hp -= RAIN_DAMAGE;
           if (s.hp <= 0) this.kill(s);
         }
@@ -778,6 +819,44 @@ export class World {
       for (const sq of this.squads) for (const o of sq.foes) if (o.alive && inside(o.x, o.y)) this.hitFoe(o, 1);
     }
     this.fires = this.fires.filter((f) => (f.ours ? f.ttl > 0 : f.y1 > this.camY - 40));
+  }
+
+  /** The city wall, if one is in play: soldiers cannot go past it. */
+  wallY(): number {
+    const b = this.boss;
+    return b && b.kind === 'gate' && b.alive ? b.y : Infinity;
+  }
+
+  /** The ram rolls just ahead of the army and batters the gate when it reaches it. */
+  private moveRam(dt: number, wall: number) {
+    const ram = this.ram;
+    if (!ram) return;
+    ram.hurt = Math.max(0, ram.hurt - dt);
+    const gx = this.ax - ram.x;
+    const gy = Math.min(this.ay + this.armyRadius + 12, wall - WALL_GAP) - ram.y;
+    const gd = Math.hypot(gx, gy);
+    if (gd > 0.3) {
+      const m = Math.min(gd, SOLDIER_SPEED * dt);
+      ram.x += (gx / gd) * m;
+      ram.y += (gy / gd) * m;
+    }
+    const b = this.boss;
+    ram.hit = Math.max(0, ram.hit - dt);
+    if (b && b.alive && b.kind === 'gate' && Math.abs(ram.x - b.x) < GATE_HALF && ram.y > b.y - WALL_GAP - 4 && ram.hit <= 0) {
+      ram.hit = RAM_EVERY;
+      b.slam = 0.3;
+      this.hitBoss(RAM_HIT);
+      this.sounds.push('slam');
+    }
+  }
+
+  private hitRam(ram: Ram) {
+    ram.hp -= 1;
+    ram.hurt = 0.2;
+    if (ram.hp > 0) return;
+    this.puffs.push({ x: ram.x, y: ram.y, t: 0, red: false });
+    this.float(ram.x, ram.y + 20, '冲车被毁', false);
+    this.ram = null;
   }
 
   private hitBoss(dmg: number) {
@@ -809,7 +888,7 @@ export class World {
       }
     }
     const b = this.boss;
-    if (b && b.alive) {
+    if (b && b.alive && b.kind !== 'gate') {
       const d = Math.hypot(b.x - this.ax, b.y - this.ay);
       if (d < ARCHER_RANGE + 20) targets.push({ f: null, x: b.x, y: b.y, hp: Infinity, d: d + 60 });
     }
