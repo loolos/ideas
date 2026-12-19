@@ -1,0 +1,89 @@
+import { BRANCHES, BRANCH } from './branches';
+import type { BranchId, ChapterKind } from './types';
+
+interface Props {
+  /** Chapters the player has finished. */
+  done: Set<number>;
+  kinds: ChapterKind[];
+  /** Where the player's votes have led. */
+  mine: BranchId | null;
+  onBranch: (id: BranchId) => void;
+}
+
+const STEP = 26;
+const LEFT = 24;
+const X = (c: number) => LEFT + 12 + c * STEP;
+const END = X(17) + 14;
+const ROW = 26;
+const TOP = 52;
+/** Lanes run from -5 (top) to 8 (bottom); the trunk (0) gets extra room for its marks. */
+const Y = (lane: number) => TOP + (lane + 5) * ROW + (lane > 0 ? 14 : 0) + (lane >= 0 ? 14 : 0);
+const WIDTH = END + 190;
+const HEIGHT = Y(8) + 30;
+
+export function Tree({ done, kinds, mine, onBranch }: Props) {
+  const seen = (c: number) => done.has(c);
+  const trunkY = Y(0);
+  return (
+    <div className="sc-tree" role="region" aria-label="教派之树">
+      <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="教派之树">
+        {kinds.map((_, i) => (
+          <text key={i} x={X(i + 1)} y={24} className={`sc-tree__no${seen(i + 1) ? '' : ' sc-tree__no--off'}`}>
+            {i + 1}
+          </text>
+        ))}
+        <line x1={LEFT} x2={X(1)} y1={trunkY} y2={trunkY} stroke={BRANCH.judaism.color} strokeWidth={4} />
+        <text x={LEFT} y={trunkY + 20} className="sc-tree__root">
+          第二圣殿时期犹太教
+        </text>
+        <line x1={X(1)} x2={END} y1={trunkY} y2={trunkY} stroke={BRANCH.trunk.color} strokeWidth={4} />
+        {BRANCHES.filter((b) => b.id !== 'trunk').map((b) => {
+          const on = seen(b.chapter);
+          const parentY = b.parent === 'root' ? trunkY : Y(BRANCH[b.parent].lane);
+          const x0 = X(b.chapter) + (b.parent === 'reformed' ? 13 : b.id === 'methodist' ? -10 : 0);
+          const x1 = b.endsAt ? X(b.endsAt + 1) : END;
+          const y = Y(b.lane);
+          return (
+            <g key={b.id}>
+              <path
+                d={`M${x0} ${parentY}V${y}H${x1}`}
+                fill="none"
+                stroke={on ? b.color : 'var(--sc-faint)'}
+                strokeWidth={on ? 3 : 1.5}
+                strokeDasharray={on ? undefined : '4 4'}
+              />
+              <circle cx={x0} cy={parentY} r={4} fill={on ? b.color : 'var(--sc-faint)'} />
+              <TreeLabel x={x1 + 8} y={y} on={on} mine={mine === b.id} name={b.name} onClick={() => onBranch(b.id)} />
+            </g>
+          );
+        })}
+        <TreeLabel x={END + 8} y={trunkY} on mine={mine === 'trunk'} name={BRANCH.trunk.name} bold onClick={() => onBranch('trunk')} />
+        {kinds.map((kind, i) => {
+          const c = i + 1;
+          if (kind === 'split') return null;
+          const y = c === 17 ? Y(BRANCH.anglican.lane) : trunkY;
+          const x = X(c) + (c === 17 ? 6 : 0);
+          const cls = `sc-tree__mark${seen(c) ? '' : ' sc-tree__mark--off'}`;
+          return kind === 'interlude' ? (
+            <path key={c} d={`M${x} ${y - 8}l8 8l-8 8l-8 -8z`} className={cls} />
+          ) : (
+            <circle key={c} cx={x} cy={y} r={7} className={cls} />
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function TreeLabel(props: { x: number; y: number; on: boolean; mine: boolean; name: string; bold?: boolean; onClick: () => void }) {
+  const { x, y, on, mine, name, bold, onClick } = props;
+  return (
+    <g className="sc-tree__label" onClick={on ? onClick : undefined}>
+      <rect x={x - 4} y={y - 13} width={170} height={26} fill="transparent" />
+      <text x={x} y={y + 4.5} className={`${on ? '' : 'sc-tree__q'}${bold ? ' sc-tree__bold' : ''}`}>
+        {on ? name : '？'}
+        {on && mine ? '  ← 你' : ''}
+      </text>
+    </g>
+  );
+}
