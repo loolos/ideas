@@ -88,8 +88,9 @@ const EN: StageText[] = [
       'Only at dawn did you learn that General Dian Wei died holding the camp gate alone, and Lord Cao’s eldest son Cao Ang never came back. Lord Cao wept for Dian Wei before the camp.',
       'Nobody felt like eating meat that night. You quietly left the best piece at the camp gate.',
     ],
-    intro: 'Zhang Xiu’s archers hold the far bank. There is only one bridge, so don’t linger on the other side. Old Huang the cook follows you with his cleaver.',
-    allies: ['Old Huang the cook'],
+    intro:
+      'Zhang Xiu has revolted and his men are right behind you! Push the pork cart over the bridge, then step on the blade marker at its south end to cut it: anyone on the bridge falls into the river. After that they can only wade across the ford on the left, one cell a turn, taking extra damage while in the water.',
+    triggers: [{ name: 'Cut the bridge', text: 'You swing the blade and cut the bridge ropes. The planks crash into the river!' }],
   },
   {
     year: '198 AD',
@@ -106,7 +107,7 @@ const EN: StageText[] = [
       'On White Gate Tower, Lü Bu, bound hand and foot, kept shouting, “The ropes are too tight, loosen them a little!”',
       'The rope they tied him with was the one you handed up. It was the only thing you did that day, and Old Zhou said you could brag about it for the rest of your life.',
     ],
-    intro: 'Only two gaps in the levee let people through. Hold them and shoot while the enemies bunch up. Below the left gap is a sluice gate: pull it open when enemies crowd into the left gap.',
+    intro: 'Only two gaps in the levee let people through. Hold them and shoot while the enemies bunch up. Below the left gap is a sluice gate: pull it open when enemies crowd into the left gap. The man in front carries a shield: it faces the way he walks, and arrows into it do only 30% damage. Wait until he is out of the gap, then shoot him from the side.',
     triggers: [{ name: 'Sluice gate', text: 'You pull open the sluice gate and the river pours into the left gap!' }],
   },
   {
@@ -124,7 +125,7 @@ const EN: StageText[] = [
       'Yuan Shao’s grain was all gone. Guandu was a great victory and the whole realm was shaken.',
       'Old Huang later used that hay for his fire and cooked the thickest porridge you had since joining up.',
     ],
-    intro: 'Yuan’s cavalry is fast. Stand in the village to heal and press Guard to take their charge. You carry the hay: step on the hay marker to set fire to the area two cells ahead of it.',
+    intro: 'Yuan’s cavalry is fast. Stand in the village to heal and press Guard to take their charge. You carry the hay: step on the hay marker to set fire to the area ahead of it. The wind blows north today: the fire spreads one cell north each round, straight at Yuan’s men. Nobody can walk through burning cells, and anyone in the fire is burned every round.',
     triggers: [{ name: 'Hay', text: 'You light the hay on your back and throw it ahead. The wind spreads the fire wide!' }],
   },
   {
@@ -161,7 +162,7 @@ const EN: StageText[] = [
       'You saw nothing. You only remember that the sunset was very red that day.',
       'Old Zhou never made it out of Huarong Road. You hung his helmet on the tip of your spear.',
     ],
-    intro: 'Archers in ambush block the trail. It is narrow, so only one enemy can come at you at a time. Old Zhou is coughing badly but still follows you. Half a sack of rations lies in the mud on the left.',
+    intro: 'Archers in ambush block the trail. It is narrow, so only one enemy can come at you at a time. Old Zhou is coughing badly but still follows you. Half a sack of rations lies in the mud on the left. Behind you, the Red Cliffs fire is coming up on the southeast wind: the left side will soon be ablaze, so grab the rations early.',
     allies: ['Old Zhou'],
     triggers: [{ name: 'Rations', text: 'You find half a sack of rations in the mud and share it with Old Zhou.' }],
   },
@@ -180,7 +181,7 @@ const EN: StageText[] = [
       'You took it back to headquarters. Lord Cao stroked his short beard and laughed: “This robe has been with me for years. Reward him!” You got a bolt of cloth.',
       'Old Jujube did not live to see another winter. You made a new pair of shoes from the cloth. Many years later you went home to Qiao to farm, and your grandson asked what great deeds you did in the war. You thought about it: “I guarded a pot.”',
     ],
-    intro: 'You are riding Old Jujube, and the Xiliang officer thinks you are Cao Cao! Pick your moment and Charge.',
+    intro: 'You are riding Old Jujube, and the Xiliang officer thinks you are Cao Cao! Pick your moment and Charge. A shieldman guards the officer: charging into his shield does only 30% damage, so hit them from the side or behind.',
   },
 ];
 

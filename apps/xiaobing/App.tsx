@@ -1,8 +1,24 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { makeT, useLang, type Lang } from '../../shared/i18n';
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { Game, H, NEW_HERO, ROLE_TEXT, TERRAIN_NAME, W, key, xpNeeded, type Hero, type Snapshot, type Terrain, type Unit } from './engine';
+import {
+  Game,
+  H,
+  NEW_HERO,
+  ROLE_TEXT,
+  SKILL_TEXT,
+  TERRAIN_NAME,
+  W,
+  key,
+  skillChoices,
+  xpNeeded,
+  type Hero,
+  type SkillId,
+  type Snapshot,
+  type Terrain,
+  type Unit,
+} from './engine';
 import { UnitArt } from './Sprite';
 import { EFFECTS, ICONS, SCENES, TILES } from './sprites';
 import { stagesFor } from './stages-en';
@@ -65,6 +81,11 @@ const strings = {
   },
   retry: { zh: '重打这一关', en: 'Retry this battle' },
   you: { zh: '你', en: 'you' },
+  burning: { zh: '着火', en: 'on fire' },
+  wind: { zh: '风', en: 'Wind' },
+  skillsOwned: { zh: '你的本事：', en: 'Your skills: ' },
+  pickTitle: { zh: '升级奖励：挑一样本事', en: 'Level-up reward: pick a skill' },
+  pickLeft: { zh: '还能再挑 {n} 样', en: '{n} more to pick' },
   canMove: { zh: '可移动', en: 'can move' },
 };
 
@@ -128,7 +149,7 @@ export function App() {
       }
     >
       {game && briefing ? (
-        <Story stage={game.stage} lang={lang} t={t} onGo={() => setBriefing(false)} />
+        <Story stage={game.stage} skills={save?.hero.skills ?? []} lang={lang} t={t} onGo={() => setBriefing(false)} />
       ) : game ? (
         <Battle
           game={game}
@@ -145,7 +166,7 @@ export function App() {
   );
 }
 
-function Story({ stage, lang, t, onGo }: { stage: number; lang: Lang; t: T; onGo: () => void }) {
+function Story({ stage, skills, lang, t, onGo }: { stage: number; skills: SkillId[]; lang: Lang; t: T; onGo: () => void }) {
   const st = stagesFor(lang)[stage];
   const role = ROLE_TEXT[lang][st.role];
   return (
@@ -164,6 +185,12 @@ function Story({ stage, lang, t, onGo }: { stage: number; lang: Lang; t: T; onGo
         <span className={`xb-role xb-role--${st.role}`}>{role.name}</span>
         {role.help}
       </p>
+      {skills.length > 0 && (
+        <p className="xb-story__skills">
+          {t('skillsOwned')}
+          {skills.map((k) => SKILL_TEXT[lang][k].name).join(lang === 'zh' ? '、' : ', ')}
+        </p>
+      )}
       <Button variant="primary" className="xb-story__go" onClick={onGo}>
         {t('go')}
       </Button>
@@ -246,13 +273,26 @@ function Battle({ game, lang, t, onRetry, onNext, onMenu }: BattleProps) {
   const stage = stages[s.stage];
   const last = s.stage === stages.length - 1;
   const role = ROLE_TEXT[lang][s.role];
+  // The hero to carry on with, once the battle is won; skill picks change it.
+  const [picked, setAfter] = useState<Hero | null>(null);
+  const after = picked ?? (s.phase === 'won' ? s.hero : null);
 
   return (
     <div className="xb-play">
       <div className="xb-status">
         <div className="xb-status__stage">
           {t('stageNo', { n: s.stage + 1 })} · {stage.name}
-          <span className="xb-status__turn">{t('turn', { n: s.turn })}</span>
+          <span className="xb-status__turn">
+            {s.wind && (
+              <span className="xb-wind" title={t('wind')}>
+                <span className={`xb-wind__arrow xb-wind__arrow--${s.wind}`} aria-hidden="true">
+                  ↑
+                </span>
+                {t('wind')}
+              </span>
+            )}
+            {t('turn', { n: s.turn })}
+          </span>
         </div>
         <div className="xb-status__hero">
           <span className={`xb-tag xb-role--${s.role}`}>
@@ -322,12 +362,14 @@ function Battle({ game, lang, t, onRetry, onNext, onMenu }: BattleProps) {
                   ))}
                 </div>
                 <p className="xb-result__note">{last ? t('finalLevel', { lv: s.hero.level }) : t('healed')}</p>
-                {last ? (
+                {!last && after && (after.picks ?? 0) > 0 && s.stage >= SKILLS_FROM ? (
+                  <SkillPick hero={after} lang={lang} t={t} onPick={setAfter} />
+                ) : last ? (
                   <Button variant="primary" onClick={onMenu}>
                     {t('backToMenu')}
                   </Button>
                 ) : (
-                  <Button variant="primary" onClick={() => onNext(game.heroAfter())}>
+                  <Button variant="primary" onClick={() => onNext(after ?? game.heroAfter())}>
                     {t('next', { name: stages[s.stage + 1].name })}
                   </Button>
                 )}
@@ -349,6 +391,40 @@ function Battle({ game, lang, t, onRetry, onNext, onMenu }: BattleProps) {
   );
 }
 
+/** Skill picks start after this stage index, so the first battles stay simple. */
+const SKILLS_FROM = 2;
+
+function SkillPick({ hero, lang, t, onPick }: { hero: Hero; lang: Lang; t: T; onPick: (h: Hero) => void }) {
+  const owned = hero.skills ?? [];
+  // Keyed on the skill list, so re-renders don't reshuffle the offer.
+  const ownedKey = owned.join(',');
+  const choices = useMemo(() => skillChoices(ownedKey ? (ownedKey.split(',') as SkillId[]) : []), [ownedKey]);
+  if (choices.length === 0) return null;
+  const left = (hero.picks ?? 0) - 1;
+  return (
+    <div className="xb-pick">
+      <h3 className="xb-pick__title">{t('pickTitle')}</h3>
+      {choices.map((k) => (
+        <button
+          key={k}
+          type="button"
+          className="xb-pick__btn"
+          onClick={() => {
+            const skills = [...owned, k];
+            onPick({ ...hero, skills, picks: skills.length >= SKILL_COUNT ? 0 : left });
+          }}
+        >
+          <strong>{SKILL_TEXT[lang][k].name}</strong>
+          <span>{SKILL_TEXT[lang][k].help}</span>
+        </button>
+      ))}
+      {left > 0 && <p className="xb-pick__left">{t('pickLeft', { n: left })}</p>}
+    </div>
+  );
+}
+
+const SKILL_COUNT = Object.keys(SKILL_TEXT.en).length;
+
 function Bar({ value, max, tone, label }: { value: number; max: number; tone: 'hp' | 'xp'; label: string }) {
   return (
     <span className={`xb-bar xb-bar--${tone}`} title={label}>
@@ -362,13 +438,15 @@ function Board({ s, lang, t, onTap }: { s: Snapshot; lang: Lang; t: T; onTap: (x
   const sep = lang === 'zh' ? '，' : ', ';
   const reach = new Set(s.reach);
   const targets = new Set(s.targets);
+  const burning = new Set(s.burning);
   const cells = [];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const tile = s.map[y][x];
       const u = s.units.find((v) => v.hp > 0 && v.x === x && v.y === y);
       const trig = s.triggers.find((g) => g.x === x && g.y === y);
-      const label = `${TERRAIN_NAME[lang][tile]}${trig ? sep + trig.name : ''}${u ? sep + (u.id === 'me' ? t('you') : u.name) : ''}${reach.has(key(x, y)) ? sep + t('canMove') : ''}`;
+      const fire = burning.has(key(x, y));
+      const label = `${TERRAIN_NAME[lang][tile]}${fire ? sep + t('burning') : ''}${trig ? sep + trig.name : ''}${u ? sep + (u.id === 'me' ? t('you') : u.name) : ''}${reach.has(key(x, y)) ? sep + t('canMove') : ''}`;
       cells.push(
         <button
           key={key(x, y)}
@@ -385,6 +463,23 @@ function Board({ s, lang, t, onTap }: { s: Snapshot; lang: Lang; t: T; onTap: (x
       <Terrain map={s.map} />
       <div className="xb-cells">{cells}</div>
       <div className="xb-units">
+        {s.burning.map((k) => {
+          const [x, y] = k.split(',').map(Number);
+          return (
+            <span
+              key={`fire${k}`}
+              className="xb-effect xb-effect--loop"
+              style={
+                {
+                  ...cellStyle(x, y),
+                  backgroundImage: `url(${EFFECTS.fire.src})`,
+                  backgroundSize: `${EFFECTS.fire.frames * 100}% 100%`,
+                  '--frames': EFFECTS.fire.frames - 1,
+                } as CSSProperties
+              }
+            />
+          );
+        })}
         {s.triggers.flatMap((g) =>
           g.area.map(([x, y]) => <span key={`a${g.x},${g.y}-${x},${y}`} className={`xb-area xb-area--${g.kind}`} style={cellStyle(x, y)} />),
         )}
@@ -470,6 +565,7 @@ const TERRAIN_FILL: Record<Terrain, string> = {
   water: '#4f8fc4',
   bridge: '#4f8fc4',
   village: '#b9c97c',
+  ford: '#7fb0d6',
 };
 
 /** The battlefield drawn as one SVG, 10 units per cell. */
@@ -482,6 +578,24 @@ function Terrain({ map }: { map: Terrain[][] }) {
       const oy = y * 10;
       const k = key(x, y);
       const tiles = TILES[t];
+      if (t === 'ford') {
+        // Shallow water: the river tile, lightened, with stepping stones.
+        const water = TILES.water;
+        parts.push(
+          <g key={`s${k}`}>
+            {water?.length ? (
+              <image href={water[0]} x={ox} y={oy} width="10.05" height="10.05" preserveAspectRatio="none" />
+            ) : (
+              <rect x={ox} y={oy} width="10" height="10" fill={TERRAIN_FILL.ford} />
+            )}
+            <rect x={ox} y={oy} width="10.05" height="10.05" fill="#d8c48e" opacity="0.4" />
+            <ellipse cx={ox + 3} cy={oy + 3} rx="1.6" ry="1" fill="#9a958a" />
+            <ellipse cx={ox + 6.5} cy={oy + 5.5} rx="1.5" ry="0.9" fill="#9a958a" />
+            <ellipse cx={ox + 3.5} cy={oy + 8} rx="1.4" ry="0.9" fill="#9a958a" />
+          </g>,
+        );
+        continue;
+      }
       if (tiles?.length) {
         parts.push(
           <image

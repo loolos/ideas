@@ -1,7 +1,9 @@
 // Battle stages. Each map is 7 columns × 8 rows; the player starts near the bottom.
-// Legend: . plain, f forest, h hill, r rock (blocked), w water (blocked), b bridge, v village.
+// Legend: . plain, f forest, h hill, r rock (blocked), w water (blocked), b bridge, v village,
+// s ford (shallow water: a move ends on entering it, and whoever stands in it takes more damage).
 
-export type Kind = 'spear' | 'bow' | 'horse' | 'general';
+/** shield: an enemy spearman whose shield blocks most damage from the side he faces. */
+export type Kind = 'spear' | 'bow' | 'horse' | 'general' | 'shield';
 /** What the hero serves as in a stage. */
 export type Role = 'spear' | 'bow' | 'horse';
 
@@ -24,20 +26,25 @@ export interface Ally {
 /**
  * A marked cell that does something once when the hero steps on it.
  * heal: restores `amount`. fire/rocks: `amount` damage to enemies in `area`.
- * flood: turns `area` into river and sweeps away enemies standing there.
+ * flood: turns `area` into river and sweeps away enemies standing there (also cuts bridges).
+ * A fire with `spread` keeps burning: see Stage.wind.
  */
 export interface Trigger {
   x: number;
   y: number;
   kind: 'heal' | 'fire' | 'rocks' | 'flood';
   /** Marker picture, a key of ICONS in sprites.ts. */
-  icon: 'pot' | 'food' | 'oil' | 'hay' | 'rock' | 'gate';
+  icon: 'pot' | 'food' | 'oil' | 'hay' | 'rock' | 'gate' | 'blade';
   name: string;
   amount: number;
   area: [number, number][];
   /** Log line when it goes off. */
   text: string;
+  /** Fire only: the area keeps burning and spreads with the wind. */
+  spread?: boolean;
 }
+
+export type Wind = 'up' | 'down' | 'left' | 'right';
 
 export interface Stage {
   /** Year as shown, e.g. '建安二年（197）'. */
@@ -62,6 +69,13 @@ export interface Stage {
   foes: Foe[];
   /** Enemy stat bonus in percent, so later stages hit harder. */
   power: number;
+  /**
+   * Where the wind blows. Burning cells set the next cell downwind alight each round
+   * (forest also spreads sideways into forest); a cell burns for 2 rounds, then is spent.
+   */
+  wind?: Wind;
+  /** Fires that start by themselves at the end of round `turn`. */
+  fires?: Array<{ x: number; y: number; turn: number }>;
 }
 
 export const STAGES: Stage[] = [
@@ -209,24 +223,40 @@ export const STAGES: Stage[] = [
       '天亮才知道：典韦将军独守营门战死，大公子曹昂也没能回来。曹公在营前痛哭典韦。',
       '那天晚上没人有心思吃肉。你把最好的一块，悄悄放在了营门口。',
     ],
-    intro: '张绣的弓手守着河对岸。桥只有一座，别在对岸发呆。伙夫老黄拿着菜刀跟在你身边。',
+    intro:
+      '张绣反了，追兵就在身后！推着腊肉车过桥，走到桥南头的砍刀标记上就能把桥砍断，桥上的追兵会掉进河里。之后他们只能从左边浅滩蹚水过来：在浅滩里一回合只能蹚一格，挨打也更疼。',
     role: 'spear',
-    allies: [{ kind: 'spear', name: '伙夫老黄', x: 0, y: 7, hp: 0.8 }],
+    triggers: [
+      {
+        x: 3,
+        y: 5,
+        kind: 'flood',
+        icon: 'blade',
+        name: '砍桥',
+        amount: 0,
+        area: [
+          [3, 3],
+          [3, 4],
+        ],
+        text: '你抡起刀砍断了桥索，桥板哗啦啦掉进了河里！',
+      },
+    ],
     map: [
-      '..f..h.',
+      '.f...f.',
       '.......',
       'f..h...',
-      'wwwbwww',
-      'wwwbwww',
+      'swwbwww',
+      'swwbwww',
       '.......',
       '.f...v.',
       '.......',
     ],
-    start: { x: 1, y: 7 },
+    start: { x: 3, y: 2 },
     foes: [
-      { kind: 'bow', x: 1, y: 2 },
-      { kind: 'bow', x: 5, y: 2 },
-      { kind: 'spear', x: 3, y: 1 },
+      { kind: 'spear', x: 1, y: 0 },
+      { kind: 'spear', x: 5, y: 0 },
+      { kind: 'bow', x: 3, y: 0 },
+      { kind: 'spear', x: 0, y: 1 },
     ],
     power: 14,
   },
@@ -245,7 +275,7 @@ export const STAGES: Stage[] = [
       '白门楼上，吕布被五花大绑，直喊「缚太急，小缓之」。',
       '绑他的那根绳子，是你递上去的。那天你只干了这一件事，老周说这件事够你吹一辈子。',
     ],
-    intro: '堤上只有两个缺口能过人。守住缺口，趁敌人挤在一起时放箭。左边缺口下有个堤闸：敌人挤进左缺口时去拉开它。',
+    intro: '堤上只有两个缺口能过人。守住缺口，趁敌人挤在一起时放箭。左边缺口下有个堤闸：敌人挤进左缺口时去拉开它。走在最前面的是个盾兵：盾牌朝着他走路的方向，正面射他只有三成伤害，等他走出缺口再从侧面射。',
     role: 'bow',
     triggers: [
       {
@@ -274,7 +304,7 @@ export const STAGES: Stage[] = [
     ],
     start: { x: 3, y: 6 },
     foes: [
-      { kind: 'spear', x: 2, y: 0 },
+      { kind: 'shield', x: 2, y: 0 },
       { kind: 'spear', x: 4, y: 0 },
       { kind: 'bow', x: 3, y: 1 },
       { kind: 'spear', x: 0, y: 1 },
@@ -296,7 +326,7 @@ export const STAGES: Stage[] = [
       '袁绍的粮草全没了，官渡大胜，天下震动。',
       '那捆干草后来被老黄拿去烧火，煮了你入伍以来最稠的一锅粥。',
     ],
-    intro: '袁军骑兵跑得快。守在村子里能回血，按「防御」挡住冲锋。你背着干草：走到草堆标记上就能放火，烧的是它前面两格外那一片。',
+    intro: '袁军骑兵跑得快。守在村子里能回血，按「防御」挡住冲锋。你背着干草：走到草堆标记上就能放火，烧的是它前面那一片。今天刮南风，火会一回合往北烧一格，正好烧向袁军。着火的格子谁也过不去，站在火里每回合都会烧伤。',
     role: 'spear',
     triggers: [
       {
@@ -306,7 +336,8 @@ export const STAGES: Stage[] = [
         icon: 'hay',
         name: '干草',
         amount: 18,
-        area: [[2, 2], [3, 2], [4, 2], [2, 3], [3, 3], [4, 3], [2, 4], [3, 4], [4, 4]],
+        area: [[2, 3], [3, 3], [4, 3], [2, 4], [3, 4], [4, 4]],
+        spread: true,
         text: '你点着了背上的干草往前一扔，火借风势烧了一大片！',
       },
     ],
@@ -327,6 +358,7 @@ export const STAGES: Stage[] = [
       { kind: 'spear', x: 3, y: 0 },
     ],
     power: 0,
+    wind: 'up',
   },
   {
     year: '建安十二年（207）',
@@ -393,7 +425,7 @@ export const STAGES: Stage[] = [
       '你什么也没看见，只记得那天的晚霞特别红。',
       '老周没能走出华容道。你把他的头盔挂在了自己的枪头上。',
     ],
-    intro: '埋伏的弓手堵住了山道。道窄，一次只能放一个敌人过来。老周咳得厉害，还是跟着你。左边泥地里有半袋干粮。',
+    intro: '埋伏的弓手堵住了山道。道窄，一次只能放一个敌人过来。老周咳得厉害，还是跟着你。左边泥地里有半袋干粮。身后赤壁的大火顺着东南风烧过来了，左边那条路很快会烧着，干粮要早点去拿。',
     role: 'spear',
     allies: [{ kind: 'spear', name: '伍长老周', x: 4, y: 7, hp: 0.6 }],
     triggers: [
@@ -426,6 +458,11 @@ export const STAGES: Stage[] = [
       { kind: 'spear', x: 2, y: 3 },
     ],
     power: 24,
+    wind: 'up',
+    fires: [
+      { x: 0, y: 7, turn: 2 },
+      { x: 1, y: 7, turn: 2 },
+    ],
   },
   {
     year: '建安十六年（211）',
@@ -442,7 +479,7 @@ export const STAGES: Stage[] = [
       '你把袍子送回中军。曹公摸着剪短的胡子大笑：「此袍随孤多年，赏！」赏了你一匹布。',
       '老枣红没能活到下一个冬天。你用那匹布做了一双新鞋。很多年后你回到谯县种地，孙子问你打仗时立过什么功。你想了想：「护过一口锅。」',
     ],
-    intro: '你骑着老枣红，西凉部将把你当成了曹操！看准时机「冲锋」。',
+    intro: '你骑着老枣红，西凉部将把你当成了曹操！看准时机「冲锋」。部将身边有个盾兵：正面冲盾牌只有三成伤害，从侧面或背后冲。',
     role: 'horse',
     map: [
       '.h.v.h.',
@@ -457,7 +494,7 @@ export const STAGES: Stage[] = [
     start: { x: 3, y: 7 },
     foes: [
       { kind: 'general', x: 3, y: 0 },
-      { kind: 'spear', x: 2, y: 1 },
+      { kind: 'shield', x: 2, y: 1 },
       { kind: 'bow', x: 0, y: 0 },
       { kind: 'horse', x: 6, y: 1 },
     ],
