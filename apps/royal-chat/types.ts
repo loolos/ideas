@@ -137,7 +137,10 @@ export interface DowryMsg {
   title: string;
   items: Array<{ name: string; from?: Dynasty; to?: Dynasty; detail?: string; en?: { name?: string; detail?: string } }>;
   note: string;
-  en?: { title?: string; note?: string };
+  /** Who took the envelope, and why it went to them. */
+  taker: string;
+  takerWhy: string;
+  en?: { title?: string; note?: string; takerWhy?: string };
 }
 
 /** The crown choice: pick the next group owner. */

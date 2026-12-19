@@ -219,35 +219,43 @@ function ForwardView({ m, pick, onPerson }: { m: ForwardMsg; pick?: number; onPe
 
 function DowryView({ m, opened, onPerson }: { m: DowryMsg; opened: boolean; onPerson: (id: string) => void }) {
   return (
-    <Bubble who={m.from} onPerson={onPerson}>
-      <div className={`rc-envelope ${opened ? 'rc-envelope--open' : ''}`}>
-        <div className="rc-envelope__head">
-          <span className="rc-envelope__seal" aria-hidden="true">🧧</span>
-          <span>
-            <b>{loc(m, 'title')}</b>
-            <small>{opened ? t('已领取', 'Opened') : t('嫁妆红包', 'Dowry envelope')}</small>
-          </span>
-        </div>
-        {opened && (
-          <div className="rc-envelope__body">
-            <ul className="rc-lands">
-              {m.items.map((it, i) => (
-                <li key={i} style={{ animationDelay: `${i * 0.25}s` }}>
-                  <span className="rc-land">
-                    {it.from && <i className={`rc-land__dot rc-land__from rc-dyn-${it.from}`} aria-hidden="true" />}
-                    {it.from && it.to && <span className="rc-land__arrow" aria-hidden="true">→</span>}
-                    {it.to && <i className={`rc-land__dot rc-land__to rc-dyn-${it.to}`} aria-hidden="true" style={{ animationDelay: `${i * 0.25 + 0.4}s` }} />}
-                    <b>{loc(it, 'name')}</b>
-                  </span>
-                  {it.detail && <small>{linkify(loc(it, 'detail'), onPerson)}</small>}
-                </li>
-              ))}
-            </ul>
-            <p>{linkify(loc(m, 'note'), onPerson)}</p>
+    <>
+      <Bubble who={m.from} onPerson={onPerson}>
+        <div className={`rc-envelope ${opened ? 'rc-envelope--open' : ''}`}>
+          <div className="rc-envelope__head">
+            <span className="rc-envelope__seal" aria-hidden="true">🧧</span>
+            <span>
+              <b>{loc(m, 'title')}</b>
+              <small>{opened ? t('已领取', 'Opened') : t('嫁妆红包', 'Dowry envelope')}</small>
+            </span>
           </div>
-        )}
-      </div>
-    </Bubble>
+          {opened && (
+            <div className="rc-envelope__body">
+              <ul className="rc-lands">
+                {m.items.map((it, i) => (
+                  <li key={i} style={{ animationDelay: `${i * 0.25}s` }}>
+                    <span className="rc-land">
+                      {it.from && <i className={`rc-land__dot rc-land__from rc-dyn-${it.from}`} aria-hidden="true" />}
+                      {it.from && it.to && <span className="rc-land__arrow" aria-hidden="true">→</span>}
+                      {it.to && <i className={`rc-land__dot rc-land__to rc-dyn-${it.to}`} aria-hidden="true" style={{ animationDelay: `${i * 0.25 + 0.4}s` }} />}
+                      <b>{loc(it, 'name')}</b>
+                    </span>
+                    {it.detail && <small>{linkify(loc(it, 'detail'), onPerson)}</small>}
+                  </li>
+                ))}
+              </ul>
+              <p>{linkify(loc(m, 'note'), onPerson)}</p>
+            </div>
+          )}
+        </div>
+      </Bubble>
+      {opened && (
+        <System onPerson={onPerson}>
+          🧧 <Who id={m.taker} onPerson={onPerson} /> {t('领取了', 'took')} <Who id={m.from} onPerson={onPerson} /> {t('的红包', '’s envelope')}
+          <span className="rc-taker-why">{linkify(loc(m, 'takerWhy'), onPerson)}</span>
+        </System>
+      )}
+    </>
   );
 }
 
