@@ -9,6 +9,8 @@ export interface MapView {
   pins: string[];
   highlight: string[];
   focus: string[];
+  /** The player's branch as the map should show it. */
+  you: BranchId;
 }
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
   onView: (v: MapView) => void;
   onDone: (r: ChapterResult) => void;
   onExit: () => void;
+  onShowTree: () => void;
 }
 
 type Step = 'intro' | 'speech' | 'sort' | 'vote' | 'predict' | 'reveal';
@@ -50,7 +53,7 @@ function shuffle<T>(xs: T[]): T[] {
   return out;
 }
 
-export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit }: Props) {
+export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit, onShowTree }: Props) {
   const [step, setStep] = useState<Step>('intro');
   const [said, setSaid] = useState(1);
   const [claim, setClaim] = useState(0);
@@ -65,18 +68,21 @@ export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit }: Props
 
   const sideOf = (id: string) => ch.sides.find((s) => s.id === id) ?? { id, name: '旁观者', who: '', color: '#8a8070' };
   const allCities = [...new Set(ch.speeches.map((s) => s.city))];
+  const chosen = vote !== null && vote >= 0 ? ch.vote.options[vote] : null;
+  const eligible = ch.vote.from.includes(mine);
+  const after: BranchId = chosen?.branch && eligible ? chosen.branch : mine;
 
   useEffect(() => {
     const p = ch.predictions[pred];
     if (step === 'speech') {
       const city = ch.speeches[said - 1].city;
-      onView({ revealed: false, pins: [city], highlight: [], focus: allCities });
+      onView({ revealed: false, pins: [city], highlight: [], focus: allCities, you: mine });
     } else if (step === 'predict' && p) {
-      onView({ revealed: false, pins: [], highlight: [p.region], focus: [] });
+      onView({ revealed: false, pins: [], highlight: [p.region], focus: [], you: mine });
     } else if (step === 'reveal') {
-      onView({ revealed: true, pins: ch.revealPins ?? [], highlight: [], focus: [] });
+      onView({ revealed: true, pins: ch.revealPins ?? [], highlight: [], focus: [], you: after });
     } else {
-      onView({ revealed: false, pins: allCities, highlight: [], focus: step === 'intro' ? ch.focus : allCities });
+      onView({ revealed: false, pins: allCities, highlight: [], focus: step === 'intro' ? ch.focus : allCities, you: mine });
     }
     // allCities is derived from ch; the effect only needs to follow the step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,13 +231,12 @@ export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit }: Props
   }
 
   if (step === 'vote') {
-    const eligible = ch.vote.from.includes(mine);
     return (
       <div className="sc-panel">
         {top}
         <h2 className="sc-title">你的一票</h2>
         <p className="sc-note">
-          不计分，只记下来，最后看你落在树的哪根枝上。你现在在“{BRANCH[mine].name}”。
+          不计分，但会决定你走上树的哪根枝，揭晓时告诉你这条路后来怎样。你现在在“{BRANCH[mine].name}”。
           {!eligible && '这一章的分歧发生在别的枝上，这一票只记作“如果你当时在场”。'}
         </p>
         <p className="sc-q">{ch.vote.question}</p>
@@ -315,6 +320,37 @@ export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit }: Props
     <div className="sc-panel">
       {top}
       <h2 className="sc-title">揭晓：后来发生了什么</h2>
+      <div className="sc-card sc-vote-card" style={{ borderColor: BRANCH[after].color }}>
+        <div className="sc-card__title">🗳 你的一票</div>
+        {chosen ? (
+          <>
+            <p>
+              {eligible ? '你选了' : '如果你当时在场，你会选'}“{chosen.label}”。
+            </p>
+            <p>
+              <span className="sc-tag sc-tag--gist">史实</span> 走这条路的人后来：{chosen.fate}
+            </p>
+          </>
+        ) : (
+          <p>你没有选边。</p>
+        )}
+        <p>
+          <span className="sc-tag sc-tag--gist">史实</span> 当时大多数人：{ch.vote.history}
+        </p>
+        <p className="sc-muted">
+          <span className="sc-tag sc-tag--legend">架空</span>{' '}
+          {!chosen || !eligible
+            ? `你的位置不变，仍在“${BRANCH[mine].name}”。`
+            : after !== mine
+              ? `你从“${BRANCH[mine].name}”走到了“${BRANCH[after].name}”。`
+              : `你仍在“${BRANCH[mine].name}”。`}
+          {!eligible && chosen ? '这一章的分歧发生在别的枝上，这一票只是假设。' : ''}
+          你一路走过的路线是你自己选的，不是哪个真实人物的经历。
+        </p>
+        <button type="button" className="sc-btn" onClick={onShowTree}>
+          在树上看我在哪
+        </button>
+      </div>
       {ch.reveal.map((p, i) => (
         <p key={i}>{p}</p>
       ))}

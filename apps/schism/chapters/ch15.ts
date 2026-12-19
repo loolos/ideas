@@ -45,10 +45,11 @@ export const ch15: Chapter = {
   ],
   vote: {
     question: '特利腾会议结束了。你觉得罗马改得够不够？',
+    history: '天主教会照着特利腾的决定走了三百多年。',
     from: ['trunk'],
     options: [
-      { label: '够了：这是真正的改革', branch: 'trunk' },
-      { label: '不够：根本问题没改，但我还是留下', branch: 'trunk' },
+      { label: '够了：这是真正的改革', branch: 'trunk', fate: '你觉得特利腾改得够了。天主教会接下来办神学院、派传教士去美洲和亚洲，这套体制一直用到 1960 年代的梵二会议。' },
+      { label: '不够：根本问题没改，但我还是留下', branch: 'trunk', fate: '你觉得没改到根上，但还是留下了。后来的詹森派和梵二会议的改革者，在某种程度上和你想的一样。' },
     ],
   },
   predictions: [

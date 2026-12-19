@@ -23,7 +23,7 @@ export default function App() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [view, setView] = useState<View>({ revealed: false, pins: [], highlight: [], focus: [] });
+  const [view, setView] = useState<View>({ revealed: false, pins: [], highlight: [], focus: [], you: 'trunk' });
 
   const done = useMemo(() => new Set(CHAPTERS.filter((c) => progress[c.id]).map((c) => c.no)), [progress]);
   const lastDone = Math.max(0, ...done);
@@ -57,6 +57,7 @@ export default function App() {
         mine={mineBefore}
         onView={setView}
         onExit={() => setPlaying(null)}
+        onShowTree={() => setSheet({ kind: 'tree' })}
         onDone={(r) => {
           setProgress((p) => ({ ...p, [ch.id]: r }));
           const next = CHAPTERS.find((c) => c.no === ch.no + 1);
@@ -127,6 +128,7 @@ export default function App() {
           orders={ordersAt(ch ? (view.revealed ? ch.no : ch.no - 1) : lastDone)}
           focus={ch ? view.focus : []}
           china={ch ? !!ch.china : false}
+          you={ch ? { name: BRANCH[view.you].name, color: BRANCH[view.you].color } : done.size ? { name: BRANCH[mine].name, color: BRANCH[mine].color } : null}
           onRegion={(id) => setSheet({ kind: 'region', id })}
         />
         <div className="sc-scroll">{panel}</div>
@@ -141,7 +143,12 @@ export default function App() {
               <>
                 <h2 className="sc-title">教派之树</h2>
                 <p className="sc-muted">横向是章节 1–{CHAPTERS.length}。没玩到的枝是虚线和问号；圆圈是运动章，菱形是插曲。点枝的名字看介绍。</p>
-                <Tree done={done} kinds={kinds} mine={done.size ? mine : null} onBranch={(id) => setSheet({ kind: 'branch', id })} />
+                <Tree
+                  done={ch && view.revealed ? new Set([...done, ch.no]) : done}
+                  kinds={kinds}
+                  mine={ch && view.revealed ? view.you : done.size ? mine : null}
+                  onBranch={(id) => setSheet({ kind: 'branch', id })}
+                />
               </>
             )}
             {sheet.kind === 'branch' && (

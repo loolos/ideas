@@ -51,10 +51,11 @@ export const ch16: Chapter = {
   ],
   vote: {
     question: '如果你是 1700 年前后一位中国天主教徒，你怎么看？',
+    history: '教宗下了禁令，中国天主教徒被要求放弃祭祖祭孔。',
     from: ['trunk'],
     options: [
-      { label: '利玛窦的路：礼仪可以保留', branch: 'trunk' },
-      { label: '教宗的禁令：礼仪必须放弃', branch: 'trunk' },
+      { label: '利玛窦的路：礼仪可以保留', branch: 'trunk', fate: '你走利玛窦的路。可惜 1715 年教宗禁止了中国礼仪，康熙随后禁教。直到 1939 年，罗马才允许中国天主教徒祭祖祭孔。' },
+      { label: '教宗的禁令：礼仪必须放弃', branch: 'trunk', fate: '你服从禁令，放弃了祭祖。你可能因此被宗族排斥，而朝廷很快把整个天主教当成了麻烦。1939 年罗马撤销了这道禁令。' },
     ],
   },
   predictions: [

@@ -63,6 +63,8 @@ export interface VoteOption {
   label: string;
   /** Branch the player moves to; null keeps them where they are. */
   branch: BranchId | null;
+  /** What became of people who made this choice, told to the player. */
+  fate: string;
 }
 
 export interface Prediction {
@@ -91,6 +93,8 @@ export interface Chapter {
   claims: Claim[];
   vote: {
     question: string;
+    /** What most people actually did, shown at the reveal. */
+    history: string;
     /** The vote moves the player only if they are on one of these branches. */
     from: BranchId[];
     options: VoteOption[];

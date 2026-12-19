@@ -37,6 +37,10 @@ export function Ending({ progress, onBranch, onBack }: Props) {
         </button>
       </div>
       <h3 className="sc-h3">你一路走过的分叉</h3>
+      <p className="sc-muted">
+        <span className="sc-tag sc-tag--legend">架空</span> 这条路线是你自己选出来的；
+        <span className="sc-tag sc-tag--gist">史实</span> 每一个分叉和它的结局都真实发生过。
+      </p>
       {steps.length === 0 && <p className="sc-muted">你还没有投出会让你换枝的一票。</p>}
       <ol className="sc-path">
         {steps.map((st) => {
