@@ -145,6 +145,12 @@ export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit }: Props
                   </div>
                   <div className="sc-bubble">
                     {s.text} <TagChip tag={s.tag} />
+                    {s.plain && (
+                      <div className="sc-plain">
+                        <span className="sc-plain__label">大白话</span>
+                        {s.plain}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -167,7 +173,15 @@ export function ChapterPlay({ chapter: ch, mine, onView, onDone, onExit }: Props
         <h2 className="sc-title">
           这句话是哪一方的？ <span className="sc-count">{claim + 1}/{ch.claims.length}</span>
         </h2>
-        <div className="sc-claim">“{c.text}”</div>
+        <div className="sc-claim">
+          “{c.text}”
+          {c.plain && (
+            <div className="sc-plain">
+              <span className="sc-plain__label">大白话</span>
+              {c.plain}
+            </div>
+          )}
+        </div>
         <div className={`sc-choices sc-choices--${ch.sides.length}`}>
           {ch.sides.map((s) => {
             const state = pick === null ? '' : s.id === c.side ? ' sc-choice--right' : s.id === pick ? ' sc-choice--wrong' : ' sc-choice--dim';
