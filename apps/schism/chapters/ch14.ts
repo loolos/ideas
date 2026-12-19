@@ -41,8 +41,8 @@ export const ch14: Chapter = {
     question: '1559 年，伊丽莎白一世的宗教和解。你怎么选？',
     from: ['trunk'],
     options: [
-      { label: '国教会：英语公祷书，女王为最高管理者', branch: 'anglican' },
-      { label: '留在罗马', branch: 'trunk' },
+      { label: '国教会：英语公祷书，女王为最高管理者', branch: 'anglican', fate: '你接受了国教会，用英语祈祷，女王是教会的最高管理者。1570 年教宗绝罚了伊丽莎白。' },
+      { label: '留在罗马', branch: 'trunk', fate: '你成了“拒绝出席者”，留在天主教。不去国教会礼拜要交罚款，家里藏神父可能被判死刑，直到 1829 年天主教徒才完全解禁。' },
     ],
   },
   predictions: [

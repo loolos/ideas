@@ -47,8 +47,8 @@ export const ch02: Chapter = {
     question: '主教们要在信经上签字。你签不签？',
     from: ['trunk'],
     options: [
-      { label: '签：圣子与圣父同质', branch: 'trunk' },
-      { label: '不签：跟阿里乌走', branch: 'arian' },
+      { label: '签：圣子与圣父同质', branch: 'trunk', fate: '你签了字。尼西亚信经后来成了几乎所有教会共同的信条，今天还有很多人每周在念。不过在 4 世纪中叶，皇帝一度站到另一边，签了字的人被流放的也不少。' },
+      { label: '不签：跟阿里乌走', branch: 'arian', fate: '你跟着阿里乌派走，几十年里一度占上风，好几位皇帝都支持你们。381 年后你们在帝国里失势，却在哥特人、汪达尔人那里又兴盛了两百年。' },
     ],
   },
   predictions: [

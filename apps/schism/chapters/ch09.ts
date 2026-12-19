@@ -69,8 +69,8 @@ export const ch09: Chapter = {
     question: '1184 年教宗绝罚了韦尔多派。你跟谁走？',
     from: ['trunk'],
     options: [
-      { label: '跟韦尔多派：顺从神，不顺从人', branch: 'waldensian' },
-      { label: '加入托钵修会，在教会里面守贫', branch: 'trunk' },
+      { label: '跟韦尔多派：顺从神，不顺从人', branch: 'waldensian', fate: '你成了韦尔多派，被赶进阿尔卑斯山谷，躲过了几百年的追捕。1532 年你们加入改革宗，今天在意大利还有自己的教会。' },
+      { label: '加入托钵修会，在教会里面守贫', branch: 'trunk', fate: '你加入了方济各会或多明我会。托钵修士很快遍布欧洲的城市和大学，其中也有人后来当上了宗教裁判官。' },
     ],
   },
   predictions: [

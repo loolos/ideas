@@ -42,10 +42,10 @@ export const ch13: Chapter = {
     question: '马尔堡会谈破裂，苏黎世出现了再洗礼。你站哪边？',
     from: ['trunk', 'lutheran'],
     options: [
-      { label: '苏黎世和日内瓦的改革宗', branch: 'reformed' },
-      { label: '维滕堡的路德宗', branch: 'lutheran' },
-      { label: '再洗礼派', branch: 'anabaptist' },
-      { label: '还是留在罗马', branch: 'trunk' },
+      { label: '苏黎世和日内瓦的改革宗', branch: 'reformed', fate: '你成了改革宗。从日内瓦出发，你的教会传到了法国（胡格诺派）、荷兰、苏格兰（长老会），后来又跟着清教徒到了新英格兰。' },
+      { label: '维滕堡的路德宗', branch: 'lutheran', fate: '你站在路德宗一边。马尔堡会谈没谈拢，路德宗和改革宗几百年各走各的，直到 1973 年《洛伊恩贝格协议》才互认圣餐。' },
+      { label: '再洗礼派', branch: 'anabaptist', fate: '你成了再洗礼派，被天主教和新教两边追捕。你的同道后来分成门诺会、阿米什、胡特尔派，很多人一路迁到了北美。' },
+      { label: '还是留在罗马', branch: 'trunk', fate: '你留在罗马。新教这边自己吵成了好几派，在天主教一方看来，这正说明离开教会就会四分五裂。' },
     ],
   },
   predictions: [

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { BRANCHES, BRANCH } from './branches';
 import type { BranchId, ChapterKind } from './types';
 
@@ -24,8 +25,14 @@ const HEIGHT = Y(8) + 30;
 export function Tree({ done, kinds, mine, onBranch }: Props) {
   const seen = (c: number) => done.has(c);
   const trunkY = Y(0);
+  const box = useRef<HTMLDivElement>(null);
+  const you = mine ? (mine === 'trunk' ? { x: END, y: trunkY } : { x: BRANCH[mine].endsAt ? X(BRANCH[mine].endsAt! + 1) : END, y: Y(BRANCH[mine].lane) }) : null;
+  useEffect(() => {
+    // Bring the player's position into view.
+    if (box.current && you) box.current.scrollLeft = you.x - box.current.clientWidth / 2 + 80;
+  }, [you?.x]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="sc-tree" role="region" aria-label="教派之树">
+    <div className="sc-tree" role="region" aria-label="教派之树" ref={box}>
       <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="教派之树">
         {kinds.map((_, i) => (
           <text key={i} x={X(i + 1)} y={24} className={`sc-tree__no${seen(i + 1) ? '' : ' sc-tree__no--off'}`}>
@@ -70,6 +77,9 @@ export function Tree({ done, kinds, mine, onBranch }: Props) {
             <circle key={c} cx={x} cy={y} r={7} className={cls} />
           );
         })}
+        {you && mine && (
+          <circle cx={you.x} cy={you.y} r={6} fill={BRANCH[mine].color} stroke="var(--sc-surface)" strokeWidth={2.5} className="sc-tree__you" />
+        )}
       </svg>
     </div>
   );

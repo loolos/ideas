@@ -39,8 +39,8 @@ export const ch03: Chapter = {
     question: '以弗所会议革除了聂斯托利。你跟谁走？',
     from: ['trunk'],
     options: [
-      { label: '跟西里尔：马利亚是生神者', branch: 'trunk' },
-      { label: '跟聂斯托利的神学，去波斯的东方教会', branch: 'east' },
+      { label: '跟西里尔：马利亚是生神者', branch: 'trunk', fate: '你留在帝国教会。431 年后“生神者”成了正统，马利亚在东西方的地位都越来越高。' },
+      { label: '跟聂斯托利的神学，去波斯的东方教会', branch: 'east', fate: '你往东走进了波斯。东方教会在那里自成一体，几百年后它的传教士沿丝绸之路到了长安，781 年立下大秦景教流行中国碑。' },
     ],
   },
   predictions: [

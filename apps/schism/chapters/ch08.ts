@@ -46,8 +46,8 @@ export const ch08: Chapter = {
     question: '1312 年维埃纳公会议，要决定圣殿骑士团的命运。你怎么投？',
     from: ['trunk'],
     options: [
-      { label: '保留骑士团，先查清指控', branch: 'trunk' },
-      { label: '解散骑士团', branch: 'trunk' },
+      { label: '保留骑士团，先查清指控', branch: 'trunk', fate: '你主张先查清楚，和公会议里多数主教想的一样。但教宗顶不住法国国王的压力，还是用宗座权力撤销了骑士团。' },
+      { label: '解散骑士团', branch: 'trunk', fate: '你投了解散。圣殿骑士团的财产大多转给了医院骑士团，大团长莫莱 1314 年被烧死在巴黎。' },
     ],
   },
   predictions: [

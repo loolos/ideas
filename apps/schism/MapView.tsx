@@ -46,6 +46,8 @@ interface Props {
   orders: OrderMark[];
   focus: string[];
   china: boolean;
+  /** The player's current branch, shown as a chip. */
+  you?: { name: string; color: string } | null;
   onRegion?: (id: string) => void;
 }
 
@@ -63,7 +65,7 @@ function frame(points: [number, number][], projection: GeoProjection, width: num
   return zoomIdentity.translate(width / 2 - k * cx, height / 2 - k * cy).scale(k);
 }
 
-export function MapView({ fills, highlight, pins, dots, orders, focus, china, onRegion }: Props) {
+export function MapView({ fills, highlight, pins, dots, orders, focus, china, you, onRegion }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
@@ -253,6 +255,12 @@ export function MapView({ fills, highlight, pins, dots, orders, focus, china, on
             })}
       </svg>
       {china && countries && <ChinaInset china={countries.get('156')!} orders={orders} pins={pins} />}
+      {you && (
+        <div className="sc-map__you">
+          <span className="sc-map__swatch" style={{ background: you.color }} aria-hidden="true" />
+          你在：{you.name}
+        </div>
+      )}
       <div className="sc-map__hint" aria-hidden="true">
         双指缩放 · 点地区看介绍
       </div>

@@ -63,6 +63,8 @@ export interface VoteOption {
   label: string;
   /** Branch the player moves to; null keeps them where they are. */
   branch: BranchId | null;
+  /** What became of people who made this choice, told to the player. */
+  fate: string;
 }
 
 export interface Prediction {
