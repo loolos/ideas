@@ -14,6 +14,7 @@ const sfx = new Sfx();
 
 interface Result {
   won: boolean;
+  title: string;
   stars: number;
   left: number;
   peak: number;
@@ -259,7 +260,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
       view.draw(world, t / 1000);
       if (!done && world.status !== 'playing') {
         done = true;
-        const r = { won: world.status === 'won', stars: world.stars(), left: world.soldiers.length, peak: world.peak };
+        const r = { won: world.status === 'won', title: world.status === 'won' ? level.winTitle : world.lostTitle, stars: world.stars(), left: world.soldiers.length, peak: world.peak };
         // Let the last puffs play before the result card.
         setTimeout(() => {
           finishRef.current(r);
@@ -301,7 +302,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
       {result && (
         <div className="xr-overlay">
           <div className="xr-card">
-            <h2>{result.won ? level.winTitle : '全军覆没'}</h2>
+            <h2>{result.title}</h2>
             {result.won && (
               <div className="xr-stars xr-stars--big" aria-label={`${result.stars} 星`}>
                 {[1, 2, 3].map((i) => (

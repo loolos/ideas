@@ -31,6 +31,9 @@ export const GATE_HALF = 34;
 const WALL_GAP = 14;
 /** Seconds between sallies of defenders from beside the gate. */
 const GATE_SALLY_EVERY = 8;
+/** Granaries: how close spearmen must stand to set them alight, and the great granary's size. */
+export const GRANARY_R = 20;
+export const DEPOT_R = 44;
 /** The battering ram: hit points, how hard and how often it strikes the gate, and the shelter it gives. */
 export const RAM_HP = 8;
 const RAM_HIT = 5;
@@ -119,6 +122,7 @@ export interface Arrow {
   dmg: number;
   foe: Foe | null;
   boss: boolean;
+  granary?: Granary;
 }
 
 export interface Boss {
@@ -133,7 +137,7 @@ export interface Boss {
   summon: number;
   /** Seconds left of the sweep animation. */
   slam: number;
-  kind: 'guard' | 'rider' | 'gate';
+  kind: 'guard' | 'rider' | 'gate' | 'depot';
   name: string;
   /** Riders: resting (open to attack), aiming, or charging. */
   phase: 'rest' | 'aim' | 'charge';
@@ -145,6 +149,17 @@ export interface Boss {
 }
 
 /** A patch of burning ground. Map fires burn and die down in turn; ours come from fire arrows. */
+/** A roadside granary. Spearmen next to it set it alight, fire and fire arrows burn it. */
+export interface Granary {
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  bonus: number;
+  alive: boolean;
+  hurt: number;
+}
+
 export interface Ram {
   x: number;
   y: number;
@@ -235,6 +250,9 @@ export class World {
   rains: Rain[] = [];
   fireArrows = false;
   ram: Ram | null = null;
+  /** Result title for a defeat. */
+  lostTitle = '全军覆没';
+  granaries: Granary[] = [];
   /** Soldiers the boss rider has already ridden over in this charge. */
   private trampled = new Set<Soldier>();
   private firePatches = 0;
@@ -475,6 +493,17 @@ export class World {
         s.y += (gy / gd) * m;
       }
       s.y = Math.min(s.y, wall - WALL_GAP);
+      const dp = this.boss;
+      if (dp && dp.alive && dp.kind === 'depot') {
+        // Nobody walks through the great granary: they crowd round it.
+        const ex = s.x - dp.x;
+        const ey = s.y - dp.y;
+        const ed = Math.hypot(ex, ey) || 1;
+        if (ed < DEPOT_R * 0.85) {
+          s.x = dp.x + (ex / ed) * DEPOT_R * 0.85;
+          s.y = dp.y + (ey / ed) * DEPOT_R * 0.85;
+        }
+      }
       s.shoot = Math.max(0, s.shoot - dt);
     }
     this.moveRam(dt, wall);
@@ -490,7 +519,12 @@ export class World {
 
     if (this.formationDirty) this.reform();
     this.bestArmy = Math.max(this.bestArmy, this.soldiers.length);
+    const dep = this.boss;
     if (this.soldiers.length === 0) this.status = 'lost';
+    else if (dep && dep.alive && dep.kind === 'depot' && dep.pt <= 0) {
+      this.status = 'lost';
+      this.lostTitle = '援兵到了';
+    }
     else if (this.boss && !this.boss.alive) this.status = 'won';
     if (this.status !== 'playing') this.sounds.push(this.status === 'won' ? 'win' : 'lose');
   }
@@ -508,13 +542,18 @@ export class World {
         const f = e.fire;
         this.fires.push({ x0: f.x0, x1: f.x1, y0: e.y, y1: e.y + f.h, on: f.on, off: f.off, t: f.phase ?? 0, tick: 0, ours: false, ttl: 0 });
       }
+      if (e.granary) {
+        const g = e.granary;
+        this.granaries.push({ x: g.x, y: e.y, hp: g.hp, maxHp: g.hp, bonus: g.bonus, alive: true, hurt: 0 });
+      }
       if (e.boss) {
         const k = e.boss;
         this.boss = {
           x: k.x, y: e.y, hp: k.hp, maxHp: k.hp, alive: true, hurt: 0, swing: 2, summon: 5, slam: 0,
-          kind: k.kind ?? 'guard', name: k.name, phase: 'rest', pt: 2, vx: 0, vy: 0, aimX: k.x, aimY: e.y,
+          kind: k.kind ?? 'guard', name: k.name, phase: 'rest', pt: k.time ?? 2, vx: 0, vy: 0, aimX: k.x, aimY: e.y,
         };
-        this.camStop = e.y - this.viewH * 0.8;
+        // Leave room above a great granary for its name and health bar.
+        this.camStop = e.y - this.viewH * (k.kind === 'depot' ? 0.68 : 0.8);
       }
     }
   }
@@ -648,13 +687,27 @@ export class World {
       const b = this.boss;
       // Spearmen next to the boss hack at him every couple of seconds; his sweep is what
       // hurts them. Archers that reach him are cut down at once.
-      if (s.alive && s.kind === 0 && b && b.alive && b.kind === 'gate') {
+      if (s.alive && s.kind === 0 && s.shoot <= 0) {
+        // Spearmen next to a granary put a torch to it.
+        for (const g of this.granaries) {
+          if (!g.alive || Math.hypot(g.x - s.x, g.y - s.y) > GRANARY_R + 8) continue;
+          s.shoot = 2;
+          this.hitGranary(g, 1);
+          break;
+        }
+      }
+      if (s.alive && s.kind === 0 && b && b.alive && b.kind === 'depot') {
+        if (Math.hypot(b.x - s.x, b.y - s.y) < DEPOT_R + 8 && s.shoot <= 0) {
+          s.shoot = 2;
+          this.hitBoss(1);
+        }
+      } else if (s.alive && s.kind === 0 && b && b.alive && b.kind === 'gate') {
         // Spearmen at the foot of the gate hack at it; the wall keeps everyone else off.
         if (Math.abs(s.x - b.x) < GATE_HALF && s.y > b.y - WALL_GAP - 12 && s.shoot <= 0) {
           s.shoot = 2;
           this.hitBoss(1);
         }
-      } else if (s.alive && b && b.alive && b.kind !== 'gate' && (b.kind === 'guard' || b.phase === 'rest') && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
+      } else if (s.alive && b && b.alive && b.kind !== 'gate' && b.kind !== 'depot' && (b.kind === 'guard' || b.phase === 'rest') && Math.hypot(b.x - s.x, b.y - s.y) < 26) {
         if (s.kind === 1) this.kill(s);
         else if (s.shoot <= 0) {
           s.shoot = 2;
@@ -689,6 +742,20 @@ export class World {
     if (!b || !b.alive || b.y > this.camY + this.viewH) return;
     if (b.kind === 'rider') {
       this.moveRiderBoss(b, dt);
+      return;
+    }
+    if (b.kind === 'depot') {
+      // The clock runs once the granary is in sight; its guards come out every few seconds.
+      b.pt -= dt;
+      b.summon -= dt;
+      if (b.summon <= 0) {
+        b.summon = GATE_SALLY_EVERY;
+        const side = this.ax < b.x ? -1 : 1;
+        this.spawnSquad(b.x + side * (DEPOT_R + 20), b.y - 10, 6, { hp: 2 });
+        this.squads[this.squads.length - 1].awake = true;
+        this.float(b.x, b.y + 50, '守军杀出 6 人', false);
+        this.sounds.push('recruit');
+      }
       return;
     }
     if (b.kind === 'gate') {
@@ -830,6 +897,12 @@ export class World {
         }
       }
       for (const sq of this.squads) for (const o of sq.foes) if (o.alive && inside(o.x, o.y)) this.hitFoe(o, 1);
+      if (f.ours) {
+        const near = (x: number, y: number, r: number) => x + r > f.x0 && x - r < f.x1 && y + r > f.y0 && y - r < f.y1;
+        for (const g of this.granaries) if (g.alive && near(g.x, g.y, GRANARY_R)) this.hitGranary(g, 2);
+        const b = this.boss;
+        if (b && b.alive && b.kind === 'depot' && near(b.x, b.y, DEPOT_R)) this.hitBoss(2);
+      }
     }
     this.fires = this.fires.filter((f) => (f.ours ? f.ttl > 0 : f.y1 > this.camY - 40));
   }
@@ -872,6 +945,18 @@ export class World {
     this.ram = null;
   }
 
+  private hitGranary(g: Granary, dmg: number) {
+    g.hp -= dmg;
+    g.hurt = 0.2;
+    if (g.hp > 0) return;
+    g.alive = false;
+    // It goes up in flames, and the guards who give up join you.
+    this.fires.push({ x0: g.x - 22, x1: g.x + 22, y0: g.y - 18, y1: g.y + 18, on: 0, off: 0, t: 0, tick: 0.2, ours: true, ttl: 4 });
+    this.add(0, g.bonus);
+    this.float(g.x, g.y + 26, `粮仓烧了！降兵 +${g.bonus}`, true);
+    this.sounds.push('banner');
+  }
+
   private hitBoss(dmg: number) {
     const b = this.boss;
     if (!b || !b.alive) return;
@@ -892,7 +977,7 @@ export class World {
     const archers = this.soldiers.filter((s) => s.kind === 1);
     if (archers.length === 0) return;
 
-    const targets: Array<{ f: Foe | null; x: number; y: number; hp: number; d: number }> = [];
+    const targets: Array<{ f: Foe | null; x: number; y: number; hp: number; d: number; g?: Granary }> = [];
     for (const sq of this.squads) {
       for (const f of sq.foes) {
         if (!f.alive || f.y < this.ay - 20) continue;
@@ -901,7 +986,14 @@ export class World {
       }
     }
     const b = this.boss;
-    if (b && b.alive && b.kind !== 'gate') {
+    if (this.fireArrows) {
+      // Fire arrows can set a granary alight from afar; plain arrows do nothing to it.
+      for (const g of this.granaries) {
+        const d = Math.hypot(g.x - this.ax, g.y - this.ay);
+        if (g.alive && d < ARCHER_RANGE) targets.push({ f: null, x: g.x, y: g.y, hp: 6, d: d + 40, g });
+      }
+    }
+    if (b && b.alive && b.kind !== 'gate' && (b.kind !== 'depot' || this.fireArrows)) {
       const d = Math.hypot(b.x - this.ax, b.y - this.ay);
       if (d < ARCHER_RANGE + 20) targets.push({ f: null, x: b.x, y: b.y, hp: Infinity, d: d + 60 });
     }
@@ -922,7 +1014,7 @@ export class World {
       const tx = t.x + (Math.random() - 0.5) * 4;
       const ty = t.y + (Math.random() - 0.5) * 4;
       const len = Math.hypot(tx - a.x, ty - a.y);
-      this.arrows.push({ x0: a.x, y0: a.y, x1: tx, y1: ty, t: -Math.random() * 0.12, dur: len / ARROW_SPEED, dmg, foe: t.f, boss: !t.f });
+      this.arrows.push({ x0: a.x, y0: a.y, x1: tx, y1: ty, t: -Math.random() * 0.12, dur: len / ARROW_SPEED, dmg, foe: t.f, boss: !t.f && !t.g, granary: t.g });
       pending += dmg;
       if (pending >= t.hp) {
         ti = (ti + 1) % targets.length;
@@ -935,12 +1027,14 @@ export class World {
     for (const a of this.arrows) {
       a.t += dt;
       if (a.t < a.dur) continue;
-      if (this.fireArrows && this.firePatches > 0 && !a.boss) {
+      if (this.fireArrows && this.firePatches > 0 && (!a.boss || this.boss?.kind === 'depot')) {
         // A couple of fire arrows per volley set the ground alight where they land.
         this.firePatches--;
         this.fires.push({ x0: a.x1 - 16, x1: a.x1 + 16, y0: a.y1 - 16, y1: a.y1 + 16, on: 0, off: 0, t: 0, tick: 0.2, ours: true, ttl: 2.5 });
       }
-      if (a.boss) this.hitBoss(a.dmg * BOSS_ARROW);
+      if (a.granary) {
+        if (a.granary.alive) this.hitGranary(a.granary, a.dmg * 0.5);
+      } else if (a.boss) this.hitBoss(a.dmg * BOSS_ARROW);
       else if (a.foe && a.foe.alive) this.hitFoe(a.foe, a.dmg);
       else {
         // The target already fell: the arrow may still find someone standing there.
@@ -965,5 +1059,7 @@ export class World {
     for (const p of this.puffs) p.t += dt;
     this.puffs = this.puffs.filter((p) => p.t < 0.4);
     if (this.boss) this.boss.hurt = Math.max(0, this.boss.hurt - dt);
+    for (const g of this.granaries) g.hurt = Math.max(0, g.hurt - dt);
+    this.granaries = this.granaries.filter((g) => g.y > this.camY - 60);
   }
 }

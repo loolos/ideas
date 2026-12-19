@@ -47,10 +47,19 @@ function steer(w: World, rows: number[], mask: number, cautious: boolean) {
   const target = nearestThreat(w, gate ? gate.y : Infinity);
   if (target) [gx, gy] = engage(w, target, cautious);
 
+  // Granaries nearby and no fight on: go and set them alight.
+  if (!target) {
+    const g = w.granaries.find((o) => o.alive && o.y > w.ay - 20 && o.y < w.ay + 200 && (!gate || o.y < gate.y));
+    if (g) {
+      gx = g.x;
+      gy = g.y;
+    }
+  }
+
   // 3. The boss.
   const b = w.boss;
   if (b && b.alive && !target) {
-    if (b.kind === 'gate') {
+    if (b.kind === 'gate' || b.kind === 'depot') {
       gx = b.x;
       gy = b.y;
     } else if (b.kind === 'guard' || b.phase === 'rest') {
