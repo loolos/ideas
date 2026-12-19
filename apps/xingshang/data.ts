@@ -1,0 +1,455 @@
+// Level 1 「开元驼队」: Chang'an <-> Samarkand, about 732 AD.
+// Facts used on cards are tagged 史实 in the UI; people, lines and outcomes are 架空.
+
+export type PersonId = 'camel' | 'smith' | 'guard' | 'interp' | 'guide' | 'doctor';
+export type Category = 'bandit' | 'official' | 'weather' | 'disease' | 'good';
+
+export interface Person {
+  id: PersonId;
+  name: string;
+  role: string;
+  /** One character drawn on the portrait. */
+  glyph: string;
+  color: string;
+  bio: string;
+  languages: string;
+  culture: string;
+  ride: string;
+  /** What the person does, per level 1..3. */
+  skill: [string, string, string];
+  /** Event category this person blocks, if any. */
+  blocks?: Category;
+}
+
+export const LEADER = {
+  name: '康拂耽延',
+  role: '萨宝',
+  glyph: '康',
+  color: '#8a5a12',
+  bio: '撒马尔罕康国人，在长安西市开铺二十年。萨宝是唐人对粟特商队首领的称呼。',
+};
+
+export const PEOPLE: Person[] = [
+  {
+    id: 'camel',
+    name: '骨咄禄',
+    role: '驼夫',
+    glyph: '骨',
+    color: '#a0672c',
+    bio: '伊州一带的突厥牧人，带着头驼「白额」。驼群跟他比跟谁都亲。',
+    languages: '突厥语、几句粟特语',
+    culture: '突厥，拜腾格里',
+    ride: '双峰驼',
+    skill: ['驮位 +3', '驮位 +4', '驮位 +5'],
+  },
+  {
+    id: 'smith',
+    name: '何十三娘',
+    role: '工匠',
+    glyph: '何',
+    color: '#9a4f7a',
+    bio: '何国人，长安西市的银匠兼鞍匠。丈夫死在路上后，她自己接着跑商。',
+    languages: '粟特语、汉语',
+    culture: '祆教',
+    ride: '骑驴',
+    skill: ['驮位 +2，天气丢货减半', '驮位 +3，天气丢货减半', '驮位 +3，天气不丢货'],
+  },
+  {
+    id: 'guard',
+    name: '张怀义',
+    role: '护卫',
+    glyph: '张',
+    color: '#b3412e',
+    bio: '凉州人，在安西当过十年镇兵，左手少两根指头，去过碎叶。',
+    languages: '汉语、军中突厥语',
+    culture: '汉人，信佛',
+    ride: '骑马',
+    skill: ['挡住盗匪', '挡住盗匪，缴获 30 银钱', '挡住盗匪，缴获 30 银钱；盗匪牌少一半'],
+    blocks: 'bandit',
+  },
+  {
+    id: 'interp',
+    name: '米娑匐',
+    role: '译语人',
+    glyph: '米',
+    color: '#3b6fb6',
+    bio: '米国人，生在西州，少年时给市上牙郎跑腿，记得住每座城的税和规矩。',
+    languages: '粟特语、汉语、突厥语、龟兹语',
+    culture: '祆教',
+    ride: '骑马',
+    skill: ['挡住官府刁难，卖价 +10%', '挡住官府刁难，卖价 +15%', '挡住官府刁难，卖价 +20%'],
+    blocks: 'official',
+  },
+  {
+    id: 'guide',
+    name: '白苏伐',
+    role: '向导',
+    glyph: '白',
+    color: '#2a8a6a',
+    bio: '龟兹人，白姓是龟兹王族之姓。家里供养过克孜尔的石窟，翻过三次葱岭。',
+    languages: '龟兹语、汉语、粟特语',
+    culture: '龟兹佛教',
+    ride: '牵驴步行',
+    skill: ['挡住坏天气', '挡住坏天气，粮水每段 6', '挡住坏天气，粮水每段 3'],
+    blocks: 'weather',
+  },
+  {
+    id: 'doctor',
+    name: '安诺娑',
+    role: '医者',
+    glyph: '安',
+    color: '#6a55a8',
+    bio: '波斯景教徒，长安波斯寺的医僧，随身带着底也伽（解毒药）。',
+    languages: '叙利亚语、波斯语、汉语',
+    culture: '景教',
+    ride: '骑驴',
+    skill: ['挡住疾病', '挡住疾病，每到一站治好 1 人', '挡住疾病，每站治 1 人，没人会去养病'],
+    blocks: 'disease',
+  },
+];
+
+export const PERSON = Object.fromEntries(PEOPLE.map((p) => [p.id, p])) as Record<PersonId, Person>;
+
+export const BLOCKER: Record<Exclude<Category, 'good'>, PersonId> = {
+  bandit: 'guard',
+  official: 'interp',
+  weather: 'guide',
+  disease: 'doctor',
+};
+
+export const CATEGORY_NAME: Record<Category, string> = {
+  bandit: '盗匪',
+  official: '官府',
+  weather: '天气',
+  disease: '疾病',
+  good: '好事',
+};
+
+export interface City {
+  id: string;
+  name: string;
+  /** Old name and modern place. */
+  sub: string;
+  lon: number;
+  lat: number;
+  note: string;
+}
+
+export const CITIES: City[] = [
+  { id: 'changan', name: '长安', sub: '今西安', lon: 108.94, lat: 34.27, note: '唐都。西市胡商云集，粟特人在这里开铺、立祆祠。' },
+  { id: 'liangzhou', name: '凉州', sub: '今武威', lon: 102.64, lat: 37.93, note: '河西第一大城，粟特聚落很多，以马市出名。' },
+  { id: 'shazhou', name: '沙州', sub: '敦煌', lon: 94.66, lat: 40.14, note: '有粟特人聚居的从化乡，莫高窟香火正盛。' },
+  { id: 'xizhou', name: '西州', sub: '高昌，今吐鲁番', lon: 89.53, lat: 42.85, note: '盛产葡萄酒和棉布（叠布）。夏天极热，古称火州。' },
+  { id: 'qiuci', name: '龟兹', sub: '今库车', lon: 82.96, lat: 41.72, note: '安西都护府所在。龟兹乐舞名动长安。' },
+  { id: 'shule', name: '疏勒', sub: '今喀什', lon: 75.99, lat: 39.47, note: '安西四镇之一，翻葱岭前最后的大绿洲。' },
+  { id: 'samarkand', name: '撒马尔罕', sub: '康国', lon: 66.96, lat: 39.65, note: '粟特第一大城，712 年起被大食占据，城里城外战事不断。' },
+];
+
+/** Extra points so each leg follows the real road, not a straight line. Index i = leg from city i to i+1. */
+export const LEG_VIA: [number, number][][] = [
+  [
+    [106.7, 34.9],
+    [104.6, 35.6],
+    [103.8, 36.06],
+  ],
+  [
+    [100.45, 38.93],
+    [98.5, 39.74],
+    [95.8, 40.5],
+  ],
+  [
+    [93.5, 42.83],
+    [91.5, 43.0],
+  ],
+  [
+    [86.57, 42.06],
+    [84.5, 41.9],
+  ],
+  [
+    [80.26, 41.17],
+    [78.0, 40.0],
+  ],
+  [
+    [74.3, 40.0],
+    [72.8, 40.5],
+    [69.6, 40.28],
+  ],
+];
+
+export const LEG_NAME = ['陇山道', '河西走廊', '莫贺延碛', '天山南道', '塔里木北缘', '葱岭'];
+
+/** Legs (1..6) that draw two cards instead of one. */
+export const HARD_LEGS = [3, 6];
+
+export interface EventCard {
+  id: string;
+  name: string;
+  cat: Category;
+  /** Legs 1..6 where the card can be drawn; empty = any leg. */
+  legs: number[];
+  text: string;
+  /** Loss when nobody blocks it. */
+  loss?: { cargo?: number; money?: number; hurt?: number };
+  /** Good card effect. */
+  good?: 'convoy' | 'heal' | 'festival' | 'buyer';
+  goodText?: string;
+  history: string;
+}
+
+export const EVENTS: EventCard[] = [
+  {
+    id: 'mazei',
+    name: '碛中马贼',
+    cat: 'bandit',
+    legs: [3, 5],
+    text: '沙梁后面冲出一伙骑马的人，脸蒙着布，直奔驮子。',
+    loss: { cargo: 1, money: 30 },
+    history: '敦煌莫高窟第 420 窟壁画画有商队遇盗的场面。',
+  },
+  {
+    id: 'tubo',
+    name: '吐蕃游骑',
+    cat: 'bandit',
+    legs: [2],
+    text: '祁连山口下来一队吐蕃游骑，在河西道上截住了驼队。',
+    loss: { cargo: 1, hurt: 1 },
+    history: '727 年吐蕃攻陷瓜州，此后常从祁连山南侵扰河西。',
+  },
+  {
+    id: 'tuqishi',
+    name: '突骑施抄掠',
+    cat: 'bandit',
+    legs: [4, 6],
+    text: '突骑施的骑兵从天山北面过来，见商队就要「借」货。',
+    loss: { cargo: 1, money: 40 },
+    history: '突骑施可汗苏禄在 720—730 年代多次抄掠安西四镇。',
+  },
+  {
+    id: 'dashi',
+    name: '大食兵乱',
+    cat: 'bandit',
+    legs: [6],
+    text: '撒马尔罕城外大食兵和粟特人又打起来了，溃兵在路上见什么抢什么。',
+    loss: { cargo: 1, hurt: 1 },
+    history: '撒马尔罕 712 年被大食占据；731 年突骑施与大食在城外隘口激战。',
+  },
+  {
+    id: 'guosuo',
+    name: '关津勘过所',
+    cat: 'official',
+    legs: [1, 2, 3, 4],
+    text: '关上的守捉官一页页翻过所，说人数、驮数和文书对不上。',
+    loss: { money: 30 },
+    history: '吐鲁番出土开元二十年（732）石染典过所，沿途各关逐一查验盖印。',
+  },
+  {
+    id: 'zhengdiao',
+    name: '镇戍征调',
+    cat: 'official',
+    legs: [4, 5],
+    text: '镇上军粮不够，镇将要征用驮畜运粮。',
+    loss: { cargo: 1 },
+    history: '安西驻军常就地征用商旅的牲畜和物资。',
+  },
+  {
+    id: 'shabao',
+    name: '黑风沙暴',
+    cat: 'weather',
+    legs: [2, 3, 5],
+    text: '天边一道黄墙压过来，骆驼先伏地埋下了鼻子。',
+    loss: { cargo: 1, hurt: 1 },
+    history: '《北史·西域传》说大碛中热风将至，只有老驼知道，会鸣叫聚立、把口鼻埋进沙里。',
+  },
+  {
+    id: 'milu',
+    name: '迷路蜃景',
+    cat: 'weather',
+    legs: [3],
+    text: '远处明明有水有树，走了一天还是沙。路标的骨堆也找不到了。',
+    loss: { money: 30 },
+    history: '玄奘过莫贺延碛时失手打翻水囊，又迷了路，四天五夜没有水。',
+  },
+  {
+    id: 'refeng',
+    name: '火州热风',
+    cat: 'weather',
+    legs: [4],
+    text: '高昌城外热得像炉子，正午走不了路，有人中了暑。',
+    loss: { hurt: 1 },
+    history: '高昌（西州）夏天极热，古称火州。',
+  },
+  {
+    id: 'chunhong',
+    name: '雪水春洪',
+    cat: 'weather',
+    legs: [1, 2],
+    text: '祁连山的雪化了，河水一夜暴涨，桥被冲断，只能等。',
+    loss: { money: 20 },
+    history: '河西诸河都靠祁连雪水，春夏常暴涨。',
+  },
+  {
+    id: 'daxue',
+    name: '大雪封山',
+    cat: 'weather',
+    legs: [6],
+    text: '葱岭上的雪一夜没过膝盖，有骆驼滑下了山崖。',
+    loss: { cargo: 2, hurt: 1 },
+    history: '葱岭终年积雪，玄奘说这里「冰雪所聚」。',
+  },
+  {
+    id: 'toutong',
+    name: '头痛山',
+    cat: 'disease',
+    legs: [6],
+    text: '越往上走人越喘，头痛欲裂，有人吐得站不起来。',
+    loss: { hurt: 2 },
+    history: '《汉书·西域传》记葱岭路上有大头痛、小头痛之山，就是高山病。',
+  },
+  {
+    id: 'liji',
+    name: '痢疾',
+    cat: 'disease',
+    legs: [4, 5],
+    text: '喝了绿洲边上的死水，好几个人拉得脱了形。',
+    loss: { hurt: 1 },
+    history: '沿途绿洲水源不洁，行旅多病。',
+  },
+  {
+    id: 'tuojie',
+    name: '驼疥',
+    cat: 'disease',
+    legs: [2, 5],
+    text: '几峰骆驼掉毛生疮，驮子压上去就跪下不起。',
+    loss: { cargo: 1 },
+    history: '骆驼疥癣是商队常见的畜病。',
+  },
+  {
+    id: 'jieban',
+    name: '结伴同行',
+    cat: 'good',
+    legs: [],
+    text: '路上遇见一支同去的胡商驼队，两队合成一队走。',
+    good: 'convoy',
+    goodText: '下一张坏事自动挡住',
+    history: '商队常结伴过碛，人多才敢走。',
+  },
+  {
+    id: 'fosi',
+    name: '佛寺借宿',
+    cat: 'good',
+    legs: [2, 4, 5],
+    text: '绿洲边的佛寺开门留宿，僧人送来热汤和草药。',
+    good: 'heal',
+    goodText: '受伤的人都好了',
+    history: '沿途绿洲佛寺常接待行旅。',
+  },
+  {
+    id: 'saixian',
+    name: '赛祆神',
+    cat: 'good',
+    legs: [2, 6],
+    text: '粟特聚落正在祆祠赛神，烧火、奏乐、跳胡旋，商人们互通消息。',
+    good: 'festival',
+    goodText: '这一趟终点卖价 +10%',
+    history: '敦煌、西州的粟特聚落有祆祠，定期赛神。',
+  },
+  {
+    id: 'hushang',
+    name: '胡商问价',
+    cat: 'good',
+    legs: [],
+    text: '一位赶路的胡商看中了你的货，当场出了个好价。',
+    good: 'buyer',
+    goodText: '当场按终点价卖掉 1 驮',
+    history: '路上互市，见货就买卖。',
+  },
+];
+
+export type GoodId = 'juan' | 'jin' | 'she' | 'yin' | 'boli' | 'jiao';
+
+export interface Good {
+  id: GoodId;
+  name: string;
+  /** Where it is bought. */
+  from: 'changan' | 'samarkand';
+  buy: number;
+  sell: number;
+  note: string;
+}
+
+export const GOODS: Good[] = [
+  { id: 'juan', name: '绢', from: 'changan', buy: 20, sell: 45, note: '平纹素绢，唐人也拿它当钱用。' },
+  { id: 'jin', name: '蜀锦', from: 'changan', buy: 60, sell: 140, note: '成都织的彩锦，西方贵人最爱。' },
+  { id: 'she', name: '麝香', from: 'changan', buy: 45, sell: 110, note: '轻而贵，远销波斯、大食。' },
+  { id: 'yin', name: '银器', from: 'samarkand', buy: 50, sell: 120, note: '粟特银匠打的杯盘，长安贵人宴席上常见。' },
+  { id: 'boli', name: '玻璃器', from: 'samarkand', buy: 30, sell: 80, note: '萨珊风格的玻璃碗，唐人叫琉璃。' },
+  { id: 'jiao', name: '胡椒', from: 'samarkand', buy: 25, sell: 60, note: '从天竺转来，长安贵人厨房必备。' },
+];
+
+export const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g])) as Record<GoodId, Good>;
+
+export interface MarketCard {
+  id: string;
+  name: string;
+  city: 'changan' | 'samarkand';
+  text: string;
+  sell?: Partial<Record<GoodId, number>>;
+  buy?: Partial<Record<GoodId, number>>;
+  history?: string;
+}
+
+export const MARKETS: MarketCard[] = [
+  {
+    id: 'junzi',
+    name: '军资练西运',
+    city: 'samarkand',
+    text: '唐军发军饷的绢帛大批流到西边，绢价被压低了。',
+    sell: { juan: 0.6 },
+    history: '唐朝每年向安西、北庭输送大量绢帛作军费。',
+  },
+  {
+    id: 'zhanluan',
+    name: '战乱物价飞涨',
+    city: 'samarkand',
+    text: '城外又在打仗，银匠和琉璃作坊都关了门，西货买价涨了三成。',
+    buy: { yin: 1.3, boli: 1.3, jiao: 1.3 },
+    history: '730 年代粟特人多次起兵反抗大食。',
+  },
+  { id: 'pingchang-s', name: '平常年景', city: 'samarkand', text: '市面平稳，价钱照旧。' },
+  {
+    id: 'hufeng',
+    name: '长安胡风正盛',
+    city: 'changan',
+    text: '贵人宴席流行胡食胡器，银器和琉璃抢着要。',
+    sell: { yin: 1.3, boli: 1.3 },
+    history: '盛唐长安流行胡服、胡食、胡乐。',
+  },
+  {
+    id: 'chuandao',
+    name: '胡椒船到',
+    city: 'changan',
+    text: '广州来的海船运到一大批胡椒，长安胡椒价跌了。',
+    sell: { jiao: 0.7 },
+    history: '唐代海路贸易经广州进来大量香料。',
+  },
+  { id: 'pingchang-c', name: '平常年景', city: 'changan', text: '市面平稳，价钱照旧。' },
+];
+
+export const START_MONEY = 500;
+/** Earned by the shop in Chang'an's West Market while the caravan is away. */
+export const SHOP_INCOME = 100;
+export const BASE_CAPACITY = 8;
+export const TRIPS = 3;
+export const FOOD = [5, 3, 1];
+
+export const RATINGS: { min: number; name: string; text: string }[] = [
+  { min: 4500, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 2500, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
+  { min: 0, name: '行商', text: '三趟走下来，有赚，够一家人过日子。' },
+  { min: -Infinity, name: '折本客', text: '这条路太难走了，三趟下来连本都没保住。' },
+];
+
+export const UPGRADE: { xp: number; money: number }[] = [
+  { xp: 2, money: 60 },
+  { xp: 4, money: 120 },
+];
