@@ -1,6 +1,6 @@
 /** Species parameters. Units: cells, ticks, and "energy" (1 = one full cell of grass). */
 
-export type Animal = 'rabbit' | 'deer' | 'fox' | 'wolf';
+export type Animal = 'rabbit' | 'deer' | 'fox' | 'wolf' | 'hawk';
 export type Sp = Animal | 'mushroom';
 export type Kind = 'grass' | Sp;
 
@@ -106,6 +106,24 @@ export const ANIMALS: Record<Animal, AnimalDef> = {
     cooldown: YEAR - 200,
     prey: ['deer', 'rabbit'],
   },
+  hawk: {
+    maxE: 6,
+    meta: 0.0045,
+    walk: 0.12,
+    sprint: 0.32,
+    vision: 12,
+    bite: 0,
+    gain: 2,
+    body: 0.8,
+    adult: YEAR,
+    maxAge: YEAR * 8,
+    litter: [1, 2],
+    breedSeasons: [0],
+    breedAt: 4.5,
+    breedCost: 1.5,
+    cooldown: YEAR - 200,
+    prey: ['rabbit'],
+  },
 };
 
 export const COST: Record<Kind, number> = {
@@ -114,6 +132,7 @@ export const COST: Record<Kind, number> = {
   deer: 10,
   fox: 12,
   wolf: 20,
+  hawk: 15,
   mushroom: 3,
 };
 
@@ -123,6 +142,7 @@ export const NAME: Record<Kind, string> = {
   deer: '鹿',
   fox: '狐',
   wolf: '狼',
+  hawk: '鹰',
   mushroom: '蘑菇',
 };
 
@@ -133,8 +153,9 @@ export const COLOR: Record<Kind, string> = {
   deer: '#a0662f',
   fox: '#f07a24',
   wolf: '#7d8794',
+  hawk: '#5b3a8c',
   mushroom: '#d8433b',
 };
 
-export const KINDS: Kind[] = ['grass', 'rabbit', 'deer', 'fox', 'wolf', 'mushroom'];
-export const SPECIES: Sp[] = ['rabbit', 'deer', 'fox', 'wolf', 'mushroom'];
+export const KINDS: Kind[] = ['grass', 'rabbit', 'deer', 'fox', 'wolf', 'hawk', 'mushroom'];
+export const SPECIES: Sp[] = ['rabbit', 'deer', 'fox', 'wolf', 'hawk', 'mushroom'];
