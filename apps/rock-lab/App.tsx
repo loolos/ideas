@@ -4,6 +4,7 @@ import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { Board, Thumb, reducedMotion } from './Board';
 import { Cycle } from './Cycle';
+import { FACTS } from './facts';
 import { H, W, apply, at, goalMet, goalText, materialsIn, type Note, type Tool, type World } from './engine';
 import { BOREHOLES, LEVELS, SANDBOX, type Level } from './levels';
 import { ALL_MATS, KIND_NAME, ROCKS, type Kind, type Mat } from './rocks';
@@ -51,6 +52,15 @@ const strings = {
     zh: '点地表让火山喷发，点地下的格子让岩浆侵入。',
   },
   seen: { en: 'seen', zh: '已见' },
+  guide: { en: 'Tutorial:', zh: '新手引导：' },
+  guideTool: { en: 'pick the {tool} tool below.', zh: '先选下面的「{tool}」工具。' },
+  guideTap: { en: 'tap the cell the hand points at.', zh: '点手指指着的格子。' },
+  guideTime: { en: 'tap Time to let ten million years pass.', zh: '点「时间」，让一千万年过去。' },
+  guideSkip: { en: 'Skip', zh: '跳过' },
+  column: { en: 'This column, from the surface down', zh: '这一列（从地表往下）' },
+  before: { en: 'before the start', zh: '开局前就有' },
+  justNow: { en: 'just now', zh: '刚刚形成' },
+  ago: { en: '{n} million years ago', zh: '{n} 百万年前' },
   cycle: { en: 'The rock cycle', zh: '岩石循环' },
   cycleAbout: {
     en: 'Every rock can become every other kind, given time. A box lights up once you have made one of its rocks.',
@@ -295,6 +305,8 @@ function Play({
   const [looked, setLooked] = useState<[number, number] | null>(null);
   const [cursor, setCursor] = useState<[number, number]>([0, Math.floor(W / 2)]);
   const [result, setResult] = useState<number | null>(null);
+  // Tutorial on the first level: it walks through the reference solution while the player follows it.
+  const [guideOn, setGuideOn] = useState(level.id === LEVELS[0].id);
 
   const target = useMemo(() => {
     let w = level.start();
@@ -322,6 +334,7 @@ function Play({
       return;
     }
     const r = apply(world, tl, row, col);
+    if (guideOn && r.ok && !matches(level.solution[moves], tl, row, col)) setGuideOn(false);
     setNotes(r.notes);
     setLooked(null);
     if (!r.ok) return;
@@ -365,6 +378,21 @@ function Play({
       act(tool ?? 'look', r, c);
     }
   };
+
+  // What the tutorial asks for next: a tool button to press, or a cell to tap.
+  const next = guideOn && result === null && !frame ? level.solution[moves] : undefined;
+  const guideTool = next && (next[0] === 'time' || tool !== next[0]) ? next[0] : null;
+  const guideCell: [number, number] | null =
+    next && !guideTool
+      ? [next[0] === 'volcano' ? (next[1] ?? 0) : surfaceRow(world, next[2] ?? 0), next[2] ?? 0]
+      : null;
+  const guideText = !next
+    ? ''
+    : guideTool === 'time'
+      ? t('guideTime')
+      : guideTool
+        ? t('guideTool').replace('{tool}', pick(TOOLS[guideTool].name, lang))
+        : t('guideTap');
 
   const hint =
     tool === null
@@ -418,6 +446,7 @@ function Play({
         label={t('boardLabel')}
         cursor={cursor}
         onKey={onKey}
+        pointAt={guideCell}
         onTap={(row, col) => {
           setCursor([row, col]);
           act(tool ?? 'look', row, col);
@@ -443,6 +472,7 @@ function Play({
               </p>
             </>
           )}
+          {looked && <ColumnLog world={world} col={looked[1]} row={looked[0]} lang={lang} />}
         </div>
       )}
 
@@ -463,6 +493,12 @@ function Play({
             <strong>{t('won')}</strong> {t('moves')} {moves} · {t('par')} {par}
             {best > result && ` · ★${best}`}
           </p>
+          {FACTS[level.id] && (
+            <p className="rl-fact">
+              <strong>🌍 {pick(FACTS[level.id].place, lang)}</strong>
+              {pick(FACTS[level.id].text, lang)}
+            </p>
+          )}
           <div className="rl-menu__row">
             <Button variant="primary" onClick={onNext}>
               {t('next')}
@@ -472,11 +508,21 @@ function Play({
         </div>
       ) : (
         <>
+          {next && (
+            <div className="rl-guide" role="status">
+              <p>
+                <strong>{t('guide')}</strong> {guideText}
+              </p>
+              <Button variant="ghost" onClick={() => setGuideOn(false)}>
+                {t('guideSkip')}
+              </Button>
+            </div>
+          )}
           <div className="rl-tools" role="toolbar">
             {level.tools.map((tl) => (
               <button
                 key={tl}
-                className={`rl-tool ${tool === tl ? 'rl-tool--on' : ''} ${tl === 'time' ? 'rl-tool--time' : ''}`}
+                className={`rl-tool ${tool === tl ? 'rl-tool--on' : ''} ${tl === 'time' ? 'rl-tool--time' : ''} ${guideTool === tl ? 'rl-tool--guide' : ''}`}
                 aria-pressed={tl === 'time' ? undefined : tool === tl}
                 onClick={() => (tl === 'time' ? act('time', 0, 0) : setTool(tool === tl ? null : tl))}
               >
@@ -520,6 +566,7 @@ function Play({
             timers.current = [];
             setFrame(null);
             setHistory([level.start()]);
+            setGuideOn(level.id === LEVELS[0].id);
             setNotes([]);
             setResult(null);
           }}
@@ -528,5 +575,55 @@ function Play({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Whether a move is the one the solution expects (column tools ignore the row). */
+function matches(want: [Tool, number?, number?] | undefined, tl: Tool, row: number, col: number) {
+  if (!want || want[0] !== tl) return false;
+  if (tl === 'time') return true;
+  if (tl === 'volcano') return (want[1] ?? 0) === row && (want[2] ?? 0) === col;
+  return (want[2] ?? 0) === col;
+}
+
+/** Row (from the top) of the highest solid cell in a column. */
+function surfaceRow(w: World, col: number) {
+  return Math.max(0, H - w.cols[col].solid.length);
+}
+
+/** Every layer of one column, newest on top, with when it formed: a mini drill core. */
+function ColumnLog({ world, col, row, lang }: { world: World; col: number; row: number; lang: Lang }) {
+  const t = makeT(strings, lang);
+  const c = world.cols[col];
+  const here = H - 1 - row;
+  const age = (a: number) =>
+    a > world.eras ? t('before') : a === 0 ? t('justNow') : t('ago').replace('{n}', String(a * 10));
+  return (
+    <>
+      <p className="rl-info__kind">{t('column')}</p>
+      <ol className="rl-column">
+        {c.water > 0 && (
+          <li>
+            <span className="rl-swatch" style={{ background: '#4f9ee0' }} />
+            <span className="rl-column__name">
+              {t('water')} ×{c.water}
+            </span>
+          </li>
+        )}
+        {c.solid
+          .map((cell, i) => ({ cell, i }))
+          .reverse()
+          .map(({ cell, i }) => (
+            <li key={i} className={i === here ? 'rl-column__here' : undefined}>
+              <span className="rl-swatch" style={{ background: ROCKS[cell.m].color }} />
+              <span className="rl-column__name">
+                {pick(ROCKS[cell.m].name, lang)}
+                {cell.f && ' 🦴'}
+              </span>
+              <span className="rl-column__age">{age(cell.a)}</span>
+            </li>
+          ))}
+      </ol>
+    </>
   );
 }

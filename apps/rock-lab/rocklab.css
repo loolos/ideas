@@ -377,3 +377,99 @@
   border-radius: 3px;
   border: 1px solid rgba(0, 0, 0, 0.25);
 }
+
+.rl-board {
+  position: relative;
+}
+
+/* Tutorial pointer over a board cell. */
+.rl-point {
+  position: absolute;
+  pointer-events: none;
+  border: 3px solid #ff7a00;
+  border-radius: 6px;
+  animation: rl-pulse 1s ease-in-out infinite;
+}
+
+.rl-point__hand {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-30%);
+  font-size: 1.6rem;
+  line-height: 1;
+  animation: rl-poke 1s ease-in-out infinite;
+}
+
+.rl-tool--guide {
+  border-color: #ff7a00;
+  animation: rl-pulse 1s ease-in-out infinite;
+}
+
+@keyframes rl-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 122, 0, 0.35);
+  }
+}
+
+@keyframes rl-poke {
+  50% {
+    transform: translate(-30%, -6px);
+  }
+}
+
+.rl-guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, #ff7a00 14%, var(--ui-surface));
+  border: 1px solid #ff7a00;
+  font-size: 0.95rem;
+}
+
+.rl-guide p {
+  margin: 0;
+  flex: 1;
+}
+
+.rl-fact {
+  margin-top: 10px;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+.rl-fact strong {
+  display: block;
+}
+
+.rl-column {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+  border-top: 1px solid var(--ui-border);
+}
+
+.rl-column li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.rl-column__name {
+  flex: 1;
+}
+
+.rl-column__age {
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+
+.rl-column__here {
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  font-weight: 600;
+}
