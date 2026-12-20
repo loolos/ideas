@@ -12,6 +12,7 @@ import {
   RECRUIT_CITY,
   RECRUIT_TRIP,
   RECRUITS,
+  SEAT_CARGO,
   SEAT_COST,
   SEAT_FROM_TRIP,
   SHOP_INCOME,
@@ -197,7 +198,7 @@ const onRoad = (g: Game, k: 'tough' | 'medic' | 'weatherSafe' | 'weatherHalf' | 
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
-  return BASE_CAPACITY + active(g).reduce((a, p) => a + statsOf(g, p).cargo, 0);
+  return BASE_CAPACITY + (g.seat ? SEAT_CARGO : 0) + active(g).reduce((a, p) => a + statsOf(g, p).cargo, 0);
 }
 
 export const cargoCount = (c: Cargo) => Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
