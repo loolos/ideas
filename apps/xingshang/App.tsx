@@ -34,6 +34,7 @@ import {
   finishSale,
   foodCost,
   goodsHere,
+  luxOpen,
   leaveCamp,
   net,
   newGame,
@@ -277,6 +278,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       <p className="xs-muted">
         到{other.name}全部卖掉。路上粮水每段 {foodCost(game)} 银钱，单程约 {food}，记得留一点。
       </p>
+      {!luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
       <div className="xs-list">
         {goods.map((x) => {
           const n = cargo[x.id] ?? 0;
