@@ -490,7 +490,10 @@ export function buyPrice(g: Game, k: GoodId): number {
   return Math.round(GOOD[k].buy * (g.buyMult[k] ?? 1));
 }
 
-export const goodsHere = (g: Game) => GOODS.filter((x) => x.from === CITIES[g.pos].id);
+/** Luxury goods reach the market from this round trip on. */
+export const LUX_FROM_TRIP = 3;
+export const luxOpen = (g: Game) => g.trip >= LUX_FROM_TRIP;
+export const goodsHere = (g: Game) => GOODS.filter((x) => x.from === CITIES[g.pos].id && (!x.lux || luxOpen(g)));
 
 export function setTeam(g0: Game, team: PersonId[]): Game {
   return { ...g0, team, phase: 'load', buyMult: g0.phase === 'draft' ? {} : g0.buyMult };
