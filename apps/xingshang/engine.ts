@@ -36,8 +36,17 @@ export interface CardResult {
   /** 'ok' = blocked or good, 'bad' = took the loss, 'meh' = loss but nothing to lose. */
   tone: 'ok' | 'bad' | 'good';
   rested?: PersonId[];
+  /** A barter the player may take or refuse. */
+  offer?: Offer;
   /** The caravan right after this card, for the live roster. */
   after?: Pick<Game, 'money' | 'cargo' | 'hurt' | 'resting' | 'charges'>;
+}
+
+export interface Offer {
+  give: GoodId;
+  n: number;
+  get: GoodId;
+  m: number;
 }
 
 export interface LegResult {
@@ -232,7 +241,7 @@ function cardWeight(g: Game, c: EventCard): number {
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   const here = active(g);
-  let pool = EVENTS.filter((c) => !c.lux && (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
+  let pool = EVENTS.filter((c) => !c.lux && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
@@ -240,6 +249,8 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
     out.push(c);
     pool = pool.filter((x) => x !== c);
   }
+  // A barter is decided by the player after the leg's other cards, so it always comes last.
+  out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
   // Luxury goods catch eyes: half the time an extra card comes for them.
   if (rng() < luxChance(g.cargo)) {
     const lux = EVENTS.filter((c) => c.lux);
@@ -298,12 +309,24 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         const have = (Object.keys(g.cargo) as GoodId[]).sort((a, b) => GOOD[b].sell - GOOD[a].sell);
         if (!have.length) return { card: card.id, outcome: '可惜驮子是空的', tone: 'good' };
         const k = have[0];
-        const price = Math.round(GOOD[k].sell * (1 + sellBonus(g)));
+        // A buyer on the road pays a little over the usual price, and not always the same.
+        const price = Math.round(GOOD[k].sell * (1.05 + rng() * 0.2) * (1 + sellBonus(g)));
         g.cargo[k] = (g.cargo[k] ?? 0) - 1;
         if (!g.cargo[k]) delete g.cargo[k];
         g.money += price;
         stats.earned += price;
-        return { card: card.id, outcome: `卖掉 1 驮${GOOD[k].name}，得 ${price} 银钱`, tone: 'good' };
+        return { card: card.id, outcome: `卖掉 1 驮${GOOD[k].name}，得 ${price} 银钱（平常约 ${GOOD[k].sell}）`, tone: 'good' };
+      }
+      case 'barter': {
+        const get = card.offers!;
+        const have = (Object.keys(g.cargo) as GoodId[]).filter((k) => k !== get && (g.cargo[k] ?? 0) > 0);
+        if (!have.length) return { card: card.id, outcome: '可惜驮子是空的，换不成', tone: 'good' };
+        const give = have[Math.floor(rng() * have.length)];
+        const n = Math.min(g.cargo[give] ?? 0, 1 + Math.floor(rng() * 3));
+        // Worth roughly 0.9 to 1.5 times what you give, at the usual prices.
+        const m = Math.max(1, Math.round((n * GOOD[give].sell * (0.9 + rng() * 0.6)) / GOOD[get].sell));
+        const offer: Offer = { give, n, get, m };
+        return { card: card.id, outcome: offerText(offer), tone: 'good', offer };
       }
     }
     return { card: card.id, outcome: '', tone: 'good' };
@@ -415,6 +438,22 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     if (rested.length) parts.push(`${rested.map((p) => NAME[p]).join('、')}病倒离队，下一趟也去不了`);
   }
   return { card: card.id, outcome: parts.join('；') || '有惊无险', tone: 'bad', rested };
+}
+
+export function offerText(o: Offer): string {
+  return `想用 ${o.m} 驮${GOOD[o.get].name}（约值 ${o.m * GOOD[o.get].sell}）换你 ${o.n} 驮${GOOD[o.give].name}（约值 ${o.n * GOOD[o.give].sell}）`;
+}
+
+/** Takes a barter after the leg. Does nothing if the goods are no longer there. */
+export function barter(g0: Game, o: Offer): Game {
+  if ((g0.cargo[o.give] ?? 0) < o.n) return g0;
+  const g: Game = structuredClone(g0);
+  g.cargo[o.give] = (g.cargo[o.give] ?? 0) - o.n;
+  if (!g.cargo[o.give]) delete g.cargo[o.give];
+  g.cargo[o.get] = (g.cargo[o.get] ?? 0) + o.m;
+  const last = g.log?.[g.log.length - 1];
+  g.log = [...(g.log ?? []), { from: last?.from ?? g.pos, to: last?.to ?? g.pos, tone: 'note', text: `换了：${o.n} 驮${GOOD[o.give].name} → ${o.m} 驮${GOOD[o.get].name}` }];
+  return g;
 }
 
 /** Walks one leg. Returns the result and the game after it; `g` is not changed. */

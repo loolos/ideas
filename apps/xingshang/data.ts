@@ -267,7 +267,11 @@ export interface EventCard {
   /** Only drawn, as an extra card, while the caravan carries luxury goods. */
   lux?: boolean;
   /** Good card effect. */
-  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money';
+  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter';
+  /** Only drawn from this round trip on. */
+  fromTrip?: number;
+  /** Barter cards: the road good offered. */
+  offers?: GoodId;
   amount?: number;
   /** Trait cards: only drawn when one of these people is in the caravan. */
   who?: PersonId[];
@@ -277,6 +281,28 @@ export interface EventCard {
 }
 
 export const EVENTS: EventCard[] = [
+  {
+    id: 'yushang',
+    name: '于阗玉商',
+    cat: 'good',
+    legs: [4, 5],
+    fromTrip: 4,
+    good: 'barter',
+    offers: 'yu',
+    text: '一个从于阗来的玉商在驿站摊开一包璞玉。他不要钱，只要货。',
+    history: '于阗（今和田）产玉，自汉代起就经丝路东运中原；唐代于阗玉仍是西域贡品和商货。',
+  },
+  {
+    id: 'naosha',
+    name: '龟兹硇砂',
+    cat: 'good',
+    legs: [3, 4],
+    fromTrip: 4,
+    good: 'barter',
+    offers: 'nao',
+    text: '龟兹城外的山民背来几袋硇砂，想换些路上用得着的东西。',
+    history: '龟兹一带的山中出产硇砂；吐鲁番出土的天宝二年（743）交河郡市估案里列有硇砂的市价。',
+  },
   {
     id: 'luxiang',
     name: '财露了白',
@@ -466,7 +492,7 @@ export const EVENTS: EventCard[] = [
     why: '队里有人会说突厥话',
     text: '路边是突厥牧民的帐篷。用突厥话一攀谈，牧民拿马和皮子换了你一驮货，价钱公道。',
     good: 'buyer',
-    goodText: '当场按终点价卖掉 1 驮',
+    goodText: '当场卖掉 1 驮，出价比终点还高一点',
     history: '突厥语是草原和西域通行的语言，粟特商人多兼通。',
   },
   {
@@ -526,18 +552,19 @@ export const EVENTS: EventCard[] = [
     legs: [],
     text: '一位赶路的胡商看中了你的货，当场出了个好价。',
     good: 'buyer',
-    goodText: '当场按终点价卖掉 1 驮',
+    goodText: '当场卖掉 1 驮，出价比终点还高一点',
     history: '路上互市，见货就买卖。',
   },
 ];
 
-export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese';
+export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese' | 'yu' | 'nao';
 
 export interface Good {
   id: GoodId;
   name: string;
   /** Where it is bought. */
-  from: 'changan' | 'samarkand';
+  /** Where it is bought; 'road' goods are only got by barter on the way and sell at either end. */
+  from: 'changan' | 'samarkand' | 'road';
   buy: number;
   sell: number;
   note: string;
@@ -593,6 +620,8 @@ export const GOODS: Good[] = [
     note: '粟特银匠打的杯盘，长安贵人宴席上常见，也是送礼的硬通货。',
   },
   { id: 'sese', name: '瑟瑟', from: 'samarkand', buy: 260, sell: 540, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
+  { id: 'yu', name: '于阗玉', from: 'road', buy: 0, sell: 220, note: '于阗河里捞出的璞玉，长安、撒马尔罕都抢着要。' },
+  { id: 'nao', name: '硇砂', from: 'road', buy: 0, sell: 110, note: '龟兹山里采的硇砂，能入药，也是银匠焊接用的药粉。' },
 ];
 
 export const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g])) as Record<GoodId, Good>;
@@ -648,7 +677,7 @@ export const START_MONEY = 600;
 /** Earned by the shop in Chang'an's West Market while the caravan is away. */
 export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;
-export const TRIPS = 3;
+export const TRIPS = 6;
 /** Silver spent on food and water per leg. */
 export const FOOD = 5;
 /** Skill slots of a blocker at level 1..3: each slot stops one bad card per one-way journey. */
@@ -656,10 +685,10 @@ export const FOOD = 5;
 export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
-  { min: 4000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
-  { min: 2000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
-  { min: 0, name: '行商', text: '三趟走下来，有赚，够一家人过日子。' },
-  { min: -Infinity, name: '折本客', text: '这条路太难走了，三趟下来连本都没保住。' },
+  { min: 11000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 6000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
+  { min: 0, name: '行商', text: '六趟走下来，有赚，够一家人过日子。' },
+  { min: -Infinity, name: '折本客', text: '这条路太难走了，六趟下来连本都没保住。' },
 ];
 
 /** 阅历 needed for level 2 and level 3. Paid from the person's own 阅历 first, then from the shared pool. */
@@ -708,6 +737,31 @@ export const SITUATIONS: Situation[] = [
     weight: { tubo: 4, guosuo: 2.5, daxue: 2, chunhong: 2, dashi: 0.5 },
     expect: ['official', 'bandit', 'weather'],
     fine: 30,
+  },
+  {
+    years: '738—739',
+    title: '苏禄被杀，突骑施大乱',
+    text: '突骑施可汗苏禄被部将杀死，各部互相攻杀，散兵游勇满碛西都是。唐军趁乱西进。',
+    history: '738 年苏禄被突骑施大首领所杀，部落分裂；739 年碛西节度使盖嘉运攻破碎叶，擒突骑施可汗吐火仙。',
+    weight: { mazei: 3, tuqishi: 2, dashi: 1 },
+    expect: ['bandit'],
+  },
+  {
+    years: '740—741',
+    title: '碎叶既平，商路复通',
+    text: '碎叶平定后，西边难得安静，胡商结伴而来，路上处处有人问价。只是驿路上人多，疫病也跟着多了。',
+    history: '739 年唐军擒吐火仙后，册立阿史那昕为突骑施可汗，碛西一度安定。',
+    weight: { jieban: 2.5, hushang: 2, liji: 2.5, toutong: 1.5, mazei: 0.5, tuqishi: 0.4 },
+    expect: ['disease'],
+  },
+  {
+    years: '742—743',
+    title: '天宝改元，关津加税',
+    text: '新皇改元天宝，长安大兴土木，关津税钱一加再加。吐蕃又在河西、陇右屡屡寇边。',
+    history: '742 年改元天宝；天宝初年唐与吐蕃在河西、陇右连年交战。',
+    weight: { guosuo: 2.5, zhengdiao: 2.5, tubo: 2.5 },
+    expect: ['official', 'bandit'],
+    fine: 40,
   },
 ];
 
