@@ -303,7 +303,7 @@ export const EVENTS: EventCard[] = [
     cat: 'bandit',
     legs: [3, 5],
     text: '沙梁后面冲出一伙骑马的人，脸蒙着布，直奔驮子。',
-    loss: { cargo: 1, money: 30 },
+    loss: { cargo: 2, money: 30 },
     history: '敦煌莫高窟第 420 窟壁画画有商队遇盗的场面。',
   },
   {
@@ -312,7 +312,7 @@ export const EVENTS: EventCard[] = [
     cat: 'bandit',
     legs: [2],
     text: '祁连山口下来一队吐蕃游骑，在河西道上截住了驼队。',
-    loss: { cargo: 1, hurt: 1 },
+    loss: { cargo: 2, hurt: 1 },
     history: '727 年吐蕃攻陷瓜州，此后常从祁连山南侵扰河西。',
   },
   {
@@ -321,7 +321,7 @@ export const EVENTS: EventCard[] = [
     cat: 'bandit',
     legs: [4, 6],
     text: '突骑施的骑兵从天山北面过来，见商队就要「借」货。',
-    loss: { cargo: 1, money: 40 },
+    loss: { cargo: 2, money: 40 },
     history: '突骑施可汗苏禄在 720—730 年代多次抄掠安西四镇。',
   },
   {
@@ -330,7 +330,7 @@ export const EVENTS: EventCard[] = [
     cat: 'bandit',
     legs: [6],
     text: '撒马尔罕城外大食兵和粟特人又打起来了，溃兵在路上见什么抢什么。',
-    loss: { cargo: 1, hurt: 1 },
+    loss: { cargo: 2, hurt: 1 },
     history: '撒马尔罕 712 年被大食占据；731 年突骑施与大食在城外隘口激战。',
   },
   {
@@ -348,7 +348,7 @@ export const EVENTS: EventCard[] = [
     cat: 'official',
     legs: [4, 5],
     text: '镇上军粮不够，镇将要征用驮畜运粮。',
-    loss: { cargo: 1 },
+    loss: { cargo: 2 },
     history: '安西驻军常就地征用商旅的牲畜和物资。',
   },
   {
@@ -357,7 +357,7 @@ export const EVENTS: EventCard[] = [
     cat: 'weather',
     legs: [2, 3, 5],
     text: '天边一道黄墙压过来，骆驼先伏地埋下了鼻子。',
-    loss: { cargo: 1, hurt: 1 },
+    loss: { cargo: 2, hurt: 1 },
     history: '《北史·西域传》说大碛中热风将至，只有老驼知道，会鸣叫聚立、把口鼻埋进沙里。',
   },
   {
@@ -393,7 +393,7 @@ export const EVENTS: EventCard[] = [
     cat: 'weather',
     legs: [6],
     text: '葱岭上的雪一夜没过膝盖，有骆驼滑下了山崖。',
-    loss: { cargo: 2, hurt: 1 },
+    loss: { cargo: 3, hurt: 1 },
     history: '葱岭终年积雪，玄奘说这里「冰雪所聚」。',
   },
   {
@@ -420,7 +420,7 @@ export const EVENTS: EventCard[] = [
     cat: 'disease',
     legs: [2, 5],
     text: '几峰骆驼掉毛生疮，驮子压上去就跪下不起。',
-    loss: { cargo: 1 },
+    loss: { cargo: 2 },
     history: '骆驼疥癣是商队常见的畜病。',
   },
   {
@@ -644,9 +644,9 @@ export const MARKETS: MarketCard[] = [
   { id: 'pingchang-c', name: '平常年景', city: 'changan', text: '市面平稳，价钱照旧。' },
 ];
 
-export const START_MONEY = 500;
+export const START_MONEY = 600;
 /** Earned by the shop in Chang'an's West Market while the caravan is away. */
-export const SHOP_INCOME = 100;
+export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;
 export const TRIPS = 3;
 /** Silver spent on food and water per leg. */
@@ -656,8 +656,8 @@ export const FOOD = 5;
 export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
-  { min: 5000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
-  { min: 3000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
+  { min: 4000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 2000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
   { min: 0, name: '行商', text: '三趟走下来，有赚，够一家人过日子。' },
   { min: -Infinity, name: '折本客', text: '这条路太难走了，三趟下来连本都没保住。' },
 ];
