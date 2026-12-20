@@ -7,6 +7,8 @@ import {
   MEMBER_XP,
   UPGRADE_XP,
   POOL_PER_TRIP,
+  SEAT_COST,
+  SEAT_FROM_TRIP,
   CITIES,
   EVENTS,
   GOOD,
@@ -37,6 +39,9 @@ import {
   foodCost,
   goodsHere,
   barter,
+  buySeat,
+  canBuySeat,
+  teamSize,
   met,
   recruit,
   luxOpen,
@@ -784,10 +789,21 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
 
 function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => void; onDone: (g: Game, team: PersonId[]) => void }) {
   const [g, setG] = useState(() => enterCamp(game));
+  // Save the camp at once so a reload keeps who is away.
+  useEffect(() => {
+    if (g !== game && game.campTrip !== game.trip) onChange(g);
+  }, [g, game, onChange]);
   const [introSeen, setIntroSeen] = usePersistentState(storage, 'camp-intro-v1', false);
   const [team, setTeamState] = useState<PersonId[]>(() => g.team);
   const trip = game.trips[game.trips.length - 1];
-  const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < 3 ? [...t, id] : t));
+  // Never more seats than people who can go, or the caravan could not leave.
+  const size = Math.min(teamSize(g), PEOPLE.filter((p) => met(g, p.id) && !unavailable(g).includes(p.id)).length);
+  const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < size ? [...t, id] : t));
+  const doBuySeat = () => {
+    const next = buySeat(g);
+    setG(next);
+    onChange(next);
+  };
   const doUpgrade = (p: PersonId, choice: string) => {
     const next = upgrade(g, p, choice);
     setG(next);
@@ -825,6 +841,25 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         <span>{g.recovering?.length ? `${g.recovering.map((p) => PERSON[p].name).join('、')}在养病，这一趟去不了` : '大家都好好的'}</span>
       </div>
       <SituationBox trip={game.trip + 1} />
+      {game.trip >= SEAT_FROM_TRIP && (
+        <div className="xs-pool">
+          {g.seat ? (
+            <span>
+              <b>添了一峰骆驼</b>：驼队从此能带 4 个人。
+            </span>
+          ) : (
+            <>
+              <span>
+                <b>添一峰骆驼</b> · {SEAT_COST} 银钱
+              </span>
+              <span className="xs-small xs-muted">买一峰好骆驼，配齐鞍具、水囊和帐篷，驼队从此多带一个人（只能买一次）。买了就少了本钱装货。</span>
+              <button type="button" className="xs-btn" disabled={!canBuySeat(g)} onClick={doBuySeat}>
+                {canBuySeat(g) ? `花 ${SEAT_COST} 买下` : `钱不够，还差 ${SEAT_COST - g.money}`}
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <div className="xs-pool">
         <span>
           公共阅历 <b>{g.pool}</b>
@@ -868,8 +903,8 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         })}
       </div>
       <div className="xs-sticky">
-        <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== 3} onClick={() => onDone(g, team)}>
-          {team.length === 3 ? `第 ${game.trip + 1} 趟，去装货` : team.length > 3 ? `多了 ${team.length - 3} 人，只能带 3 个` : `已选 ${team.length}/3`}
+        <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== size} onClick={() => onDone(g, team)}>
+          {team.length === size ? `第 ${game.trip + 1} 趟，去装货` : team.length > size ? `多了 ${team.length - size} 人，只能带 ${size} 个` : `已选 ${team.length}/${size}`}
         </button>
       </div>
     </div>

@@ -12,6 +12,8 @@ import {
   RECRUIT_CITY,
   RECRUIT_TRIP,
   RECRUITS,
+  SEAT_COST,
+  SEAT_FROM_TRIP,
   SHOP_INCOME,
   HURT_COST,
   SITUATIONS,
@@ -108,6 +110,10 @@ export interface Game {
   recovering?: PersonId[];
   /** Kept home by family or official business for the next round trip. */
   away?: PersonId;
+  /** The round trip whose camp has been set up, so a reload does not roll it again. */
+  campTrip?: number;
+  /** Bought the extra camel: the caravan takes four people. */
+  seat?: boolean;
   /** Who joined on the road, if anyone. */
   recruit?: PersonId;
   /** The next bad card is stopped; holds which good card gave the help, true for old saves. */
@@ -445,6 +451,16 @@ export function offerText(o: Offer): string {
   return `想用 ${o.m} 驮${GOOD[o.get].name}（约值 ${o.m * GOOD[o.get].sell}）换你 ${o.n} 驮${GOOD[o.give].name}（约值 ${o.n * GOOD[o.give].sell}）`;
 }
 
+/** How many people may leave Chang'an with the caravan. */
+export const teamSize = (g: Game) => (g.seat ? 4 : 3);
+export const canBuySeat = (g: Game) => !g.seat && g.phase === 'camp' && g.trip >= SEAT_FROM_TRIP && g.money >= SEAT_COST;
+
+/** One-time purchase in camp: a camel and its gear, one more seat for good. */
+export function buySeat(g0: Game): Game {
+  if (!canBuySeat(g0)) return g0;
+  return { ...g0, seat: true, money: g0.money - SEAT_COST };
+}
+
 /** Someone met on the road joins the caravan at once, as an extra member for the rest of this round trip. */
 export function recruit(g0: Game, p: PersonId): Game {
   if (g0.recruit || !RECRUITS.includes(p)) return g0;
@@ -598,7 +614,10 @@ function cargoCost(g: Game): number {
 }
 
 export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
+  // Already done for this camp (the page was reloaded): keep who is away and who is sick.
+  if (g0.campTrip === g0.trip) return g0;
   const g: Game = structuredClone(g0);
+  g.campTrip = g.trip;
   g.recovering = g.resting;
   g.resting = [];
   g.hurt = {};
