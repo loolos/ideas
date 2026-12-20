@@ -23,7 +23,9 @@ const appIds = existsSync('apps')
   ? readdirSync('apps', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
   : [];
 const pages = [{ name: 'hub', path: '' }, ...appIds.map((id) => ({ name: id, path: `apps/${id}/` }))];
-const only = process.argv[2];
+// Page names to check (hub and/or app ids); none means every page.
+const only = process.argv.slice(2);
+const wanted = (name) => only.length === 0 || only.includes(name);
 
 const browser = await chromium.launch(
   process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
@@ -132,7 +134,7 @@ async function walk(name, path, width) {
 }
 
 const jobs = pages
-  .filter((p) => !only || only === p.name)
+  .filter((p) => wanted(p.name))
   .flatMap(({ name, path }) => WIDTHS.map((width) => () => walk(name, path, width)));
 const workers = Math.max(1, Number(process.env.CONCURRENCY) || availableParallelism());
 await Promise.all(
@@ -147,4 +149,4 @@ if (problems.size) {
   for (const [msg, step] of [...problems].sort(([a], [b]) => a.localeCompare(b))) console.error(`  - ${msg}${step === '-' ? '' : ` (after ${step} click(s))`}`);
   process.exit(1);
 }
-console.log(`Phone layout OK: ${pages.filter((p) => !only || p.name === only).length} page(s) at ${WIDTHS.join(', ')}px`);
+console.log(`Phone layout OK: ${pages.filter((p) => wanted(p.name)).length} page(s) at ${WIDTHS.join(', ')}px`);

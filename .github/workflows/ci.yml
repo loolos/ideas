@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The PR merge commit and its first parent (the base), to see what changed.
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -27,7 +30,10 @@ jobs:
           npx playwright install --with-deps chromium
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ideas/ >/dev/null && break; sleep 1; done
-          npm run check:mobile
+          # Only the hub and the apps this PR changes, unless it changes shared code.
+          PAGES=$(node tools/changed-pages.mjs HEAD^1 HEAD)
+          echo "Pages to check: ${PAGES:-all}"
+          npm run check:mobile -- $PAGES
         env:
           BASE_PATH: /ideas/
           BASE_URL: http://localhost:4173/ideas/
