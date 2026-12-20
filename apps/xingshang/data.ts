@@ -1009,15 +1009,16 @@ export const GOODS: Good[] = [
     note: '拔汗那（今费尔干纳）的好马，唐人视为汗血马的后代，长安贵人争相购买。',
   },
   {
+    // id 'di' kept so saves from the 底也伽 days still load.
     id: 'di',
-    name: '底也伽',
+    name: '拂菻金钱',
     from: 'samarkand',
     buy: 170,
     sell: 320,
     fromTrip: 6,
-    use: 'disease',
-    useText: '没人挡疾病时，用 1 份入药，没人受伤',
-    note: '拂菻、波斯传来的解毒药，用多种药材炼成。唐人见过它的记载，说能治百病。',
+    use: 'bandit',
+    useText: '没人挡盗匪时，拿 1 袋金钱当买路钱',
+    note: '拂菻（东罗马）的金币，在西域辗转流通。唐墓里常出土这种金币，长安人当宝贝收藏。',
   },
 ];
 
