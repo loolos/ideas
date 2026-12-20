@@ -1,6 +1,5 @@
 import {
   BASE_CAPACITY,
-  BLOCKER,
   CITIES,
   EVENTS,
   FOOD,
@@ -8,14 +7,14 @@ import {
   GOODS,
   HARD_LEGS,
   MARKETS,
+  PERSON,
   SHOP_INCOME,
   HURT_COST,
   SITUATIONS,
-  SLOTS,
   START_MONEY,
   TRIPS,
   UPGRADE,
-  type Category,
+  type BlockCategory,
   type EventCard,
   type GoodId,
   type MarketCard,
@@ -104,7 +103,6 @@ export interface LogEntry {
   text: string;
 }
 
-const PERSON_BLOCKS = new Set<PersonId>(Object.values(BLOCKER));
 
 const ZERO = { camel: 0, smith: 0, guard: 0, interp: 0, guide: 0, doctor: 0 } as Record<PersonId, number>;
 
@@ -150,7 +148,7 @@ export function foodCost(): number {
   return FOOD;
 }
 
-export const slots = (g: Game, p: PersonId) => SLOTS[g.level[p] - 1];
+export const slots = (g: Game, p: PersonId) => PERSON[p].slots[g.level[p] - 1];
 export const chargesLeft = (g: Game, p: PersonId) => g.charges?.[p] ?? slots(g, p);
 export const situation = (g: Game) => SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
 
@@ -232,7 +230,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         const any = Object.values(g.hurt).some((h) => h);
         g.hurt = {};
         g.charges = {};
-        return { card: card.id, outcome: any ? '受伤的人都好了，技能槽补满' : '大家睡了个好觉，技能槽补满', tone: 'good' };
+        return { card: card.id, outcome: any ? '受伤的人都好了，技能格补满' : '大家睡了个好觉，技能格补满', tone: 'good' };
       }
       case 'festival':
         g.festival = true;
@@ -251,25 +249,27 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     }
     return { card: card.id, outcome: '', tone: 'good' };
   }
-  const cat = card.cat as Exclude<Category, 'good' | 'trait'>;
+  const cat = card.cat as BlockCategory;
   if (g.convoy) {
     g.convoy = false;
     stats.blocked++;
     return { card: card.id, blockedBy: 'convoy', outcome: '同行的驼队人多，一起挡住了', tone: 'ok' };
   }
-  const who = BLOCKER[cat];
-  const here = active(g).includes(who);
+  // Everyone on the road who can block this kind; slots are shared across all kinds a person blocks.
+  const able = active(g).filter((p) => PERSON[p].blocks.includes(cat));
+  const who = able.find((p) => chargesLeft(g, p) > 0) ?? able[0];
+  const here = who !== undefined;
   if (here && chargesLeft(g, who) > 0) {
     g.charges = { ...g.charges, [who]: chargesLeft(g, who) - 1 };
     g.xp[who]++;
     stats.blocked++;
     const left = chargesLeft(g, who);
-    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了（技能槽还剩 ${left} 格）`, tone: 'ok' };
+    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了（技能格还剩 ${left} 格）`, tone: 'ok' };
   }
   stats.hit++;
   const loss = card.loss ?? {};
   const parts: string[] = [];
-  if (here) parts.push(`${NAME[who]}的技能槽用完了`);
+  if (here) parts.push(`${NAME[who]}的技能格用完了`);
   let cargoN = loss.cargo ?? 0;
   const smith = lv(g, 'smith');
   if (cargoN && cat === 'weather' && smith) {
@@ -306,7 +306,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       } else {
         g.hurt[p] = Math.min(h, 1);
         // A hurt blocker loses one skill slot for the rest of this one-way journey.
-        if (PERSON_BLOCKS.has(p) && chargesLeft(g, p) > 0) {
+        if (slots(g, p) > 0 && chargesLeft(g, p) > 0) {
           g.charges = { ...g.charges, [p]: chargesLeft(g, p) - 1 };
           lostSlot.push(p);
         }

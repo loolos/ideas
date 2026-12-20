@@ -171,9 +171,29 @@ function PersonCard({
             {p.name} <span className="xs-muted">{p.role}</span>
             <span className="xs-lv">{l} 级</span>
           </span>
-          <span className="xs-person__skill">
-            {p.skill[l - 1]} {p.blocks && <Slots game={{ ...game, charges: {} }} id={id} />}
-          </span>
+          {p.blocks.length > 0 && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">能挡</span>
+              {p.blocks.map((c) => (
+                <span key={c} className={`xs-chip xs-chip--${c}`}>
+                  {CATEGORY_NAME[c]}
+                </span>
+              ))}
+            </span>
+          )}
+          {p.blocks.length > 0 && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">技能格</span>
+              <Slots game={{ ...game, charges: {} }} id={id} />
+              <span className="xs-muted">{slots(game, id)} 格</span>
+            </span>
+          )}
+          {p.perk && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">本事</span>
+              <span className="xs-person__skill">{p.perk[l - 1]}</span>
+            </span>
+          )}
           <span className="xs-person__bio">{p.bio}</span>
           <span className="xs-person__meta">
             {p.languages} · {p.culture} · {p.ride}
@@ -201,7 +221,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
     <div className="xs-page">
       <h2>挑 3 位伙伴</h2>
       <SituationBox trip={1} />
-      <p className="xs-muted">每人只有一个本事：多装货，或者专门对付一类坏事（盗匪、官府、天气、疾病）。挡灾的人有技能槽，每格挡一次，到了终点补满。3 个人挡不全，看清时局再押重点。</p>
+      <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，到了终点补满，受伤掉一格。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
       <div className="xs-list">
         {PEOPLE.map((p) => (
           <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
@@ -467,12 +487,21 @@ function Strip({ from, to, t }: { from: number; to: number; t: number }) {
   );
 }
 
+/** What the next level adds, e.g. "技能格 2→3" or "驮位 +3→+4". */
+function upgradeGain(id: PersonId, level: number): string {
+  const p = PERSON[id];
+  const parts: string[] = [];
+  if (p.slots[level] > p.slots[level - 1]) parts.push(`技能格 ${p.slots[level - 1]}→${p.slots[level]}`);
+  if (p.perk && p.perk[level] !== p.perk[level - 1]) parts.push(`本事变为「${p.perk[level]}」`);
+  return parts.join('，');
+}
+
 function Slots({ game, id }: { game: Game; id: PersonId }) {
-  if (!PERSON[id].blocks) return null;
   const total = slots(game, id);
+  if (!total) return null;
   const left = Math.min(total, chargesLeft(game, id));
   return (
-    <span className="xs-slots" aria-label={`技能槽 ${left}/${total}`}>
+    <span className="xs-slots" aria-label={`技能格 ${left}/${total}`}>
       {Array.from({ length: total }, (_, i) => (
         <i key={i} className={i < left ? 'xs-slot xs-slot--on' : 'xs-slot'} />
       ))}
@@ -657,6 +686,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               extra={
                 <div className="xs-up">
                   <span className="xs-small">阅历 {g.xp[p.id]}</span>
+                  {u.cost && <span className="xs-small xs-muted">{upgradeGain(p.id, g.level[p.id])}</span>}
                   {u.cost ? (
                     <button type="button" className="xs-btn xs-btn--small" disabled={!u.ok} onClick={() => doUpgrade(p.id)}>
                       升到 {g.level[p.id] + 1} 级：{u.cost.xp} 阅历 + {u.cost.money} 银钱

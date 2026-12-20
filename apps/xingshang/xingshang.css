@@ -901,3 +901,16 @@ button {
 .xs-card__why .xs-face {
   font-size: 11px !important;
 }
+
+.xs-attr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.xs-attr__k {
+  font-size: 12px;
+  color: var(--xs-muted);
+  min-width: 3.5em;
+}

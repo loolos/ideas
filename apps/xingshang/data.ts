@@ -15,11 +15,15 @@ export interface Person {
   languages: string;
   culture: string;
   ride: string;
-  /** What the person does, per level 1..3. Blockers stop one card per slot. */
-  skill: [string, string, string];
-  /** Event category this person blocks, if any. */
-  blocks?: Category;
+  /** Disaster kinds this person can block. Later upgrades may add more; they all share one pool of slots. */
+  blocks: BlockCategory[];
+  /** Skill slots per level 1..3: each slot blocks one card, refilled at the end of a one-way journey. */
+  slots: [number, number, number];
+  /** Any other ability, per level 1..3. */
+  perk?: [string, string, string];
 }
+
+export type BlockCategory = Exclude<Category, 'good' | 'trait'>;
 
 export const LEADER = {
   name: '康拂耽延',
@@ -40,7 +44,9 @@ export const PEOPLE: Person[] = [
     languages: '突厥语、几句粟特语',
     culture: '突厥，拜腾格里',
     ride: '双峰驼',
-    skill: ['驮位 +3', '驮位 +4', '驮位 +5'],
+    blocks: [],
+    slots: [0, 0, 0],
+    perk: ['驮位 +3', '驮位 +4', '驮位 +5'],
   },
   {
     id: 'smith',
@@ -52,7 +58,9 @@ export const PEOPLE: Person[] = [
     languages: '粟特语、汉语',
     culture: '祆教',
     ride: '骑驴',
-    skill: ['驮位 +2，天气丢货减半', '驮位 +3，天气丢货减半', '驮位 +3，天气不丢货'],
+    blocks: [],
+    slots: [0, 0, 0],
+    perk: ['驮位 +2，天气丢货减半', '驮位 +3，天气丢货减半', '驮位 +3，天气不丢货'],
   },
   {
     id: 'guard',
@@ -64,8 +72,8 @@ export const PEOPLE: Person[] = [
     languages: '汉语、军中突厥语',
     culture: '汉人，信佛',
     ride: '骑马',
-    skill: ['挡盗匪 2 格', '挡盗匪 3 格', '挡盗匪 4 格'],
-    blocks: 'bandit',
+    blocks: ['bandit'],
+    slots: [2, 3, 4],
   },
   {
     id: 'interp',
@@ -77,8 +85,9 @@ export const PEOPLE: Person[] = [
     languages: '粟特语、汉语、突厥语、龟兹语',
     culture: '祆教',
     ride: '骑马',
-    skill: ['挡官府 2 格，卖价 +10%', '挡官府 3 格，卖价 +15%', '挡官府 4 格，卖价 +20%'],
-    blocks: 'official',
+    blocks: ['official'],
+    slots: [2, 3, 4],
+    perk: ['卖价 +10%', '卖价 +15%', '卖价 +20%'],
   },
   {
     id: 'guide',
@@ -90,8 +99,8 @@ export const PEOPLE: Person[] = [
     languages: '龟兹语、汉语、粟特语',
     culture: '龟兹佛教',
     ride: '牵驴步行',
-    skill: ['挡天气 2 格', '挡天气 3 格', '挡天气 4 格'],
-    blocks: 'weather',
+    blocks: ['weather'],
+    slots: [2, 3, 4],
   },
   {
     id: 'doctor',
@@ -103,19 +112,13 @@ export const PEOPLE: Person[] = [
     languages: '叙利亚语、波斯语、汉语',
     culture: '景教',
     ride: '骑驴',
-    skill: ['挡疾病 2 格', '挡疾病 3 格', '挡疾病 4 格'],
-    blocks: 'disease',
+    blocks: ['disease'],
+    slots: [2, 3, 4],
   },
 ];
 
 export const PERSON = Object.fromEntries(PEOPLE.map((p) => [p.id, p])) as Record<PersonId, Person>;
 
-export const BLOCKER: Record<Exclude<Category, 'good' | 'trait'>, PersonId> = {
-  bandit: 'guard',
-  official: 'interp',
-  weather: 'guide',
-  disease: 'doctor',
-};
 
 export const CATEGORY_NAME: Record<Category, string> = {
   bandit: '盗匪',
@@ -347,7 +350,7 @@ export const EVENTS: EventCard[] = [
     why: '白苏伐是龟兹人，家里供养过石窟',
     text: '白苏伐带驼队住进他家供养的石窟寺，僧人煎了药汤，还帮着补好了鞍子。',
     good: 'heal',
-    goodText: '受伤的人都好了，技能槽补满',
+    goodText: '受伤的人都好了，技能格补满',
     history: '白（帛）是龟兹王族之姓；克孜尔等石窟多由当地贵族供养。',
   },
   {
@@ -514,7 +517,6 @@ export const TRIPS = 3;
 /** Silver spent on food and water per leg. */
 export const FOOD = 5;
 /** Skill slots of a blocker at level 1..3: each slot stops one bad card per one-way journey. */
-export const SLOTS = [2, 3, 4];
 /** Silver for medicine each time someone is hurt. */
 export const HURT_COST = 25;
 
