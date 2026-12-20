@@ -30,7 +30,7 @@ export type Cargo = Partial<Record<GoodId, number>>;
 export interface CardResult {
   card: string;
   /** Who stopped a bad card: a person, or the convoy. */
-  blockedBy?: PersonId | 'convoy';
+  blockedBy?: PersonId | 'convoy' | 'goods';
   /** Plain line of what happened to the caravan. */
   outcome: string;
   /** 'ok' = blocked or good, 'bad' = took the loss, 'meh' = loss but nothing to lose. */
@@ -91,7 +91,8 @@ export interface Game {
   resting: PersonId[];
   /** Fell sick on the last round trip: cannot join the next one. */
   recovering?: PersonId[];
-  convoy: boolean;
+  /** The next bad card is stopped; holds which good card gave the help, true for old saves. */
+  convoy: boolean | string;
   festival: boolean;
   /** Skill slots left on this one-way journey. */
   charges?: Partial<Record<PersonId, number>>;
@@ -238,15 +239,27 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
     pool = pool.filter((x) => x !== c);
   }
   // Luxury goods catch eyes: half the time an extra card comes for them.
-  if (hasLux(g.cargo) && rng() < LUX_CHANCE) {
+  if (rng() < luxChance(g.cargo)) {
     const lux = EVENTS.filter((c) => c.lux);
     out.push(lux[Math.floor(rng() * lux.length)]);
   }
   return out;
 }
 
-export const LUX_CHANCE = 0.5;
-export const hasLux = (c: Cargo) => (Object.keys(c) as GoodId[]).some((k) => GOOD[k].lux && (c[k] ?? 0) > 0);
+/** Chance per leg of an extra 招眼 card: the larger the luxury share of the load, the likelier. */
+export function luxChance(c: Cargo): number {
+  const total = cargoCount(c);
+  const lux = (Object.keys(c) as GoodId[]).reduce((a, k) => a + (GOOD[k].lux ? (c[k] ?? 0) : 0), 0);
+  return total ? (LUX_MAX_CHANCE * lux) / total : 0;
+}
+export const LUX_MAX_CHANCE = 0.8;
+
+/** How each helping card stops the next bad one. */
+const CONVOY_TEXT: Record<string, string> = {
+  jieban: '同行的驼队人多，一起挡住了',
+  jiubu: '安西旧部的老兵还在护送，挡住了',
+  baie: '白额领着走旧道，绕开了',
+};
 
 const NAME: Record<PersonId, string> = {
   camel: '骨咄禄',
@@ -268,7 +281,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         return { card: card.id, outcome: amt >= 0 ? `得 ${amt} 银钱` : paid ? `罚了 ${-paid} 银钱` : '身上没钱，挨了顿骂', tone: amt >= 0 ? 'good' : 'bad' };
       }
       case 'convoy':
-        g.convoy = true;
+        g.convoy = card.id;
         return { card: card.id, outcome: '下一张坏事会自动挡住', tone: 'good' };
       case 'heal': {
         const any = Object.values(g.hurt).some((h) => h);
@@ -295,9 +308,10 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
   }
   const cat = card.cat as BlockCategory;
   if (g.convoy) {
+    const from = g.convoy;
     g.convoy = false;
     stats.blocked++;
-    return { card: card.id, blockedBy: 'convoy', outcome: '同行的驼队人多，一起挡住了', tone: 'ok' };
+    return { card: card.id, blockedBy: 'convoy', outcome: CONVOY_TEXT[String(from)] ?? '有人帮忙，一起挡住了', tone: 'ok' };
   }
   // Everyone on the road who can block this kind; slots are shared across all kinds a person blocks.
   const able = active(g).filter((p) => statsOf(g, p).blocks.includes(cat));
@@ -315,6 +329,15 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     }
     const lootText = loot ? `，缴获 ${loot} 银钱` : '';
     return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了${lootText}（技能格还剩 ${left} 格）`, tone: 'ok' };
+  }
+  // Nobody could block it: spend one load of a good that serves against this kind, if any.
+  const spare = (Object.keys(g.cargo) as GoodId[]).find((k) => GOOD[k].use === cat && (g.cargo[k] ?? 0) > 0);
+  if (spare) {
+    g.cargo[spare] = (g.cargo[spare] ?? 0) - 1;
+    if (!g.cargo[spare]) delete g.cargo[spare];
+    stats.blocked++;
+    const why = here ? `${NAME[who]}的技能格用完了，` : '';
+    return { card: card.id, blockedBy: 'goods', outcome: `${why}用掉 1 驮${GOOD[spare].name}，躲过了`, tone: 'ok' };
   }
   stats.hit++;
   const loss = card.loss ?? {};

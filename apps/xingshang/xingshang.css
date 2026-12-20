@@ -1001,3 +1001,6 @@ button {
   gap: 6px;
   font-size: 14px;
 }
+.xs-ok {
+  color: var(--xs-ok);
+}
