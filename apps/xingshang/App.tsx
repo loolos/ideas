@@ -339,6 +339,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
           );
         })}
       </div>
+      {game.dir === 'out' && <TeamBrief game={game} />}
       <div className="xs-sticky">
         <button
           type="button"
@@ -627,10 +628,10 @@ function Strip({ from, to, t }: { from: number; to: number; t: number }) {
   );
 }
 
-function Slots({ game, id }: { game: Game; id: PersonId }) {
+function Slots({ game, id, full }: { game: Game; id: PersonId; full?: boolean }) {
   const total = slots(game, id);
   if (!total) return null;
-  const left = Math.min(total, chargesLeft(game, id));
+  const left = full ? total : Math.min(total, chargesLeft(game, id));
   return (
     <span className="xs-slots" aria-label={`技能格 ${left}/${total}`}>
       {Array.from({ length: total }, (_, i) => (
@@ -640,12 +641,13 @@ function Slots({ game, id }: { game: Game; id: PersonId }) {
   );
 }
 
-/** One line per person: how the caravan stands before the journey home. */
+/** One line per person: how the caravan stands before a journey. Leaving Chang'an everyone is fresh. */
 function TeamBrief({ game }: { game: Game }) {
   const act = active(game);
+  const out = game.dir === 'out';
   return (
     <div className="xs-brief">
-      <span className="xs-small xs-muted">队伍状态 · 伤已养好，技能格补回一格</span>
+      <span className="xs-small xs-muted">{out ? '队伍状态 · 技能格全满' : '队伍状态 · 伤已养好，技能格补回一格'}</span>
       <div className="xs-brief__row">
         {game.team.map((p) => {
           const sick = !act.includes(p);
@@ -655,7 +657,7 @@ function TeamBrief({ game }: { game: Game }) {
               <span className="xs-small">
                 {PERSON[p].name}
                 <br />
-                {sick ? <span className="xs-bad">病倒离队</span> : slots(game, p) ? <Slots game={game} id={p} /> : <span className="xs-muted">驮位 +{statsOf(game, p).cargo}</span>}
+                {sick ? <span className="xs-bad">病倒离队</span> : slots(game, p) ? <Slots game={game} id={p} full={out} /> : <span className="xs-muted">驮位 +{statsOf(game, p).cargo}</span>}
               </span>
             </span>
           );
