@@ -45,7 +45,7 @@ interface Props {
   dots: Dot[];
   orders: OrderMark[];
   focus: string[];
-  china: boolean;
+  inset: 'china' | 'america' | null;
   onRegion?: (id: string) => void;
 }
 
@@ -63,7 +63,7 @@ function frame(points: [number, number][], projection: GeoProjection, width: num
   return zoomIdentity.translate(width / 2 - k * cx, height / 2 - k * cy).scale(k);
 }
 
-export function MapView({ fills, highlight, pins, dots, orders, focus, china, onRegion }: Props) {
+export function MapView({ fills, highlight, pins, dots, orders, focus, inset, onRegion }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
@@ -142,7 +142,7 @@ export function MapView({ fills, highlight, pins, dots, orders, focus, china, on
   const focusKey = focus.join(',');
   useEffect(() => {
     if (!projection || !zoomRef.current) return;
-    const pts = focusKey ? focusKey.split(',').map((c) => CITIES[c].at).filter((p) => p[0] < 60) : [];
+    const pts = focusKey ? focusKey.split(',').map((c) => CITIES[c].at).filter((p) => p[0] < 60 && p[0] > -30) : [];
     const target = frame(pts, projection, size.width, size.height);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const svg = select(svgRef.current!);
@@ -252,7 +252,7 @@ export function MapView({ fills, highlight, pins, dots, orders, focus, china, on
               );
             })}
       </svg>
-      {china && countries && <ChinaInset china={countries.get('156')!} orders={orders} pins={pins} />}
+      {inset && countries && <Inset which={inset} countries={countries} orders={orders} pins={pins} />}
       <div className="sc-map__hint" aria-hidden="true">
         双指缩放 · 点地区看介绍
       </div>
@@ -260,7 +260,14 @@ export function MapView({ fills, highlight, pins, dots, orders, focus, china, on
   );
 }
 
-function ChinaInset({ china, orders, pins }: { china: Country; orders: OrderMark[]; pins: string[] }) {
+const INSETS = {
+  china: { label: '中国', code: '156', fit: null as [number, number][] | null, inside: (lon: number) => lon > 60 },
+  america: { label: '美国', code: '840', fit: [[-124, 25], [-67, 49]] as [number, number][], inside: (lon: number) => lon < -30 },
+};
+
+function Inset({ which, countries, orders, pins }: { which: 'china' | 'america'; countries: Map<string, Country>; orders: OrderMark[]; pins: string[] }) {
+  const cfg = INSETS[which];
+  const land = countries.get(cfg.code)!;
   const W = 120;
   const H = 96;
   const projection = useMemo(
@@ -270,15 +277,15 @@ function ChinaInset({ china, orders, pins }: { china: Country; orders: OrderMark
           [6, 6],
           [W - 6, H - 6],
         ],
-        china,
+        cfg.fit ? { type: 'MultiPoint', coordinates: cfg.fit } : land,
       ),
-    [china],
+    [cfg, land],
   );
-  const d = geoPath(projection)(china) ?? '';
-  const marks = orders.filter((o) => o.at[0] > 60);
-  const cityPins = pins.filter((c) => CITIES[c].at[0] > 60);
+  const d = geoPath(projection)(land) ?? '';
+  const marks = orders.filter((o) => cfg.inside(o.at[0]));
+  const cityPins = pins.filter((c) => cfg.inside(CITIES[c].at[0]));
   return (
-    <svg className="sc-inset" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="中国插图">
+    <svg className="sc-inset" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${cfg.label}插图`}>
       <rect width={W} height={H} className="sc-sea" />
       <path d={d} className="sc-land" strokeWidth={0.6} />
       {marks.map((o) => {
@@ -304,7 +311,7 @@ function ChinaInset({ china, orders, pins }: { china: Country; orders: OrderMark
         );
       })}
       <text x={6} y={H - 6} className="sc-inset__label">
-        中国
+        {cfg.label}
       </text>
     </svg>
   );

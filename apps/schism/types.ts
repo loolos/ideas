@@ -14,10 +14,11 @@ export type BranchId =
   | 'anabaptist'
   | 'anglican'
   | 'nonconformist'
-  | 'methodist';
+  | 'methodist'
+  | 'lds';
 
 /** What a region on the map is coloured with: a branch, or a non-branch state. */
-export type Fill = BranchId | 'none' | 'rome' | 'avignon';
+export type Fill = BranchId | 'none' | 'rome' | 'avignon' | 'iconoclast' | 'iconodule';
 
 /** 原话 = a documented quote; 大意 = a faithful paraphrase of a source. */
 export type Tag = 'quote' | 'gist' | 'legend' | 'disputed';
@@ -111,7 +112,7 @@ export interface Chapter {
   /** Cities to frame on the map. */
   focus: string[];
   /** Show the China inset. */
-  china?: boolean;
+  inset?: 'china' | 'america';
   /** Cities to pin at the reveal. */
   revealPins?: string[];
 }
