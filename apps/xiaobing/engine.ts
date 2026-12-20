@@ -1,6 +1,7 @@
 // Game rules and turn flow. The Game class owns the state and pushes immutable
 // snapshots to React through subscribe/getSnapshot (useSyncExternalStore).
 import type { Lang } from '../../shared/i18n';
+import { playSound } from './sounds';
 import { stagesFor } from './stages-en';
 import type { Kind, Role, Trigger, Wind } from './stages';
 
@@ -729,6 +730,7 @@ export class Game {
     if (this.role === 'bow') {
       this.aim = true;
       this.addFx(me.x, me.y, this.tx.aimFx, 'up');
+      playSound('aim');
       this.log = this.tx.aim;
       this.endPlayerTurn();
       return;
@@ -752,6 +754,7 @@ export class Game {
     }
     me.guard = true;
     me.pose = 'guard';
+    playSound('block');
     this.log = this.tx.guard;
     this.endPlayerTurn();
   }
@@ -793,6 +796,7 @@ export class Game {
       u.facing = dirOf(c.x - u.x, c.y - u.y);
       u.x = c.x;
       u.y = c.y;
+      playSound('step');
       this.emit();
       await this.wait(ms);
       if (!this.alive) return;
@@ -819,6 +823,7 @@ export class Game {
     if (b.kind !== 'shield') b.facing = dirOf(a.x - b.x, a.y - b.y);
     a.pose = 'attack';
     a.lunge = far ? { dx: 0, dy: 0 } : { dx, dy };
+    playSound(far ? 'arrow' : 'swing');
     this.emit();
     await this.wait(far ? 180 : 260);
     if (!this.alive) return;
@@ -839,6 +844,7 @@ export class Game {
     let text: string;
     if (!sure && Math.random() < missChance) {
       this.addFx(b.x, b.y, this.tx.dodgeFx, 'miss');
+      playSound('miss');
       text = this.tx.dodge(b.id === 'me' ? this.tx.you : b.name);
     } else {
       const crit = sure || Math.random() < (a.id === 'me' && this.has('keen') ? 0.3 : 0.12);
@@ -858,6 +864,7 @@ export class Game {
       const verb = mult > 1 ? 'charge' : close ? 'knife' : far ? 'arrow' : crit ? 'heavy' : 'attack';
       text = this.tx.hit(who, verb, whom, n, crit && mult === 1 && verb !== 'heavy', b.guard);
       if (front) text = text.replace(/[。.]$/, `${this.tx.shieldBlocked}$&`);
+      playSound(b.hp === 0 ? 'fall' : front ? 'block' : crit ? 'crit' : 'hit');
       if (b.hp === 0) text += b.id === 'me' ? this.tx.youFall : this.tx.fell(b.name);
       else if (a.id === 'me' && !far && this.has('push')) text += this.shove(a, b);
       if (b.id === 'me' && b.hp > 0 && b.hp < b.maxHp * 0.3 && this.has('bandage') && !this.bandaged) {
@@ -865,6 +872,7 @@ export class Game {
         const heal = Math.min(20, b.maxHp - b.hp);
         b.hp += heal;
         this.addFx(b.x, b.y, `+${heal}`, 'heal');
+        playSound('heal');
         text += this.tx.bandage;
       }
     }
@@ -936,7 +944,10 @@ export class Game {
       if (this.map[y][x] === 'forest') this.map[y][x] = 'plain';
     }
     for (const f of starting) this.ignite(f.x, f.y);
-    if (starting.length) this.log = this.tx.fireStarts;
+    if (starting.length) {
+      this.log = this.tx.fireStarts;
+      playSound('fire');
+    }
     const me = this.me();
     for (const u of this.units) {
       if (u.hp <= 0 || !this.burning.has(key(u.x, u.y))) continue;
@@ -973,6 +984,7 @@ export class Game {
     this.phase = 'busy';
     this.mode = 'move';
     this.targets = [];
+    playSound('charge');
     await this.walk(me, path, 110);
     if (!this.alive) return;
     await this.checkTrigger(me);
@@ -1020,6 +1032,7 @@ export class Game {
       me.def = h.def + ROLES[this.role].def;
       me.hp = Math.min(me.maxHp, me.hp + 10);
       this.addFx(me.x, me.y, this.tx.levelFx(h.level), 'up');
+      playSound('level');
       this.log += this.tx.levelUp(h.level);
     }
   }
@@ -1146,6 +1159,7 @@ export class Game {
     const cells = t.kind === 'heal' ? [{ x: me.x, y: me.y }] : t.area.map(([x, y]) => ({ x, y }));
     const effect = { id: ++this.fxId, kind: t.kind, cells };
     this.effects.push(effect);
+    playSound(t.kind);
     this.log = t.text;
     this.emit();
     await this.wait(650);
@@ -1178,6 +1192,7 @@ export class Game {
 
   private async finish(result: 'won' | 'lost') {
     const me = this.units.find((u) => u.id === 'me')!;
+    playSound(result === 'won' ? 'win' : 'lose');
     if (result === 'won') {
       me.pose = 'cheer';
       this.log = this.tx.won;

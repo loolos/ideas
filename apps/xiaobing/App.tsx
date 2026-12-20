@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { makeT, useLang, type Lang } from '../../shared/i18n';
-import { createStorage } from '../../shared/storage';
+import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import {
   Game,
@@ -21,6 +21,7 @@ import {
 } from './engine';
 import { UnitArt } from './Sprite';
 import { EFFECTS, ICONS, SCENES, TILES } from './sprites';
+import { setMuted, unlockSound } from './sounds';
 import { stagesFor } from './stages-en';
 import './xiaobing.css';
 
@@ -30,6 +31,8 @@ const strings = {
   title: { zh: '小兵传', en: 'Footsoldier' },
   menu: { zh: '菜单', en: 'Menu' },
   switchLang: { zh: 'EN', en: '中文' },
+  soundOn: { zh: '声音：开', en: 'Sound: on' },
+  soundOff: { zh: '声音：关', en: 'Sound: off' },
   stageNo: { zh: '第 {n} 关', en: 'Battle {n}' },
   go: { zh: '出战', en: 'To battle' },
   lead: {
@@ -118,6 +121,18 @@ export function App() {
   const [briefing, setBriefing] = useState(false);
   const [lang, setLang] = useLang();
   const t = useT(lang);
+  const [sound, setSound] = usePersistentState<boolean>(storage, 'sound', true);
+
+  useEffect(() => setMuted(!sound), [sound]);
+  // Audio may only start after a tap, so the first tap anywhere switches it on.
+  useEffect(() => {
+    window.addEventListener('pointerdown', unlockSound);
+    window.addEventListener('keydown', unlockSound);
+    return () => {
+      window.removeEventListener('pointerdown', unlockSound);
+      window.removeEventListener('keydown', unlockSound);
+    };
+  }, []);
 
   const switchTo = (next: Game | null) => {
     game?.dispose();
@@ -137,15 +152,27 @@ export function App() {
     <AppShell
       title={t('title')}
       actions={
-        game ? (
-          <Button variant="ghost" className="xb-top-btn" onClick={() => switchTo(null)}>
-            {t('menu')}
+        <>
+          <Button
+            variant="ghost"
+            className="xb-top-btn"
+            onClick={() => setSound(!sound)}
+            aria-label={sound ? t('soundOn') : t('soundOff')}
+            aria-pressed={sound}
+            title={sound ? t('soundOn') : t('soundOff')}
+          >
+            <span aria-hidden="true">{sound ? '🔊' : '🔇'}</span>
           </Button>
-        ) : (
-          <Button variant="ghost" className="xb-top-btn" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')} aria-label="language">
-            {t('switchLang')}
-          </Button>
-        )
+          {game ? (
+            <Button variant="ghost" className="xb-top-btn" onClick={() => switchTo(null)}>
+              {t('menu')}
+            </Button>
+          ) : (
+            <Button variant="ghost" className="xb-top-btn" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')} aria-label="language">
+              {t('switchLang')}
+            </Button>
+          )}
+        </>
       }
     >
       {game && briefing ? (
