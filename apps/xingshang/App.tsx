@@ -814,7 +814,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
       </p>
-      <p className="xs-muted">评级：纯利 5000 以上萨宝之首，3000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      <p className="xs-muted">评级：纯利 4000 以上萨宝之首，2000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局
