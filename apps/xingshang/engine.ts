@@ -124,6 +124,8 @@ export interface Game {
   /** Round trip when 张怀义 and 炽俟啜 fell out, and whether they made it up. */
   feudTrip?: number;
   feudDone?: boolean;
+  /** Round trip on which each pair (sorted ids joined by '+') last had its pair event. */
+  pairTrip?: Record<string, number>;
   /** Bought the extra camel: the caravan takes four people. */
   seat?: boolean;
   /** Who joined on the road, if anyone. */
@@ -273,12 +275,19 @@ function cardWeight(g: Game, c: EventCard): number {
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   const here = active(g);
   let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
+  // Each pair gets at most one pair event per round trip.
+  pool = pool.filter((c) => !c.whoAll || g.pairTrip?.[pairKey(c)] !== g.trip);
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
     const c = pickWeighted(pool, (x) => cardWeight(g, x), rng);
     out.push(c);
     pool = pool.filter((x) => x !== c);
+    if (c.whoAll) {
+      const k = pairKey(c);
+      g.pairTrip = { ...g.pairTrip, [k]: g.trip };
+      pool = pool.filter((x) => !x.whoAll || pairKey(x) !== k);
+    }
   }
   // A barter is decided by the player after the leg's other cards, so it always comes last.
   out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
@@ -289,6 +298,8 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   }
   return out;
 }
+
+const pairKey = (c: EventCard) => [...(c.who ?? [])].sort().join('+');
 
 /** The quarrel comes first; the duel only on a later round trip, once. */
 function feudOk(g: Game, c: EventCard): boolean {
