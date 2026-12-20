@@ -229,7 +229,7 @@ function cardWeight(g: Game, c: EventCard): number {
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   const here = active(g);
-  let pool = EVENTS.filter((c) => (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
+  let pool = EVENTS.filter((c) => !c.lux && (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
@@ -237,8 +237,16 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
     out.push(c);
     pool = pool.filter((x) => x !== c);
   }
+  // Luxury goods catch eyes: half the time an extra card comes for them.
+  if (hasLux(g.cargo) && rng() < LUX_CHANCE) {
+    const lux = EVENTS.filter((c) => c.lux);
+    out.push(lux[Math.floor(rng() * lux.length)]);
+  }
   return out;
 }
+
+export const LUX_CHANCE = 0.5;
+export const hasLux = (c: Cargo) => (Object.keys(c) as GoodId[]).some((k) => GOOD[k].lux && (c[k] ?? 0) > 0);
 
 const NAME: Record<PersonId, string> = {
   camel: '骨咄禄',
@@ -318,6 +326,22 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     const before = cargoN;
     cargoN = statsOf(g, mender).weatherSafe ? 0 : Math.floor(cargoN / 2);
     if (cargoN < before) parts.push(`${NAME[mender]}护住了货，少丢 ${before - cargoN} 驮`);
+  }
+  if (loss.lux) {
+    // Thieves go for the luxury loads first.
+    const luxKeys = (Object.keys(g.cargo) as GoodId[]).filter((k) => GOOD[k].lux && (g.cargo[k] ?? 0) > 0);
+    let lost = 0;
+    for (let i = 0; i < loss.lux && luxKeys.length; i++) {
+      const k = luxKeys[0];
+      g.cargo[k] = (g.cargo[k] ?? 0) - 1;
+      lost++;
+      if (!g.cargo[k]) {
+        delete g.cargo[k];
+        luxKeys.shift();
+      }
+    }
+    stats.lostCargo += lost;
+    if (lost) parts.unshift(`被抢走 ${lost} 驮贵货`);
   }
   // A card never takes more than half of what is left, so one bad leg cannot wipe the caravan out.
   cargoN = Math.min(cargoN, Math.floor(cargoCount(g.cargo) / 2));
