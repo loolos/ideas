@@ -1067,6 +1067,8 @@ export const UPGRADE_XP = [4, 7, 11];
 export const POOL_PER_TRIP = 6;
 /** 阅历 every member who went on the round trip gains. */
 export const MEMBER_XP = 1;
+/** People who carry instead of block get 1 阅历 per this many loads delivered on each one-way journey. */
+export const CARRY_XP_LOADS = 5;
 export interface Situation {
   years: string;
   title: string;
