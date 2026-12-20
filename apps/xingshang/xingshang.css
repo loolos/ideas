@@ -962,3 +962,6 @@ button {
   opacity: 0.5;
   cursor: default;
 }
+.xs-chip--lux {
+  background: #7a3fa0;
+}

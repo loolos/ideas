@@ -263,7 +263,9 @@ export interface EventCard {
   legs: number[];
   text: string;
   /** Loss when nobody blocks it. */
-  loss?: { cargo?: number; money?: number; hurt?: number };
+  loss?: { cargo?: number; money?: number; hurt?: number; lux?: number };
+  /** Only drawn, as an extra card, while the caravan carries luxury goods. */
+  lux?: boolean;
   /** Good card effect. */
   good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money';
   amount?: number;
@@ -275,6 +277,26 @@ export interface EventCard {
 }
 
 export const EVENTS: EventCard[] = [
+  {
+    id: 'luxiang',
+    name: '财露了白',
+    cat: 'bandit',
+    legs: [],
+    lux: true,
+    text: '客栈里有人瞧见了驮子里的贵货。第二天，几个骑马的人远远地跟了上来。',
+    loss: { lux: 1, hurt: 1 },
+    history: '吐鲁番出土的曹禄山诉李绍谨案卷（约 670 年）：粟特商人曹炎延带着二百七十五匹绢去弓月城，从此在路上没了音信。',
+  },
+  {
+    id: 'yanhuo',
+    name: '关吏验货',
+    cat: 'official',
+    legs: [],
+    lux: true,
+    text: '守捉的官吏打开驮子，一眼看见贵货，说这得另外抽分。',
+    loss: { money: 80 },
+    history: '唐代过所要写明随行的人、牲口和货物，沿途关津、守捉逐一勘验，石染典过所上就留着各地官吏的签押。',
+  },
   {
     id: 'mazei',
     name: '碛中马贼',
@@ -509,7 +531,7 @@ export const EVENTS: EventCard[] = [
   },
 ];
 
-export type GoodId = 'juan' | 'jin' | 'she' | 'yin' | 'boli' | 'jiao';
+export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese';
 
 export interface Good {
   id: GoodId;
@@ -519,15 +541,19 @@ export interface Good {
   buy: number;
   sell: number;
   note: string;
+  /** Luxury: high profit per load, but carrying it can draw extra 招眼 cards. */
+  lux?: boolean;
 }
 
 export const GOODS: Good[] = [
   { id: 'juan', name: '绢', from: 'changan', buy: 20, sell: 45, note: '平纹素绢，唐人也拿它当钱用。' },
   { id: 'jin', name: '蜀锦', from: 'changan', buy: 60, sell: 140, note: '成都织的彩锦，西方贵人最爱。' },
   { id: 'she', name: '麝香', from: 'changan', buy: 45, sell: 110, note: '轻而贵，远销波斯、大食。' },
+  { id: 'pao', name: '织成锦袍', from: 'changan', buy: 180, sell: 420, lux: true, note: '整幅织出花样的锦袍，一件抵几十匹绢，只有王公穿得起。' },
   { id: 'yin', name: '银器', from: 'samarkand', buy: 50, sell: 120, note: '粟特银匠打的杯盘，长安贵人宴席上常见。' },
   { id: 'boli', name: '玻璃器', from: 'samarkand', buy: 30, sell: 80, note: '萨珊风格的玻璃碗，唐人叫琉璃。' },
   { id: 'jiao', name: '胡椒', from: 'samarkand', buy: 25, sell: 60, note: '从天竺转来，长安贵人厨房必备。' },
+  { id: 'sese', name: '瑟瑟', from: 'samarkand', buy: 160, sell: 380, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
 ];
 
 export const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g])) as Record<GoodId, Good>;

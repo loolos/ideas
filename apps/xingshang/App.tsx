@@ -285,9 +285,11 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
             <div key={x.id} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  {x.name} <span className="xs-muted">买 {price} · {other.name}约卖 {x.sell}</span>
+                  {x.name} {x.lux && <span className="xs-chip xs-chip--lux">名贵·招眼</span>}{' '}
+                  <span className="xs-muted">买 {price} · {other.name}约卖 {x.sell}</span>
                 </div>
                 <div className="xs-muted xs-small">{x.note}</div>
+                {x.lux && <div className="xs-small xs-bad">带着它，每段路有一半机会多来一张冲着贵货的盗匪或官府牌。</div>}
               </div>
               <div className="xs-stepper">
                 <button type="button" aria-label={`少装一驮${x.name}`} disabled={!n} onClick={() => add(x.id, -1)}>
