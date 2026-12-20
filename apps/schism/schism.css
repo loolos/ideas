@@ -131,31 +131,6 @@ button {
   color: var(--sc-muted);
   pointer-events: none;
 }
-.sc-map__you {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 16px);
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--sc-surface);
-  border: 1px solid var(--sc-line);
-  font-size: 12px;
-  line-height: 22px;
-  pointer-events: none;
-}
-.sc-map__swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: none;
-}
-.sc-vote-card .sc-btn {
-  margin-top: 8px;
-}
 .sc-inset {
   position: absolute;
   top: 8px;
@@ -528,10 +503,11 @@ button {
   padding-left: 20px;
 }
 .sc-path li {
-  margin: 6px 0;
+  margin: 10px 0;
 }
-.sc-path--if {
-  color: var(--sc-muted);
+.sc-path--plain {
+  list-style: none;
+  padding-left: 0;
 }
 .sc-scores {
   display: grid;

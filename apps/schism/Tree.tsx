@@ -6,9 +6,9 @@ interface Props {
   /** Chapters the player has finished. */
   done: Set<number>;
   kinds: ChapterKind[];
-  /** Where the player's votes have led. */
-  mine: BranchId | null;
   onBranch: (id: BranchId) => void;
+  /** One chapter's vote to mark: the branch chosen and the chapter number. */
+  mark?: { branch: BranchId; no: number } | null;
 }
 
 const STEP = 26;
@@ -22,15 +22,20 @@ const Y = (lane: number) => TOP + (lane + 6) * ROW + (lane > 0 ? 14 : 0) + (lane
 const WIDTH = END + 190;
 const HEIGHT = Y(8) + 30;
 
-export function Tree({ done, kinds, mine, onBranch }: Props) {
+const forkX = (id: BranchId) => {
+  const b = BRANCH[id];
+  return X(b.chapter) + (b.parent === 'reformed' ? 13 : id === 'methodist' ? -10 : 0);
+};
+
+export function Tree({ done, kinds, onBranch, mark }: Props) {
   const seen = (c: number) => done.has(c);
   const trunkY = Y(0);
   const box = useRef<HTMLDivElement>(null);
-  const you = mine ? (mine === 'trunk' ? { x: END, y: trunkY } : { x: BRANCH[mine].endsAt ? X(BRANCH[mine].endsAt! + 1) : END, y: Y(BRANCH[mine].lane) }) : null;
+  const dot = mark ? (mark.branch === 'trunk' ? { x: X(mark.no), y: trunkY } : { x: Math.max(X(mark.no), forkX(mark.branch)), y: Y(BRANCH[mark.branch].lane) }) : null;
   useEffect(() => {
-    // Bring the player's position into view.
-    if (box.current && you) box.current.scrollLeft = you.x - box.current.clientWidth / 2 + 80;
-  }, [you?.x]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Bring the marked vote into view.
+    if (box.current && dot) box.current.scrollLeft = dot.x - box.current.clientWidth / 2;
+  }, [dot?.x]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="sc-tree" role="region" aria-label="教派之树" ref={box}>
       <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="教派之树">
@@ -47,7 +52,7 @@ export function Tree({ done, kinds, mine, onBranch }: Props) {
         {BRANCHES.filter((b) => b.id !== 'trunk').map((b) => {
           const on = seen(b.chapter);
           const parentY = b.parent === 'root' ? trunkY : Y(BRANCH[b.parent].lane);
-          const x0 = X(b.chapter) + (b.parent === 'reformed' ? 13 : b.id === 'methodist' ? -10 : 0);
+          const x0 = forkX(b.id);
           const x1 = b.endsAt ? X(b.endsAt + 1) : END;
           const y = Y(b.lane);
           return (
@@ -60,11 +65,11 @@ export function Tree({ done, kinds, mine, onBranch }: Props) {
                 strokeDasharray={on ? undefined : '4 4'}
               />
               <circle cx={x0} cy={parentY} r={4} fill={on ? b.color : 'var(--sc-faint)'} />
-              <TreeLabel x={x1 + 8} y={y} on={on} mine={mine === b.id} name={b.name} onClick={() => onBranch(b.id)} />
+              <TreeLabel x={x1 + 8} y={y} on={on} name={b.name} onClick={() => onBranch(b.id)} />
             </g>
           );
         })}
-        <TreeLabel x={END + 8} y={trunkY} on mine={mine === 'trunk'} name={BRANCH.trunk.name} bold onClick={() => onBranch('trunk')} />
+        <TreeLabel x={END + 8} y={trunkY} on name={BRANCH.trunk.name} bold onClick={() => onBranch('trunk')} />
         {kinds.map((kind, i) => {
           const c = i + 1;
           if (kind === 'split') return null;
@@ -77,22 +82,26 @@ export function Tree({ done, kinds, mine, onBranch }: Props) {
             <circle key={c} cx={x} cy={y} r={7} className={cls} />
           );
         })}
-        {you && mine && (
-          <circle cx={you.x} cy={you.y} r={6} fill={BRANCH[mine].color} stroke="var(--sc-surface)" strokeWidth={2.5} className="sc-tree__you" />
+        {dot && mark && (
+          <g className="sc-tree__mark-vote">
+            <circle cx={dot.x} cy={dot.y} r={7} fill={BRANCH[mark.branch].color} stroke="var(--sc-surface)" strokeWidth={2.5} />
+            <text x={dot.x} y={dot.y - 13} textAnchor="middle" className="sc-tree__bold">
+              你的这一票
+            </text>
+          </g>
         )}
       </svg>
     </div>
   );
 }
 
-function TreeLabel(props: { x: number; y: number; on: boolean; mine: boolean; name: string; bold?: boolean; onClick: () => void }) {
-  const { x, y, on, mine, name, bold, onClick } = props;
+function TreeLabel(props: { x: number; y: number; on: boolean; name: string; bold?: boolean; onClick: () => void }) {
+  const { x, y, on, name, bold, onClick } = props;
   return (
     <g className="sc-tree__label" onClick={on ? onClick : undefined}>
       <rect x={x - 4} y={y - 13} width={170} height={26} fill="transparent" />
       <text x={x} y={y + 4.5} className={`${on ? '' : 'sc-tree__q'}${bold ? ' sc-tree__bold' : ''}`}>
         {on ? name : '？'}
-        {on && mine ? '  ← 你' : ''}
       </text>
     </g>
   );
