@@ -11,6 +11,7 @@
 //   - text is smaller than 12px,
 //   - the page has no responsive viewport meta tag, or logs an error.
 import { readdirSync, existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
@@ -85,54 +86,65 @@ function audit(minTarget) {
   return out;
 }
 
-for (const { name, path } of pages) {
-  if (only && only !== name) continue;
-  for (const width of WIDTHS) {
-    const context = await browser.newContext({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
-    const page = await context.newPage();
-    page.on('pageerror', (e) => report(name, width, '-', `page error: ${e.message}`));
-    page.on('dialog', (d) => d.dismiss());
-    await page.goto(BASE + path);
-    await page.waitForLoadState('networkidle');
-    const clicked = new Map();
-    for (let step = 0; step <= MAX_STEPS; step++) {
-      for (const msg of await page.evaluate(audit, MIN_TARGET)) report(name, width, step, msg);
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}-${String(step).padStart(2, '0')}.png` });
-      // Click the visible, enabled control used least so far (ties: last in the page, where "next" and "confirm" usually are),
-      // so the walk keeps moving forward through menus, games and dialogs.
-      const target = await page.evaluateHandle((counts) => {
-        const els = [...document.querySelectorAll('button:not([disabled]), [role=button]')].filter((el) => {
-          const r = el.getBoundingClientRect();
-          const key = (el.textContent || el.getAttribute('aria-label') || '').trim();
-          return r.width > 0 && r.height > 0 && !/clear|清除|delete|删除|reset|重置|清零|remove|install|language/i.test(key) && !/^[−–-]\s*\d*$/.test(key);
-        });
-        let best = null;
-        let bestCount = Infinity;
-        for (const el of els) {
-          const key = (el.textContent || el.getAttribute('aria-label') || '').trim();
-          const n = counts[key] ?? 0;
-          if (n <= bestCount) [best, bestCount] = [el, n];
-        }
-        return bestCount < 10 ? best : null;
-      }, Object.fromEntries(clicked));
-      const el = target.asElement();
-      if (!el) break;
-      const key = ((await el.textContent()) || (await el.getAttribute('aria-label')) || '').trim();
-      clicked.set(key, (clicked.get(key) ?? 0) + 1);
-      await el.click({ timeout: 2000 }).catch(() => {});
-      await page.waitForTimeout(150);
-      if (!page.url().startsWith(BASE + path)) {
-        await page.goto(BASE + path);
+// Each page × width is its own job; jobs run in parallel, CONCURRENCY at a time
+// (default: one per CPU core), since a walk mostly waits on the page.
+async function walk(name, path, width) {
+  const context = await browser.newContext({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => report(name, width, '-', `page error: ${e.message}`));
+  page.on('dialog', (d) => d.dismiss());
+  await page.goto(BASE + path);
+  await page.waitForLoadState('networkidle');
+  const clicked = new Map();
+  for (let step = 0; step <= MAX_STEPS; step++) {
+    for (const msg of await page.evaluate(audit, MIN_TARGET)) report(name, width, step, msg);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}-${String(step).padStart(2, '0')}.png` });
+    // Click the visible, enabled control used least so far (ties: last in the page, where "next" and "confirm" usually are),
+    // so the walk keeps moving forward through menus, games and dialogs.
+    const target = await page.evaluateHandle((counts) => {
+      const els = [...document.querySelectorAll('button:not([disabled]), [role=button]')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        const key = (el.textContent || el.getAttribute('aria-label') || '').trim();
+        return r.width > 0 && r.height > 0 && !/clear|清除|delete|删除|reset|重置|清零|remove|install|language/i.test(key) && !/^[−–-]\s*\d*$/.test(key);
+      });
+      let best = null;
+      let bestCount = Infinity;
+      for (const el of els) {
+        const key = (el.textContent || el.getAttribute('aria-label') || '').trim();
+        const n = counts[key] ?? 0;
+        if (n <= bestCount) [best, bestCount] = [el, n];
       }
+      return bestCount < 10 ? best : null;
+    }, Object.fromEntries(clicked));
+    const el = target.asElement();
+    if (!el) break;
+    const key = ((await el.textContent()) || (await el.getAttribute('aria-label')) || '').trim();
+    clicked.set(key, (clicked.get(key) ?? 0) + 1);
+    // A control that can't be clicked (covered, mid-animation) is skipped quickly: waiting
+    // the default 2s for each one made a single page take close to a minute.
+    await el.click({ timeout: 500 }).catch(() => {});
+    await page.waitForTimeout(150);
+    if (!page.url().startsWith(BASE + path)) {
+      await page.goto(BASE + path);
     }
-    await context.close();
   }
+  await context.close();
 }
+
+const jobs = pages
+  .filter((p) => !only || only === p.name)
+  .flatMap(({ name, path }) => WIDTHS.map((width) => () => walk(name, path, width)));
+const workers = Math.max(1, Number(process.env.CONCURRENCY) || availableParallelism());
+await Promise.all(
+  Array.from({ length: Math.min(workers, jobs.length) }, async () => {
+    while (jobs.length) await jobs.shift()();
+  }),
+);
 await browser.close();
 
 if (problems.size) {
   console.error(`${problems.size} phone-layout problem(s):`);
-  for (const [msg, step] of problems) console.error(`  - ${msg}${step === '-' ? '' : ` (after ${step} click(s))`}`);
+  for (const [msg, step] of [...problems].sort(([a], [b]) => a.localeCompare(b))) console.error(`  - ${msg}${step === '-' ? '' : ` (after ${step} click(s))`}`);
   process.exit(1);
 }
 console.log(`Phone layout OK: ${pages.filter((p) => !only || p.name === only).length} page(s) at ${WIDTHS.join(', ')}px`);
