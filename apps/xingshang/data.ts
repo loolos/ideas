@@ -349,7 +349,7 @@ export interface EventCard {
   /** Only drawn, as an extra card, while the caravan carries luxury goods. */
   lux?: boolean;
   /** Good card effect. */
-  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter' | 'recruit';
+  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter' | 'recruit' | 'xp' | 'charge' | 'feud' | 'duel';
   /** Only drawn from this round trip on. */
   fromTrip?: number;
   /** Barter cards: the road good offered. */
@@ -357,12 +357,227 @@ export interface EventCard {
   amount?: number;
   /** Trait cards: only drawn when one of these people is in the caravan. */
   who?: PersonId[];
+  /** Only drawn when all of `who` are on the road together. */
+  whoAll?: boolean;
+  /** 'xp' cards: who gains 阅历 (default: everyone in `who` who is there). */
+  xpTo?: PersonId[];
   why?: string;
   goodText?: string;
   history: string;
 }
 
 export const EVENTS: EventCard[] = [
+  {
+    id: 'jiuyuan',
+    name: '旧怨',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['guard', 'archer'],
+    whoAll: true,
+    why: '张怀义和炽俟啜同在一队',
+    text: '篝火边说起北庭旧事，张怀义当年守过的烽燧，正是葛逻禄人来抢过的。两人越吵越凶，谁也不肯听谁的。',
+    good: 'feud',
+    goodText: '两人这一程各少一格技能；下一趟再一起带上，也许能和解',
+    history: '开元年间葛逻禄诸部时附时叛，北庭一带唐军与之多有交兵。',
+  },
+  {
+    id: 'bijian',
+    name: '比箭',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['guard', 'archer'],
+    whoAll: true,
+    why: '张怀义和炽俟啜又被带到一起',
+    text: '歇脚时炽俟啜要比箭，张怀义应了。三箭下来不分高低，两人对着大笑，从此以兄弟相称。',
+    good: 'duel',
+    goodText: '两人各 +1 阅历，下一张坏事两人并肩挡住',
+    history: '唐军中多有蕃将蕃兵，汉蕃将士同营共事是常事。',
+  },
+  {
+    id: 'tongxiang',
+    name: '同乡',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['smith', 'interp'],
+    whoAll: true,
+    why: '何十三娘和米娑匐都是粟特人',
+    text: '何家和米家在长安是邻居，两人一路用粟特话说家常，到了市上一个讲价、一个验货，配合得极好。',
+    good: 'festival',
+    goodText: '这一趟终点卖价 +10%',
+    history: '长安、洛阳的粟特人多聚居在西市一带，同乡相互扶持。',
+  },
+  {
+    id: 'jiebai',
+    name: '结拜',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['guide', 'jade'],
+    whoAll: true,
+    why: '白苏伐和尉迟苏罗都信佛',
+    text: '路过一座佛寺，两人一起礼佛，在佛前结拜为兄弟。',
+    good: 'charge',
+    goodText: '两人各补回一格技能',
+    history: '龟兹、于阗都是西域佛教重镇，两地僧俗往来频繁。',
+  },
+  {
+    id: 'jiaolu',
+    name: '互教',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['guide', 'camel'],
+    whoAll: true,
+    why: '白苏伐和骨咄禄同在一队',
+    text: '白苏伐教骨咄禄认路上的烽燧和水井，骨咄禄教白苏伐看骆驼的脸色辨天气。',
+    good: 'xp',
+    amount: 2,
+    goodText: '两人各 +2 阅历',
+    history: '驼夫和向导是商队里最懂路的人，经验多靠口耳相传。',
+  },
+  {
+    id: 'shiyao',
+    name: '识药',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['doctor', 'interp'],
+    whoAll: true,
+    why: '安诺娑和米娑匐同在一队',
+    text: '安诺娑一路教米娑匐认胡药和汉药的名字，米娑匐教他怎么跟药商讲价。',
+    good: 'xp',
+    amount: 2,
+    xpTo: ['interp'],
+    goodText: '米娑匐 +2 阅历',
+    history: '唐代胡药大量输入，《海药本草》等书记载了许多外来药物。',
+  },
+  {
+    id: 'qiangsheng',
+    name: '抢生意',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 3,
+    who: ['interp', 'jade'],
+    whoAll: true,
+    why: '米娑匐和尉迟苏罗都想当中人',
+    text: '路上遇到一笔买卖，两人都想做中人，当着买主的面争了起来，买主趁机压价。',
+    good: 'money',
+    amount: -40,
+    goodText: '白白让出 40 银钱',
+    history: '唐代交易常由牙人（中间人）撮合，牙人收取佣钱。',
+  },
+  {
+    id: 'zuren',
+    name: '族人赶羊',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['camel'],
+    why: '骨咄禄的族人在附近游牧',
+    text: '骨咄禄的族人正赶着羊群去市上，请他帮忙。卖完了羊，族人分了他一份。',
+    good: 'money',
+    amount: 80,
+    goodText: '得 80 银钱',
+    history: '突厥诸部常把牛羊马匹赶到边州互市交易。',
+  },
+  {
+    id: 'xiuyin',
+    name: '修银器',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['smith'],
+    why: '何十三娘是银匠',
+    text: '驿站里一位官人的银酒杯摔扁了，何十三娘当场敲平打亮，官人很满意。',
+    good: 'money',
+    amount: 70,
+    goodText: '得 70 银钱',
+    history: '唐代粟特工匠擅长金银器，许多唐代金银器带有粟特风格。',
+  },
+  {
+    id: 'jiuzhang',
+    name: '旧日伙长',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['guard'],
+    why: '张怀义当年的伙长升了镇将',
+    text: '张怀义当年的伙长如今已是一镇之将，派了一队骑兵护送驼队过最险的一段。',
+    good: 'convoy',
+    goodText: '下一张坏事自动挡住',
+    history: '唐代边镇将领多由行伍出身，安西、北庭军中尤其如此。',
+  },
+  {
+    id: 'husi',
+    name: '胡使缺人',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['interp'],
+    why: '米娑匐会说好几种话',
+    text: '一队西来的胡使在驿站里语言不通，馆驿官吏请米娑匐去译了一整天。',
+    good: 'money',
+    amount: 90,
+    goodText: '得 90 银钱',
+    history: '唐代各国使节往来不绝，沿途馆驿需要译语人。',
+  },
+  {
+    id: 'fosi',
+    name: '寺院借宿',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['guide'],
+    why: '白苏伐认得沿途的寺院',
+    text: '白苏伐带驼队住进一座他熟识的佛寺，僧人给伤者敷药，又给大家备好了干粮。',
+    good: 'heal',
+    goodText: '受伤的人都好了，技能格补满',
+    history: '西域佛寺常接待往来商旅，兼有驿站的功能。',
+  },
+  {
+    id: 'shiyao2',
+    name: '疫中施药',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['doctor'],
+    why: '安诺娑是医者',
+    text: '路过的村子正闹疫病，安诺娑留下来施药三天，学到不少当地的偏方。',
+    good: 'xp',
+    amount: 3,
+    goodText: '安诺娑 +3 阅历',
+    history: '景教徒行医施药，在唐代颇有名声。',
+  },
+  {
+    id: 'huangyang',
+    name: '射黄羊',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['archer'],
+    why: '炽俟啜是神射手',
+    text: '炽俟啜一早骑马出去，射回两只黄羊。肉给大家吃，皮子卖给了路过的商人。',
+    good: 'money',
+    amount: 50,
+    goodText: '得 50 银钱',
+    history: '黄羊是西北草原和戈壁常见的猎物。',
+  },
+  {
+    id: 'yushi',
+    name: '玉石行家',
+    cat: 'trait',
+    legs: [],
+    fromTrip: 5,
+    who: ['jade'],
+    why: '尉迟苏罗是于阗玉匠',
+    text: '一个识货的玉石行家听说驼队里有于阗玉匠，非要买下一驮最好的货。',
+    good: 'buyer',
+    goodText: '当场卖掉 1 驮，出价比终点还高一点',
+    history: '于阗玉在唐代名重一时，长安有专门的玉作坊和玉商。',
+  },
   {
     // Never drawn: added on arriving at 龟兹 on the outbound journey of round trip 4.
     id: 'recruit',
@@ -649,7 +864,7 @@ export const EVENTS: EventCard[] = [
   },
 ];
 
-export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese' | 'yu' | 'nao';
+export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese' | 'yu' | 'nao' | 'ci' | 'jing' | 'ma' | 'di';
 
 export interface Good {
   id: GoodId;
@@ -665,7 +880,20 @@ export interface Good {
   /** When nobody blocks a card of this kind, one load of this good is spent instead. */
   use?: BlockCategory;
   useText?: string;
+  /** On sale only from this round trip on. */
+  fromTrip?: number;
+  /** Breaks first: any lost load is taken from this good before others. */
+  fragile?: boolean;
+  /** Sells for more when a Buddhist is in the caravan. */
+  buddhist?: number;
+  /** Walks by itself: takes no load slot, at most this many, and one dies on each unblocked weather or disease card. */
+  horse?: number;
+  /** Special rule in words, for the load page. */
+  special?: string;
 }
+
+/** Buddhists in the caravan, for scriptures. */
+export const BUDDHISTS: PersonId[] = ['guide', 'jade'];
 
 export const GOODS: Good[] = [
   {
@@ -714,6 +942,51 @@ export const GOODS: Good[] = [
   { id: 'sese', name: '瑟瑟', from: 'samarkand', buy: 260, sell: 540, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
   { id: 'yu', name: '于阗玉', from: 'road', buy: 0, sell: 220, note: '于阗河里捞出的璞玉，长安、撒马尔罕都抢着要。' },
   { id: 'nao', name: '硇砂', from: 'road', buy: 0, sell: 110, note: '龟兹山里采的硇砂，能入药，也是银匠焊接用的药粉。' },
+  {
+    id: 'ci',
+    name: '邢窑白瓷',
+    from: 'changan',
+    buy: 160,
+    sell: 300,
+    fromTrip: 6,
+    fragile: true,
+    special: '易碎：路上丢货时先碎瓷器',
+    note: '河北邢窑的白瓷，类银类雪，唐人说「天下无贵贱通用之」。',
+  },
+  {
+    id: 'jing',
+    name: '写经',
+    from: 'changan',
+    buy: 140,
+    sell: 250,
+    fromTrip: 6,
+    buddhist: 0.3,
+    special: '队里有佛教徒（白苏伐、尉迟苏罗）时卖价 +30%',
+    note: '长安寺院抄写的佛经卷子，西域的寺院和施主肯出高价。',
+  },
+  {
+    id: 'ma',
+    name: '拔汗那马',
+    from: 'samarkand',
+    buy: 400,
+    sell: 900,
+    fromTrip: 6,
+    lux: true,
+    horse: 2,
+    special: '自己走，不占驮位，最多 2 匹；没挡住的天气或疾病牌会死一匹（骨咄禄在队里时不会）',
+    note: '拔汗那（今费尔干纳）的好马，唐人视为汗血马的后代，长安贵人争相购买。',
+  },
+  {
+    id: 'di',
+    name: '底也伽',
+    from: 'samarkand',
+    buy: 170,
+    sell: 320,
+    fromTrip: 6,
+    use: 'disease',
+    useText: '没人挡疾病时，用 1 份入药，没人受伤',
+    note: '拂菻、波斯传来的解毒药，用多种药材炼成。唐人见过它的记载，说能治百病。',
+  },
 ];
 
 export const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g])) as Record<GoodId, Good>;
@@ -769,7 +1042,7 @@ export const START_MONEY = 600;
 /** Earned by the shop in Chang'an's West Market while the caravan is away. */
 export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;
-export const TRIPS = 6;
+export const TRIPS = 8;
 /** One more seat in the caravan: bought once in camp, from the camp after this round trip on. */
 export const SEAT_COST = 4500;
 /** The bought camel also carries this many loads. */
@@ -782,10 +1055,10 @@ export const FOOD = 5;
 export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
-  { min: 15000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
-  { min: 7000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
-  { min: 0, name: '行商', text: '六趟走下来，有赚，够一家人过日子。' },
-  { min: -Infinity, name: '折本客', text: '这条路太难走了，六趟下来连本都没保住。' },
+  { min: 35000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 15000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
+  { min: 0, name: '行商', text: '八趟走下来，有赚，够一家人过日子。' },
+  { min: -Infinity, name: '折本客', text: '这条路太难走了，八趟下来连本都没保住。' },
 ];
 
 /** 阅历 needed for level 2 and level 3. Paid from the person's own 阅历 first, then from the shared pool. */
@@ -858,6 +1131,23 @@ export const SITUATIONS: Situation[] = [
     history: '742 年改元天宝；天宝初年唐与吐蕃在河西、陇右连年交战。',
     weight: { guosuo: 2.5, zhengdiao: 2.5, tubo: 2.5 },
     expect: ['official', 'bandit'],
+    fine: 40,
+  },
+  {
+    years: '744—745',
+    title: '回纥代突厥，草原大乱',
+    text: '回纥联合葛逻禄、拔悉密灭了后突厥，漠北换了主人。溃散的突厥部众四处抄掠，商路上马贼骤增。天宝三载起，年也改叫「载」了。',
+    history: '744 年回纥骨力裴罗自立为可汗，745 年杀后突厥最后一位可汗，后突厥汗国亡；天宝三载（744）改「年」为「载」。',
+    weight: { mazei: 2.5, tuqishi: 2, jieban: 0.6 },
+    expect: ['bandit', 'weather'],
+  },
+  {
+    years: '746—747',
+    title: '高仙芝远征小勃律',
+    text: '安西副都护高仙芝率万骑翻越葱岭，远征小勃律。四镇大举征发人马粮草，关津盘查极严；不过吐蕃在葱岭一带的骑兵被打退了。',
+    history: '天宝六载（747）高仙芝率军越帕米尔高原，破吐蕃连云堡，降小勃律，切断吐蕃与西域的通道。',
+    weight: { zhengdiao: 3, guosuo: 2, tubo: 0.4, daxue: 1.5 },
+    expect: ['official', 'weather'],
     fine: 40,
   },
 ];
