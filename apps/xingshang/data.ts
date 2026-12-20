@@ -186,7 +186,7 @@ export const PEOPLE: Person[] = [
     slots: 2,
     upgrades: [
       [slot('doctor-a'), { id: 'doctor-b', name: '包扎', text: '队里受伤不掉技能格、不花药钱', medic: true }],
-      [{ id: 'doctor-c', name: '波斯寺文书', text: '能挡官府（带着寺里开的文书）', blocks: 'official' }, slot('doctor-d')],
+      [{ id: 'doctor-c', name: '诊金', text: '每挡一次疾病，得 30 银钱（路上的病人付的诊金）', loot: 30 }, slot('doctor-d')],
     ],
   },
   {
