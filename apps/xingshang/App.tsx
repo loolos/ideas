@@ -7,6 +7,7 @@ import {
   MEMBER_XP,
   UPGRADE_XP,
   POOL_PER_TRIP,
+  SEAT_CARGO,
   SEAT_COST,
   SEAT_FROM_TRIP,
   CITIES,
@@ -845,14 +846,14 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         <div className="xs-pool">
           {g.seat ? (
             <span>
-              <b>添了一峰骆驼</b>：驼队从此能带 4 个人。
+              <b>添了一峰骆驼</b>：驼队从此能带 4 个人，还多装 {SEAT_CARGO} 驮。
             </span>
           ) : (
             <>
               <span>
                 <b>添一峰骆驼</b> · {SEAT_COST} 银钱
               </span>
-              <span className="xs-small xs-muted">买一峰好骆驼，配齐鞍具、水囊和帐篷，驼队从此多带一个人（只能买一次）。买了就少了本钱装货。</span>
+              <span className="xs-small xs-muted">买一峰好骆驼，配齐鞍具、水囊和帐篷，驼队从此多带一个人，骆驼本身还能多驮 {SEAT_CARGO} 驮货（只能买一次）。买了就少了本钱装货。</span>
               <button type="button" className="xs-btn" disabled={!canBuySeat(g)} onClick={doBuySeat}>
                 {canBuySeat(g) ? `花 ${SEAT_COST} 买下` : `钱不够，还差 ${SEAT_COST - g.money}`}
               </button>

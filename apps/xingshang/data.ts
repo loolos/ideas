@@ -739,7 +739,9 @@ export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;
 export const TRIPS = 6;
 /** One more seat in the caravan: bought once in camp, from the camp after this round trip on. */
-export const SEAT_COST = 3500;
+export const SEAT_COST = 4500;
+/** The bought camel also carries this many loads. */
+export const SEAT_CARGO = 2;
 export const SEAT_FROM_TRIP = 3;
 /** Silver spent on food and water per leg. */
 export const FOOD = 5;
