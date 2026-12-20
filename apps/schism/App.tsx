@@ -68,7 +68,7 @@ export default function App() {
     panel = (
       <div className="sc-panel">
         <p className="sc-lead">
-          从耶路撒冷到牛津，十八个分裂与改革的节点。每章听各方说理、给主张站队、投下你自己的一票，再看地图怎么换色、树怎么分枝。
+          从耶路撒冷到今天，二十二个分裂、改革与和解的节点。每章听各方说理、给主张站队、投下你自己的一票，再看地图怎么换色、树怎么分枝。
         </p>
         {VOLUMES.map((v) => (
           <section key={v.no} className="sc-vol">
@@ -124,7 +124,7 @@ export default function App() {
           dots={dotsAt(ch ? (view.revealed ? ch.no : ch.no - 1) : lastDone)}
           orders={ordersAt(ch ? (view.revealed ? ch.no : ch.no - 1) : lastDone)}
           focus={ch ? view.focus : []}
-          china={ch ? !!ch.china : false}
+          inset={ch?.inset ?? null}
           onRegion={(id) => setSheet({ kind: 'region', id })}
         />
         <div className="sc-scroll">{panel}</div>

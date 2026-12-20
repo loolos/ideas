@@ -17,13 +17,17 @@ import { ch15 } from './ch15';
 import { ch16 } from './ch16';
 import { ch17 } from './ch17';
 import { ch18 } from './ch18';
+import { ch19 } from './ch19';
+import { ch20 } from './ch20';
+import { ch21 } from './ch21';
+import { ch22 } from './ch22';
 
 export const VOLUMES = [
   { no: 1, cn: '一', title: '分道与信经' },
   { no: 2, cn: '二', title: '东与西' },
   { no: 3, cn: '三', title: '托钵修士与三个教宗' },
   { no: 4, cn: '四', title: '改革的年代' },
-  { no: 5, cn: '五', title: '远方与英伦' },
+  { no: 5, cn: '五', title: '远方、英伦与新大陆' },
 ];
 
-export const CHAPTERS: Chapter[] = [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17, ch18];
+export const CHAPTERS: Chapter[] = [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17, ch18, ch19, ch20, ch21, ch22];

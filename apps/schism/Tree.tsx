@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BRANCHES, BRANCH } from './branches';
+import { CHAPTERS } from './chapters';
 import type { BranchId, ChapterKind } from './types';
 
 interface Props {
@@ -11,16 +12,17 @@ interface Props {
   mark?: { branch: BranchId; no: number } | null;
 }
 
+const CHAPTER_COUNT = CHAPTERS.length;
 const STEP = 26;
 const LEFT = 24;
 const X = (c: number) => LEFT + 12 + c * STEP;
-const END = X(18) + 14;
+const END = X(CHAPTER_COUNT) + 14;
 const ROW = 26;
 const TOP = 52;
-/** Lanes run from -6 (top) to 8 (bottom); the trunk (0) gets extra room for its marks. */
+/** Lanes run from -6 (top) to 9 (bottom); the trunk (0) gets extra room for its marks. */
 const Y = (lane: number) => TOP + (lane + 6) * ROW + (lane > 0 ? 14 : 0) + (lane >= 0 ? 14 : 0);
 const WIDTH = END + 190;
-const HEIGHT = Y(8) + 30;
+const HEIGHT = Y(9) + 30;
 
 const forkX = (id: BranchId) => {
   const b = BRANCH[id];
@@ -73,8 +75,8 @@ export function Tree({ done, kinds, onBranch, mark }: Props) {
         {kinds.map((kind, i) => {
           const c = i + 1;
           if (kind === 'split') return null;
-          const y = c === 18 ? Y(BRANCH.anglican.lane) : trunkY;
-          const x = X(c) + (c === 18 ? 6 : 0);
+          const y = c === BRANCH.methodist.chapter ? Y(BRANCH.anglican.lane) : trunkY;
+          const x = X(c) + (c === BRANCH.methodist.chapter ? 6 : 0);
           const cls = `sc-tree__mark${seen(c) ? '' : ' sc-tree__mark--off'}`;
           return kind === 'interlude' ? (
             <path key={c} d={`M${x} ${y - 8}l8 8l-8 8l-8 -8z`} className={cls} />

@@ -67,6 +67,12 @@ export const CITIES: Record<string, { name: string; at: [number, number] }> = {
   damascus: { name: '大马士革', at: [36.29, 33.51] },
   baghdad: { name: '巴格达', at: [44.37, 33.31] },
   cordoba: { name: '科尔多瓦', at: [-4.78, 37.88] },
+  florence: { name: '佛罗伦萨', at: [11.25, 43.77] },
+  moscow: { name: '莫斯科', at: [37.62, 55.75] },
+  palmyra: { name: '帕迈拉', at: [-77.23, 43.06] },
+  nauvoo: { name: '诺伍', at: [-91.38, 40.55] },
+  saltlake: { name: '盐湖城', at: [-111.89, 40.76] },
+  washington: { name: '华盛顿', at: [-77.04, 38.9] },
   cluny: { name: '克吕尼', at: [4.66, 46.43] },
   yavne: { name: '雅弗内', at: [34.74, 31.88] },
   clairvaux: { name: '克莱尔沃', at: [4.78, 48.15] },
@@ -117,14 +123,14 @@ export interface Dot {
 }
 
 export const DOTS: Dot[] = [
-  { at: [7.2, 44.9], label: '韦尔多派山谷', fill: 'waldensian', from: 9 },
-  { at: [-1.9, 52.3], label: '罗拉德派', fill: 'hussite', from: 11, to: 12 },
-  { at: [0.5, 46.5], label: '胡格诺派', fill: 'reformed', from: 13 },
-  { at: [5.8, 53.2], label: '门诺派', fill: 'anabaptist', from: 13 },
-  { at: [21.6, 47.5], label: '匈牙利改革宗', fill: 'reformed', from: 13 },
-  { at: [16.6, 49.2], label: '摩拉维亚弟兄', fill: 'hussite', from: 15 },
-  { at: [-2.6, 51.5], label: '不从国教者', fill: 'nonconformist', from: 17 },
-  { at: [-1.5, 53.8], label: '卫理会', fill: 'methodist', from: 18 },
+  { at: [7.2, 44.9], label: '韦尔多派山谷', fill: 'waldensian', from: 10 },
+  { at: [-1.9, 52.3], label: '罗拉德派', fill: 'hussite', from: 12, to: 14 },
+  { at: [0.5, 46.5], label: '胡格诺派', fill: 'reformed', from: 15 },
+  { at: [5.8, 53.2], label: '门诺派', fill: 'anabaptist', from: 15 },
+  { at: [21.6, 47.5], label: '匈牙利改革宗', fill: 'reformed', from: 15 },
+  { at: [16.6, 49.2], label: '摩拉维亚弟兄', fill: 'hussite', from: 17 },
+  { at: [-2.6, 51.5], label: '不从国教者', fill: 'nonconformist', from: 19 },
+  { at: [-1.5, 53.8], label: '卫理会', fill: 'methodist', from: 20 },
   { at: [42.6, 37.3], label: '东方教会', fill: 'east', from: 5 },
   { at: [44.4, 32.5], label: '巴比伦犹太学院', fill: 'judaism', from: 2 },
   { at: [35.5, 32.9], label: '加利利犹太社区', fill: 'judaism', from: 2 },
@@ -155,9 +161,9 @@ export const ORDERS: Order[] = [
     icon: '⛪',
     color: '#4a4a4a',
     places: [
-      { at: [4.66, 46.43], name: '克吕尼', from: 6 },
-      { at: [-4.4, 42.4], name: '萨阿贡', from: 6 },
-      { at: [-0.04, 51.47], name: '伯蒙德西', from: 6 },
+      { at: [4.66, 46.43], name: '克吕尼', from: 7 },
+      { at: [-4.4, 42.4], name: '萨阿贡', from: 7 },
+      { at: [-0.04, 51.47], name: '伯蒙德西', from: 7 },
     ],
   },
   {
@@ -170,10 +176,10 @@ export const ORDERS: Order[] = [
     icon: '✚',
     color: '#202020',
     places: [
-      { at: [35.23, 31.78], name: '耶路撒冷', from: 8, to: 8 },
-      { at: [36.29, 34.78], name: '骑士堡', from: 8, to: 8 },
-      { at: [28.22, 36.43], name: '罗得岛', from: 9, to: 14 },
-      { at: [14.51, 35.9], name: '马耳他', from: 15 },
+      { at: [35.23, 31.78], name: '耶路撒冷', from: 9, to: 9 },
+      { at: [36.29, 34.78], name: '骑士堡', from: 9, to: 9 },
+      { at: [28.22, 36.43], name: '罗得岛', from: 10, to: 16 },
+      { at: [14.51, 35.9], name: '马耳他', from: 17 },
     ],
   },
   {
@@ -186,8 +192,8 @@ export const ORDERS: Order[] = [
     icon: '✠',
     color: '#b22222',
     places: [
-      { at: [35.23, 31.78], name: '耶路撒冷', from: 8, to: 8 },
-      { at: [2.36, 48.86], name: '巴黎圣殿', from: 8, to: 8 },
+      { at: [35.23, 31.78], name: '耶路撒冷', from: 9, to: 9 },
+      { at: [2.36, 48.86], name: '巴黎圣殿', from: 9, to: 9 },
     ],
   },
   {
@@ -200,9 +206,9 @@ export const ORDERS: Order[] = [
     icon: '✙',
     color: '#111111',
     places: [
-      { at: [35.08, 32.93], name: '阿卡', from: 8, to: 8 },
-      { at: [19.03, 54.04], name: '马林堡', from: 8, to: 11 },
-      { at: [24.1, 56.95], name: '里加', from: 8, to: 11 },
+      { at: [35.08, 32.93], name: '阿卡', from: 9, to: 9 },
+      { at: [19.03, 54.04], name: '马林堡', from: 9, to: 12 },
+      { at: [24.1, 56.95], name: '里加', from: 9, to: 12 },
     ],
   },
   {
@@ -215,9 +221,9 @@ export const ORDERS: Order[] = [
     icon: '♰',
     color: '#8b6b45',
     places: [
-      { at: [12.62, 43.07], name: '阿西西', from: 9 },
-      { at: [-1.26, 51.75], name: '牛津', from: 9 },
-      { at: [113.54, 22.2], name: '澳门', from: 16 },
+      { at: [12.62, 43.07], name: '阿西西', from: 10 },
+      { at: [-1.26, 51.75], name: '牛津', from: 10 },
+      { at: [113.54, 22.2], name: '澳门', from: 18 },
     ],
   },
   {
@@ -230,9 +236,9 @@ export const ORDERS: Order[] = [
     icon: '☩',
     color: '#333333',
     places: [
-      { at: [1.44, 43.6], name: '图卢兹', from: 9 },
-      { at: [2.35, 48.86], name: '巴黎', from: 9 },
-      { at: [118.1, 24.5], name: '福建', from: 16 },
+      { at: [1.44, 43.6], name: '图卢兹', from: 10 },
+      { at: [2.35, 48.86], name: '巴黎', from: 10 },
+      { at: [118.1, 24.5], name: '福建', from: 18 },
     ],
   },
   {
@@ -245,9 +251,9 @@ export const ORDERS: Order[] = [
     icon: '☀',
     color: '#1a1a1a',
     places: [
-      { at: [12.48, 41.9], name: '罗马', from: 15 },
-      { at: [116.4, 39.9], name: '北京', from: 16 },
-      { at: [19.94, 50.06], name: '克拉科夫', from: 15 },
+      { at: [12.48, 41.9], name: '罗马', from: 17 },
+      { at: [116.4, 39.9], name: '北京', from: 18 },
+      { at: [19.94, 50.06], name: '克拉科夫', from: 17 },
     ],
   },
 ];

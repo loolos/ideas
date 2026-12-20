@@ -74,6 +74,6 @@ export const ch03: Chapter = {
   ],
   mapEnd: { persia: 'east' },
   focus: ['ephesus', 'alexandria', 'antioch', 'constantinople'],
-  china: true,
+  inset: 'china',
   revealPins: ['ctesiphon', 'changan'],
 };
