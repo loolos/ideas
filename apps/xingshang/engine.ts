@@ -111,6 +111,12 @@ export interface Game {
   recovering?: PersonId[];
   /** Kept home by family or official business for the next round trip. */
   away?: PersonId;
+  /** Round trips in a row each person was left in Chang'an (trips they could not go do not count). */
+  bench?: Partial<Record<PersonId, number>>;
+  /** People who left the caravan for good after being passed over too long. */
+  gone?: PersonId[];
+  /** Who left at the last camp, to tell the player once. */
+  goneNow?: PersonId[];
   /** The round trip whose camp has been set up, so a reload does not roll it again. */
   campTrip?: number;
   /** Bought the extra camel: the caravan takes four people. */
@@ -481,7 +487,26 @@ export function recruit(g0: Game, p: PersonId): Game {
 }
 
 /** Whether this person can be picked at all yet. */
-export const met = (g: Game, p: PersonId) => !PERSON[p].joinTrip || g.recruit === p;
+export const met = (g: Game, p: PersonId) => (!PERSON[p].joinTrip || g.recruit === p) && !g.gone?.includes(p);
+
+/** After this many round trips in a row left behind, a person warns that they will leave. */
+export const BENCH_LIMIT = 3;
+
+/** People who leave if they are passed over once more. */
+export const atRisk = (g: Game): PersonId[] =>
+  PEOPLE.filter((p) => met(g, p.id) && !unavailable(g).includes(p.id) && (g.bench?.[p.id] ?? 0) >= BENCH_LIMIT).map((p) => p.id);
+
+/** Counts who was left behind; people kept home by sickness or family keep their count as it is. */
+function countBench(g: Game, team: PersonId[]): Partial<Record<PersonId, number>> {
+  const out = { ...g.bench };
+  const off = unavailable(g);
+  for (const p of PEOPLE) {
+    if (!met(g, p.id)) continue;
+    if (team.includes(p.id)) out[p.id] = 0;
+    else if (!off.includes(p.id)) out[p.id] = (out[p.id] ?? 0) + 1;
+  }
+  return out;
+}
 
 /** Takes a barter after the leg. Does nothing if the goods are no longer there. */
 export function barter(g0: Game, o: Offer): Game {
@@ -602,7 +627,7 @@ export const luxOpen = (g: Game) => g.trip >= LUX_FROM_TRIP;
 export const goodsHere = (g: Game) => GOODS.filter((x) => x.from === CITIES[g.pos].id && (!x.lux || luxOpen(g)));
 
 export function setTeam(g0: Game, team: PersonId[]): Game {
-  return { ...g0, team, phase: 'load', buyMult: g0.phase === 'draft' ? {} : g0.buyMult };
+  return { ...g0, team, phase: 'load', buyMult: g0.phase === 'draft' ? {} : g0.buyMult, bench: g0.phase === 'draft' ? countBench(g0, team) : g0.bench };
 }
 
 /** Leaves the camp in Chang'an for a new trip. */
@@ -610,6 +635,7 @@ export function startTrip(g0: Game): Game {
   const g: Game = structuredClone(g0);
   g.phase = 'travel';
   g.log = [];
+  g.goneNow = undefined;
   // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
   if (g.dir === 'out') g.charges = {};
   if (g.dir === 'out') g.trips.push({ blocked: 0, hit: 0, lostCargo: 0, earned: 0, startMoney: g.money + cargoCost(g) });
@@ -661,7 +687,11 @@ export function upgrade(g0: Game, p: PersonId, choice: string): Game {
 
 /** After the camp: next trip, buying goods in Chang'an. */
 export function leaveCamp(g0: Game, team: PersonId[]): Game {
-  return { ...g0, team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {} };
+  // Warned last time and still left behind: they find another caravan.
+  const leaving = atRisk(g0).filter((p) => !team.includes(p));
+  const bench = countBench(g0, team);
+  for (const p of leaving) delete bench[p];
+  return { ...g0, team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
 }
 
 export const net = (g: Game) => g.money - START_MONEY;
