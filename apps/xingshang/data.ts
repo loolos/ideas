@@ -1072,6 +1072,13 @@ export const MARKETS: MarketCard[] = [
 ];
 
 export const START_MONEY = 600;
+
+export type Mode = 'peace' | 'chaos';
+/** Difficulty, picked when a game starts. `bad` multiplies how often bad cards come. */
+export const MODES: Record<Mode, { name: string; text: string; start: number; bad: number }> = {
+  peace: { name: '太平年景', text: '开元盛世，路上太平些，本钱也宽裕。', start: 900, bad: 0.75 },
+  chaos: { name: '乱世', text: '马贼、风沙、官吏一个比一个狠，本钱也少。', start: 500, bad: 1.3 },
+};
 /** Earned by the shop in Chang'an's West Market while the caravan is away. */
 export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;

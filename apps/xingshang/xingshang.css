@@ -1064,3 +1064,48 @@ button {
   gap: 6px;
   min-width: 0;
 }
+
+.xs-modes {
+  display: grid;
+  gap: 8px;
+}
+.xs-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  min-height: 48px;
+}
+.xs-report {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.xs-report__trip {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--xs-surface);
+  border: 1px solid var(--xs-line);
+  min-width: 0;
+}
+.xs-report__trip--best {
+  border-color: var(--xs-ok);
+}
+.xs-report__trip--worst {
+  border-color: var(--xs-bad);
+}
+.xs-report__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.xs-report__head > :last-child {
+  margin-left: auto;
+}
+.xs-report__who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
