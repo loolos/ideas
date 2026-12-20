@@ -738,6 +738,9 @@ export const START_MONEY = 600;
 export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;
 export const TRIPS = 6;
+/** One more seat in the caravan: bought once in camp, from the camp after this round trip on. */
+export const SEAT_COST = 3500;
+export const SEAT_FROM_TRIP = 3;
 /** Silver spent on food and water per leg. */
 export const FOOD = 5;
 /** Skill slots of a blocker at level 1..3: each slot stops one bad card per one-way journey. */
