@@ -9,6 +9,9 @@ import {
   HARD_LEGS,
   MARKETS,
   SHOP_INCOME,
+  HURT_COST,
+  SITUATIONS,
+  SLOTS,
   START_MONEY,
   TRIPS,
   UPGRADE,
@@ -31,6 +34,8 @@ export interface CardResult {
   /** 'ok' = blocked or good, 'bad' = took the loss, 'meh' = loss but nothing to lose. */
   tone: 'ok' | 'bad' | 'good';
   rested?: PersonId[];
+  /** The caravan right after this card, for the live roster. */
+  after?: Pick<Game, 'money' | 'cargo' | 'hurt' | 'resting' | 'charges'>;
 }
 
 export interface LegResult {
@@ -80,12 +85,26 @@ export interface Game {
   resting: PersonId[];
   convoy: boolean;
   festival: boolean;
+  /** Skill slots left on this one-way journey. */
+  charges?: Partial<Record<PersonId, number>>;
   /** Months since departure; each leg takes two. */
   month: number;
   buyMult: Partial<Record<GoodId, number>>;
   sale?: Sale;
   trips: TripStats[];
+  /** What happened on the road since leaving the last end city. */
+  log?: LogEntry[];
 }
+
+export interface LogEntry {
+  from: number;
+  to: number;
+  card?: string;
+  tone: CardResult['tone'] | 'note';
+  text: string;
+}
+
+const PERSON_BLOCKS = new Set<PersonId>(Object.values(BLOCKER));
 
 const ZERO = { camel: 0, smith: 0, guard: 0, interp: 0, guide: 0, doctor: 0 } as Record<PersonId, number>;
 
@@ -127,10 +146,13 @@ export function sellBonus(g: Game): number {
   return i ? [0, 0.1, 0.15, 0.2][i] : 0;
 }
 
-export function foodCost(g: Game): number {
-  const gd = lv(g, 'guide');
-  return FOOD[gd ? gd - 1 : 0];
+export function foodCost(): number {
+  return FOOD;
 }
+
+export const slots = (g: Game, p: PersonId) => SLOTS[g.level[p] - 1];
+export const chargesLeft = (g: Game, p: PersonId) => g.charges?.[p] ?? slots(g, p);
+export const situation = (g: Game) => SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
 
 export function season(month: number): { year: number; name: string } {
   const m = month % 12;
@@ -167,13 +189,13 @@ function removeRandomCargo(c: Cargo, n: number, rng: Rng): number {
 }
 
 function cardWeight(g: Game, c: EventCard): number {
-  if (c.cat === 'good') return 0.5;
-  if (c.cat === 'bandit' && lv(g, 'guard') >= 3) return 0.5;
-  return 1;
+  const base = c.cat === 'good' ? 0.4 : c.cat === 'trait' ? 0.7 : 1;
+  return base * (situation(g).weight[c.id] ?? 1);
 }
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
-  let pool = EVENTS.filter((c) => !c.legs.length || c.legs.includes(leg));
+  const here = active(g);
+  let pool = EVENTS.filter((c) => (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
@@ -194,15 +216,23 @@ const NAME: Record<PersonId, string> = {
 };
 
 function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResult {
-  if (card.cat === 'good') {
+  if (card.cat === 'good' || card.cat === 'trait') {
     switch (card.good) {
+      case 'money': {
+        const amt = card.amount ?? 0;
+        const paid = amt < 0 ? -Math.min(-amt, Math.max(0, g.money)) : amt;
+        g.money += paid;
+        if (amt > 0) stats.earned += amt;
+        return { card: card.id, outcome: amt >= 0 ? `得 ${amt} 银钱` : paid ? `罚了 ${-paid} 银钱` : '身上没钱，挨了顿骂', tone: amt >= 0 ? 'good' : 'bad' };
+      }
       case 'convoy':
         g.convoy = true;
         return { card: card.id, outcome: '下一张坏事会自动挡住', tone: 'good' };
       case 'heal': {
         const any = Object.values(g.hurt).some((h) => h);
         g.hurt = {};
-        return { card: card.id, outcome: any ? '受伤的人都好了' : '大家好好睡了一觉', tone: 'good' };
+        g.charges = {};
+        return { card: card.id, outcome: any ? '受伤的人都好了，技能槽补满' : '大家睡了个好觉，技能槽补满', tone: 'good' };
       }
       case 'festival':
         g.festival = true;
@@ -221,26 +251,25 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     }
     return { card: card.id, outcome: '', tone: 'good' };
   }
-  const cat = card.cat as Exclude<Category, 'good'>;
+  const cat = card.cat as Exclude<Category, 'good' | 'trait'>;
   if (g.convoy) {
     g.convoy = false;
     stats.blocked++;
     return { card: card.id, blockedBy: 'convoy', outcome: '同行的驼队人多，一起挡住了', tone: 'ok' };
   }
   const who = BLOCKER[cat];
-  if (active(g).includes(who)) {
+  const here = active(g).includes(who);
+  if (here && chargesLeft(g, who) > 0) {
+    g.charges = { ...g.charges, [who]: chargesLeft(g, who) - 1 };
     g.xp[who]++;
     stats.blocked++;
-    let outcome = `${NAME[who]}挡住了`;
-    if (who === 'guard' && g.level.guard >= 2) {
-      g.money += 30;
-      outcome += '，还缴获 30 银钱';
-    }
-    return { card: card.id, blockedBy: who, outcome, tone: 'ok' };
+    const left = chargesLeft(g, who);
+    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了（技能槽还剩 ${left} 格）`, tone: 'ok' };
   }
   stats.hit++;
   const loss = card.loss ?? {};
   const parts: string[] = [];
+  if (here) parts.push(`${NAME[who]}的技能槽用完了`);
   let cargoN = loss.cargo ?? 0;
   const smith = lv(g, 'smith');
   if (cargoN && cat === 'weather' && smith) {
@@ -255,8 +284,9 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     stats.lostCargo += lost;
     if (lost) parts.unshift(`丢了 ${lost} 驮货`);
   }
+  const fine = cat === 'official' && loss.money ? (situation(g).fine ?? 0) : 0;
   if (loss.money) {
-    const paid = Math.min(loss.money, Math.max(0, g.money));
+    const paid = Math.min(loss.money + fine, Math.max(0, g.money));
     g.money -= paid;
     parts.push(paid ? `花掉 ${paid} 银钱` : '身上没钱，只挨了顿骂');
   }
@@ -264,20 +294,31 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
   if (loss.hurt) {
     const pool = [...active(g)];
     const hurtWho: PersonId[] = [];
+    const lostSlot: PersonId[] = [];
     for (let i = 0; i < loss.hurt && pool.length; i++) {
       const p = pool.splice(Math.floor(rng() * pool.length), 1)[0];
       hurtWho.push(p);
       const h = (g.hurt[p] ?? 0) + 1;
-      if (h >= 2 && lv(g, 'doctor') < 3) {
+      if (h >= 2) {
         g.resting.push(p);
         delete g.hurt[p];
         rested.push(p);
       } else {
         g.hurt[p] = Math.min(h, 1);
+        // A hurt blocker loses one skill slot for the rest of this one-way journey.
+        if (PERSON_BLOCKS.has(p) && chargesLeft(g, p) > 0) {
+          g.charges = { ...g.charges, [p]: chargesLeft(g, p) - 1 };
+          lostSlot.push(p);
+        }
       }
     }
-    if (hurtWho.length) parts.push(`${hurtWho.map((p) => NAME[p]).join('、')}受了伤`);
+    if (hurtWho.length) {
+      const cost = Math.min(HURT_COST * hurtWho.length, Math.max(0, g.money));
+      g.money -= cost;
+      parts.push(`${hurtWho.map((p) => NAME[p]).join('、')}受了伤${cost ? `，药钱 ${cost}` : ''}`);
+    }
     else parts.push('康拂耽延咬牙挺过去了');
+    if (lostSlot.length) parts.push(`${lostSlot.map((p) => NAME[p]).join('、')}掉了一格技能`);
     if (rested.length) parts.push(`${rested.map((p) => NAME[p]).join('、')}只好留下养病`);
   }
   return { card: card.id, outcome: parts.join('；') || '有惊无险', tone: 'bad', rested };
@@ -290,17 +331,14 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
   const from = g.pos;
   const to = nextPos(g);
   const stats = g.trips[g.trips.length - 1];
-  const cards = drawCards(g, leg, rng).map((c) => resolve(g, c, stats, rng));
+  const cards = drawCards(g, leg, rng).map((c) => {
+    const res = resolve(g, c, stats, rng);
+    res.after = structuredClone({ money: g.money, cargo: g.cargo, hurt: g.hurt, resting: g.resting, charges: g.charges });
+    return res;
+  });
   const notes: string[] = [];
-  const food = foodCost(g);
+  const food = foodCost();
   g.money -= food;
-  if (lv(g, 'doctor') >= 2) {
-    const sick = (Object.keys(g.hurt) as PersonId[]).find((p) => g.hurt[p]);
-    if (sick) {
-      delete g.hurt[sick];
-      notes.push(`安诺娑治好了${NAME[sick]}`);
-    }
-  }
   if (g.money < 0) {
     let got = 0;
     while (g.money < 0 && cargoCount(g.cargo)) {
@@ -323,6 +361,11 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
     g.sale = makeSale(g, rng);
     g.phase = 'sale';
   }
+  g.log = [
+    ...(g.log ?? []),
+    ...cards.map((c) => ({ from, to, card: c.card, tone: c.tone, text: c.outcome })),
+    ...notes.map((n) => ({ from, to, tone: 'note' as const, text: n })),
+  ];
   return { result: { leg, from, to, cards, food, notes }, next: g };
 }
 
@@ -383,6 +426,8 @@ export function setTeam(g0: Game, team: PersonId[]): Game {
 export function startTrip(g0: Game): Game {
   const g: Game = structuredClone(g0);
   g.phase = 'travel';
+  g.log = [];
+  g.charges = {};
   if (g.dir === 'out') g.trips.push({ blocked: 0, hit: 0, lostCargo: 0, earned: 0, startMoney: g.money + cargoCost(g) });
   return g;
 }

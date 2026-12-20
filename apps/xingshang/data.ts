@@ -2,7 +2,7 @@
 // Facts used on cards are tagged 史实 in the UI; people, lines and outcomes are 架空.
 
 export type PersonId = 'camel' | 'smith' | 'guard' | 'interp' | 'guide' | 'doctor';
-export type Category = 'bandit' | 'official' | 'weather' | 'disease' | 'good';
+export type Category = 'bandit' | 'official' | 'weather' | 'disease' | 'good' | 'trait';
 
 export interface Person {
   id: PersonId;
@@ -15,7 +15,7 @@ export interface Person {
   languages: string;
   culture: string;
   ride: string;
-  /** What the person does, per level 1..3. */
+  /** What the person does, per level 1..3. Blockers stop one card per slot. */
   skill: [string, string, string];
   /** Event category this person blocks, if any. */
   blocks?: Category;
@@ -64,7 +64,7 @@ export const PEOPLE: Person[] = [
     languages: '汉语、军中突厥语',
     culture: '汉人，信佛',
     ride: '骑马',
-    skill: ['挡住盗匪', '挡住盗匪，缴获 30 银钱', '挡住盗匪，缴获 30 银钱；盗匪牌少一半'],
+    skill: ['挡盗匪 2 格', '挡盗匪 3 格', '挡盗匪 4 格'],
     blocks: 'bandit',
   },
   {
@@ -77,7 +77,7 @@ export const PEOPLE: Person[] = [
     languages: '粟特语、汉语、突厥语、龟兹语',
     culture: '祆教',
     ride: '骑马',
-    skill: ['挡住官府刁难，卖价 +10%', '挡住官府刁难，卖价 +15%', '挡住官府刁难，卖价 +20%'],
+    skill: ['挡官府 2 格，卖价 +10%', '挡官府 3 格，卖价 +15%', '挡官府 4 格，卖价 +20%'],
     blocks: 'official',
   },
   {
@@ -90,7 +90,7 @@ export const PEOPLE: Person[] = [
     languages: '龟兹语、汉语、粟特语',
     culture: '龟兹佛教',
     ride: '牵驴步行',
-    skill: ['挡住坏天气', '挡住坏天气，粮水每段 6', '挡住坏天气，粮水每段 3'],
+    skill: ['挡天气 2 格', '挡天气 3 格', '挡天气 4 格'],
     blocks: 'weather',
   },
   {
@@ -103,14 +103,14 @@ export const PEOPLE: Person[] = [
     languages: '叙利亚语、波斯语、汉语',
     culture: '景教',
     ride: '骑驴',
-    skill: ['挡住疾病', '挡住疾病，每到一站治好 1 人', '挡住疾病，每站治 1 人，没人会去养病'],
+    skill: ['挡疾病 2 格', '挡疾病 3 格', '挡疾病 4 格'],
     blocks: 'disease',
   },
 ];
 
 export const PERSON = Object.fromEntries(PEOPLE.map((p) => [p.id, p])) as Record<PersonId, Person>;
 
-export const BLOCKER: Record<Exclude<Category, 'good'>, PersonId> = {
+export const BLOCKER: Record<Exclude<Category, 'good' | 'trait'>, PersonId> = {
   bandit: 'guard',
   official: 'interp',
   weather: 'guide',
@@ -123,6 +123,7 @@ export const CATEGORY_NAME: Record<Category, string> = {
   weather: '天气',
   disease: '疾病',
   good: '好事',
+  trait: '特质',
 };
 
 export interface City {
@@ -191,7 +192,11 @@ export interface EventCard {
   /** Loss when nobody blocks it. */
   loss?: { cargo?: number; money?: number; hurt?: number };
   /** Good card effect. */
-  good?: 'convoy' | 'heal' | 'festival' | 'buyer';
+  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money';
+  amount?: number;
+  /** Trait cards: only drawn when one of these people is in the caravan. */
+  who?: PersonId[];
+  why?: string;
   goodText?: string;
   history: string;
 }
@@ -311,7 +316,7 @@ export const EVENTS: EventCard[] = [
     cat: 'disease',
     legs: [4, 5],
     text: '喝了绿洲边上的死水，好几个人拉得脱了形。',
-    loss: { hurt: 1 },
+    loss: { hurt: 2 },
     history: '沿途绿洲水源不洁，行旅多病。',
   },
   {
@@ -334,24 +339,90 @@ export const EVENTS: EventCard[] = [
     history: '商队常结伴过碛，人多才敢走。',
   },
   {
-    id: 'fosi',
-    name: '佛寺借宿',
-    cat: 'good',
-    legs: [2, 4, 5],
-    text: '绿洲边的佛寺开门留宿，僧人送来热汤和草药。',
+    id: 'qiuci-home',
+    name: '龟兹故里',
+    cat: 'trait',
+    legs: [4, 5],
+    who: ['guide'],
+    why: '白苏伐是龟兹人，家里供养过石窟',
+    text: '白苏伐带驼队住进他家供养的石窟寺，僧人煎了药汤，还帮着补好了鞍子。',
     good: 'heal',
-    goodText: '受伤的人都好了',
-    history: '沿途绿洲佛寺常接待行旅。',
+    goodText: '受伤的人都好了，技能槽补满',
+    history: '白（帛）是龟兹王族之姓；克孜尔等石窟多由当地贵族供养。',
   },
   {
     id: 'saixian',
     name: '赛祆神',
-    cat: 'good',
-    legs: [2, 6],
-    text: '粟特聚落正在祆祠赛神，烧火、奏乐、跳胡旋，商人们互通消息。',
+    cat: 'trait',
+    legs: [2, 3, 6],
+    who: ['smith', 'interp'],
+    why: '队里有祆教徒，被请进祆祠',
+    text: '粟特聚落正在祆祠赛神，烧火、奏乐、跳胡旋。同乡拉着你们入席，席上谈好了几笔买卖。',
     good: 'festival',
     goodText: '这一趟终点卖价 +10%',
-    history: '敦煌、西州的粟特聚落有祆祠，定期赛神。',
+    history: '敦煌、西州等地的粟特聚落都有祆祠，定期赛神。',
+  },
+  {
+    id: 'tujue-yu',
+    name: '帐篷里的生意',
+    cat: 'trait',
+    legs: [3, 4, 6],
+    who: ['camel', 'interp'],
+    why: '队里有人会说突厥话',
+    text: '路边是突厥牧民的帐篷。用突厥话一攀谈，牧民拿马和皮子换了你一驮货，价钱公道。',
+    good: 'buyer',
+    goodText: '当场按终点价卖掉 1 驮',
+    history: '突厥语是草原和西域通行的语言，粟特商人多兼通。',
+  },
+  {
+    id: 'jiubu',
+    name: '安西旧部',
+    cat: 'trait',
+    legs: [4, 5],
+    who: ['guard'],
+    why: '张怀义在安西当过兵',
+    text: '镇上的戍卒认出了张怀义，是他当年的伙长。几个老兵答应护送一程。',
+    good: 'convoy',
+    goodText: '下一张坏事自动挡住',
+    history: '开元年间安西四镇常驻数万唐军。',
+  },
+  {
+    id: 'zhenjin',
+    name: '景医诊金',
+    cat: 'trait',
+    legs: [1, 2, 6],
+    who: ['doctor'],
+    why: '安诺娑是有名的景教医者',
+    text: '城里一位贵人久病不愈，听说驼队里有波斯来的医僧，派人来请。',
+    good: 'money',
+    amount: 60,
+    goodText: '诊金 60 银钱',
+    history: '唐代长安有波斯寺（景教寺院），景教徒中多有以医术闻名者。',
+  },
+  {
+    id: 'baie',
+    name: '白额认路',
+    cat: 'trait',
+    legs: [3],
+    who: ['camel'],
+    why: '骨咄禄的头驼白额走过这片碛',
+    text: '风沙把路标埋了，头驼白额却自己拐向一条旧道，半天后找到了水井。',
+    good: 'convoy',
+    goodText: '下一张坏事自动挡住',
+    history: '老驼识途、能嗅到水源，是行碛的经验。',
+  },
+  {
+    id: 'junji',
+    name: '军籍旧案',
+    cat: 'trait',
+    legs: [1, 2],
+    who: ['guard'],
+    why: '张怀义是退伍的镇兵',
+    text: '关吏翻出张怀义的军籍，说他的放还文书少一个印，要罚钱才放行。',
+    good: 'money',
+    amount: -25,
+    goodText: '罚 25 银钱',
+    history: '唐代士兵退役要有放还文书，过关时要查验。',
   },
   {
     id: 'hushang',
@@ -440,7 +511,12 @@ export const START_MONEY = 500;
 export const SHOP_INCOME = 100;
 export const BASE_CAPACITY = 8;
 export const TRIPS = 3;
-export const FOOD = [5, 3, 1];
+/** Silver spent on food and water per leg. */
+export const FOOD = 5;
+/** Skill slots of a blocker at level 1..3: each slot stops one bad card per one-way journey. */
+export const SLOTS = [2, 3, 4];
+/** Silver for medicine each time someone is hurt. */
+export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
   { min: 4500, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
@@ -452,4 +528,47 @@ export const RATINGS: { min: number; name: string; text: string }[] = [
 export const UPGRADE: { xp: number; money: number }[] = [
   { xp: 2, money: 60 },
   { xp: 4, money: 120 },
+];
+
+export interface Situation {
+  years: string;
+  title: string;
+  text: string;
+  history: string;
+  /** Card weight multipliers for this round trip. */
+  weight: Record<string, number>;
+  /** Kinds of trouble to expect, for the team screen. */
+  expect: Category[];
+  /** Extra fine for officials this trip. */
+  fine?: number;
+}
+
+/** One per round trip, following what happened in those years. */
+export const SITUATIONS: Situation[] = [
+  {
+    years: '732—733',
+    title: '唐蕃议和，粟特鏖战',
+    text: '唐和吐蕃正在议和，河西道上难得太平；可葱岭以西，大食和突骑施在粟特的城下杀成一片，溃兵四处劫掠。',
+    history: '729 年起唐蕃重开和议，733 年在赤岭立碑分界；731 年突骑施与大食在撒马尔罕附近的隘口激战。',
+    weight: { tubo: 0.2, dashi: 3, tuqishi: 1.5 },
+    expect: ['bandit'],
+  },
+  {
+    years: '734—735',
+    title: '突骑施寇北庭',
+    text: '突骑施可汗苏禄和唐翻了脸，骑兵南下抄掠，安西各镇都在调兵征粮，关上盘查也紧了。',
+    history: '735 年突骑施进攻北庭，被唐军击退；安西四镇随之戒备。',
+    weight: { tuqishi: 3, zhengdiao: 3, guosuo: 1.5, mazei: 1.5 },
+    expect: ['bandit', 'official'],
+    fine: 20,
+  },
+  {
+    years: '736—737',
+    title: '唐蕃再战，河西戒严',
+    text: '唐军偷袭吐蕃，和约破裂，河西又成了战场。关津层层勘验过所、加征税钱，吐蕃游骑出没祁连山口。这一年冬天又格外冷。',
+    history: '737 年河西节度使崔希逸袭击吐蕃，赤岭之盟破裂；同年突骑施在吐火罗被大食击败，苏禄不久被杀。',
+    weight: { tubo: 4, guosuo: 2.5, daxue: 2, chunhong: 2, dashi: 0.5 },
+    expect: ['official', 'bandit', 'weather'],
+    fine: 30,
+  },
 ];
