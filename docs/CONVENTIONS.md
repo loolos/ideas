@@ -30,7 +30,8 @@ ideas on a phone, so design for about 375px wide first and let the layout grow f
 - `npm run check:mobile` (also run by CI) opens the hub and every app at 320, 375 and
   414px, clicks through up to 60 states, and fails on sideways scroll, elements past the
   screen edge, tap targets under 32px, text under 12px, a missing viewport tag or page
-  errors. It cannot judge everything: also look at the app on a phone-sized screen yourself.
+  errors. Pages run in parallel (`CONCURRENCY=n` to change; `npm run check:mobile -- <id>`
+  checks one page). It cannot judge everything: also look at the app on a phone-sized screen yourself.
 
 ## Code
 
