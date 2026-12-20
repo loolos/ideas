@@ -665,7 +665,7 @@ export const RATINGS: { min: number; name: string; text: string }[] = [
 /** 阅历 needed for level 2 and level 3. Paid from the person's own 阅历 first, then from the shared pool. */
 export const UPGRADE_XP = [4, 7];
 /** Shared 阅历 the caravan gains each round trip, free to spend on anyone. */
-export const POOL_PER_TRIP = 3;
+export const POOL_PER_TRIP = 6;
 /** 阅历 every member who went on the round trip gains. */
 export const MEMBER_XP = 1;
 export interface Situation {
@@ -710,3 +710,37 @@ export const SITUATIONS: Situation[] = [
     fine: 30,
   },
 ];
+
+/** Why someone from the last caravan cannot come on the next round trip. One is drawn at each camp. */
+export const AWAY: Record<PersonId, { title: string; text: string; history: string }> = {
+  camel: {
+    title: '部落转场',
+    text: '伊州草场的雪下得早，族里要赶着畜群往南转场，头人捎信叫骨咄禄回去帮忙。',
+    history: '突厥等游牧部落随季节在冬夏牧场之间迁徙，伊州（今哈密）一带是唐与突厥诸部交错之地。',
+  },
+  smith: {
+    title: '女儿出嫁',
+    text: '何十三娘的女儿许给了西市一户康姓人家，婚事要她亲自操办，这一趟走不开。',
+    history: '长安、洛阳的粟特人多在本族之间通婚，出土墓志里常见何、康、安、史等姓互相嫁娶。',
+  },
+  guard: {
+    title: '被征防秋',
+    text: '凉州来了文书：吐蕃秋高马肥，旧日的镇兵都要回营防秋，张怀义推不掉。',
+    history: '唐代每到秋天就从各地调兵到西北边境防备吐蕃入寇，叫作「防秋」。',
+  },
+  interp: {
+    title: '官府借调',
+    text: '西州都督府来了胡使，缺会说龟兹话的人，把米娑匐借去当译语人。',
+    history: '唐代鸿胪寺和边州官府都设有「译语人」，吐鲁番文书里能见到官府雇用胡人译语人的记录。',
+  },
+  guide: {
+    title: '回乡供养',
+    text: '白家在克孜尔新开了一个石窟，族中长辈要他回龟兹，一起请画匠、供养僧人。',
+    history: '龟兹王族和豪族出资开凿、供养克孜尔等石窟，壁画上常画有供养人像。',
+  },
+  doctor: {
+    title: '入宫侍疾',
+    text: '宫里有位亲王病了，太医署束手，派人到波斯寺请安诺娑去诊治。',
+    history: '开元二十九年（741），景教僧崇一为玄宗之兄宁王李宪治病，得到厚赏，可见当时景教医僧出入宫廷。',
+  },
+};

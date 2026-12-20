@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import {
+  AWAY,
   CATEGORY_NAME,
   MEMBER_XP,
   UPGRADE_XP,
@@ -36,6 +37,7 @@ import {
   foodCost,
   goodsHere,
   luxOpen,
+  unavailable,
   luxChance,
   LUX_MAX_CHANCE,
   leaveCamp,
@@ -675,7 +677,7 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
             <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，选了不能改。
           </li>
           <li>
-            <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病，不能同行，但照样能升级。
+            <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病；每次回来还会有一人家里有事。这两种人都不能同行，但照样能升级。
           </li>
         </ul>
         <button type="button" className="xs-btn xs-btn--primary" onClick={onClose}>
@@ -689,7 +691,7 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
 function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => void; onDone: (g: Game, team: PersonId[]) => void }) {
   const [g, setG] = useState(() => enterCamp(game));
   const [introSeen, setIntroSeen] = usePersistentState(storage, 'camp-intro-v1', false);
-  const [team, setTeamState] = useState<PersonId[]>(() => game.team.filter((p) => !game.resting.includes(p)));
+  const [team, setTeamState] = useState<PersonId[]>(() => g.team);
   const trip = game.trips[game.trips.length - 1];
   const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < 3 ? [...t, id] : t));
   const doUpgrade = (p: PersonId, choice: string) => {
@@ -701,6 +703,16 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
     <div className="xs-page">
       <h2>回到长安，整顿驼队</h2>
       {!introSeen && <CampIntro pool={g.pool} onClose={() => setIntroSeen(true)} />}
+      {g.away && (
+        <div className="xs-situ">
+          <div className="xs-situ__head">
+            <span className="xs-muted xs-small">家里有事 · {PERSON[g.away].name}这一趟去不了</span>
+            <b>{AWAY[g.away].title}</b>
+          </div>
+          <div>{AWAY[g.away].text}</div>
+          <div className="xs-small xs-muted">史实：{AWAY[g.away].history}</div>
+        </div>
+      )}
       <div className="xs-stats">
         <span>
           第 {game.trip} 趟挡住 <b>{trip?.blocked ?? 0}</b> 次
@@ -738,10 +750,11 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               id={p.id}
               picked={team.includes(p.id)}
               onToggle={() => toggle(p.id)}
-              disabled={g.recovering?.includes(p.id)}
+              disabled={unavailable(g).includes(p.id)}
               extra={
                 <div className="xs-up">
                   {g.recovering?.includes(p.id) && <div className="xs-small xs-bad">养病中，这一趟不能同行（可以照样升级）</div>}
+                  {g.away === p.id && <div className="xs-small xs-bad">{AWAY[p.id].title}，这一趟不能同行（可以照样升级）</div>}
                   <div className="xs-up__head">
                     <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
                     <span className="xs-small xs-muted">
