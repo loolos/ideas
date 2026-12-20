@@ -31,7 +31,9 @@ ideas on a phone, so design for about 375px wide first and let the layout grow f
   414px, clicks through up to 60 states, and fails on sideways scroll, elements past the
   screen edge, tap targets under 32px, text under 12px, a missing viewport tag or page
   errors. Pages run in parallel (`CONCURRENCY=n` to change; `npm run check:mobile -- <id>`
-  checks one page). It cannot judge everything: also look at the app on a phone-sized screen yourself.
+  checks one page). On a PR, CI checks only the hub and the apps the PR changes
+  (`tools/changed-pages.mjs`), and every page when it touches shared code, config or
+  dependencies. It cannot judge everything: also look at the app on a phone-sized screen yourself.
 
 ## Code
 
