@@ -89,6 +89,8 @@ export interface Game {
   pool: number;
   hurt: Partial<Record<PersonId, number>>;
   resting: PersonId[];
+  /** Fell sick on the last round trip: cannot join the next one. */
+  recovering?: PersonId[];
   convoy: boolean;
   festival: boolean;
   /** Skill slots left on this one-way journey. */
@@ -361,7 +363,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     }
     else parts.push('康拂耽延咬牙挺过去了');
     if (lostSlot.length) parts.push(`${lostSlot.map((p) => NAME[p]).join('、')}掉了一格技能`);
-    if (rested.length) parts.push(`${rested.map((p) => NAME[p]).join('、')}只好留下养病`);
+    if (rested.length) parts.push(`${rested.map((p) => NAME[p]).join('、')}病倒离队，下一趟也去不了`);
   }
   return { card: card.id, outcome: parts.join('；') || '有惊无险', tone: 'bad', rested };
 }
@@ -444,6 +446,11 @@ export function finishSale(g0: Game): Game {
   g.buyMult = { ...market.buy };
   g.sale = undefined;
   if (g.dir === 'out') {
+    // Rest at the far end: the hurt recover and every slot-holder gets one slot back.
+    g.hurt = {};
+    const charges: Partial<Record<PersonId, number>> = { ...g.charges };
+    for (const p of active(g)) charges[p] = Math.min(slots(g, p), chargesLeft(g, p) + 1);
+    g.charges = charges;
     g.dir = 'back';
     g.phase = 'load';
     return g;
@@ -470,7 +477,8 @@ export function startTrip(g0: Game): Game {
   const g: Game = structuredClone(g0);
   g.phase = 'travel';
   g.log = [];
-  g.charges = {};
+  // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
+  if (g.dir === 'out') g.charges = {};
   if (g.dir === 'out') g.trips.push({ blocked: 0, hit: 0, lostCargo: 0, earned: 0, startMoney: g.money + cargoCost(g) });
   return g;
 }
@@ -481,8 +489,10 @@ function cargoCost(g: Game): number {
 
 export function enterCamp(g0: Game): Game {
   const g: Game = structuredClone(g0);
+  g.recovering = g.resting;
   g.resting = [];
   g.hurt = {};
+  g.team = g.team.filter((p) => !g.recovering!.includes(p));
   return g;
 }
 
