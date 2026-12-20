@@ -233,7 +233,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
     <div className="xs-page">
       <h2>挑 3 位伙伴</h2>
       <SituationBox trip={1} />
-      <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，到了终点补满，受伤掉一格。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
+      <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
       <div className="xs-list">
         {PEOPLE.map((p) => (
           <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
@@ -531,7 +531,7 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
                 {hurt && <span className="xs-badge xs-badge--hurt">伤</span>}
                 {resting && <span className="xs-badge xs-badge--rest">病</span>}
               </span>
-              <span>{resting ? '留下养病' : hurt ? '受伤·再伤就留下' : PERSON[p].role}</span>
+              <span>{resting ? '病倒离队' : hurt ? '受伤·再伤就病倒' : PERSON[p].role}</span>
               {!resting && <Slots game={game} id={p} />}
             </span>
           );
@@ -644,7 +644,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
 
 function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => void; onDone: (g: Game, team: PersonId[]) => void }) {
   const [g, setG] = useState(() => enterCamp(game));
-  const [team, setTeamState] = useState<PersonId[]>(game.team);
+  const [team, setTeamState] = useState<PersonId[]>(() => game.team.filter((p) => !game.resting.includes(p)));
   const trip = game.trips[game.trips.length - 1];
   const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < 3 ? [...t, id] : t));
   const doUpgrade = (p: PersonId, choice: string) => {
@@ -670,7 +670,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         <span>
           银钱 <b>{g.money}</b>
         </span>
-        <span>养病的人都回来了</span>
+        <span>{g.recovering?.length ? `${g.recovering.map((p) => PERSON[p].name).join('、')}在养病，这一趟去不了` : '大家都好好的'}</span>
       </div>
       <SituationBox trip={game.trip + 1} />
       <div className="xs-pool">
@@ -692,8 +692,10 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               id={p.id}
               picked={team.includes(p.id)}
               onToggle={() => toggle(p.id)}
+              disabled={g.recovering?.includes(p.id)}
               extra={
                 <div className="xs-up">
+                  {g.recovering?.includes(p.id) && <div className="xs-small xs-bad">养病中，这一趟不能同行（可以照样升级）</div>}
                   <div className="xs-up__head">
                     <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
                     <span className="xs-small xs-muted">

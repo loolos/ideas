@@ -939,8 +939,8 @@ button {
   padding: 6px 10px;
   border: 1.5px solid var(--xs-accent);
   border-radius: 8px;
-  background: #fffaf0;
-  color: inherit;
+  background: color-mix(in srgb, var(--xs-accent) 12%, var(--xs-surface));
+  color: var(--xs-text);
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -950,6 +950,15 @@ button {
   color: var(--xs-accent);
 }
 .xs-opt:disabled {
-  opacity: 0.55;
+  border-color: var(--xs-line);
+  background: var(--xs-surface);
+  color: var(--xs-muted);
+  cursor: default;
+}
+.xs-bad {
+  color: var(--xs-bad);
+}
+.xs-person__main:disabled {
+  opacity: 0.5;
   cursor: default;
 }
