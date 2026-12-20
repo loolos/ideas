@@ -1011,3 +1011,35 @@ button {
 .xs-offer .xs-btn {
   flex: 1;
 }
+
+.xs-recruits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xs-recruit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--xs-text);
+  background: var(--xs-surface);
+  border: 1px solid var(--xs-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.xs-recruit:active {
+  border-color: var(--xs-accent);
+}
+.xs-recruit__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.xs-card {
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+}

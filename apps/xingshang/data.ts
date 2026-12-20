@@ -1,7 +1,7 @@
 // Level 1 「开元驼队」: Chang'an <-> Samarkand, about 732 AD.
 // Facts used on cards are tagged 史实 in the UI; people, lines and outcomes are 架空.
 
-export type PersonId = 'camel' | 'smith' | 'guard' | 'interp' | 'guide' | 'doctor';
+export type PersonId = 'camel' | 'smith' | 'guard' | 'interp' | 'guide' | 'doctor' | 'archer' | 'jade';
 export type Category = 'bandit' | 'official' | 'weather' | 'disease' | 'good' | 'trait';
 
 export interface Person {
@@ -26,6 +26,10 @@ export interface Person {
   weatherHalf?: boolean;
   /** Level-1 ability in words, if any besides blocking. */
   perk?: string;
+  /** Met on the road on this round trip; not in the first draft. */
+  joinTrip?: number;
+  /** Where the recruit is met, as a short pitch. */
+  pitch?: string;
   /** Two choices for level 2, then two for level 3. */
   upgrades: [[Upgrade, Upgrade], [Upgrade, Upgrade]];
 }
@@ -185,7 +189,53 @@ export const PEOPLE: Person[] = [
       [{ id: 'doctor-c', name: '波斯寺文书', text: '能挡官府（带着寺里开的文书）', blocks: 'official' }, slot('doctor-d')],
     ],
   },
+  {
+    id: 'archer',
+    name: '炽俟啜',
+    role: '弓手',
+    glyph: '炽',
+    color: '#8a5a2a',
+    bio: '葛逻禄炽俟部的射手。部落在北庭以西的草原游牧，他替过路的驼队放哨挣钱。',
+    languages: '突厥语、粟特语',
+    culture: '草原游牧，拜天神',
+    ride: '骑马',
+    blocks: ['bandit', 'weather'],
+    slots: 2,
+    joinTrip: 4,
+    pitch: '在龟兹城外的马市上，一个葛逻禄射手拦住驼队：「路上的马贼我认得一半，风沙我也看得懂。」',
+    upgrades: [
+      [slot('archer-a'), { id: 'archer-b', name: '鸣镝', text: '每挡一次盗匪或天气，得 30 银钱', loot: 30 }],
+      [slot('archer-c'), { id: 'archer-d', name: '皮甲', text: '自己不会受伤', tough: true }],
+    ],
+  },
+  {
+    id: 'jade',
+    name: '尉迟苏罗',
+    role: '玉匠',
+    glyph: '尉',
+    color: '#3a7a8a',
+    bio: '于阗人，尉迟是于阗王族之姓。在龟兹替安西都护府的官人琢玉，想跟驼队去长安见见世面。',
+    languages: '于阗语、汉语、粟特语',
+    culture: '于阗佛教',
+    ride: '骑驴，自带两峰驮玉的骆驼',
+    blocks: ['official'],
+    slots: 1,
+    cargo: 2,
+    perk: '自带骆驼，多装 2 驮',
+    joinTrip: 4,
+    pitch: '龟兹的玉作坊里，一个于阗玉匠收拾好了行囊：「我带着两峰骆驼，都护府的官人也认得我。」',
+    upgrades: [
+      [slot('jade-a'), { id: 'jade-b', name: '再添两峰', text: '再多装 2 驮', cargo: 2 }],
+      [{ id: 'jade-c', name: '识玉', text: '卖价 +10%', sell: 0.1 }, { id: 'jade-d', name: '王府文书', text: '能挡疾病（于阗王府的通行文书，沿途寺院收留）', blocks: 'disease' }],
+    ],
+  },
 ];
+
+/** The two people met on the road, and when. */
+export const RECRUITS: PersonId[] = ['archer', 'jade'];
+export const RECRUIT_TRIP = 4;
+/** City index where they are met on the outbound journey (龟兹). */
+export const RECRUIT_CITY = 4;
 
 export const PERSON = Object.fromEntries(PEOPLE.map((p) => [p.id, p])) as Record<PersonId, Person>;
 
@@ -267,7 +317,7 @@ export interface EventCard {
   /** Only drawn, as an extra card, while the caravan carries luxury goods. */
   lux?: boolean;
   /** Good card effect. */
-  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter';
+  good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter' | 'recruit';
   /** Only drawn from this round trip on. */
   fromTrip?: number;
   /** Barter cards: the road good offered. */
@@ -281,6 +331,16 @@ export interface EventCard {
 }
 
 export const EVENTS: EventCard[] = [
+  {
+    // Never drawn: added on arriving at 龟兹 on the outbound journey of round trip 4.
+    id: 'recruit',
+    name: '有人想入伙',
+    cat: 'good',
+    legs: [],
+    good: 'recruit',
+    text: '驼队在龟兹歇脚。安西都护府驻在这里，城里胡汉杂处，有两个人都想跟着驼队走。只能带一个。',
+    history: '龟兹是安西都护府治所，四镇的兵、商、僧人和各族百姓在此往来，驼队常在这里补充人手。',
+  },
   {
     id: 'yushang',
     name: '于阗玉商',
@@ -685,7 +745,7 @@ export const FOOD = 5;
 export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
-  { min: 11000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 12000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
   { min: 6000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
   { min: 0, name: '行商', text: '六趟走下来，有赚，够一家人过日子。' },
   { min: -Infinity, name: '折本客', text: '这条路太难走了，六趟下来连本都没保住。' },
@@ -796,5 +856,15 @@ export const AWAY: Record<PersonId, { title: string; text: string; history: stri
     title: '入宫侍疾',
     text: '宫里有位亲王病了，太医署束手，派人到波斯寺请安诺娑去诊治。',
     history: '开元二十九年（741），景教僧崇一为玄宗之兄宁王李宪治病，得到厚赏，可见当时景教医僧出入宫廷。',
+  },
+  archer: {
+    title: '部落迁牧',
+    text: '炽俟部要往西边的草场迁，族里的青壮都得回去护着帐篷和羊群。',
+    history: '葛逻禄分谋落、炽俟、踏实力三姓，原在金山（阿尔泰山）以西、北庭一带游牧，八世纪中叶逐渐西迁。',
+  },
+  jade: {
+    title: '随使入贡',
+    text: '于阗王遣使来长安进贡美玉，使团缺懂行的人，尉迟苏罗被叫去帮着点验贡玉。',
+    history: '于阗是安西四镇之一，王族姓尉迟，唐代多次遣使入朝进贡玉石。',
   },
 };
