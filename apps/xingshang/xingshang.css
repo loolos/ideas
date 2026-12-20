@@ -1004,3 +1004,10 @@ button {
 .xs-ok {
   color: var(--xs-ok);
 }
+.xs-offer {
+  display: flex;
+  gap: 8px;
+}
+.xs-offer .xs-btn {
+  flex: 1;
+}

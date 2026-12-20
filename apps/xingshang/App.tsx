@@ -36,6 +36,7 @@ import {
   finishSale,
   foodCost,
   goodsHere,
+  barter,
   luxOpen,
   unavailable,
   luxChance,
@@ -133,7 +134,7 @@ function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: B
         公元 732 年，唐开元二十年。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
       </p>
       <p>
-        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返三趟。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
+        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返六趟。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
       </p>
       <p className="xs-muted">事件牌上标「史实」的是真实历史，人物和具体结局是架空的。</p>
       {best && (
@@ -339,6 +340,9 @@ const CARD_MS = 2800;
 function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [leg] = useState(() => runLeg(game));
   const r: LegResult = leg.result;
+  // The game after the leg; a barter taken on the way changes it.
+  const [next, setNext] = useState(leg.next);
+  const [decided, setDecided] = useState<Record<number, boolean>>({});
   const [t, setT] = useState(0);
   const [card, setCard] = useState(-1);
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
@@ -375,7 +379,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       if (v >= 1) {
         if (!done.current) {
           done.current = true;
-          onDone(leg.next);
+          onDone(next);
         }
         return;
       }
@@ -383,13 +387,21 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [paused, walking, speed, card, leg.next, onDone]);
+  }, [paused, walking, speed, card, next, onDone]);
 
   useEffect(() => {
     if (!auto || paused || card < 0 || card >= r.cards.length) return;
+    // A barter waits for the player's answer, even on auto.
+    if (r.cards[card].offer && !(card in decided)) return;
     const id = setTimeout(() => setCard((c) => c + 1), CARD_MS / speed);
     return () => clearTimeout(id);
-  }, [auto, card, paused, speed, r.cards.length]);
+  }, [auto, card, paused, speed, r.cards, decided]);
+  const answer = (take: boolean) => {
+    const o = r.cards[card]?.offer;
+    if (!o) return;
+    if (take) setNext((n) => barter(n, o));
+    setDecided((d) => ({ ...d, [card]: take }));
+  };
 
   const pos = along(path, t);
   const shown = Math.min(card, r.cards.length - 1);
@@ -407,7 +419,37 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         <div className="xs-map__leg">
           {LEG_NAME[i]} · {CITIES[r.from].name} → {CITIES[r.to].name}
         </div>
-        {ev && show && (
+        {ev && show && show.offer && (
+          <div className="xs-card xs-card--good">
+            <span className="xs-card__head">
+              <span className="xs-chip xs-chip--good">以货易货</span>
+              <b>{ev.name}</b>
+              <span className="xs-muted xs-small">
+                {card + 1}/{r.cards.length}
+              </span>
+            </span>
+            <span className="xs-card__text">{ev.text}</span>
+            <span className="xs-card__result">
+              <span>{show.outcome}。{GOOD[show.offer.get].note}到终点照样能卖。</span>
+            </span>
+            <span className="xs-card__hist">史实：{ev.history}</span>
+            {card in decided ? (
+              <button type="button" className="xs-btn" onClick={() => setCard((c) => c + 1)}>
+                {decided[card] ? '换了' : '没换'} · 继续 ▸
+              </button>
+            ) : (
+              <span className="xs-offer">
+                <button type="button" className="xs-btn xs-btn--primary" onClick={() => answer(true)}>
+                  换
+                </button>
+                <button type="button" className="xs-btn" onClick={() => answer(false)}>
+                  不换
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+        {ev && show && !show.offer && (
           <button type="button" className={`xs-card xs-card--${show.tone}`} onClick={() => setCard((c) => c + 1)}>
             <span className="xs-card__head">
               <span className={`xs-chip xs-chip--${ev.cat}`}>{CATEGORY_NAME[ev.cat]}</span>
@@ -650,7 +692,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
       </div>
       <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onDone}>
-          {sale.city === 6 ? '装西货回长安' : last ? '看三趟的结果' : '回铺子整顿'}
+          {sale.city === 6 ? '装西货回长安' : last ? '看六趟的结果' : '回铺子整顿'}
         </button>
       </div>
     </div>
@@ -788,7 +830,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">三趟走完</div>
+        <div className="xs-hero__sub">六趟走完</div>
         <div className="xs-hero__title">{r.name}</div>
       </div>
       <p>{r.text}</p>
@@ -827,7 +869,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
       </p>
-      <p className="xs-muted">评级：纯利 4000 以上萨宝之首，2000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      <p className="xs-muted">评级：纯利 11000 以上萨宝之首，6000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局
