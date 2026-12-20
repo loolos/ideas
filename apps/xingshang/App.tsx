@@ -22,7 +22,8 @@ import {
   RATINGS,
   SITUATIONS,
   SHOP_INCOME,
-  START_MONEY,
+  MODES,
+  type Mode,
   TRIPS,
   type GoodId,
   type PersonId,
@@ -56,6 +57,7 @@ import {
   leaveCamp,
   net,
   newGame,
+  modeOf,
   runLeg,
   season,
   setTeam,
@@ -75,6 +77,7 @@ interface Best {
   net: number;
   rating: string;
   team: PersonId[];
+  mode?: string;
 }
 
 export default function App() {
@@ -85,7 +88,7 @@ export default function App() {
   const commit = (g: Game) => {
     if (g.phase === 'end') {
       const n = net(g);
-      if (!best || n > best.net) setBest({ net: n, rating: rating(n).name, team: g.team });
+      if (!best || n > best.net) setBest({ net: n, rating: rating(n).name, team: g.team, mode: modeOf(g).name });
     }
     setGame(g);
   };
@@ -96,8 +99,8 @@ export default function App() {
       <Intro
         hasGame={!!game && game.phase !== 'end'}
         best={best}
-        onNew={() => {
-          setGame(newGame());
+        onNew={(mode) => {
+          setGame(newGame(mode));
           setStarted(true);
         }}
         onContinue={() => setStarted(true)}
@@ -114,7 +117,7 @@ export default function App() {
   } else if (game.phase === 'camp') {
     body = <Camp game={game} onChange={commit} onDone={(g, team) => commit(leaveCamp(g, team))} />;
   } else {
-    body = <End game={game} best={best} onRestart={() => commit(newGame())} />;
+    body = <End game={game} best={best} onRestart={() => commit(newGame(game.mode ?? 'peace'))} onPickMode={() => setStarted(false)} />;
   }
 
   return (
@@ -135,7 +138,7 @@ function Portrait({ id, size = 44, dim }: { id: PersonId | 'leader'; size?: numb
   );
 }
 
-function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: Best | null; onNew: () => void; onContinue: () => void }) {
+function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: Best | null; onNew: (mode: Mode) => void; onContinue: () => void }) {
   return (
     <div className="xs-page xs-intro">
       <div className="xs-hero">
@@ -152,6 +155,7 @@ function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: B
       {best && (
         <p className="xs-muted">
           最好成绩：纯利 {best.net} 银钱 · {best.rating}
+          {best.mode && ` · ${best.mode}`}
         </p>
       )}
       <div className="xs-actions">
@@ -160,9 +164,17 @@ function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: B
             继续这一局
           </button>
         )}
-        <button type="button" className={hasGame ? 'xs-btn' : 'xs-btn xs-btn--primary'} onClick={onNew}>
-          新开一局
-        </button>
+      </div>
+      <p className="xs-small xs-muted">新开一局，选一个年景：</p>
+      <div className="xs-modes">
+        {(Object.keys(MODES) as Mode[]).map((m) => (
+          <button key={m} type="button" className="xs-btn xs-mode" onClick={() => onNew(m)}>
+            <b>{MODES[m].name}</b>
+            <span className="xs-small xs-muted">
+              {MODES[m].text}本钱 {MODES[m].start}。
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -972,19 +984,34 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   );
 }
 
-function End({ game, best, onRestart }: { game: Game; best: Best | null; onRestart: () => void }) {
+function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | null; onRestart: () => void; onPickMode: () => void }) {
   const n = net(game);
   const r = rating(n);
+  const mode = modeOf(game);
+  // A trip's gain: money back in Chang'an minus money on leaving it (so camp spending, like a camel, is not counted).
+  const profits = game.trips.map((t) => (t.endMoney === undefined ? undefined : t.endMoney - t.startMoney));
+  const known = profits.filter((x): x is number => x !== undefined);
+  const bestI = known.length ? profits.indexOf(Math.max(...known)) : -1;
+  const worstI = known.length ? profits.indexOf(Math.min(...known)) : -1;
+  const byWho: Partial<Record<PersonId, number>> = {};
+  let goods = 0;
+  for (const t of game.trips) {
+    for (const [p, k] of Object.entries(t.blockedBy ?? {})) byWho[p as PersonId] = (byWho[p as PersonId] ?? 0) + (k ?? 0);
+    goods += t.goodsUsed ?? 0;
+  }
+  const ranks = (Object.keys(byWho) as PersonId[]).sort((a, b) => (byWho[b] ?? 0) - (byWho[a] ?? 0));
+  const hit = game.trips.reduce((a, t) => a + t.hit, 0);
+  const lost = game.trips.reduce((a, t) => a + t.lostCargo, 0);
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">八趟走完</div>
+        <div className="xs-hero__sub">八趟走完 · {mode.name}</div>
         <div className="xs-hero__title">{r.name}</div>
       </div>
       <p>{r.text}</p>
       <div className="xs-stats">
         <span>
-          本钱 <b>{START_MONEY}</b>
+          本钱 <b>{mode.start}</b>
         </span>
         <span>
           现在 <b>{game.money}</b>
@@ -993,34 +1020,56 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
           纯利 <b>{n}</b>
         </span>
       </div>
-      <table className="xs-table">
-        <thead>
-          <tr>
-            <th>趟</th>
-            <th>挡住</th>
-            <th>吃亏</th>
-            <th>丢货</th>
-          </tr>
-        </thead>
-        <tbody>
-          {game.trips.map((t, i) => (
-            <tr key={i}>
-              <td>第 {i + 1} 趟</td>
-              <td>{t.blocked}</td>
-              <td>{t.hit}</td>
-              <td>{t.lostCargo}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h3>每一趟</h3>
+      <div className="xs-report">
+        {game.trips.map((t, i) => {
+          const p = profits[i];
+          const sit = SITUATIONS[Math.min(i, SITUATIONS.length - 1)];
+          return (
+            <div key={i} className={i === bestI ? 'xs-report__trip xs-report__trip--best' : i === worstI ? 'xs-report__trip xs-report__trip--worst' : 'xs-report__trip'}>
+              <div className="xs-report__head">
+                <b>第 {i + 1} 趟</b>
+                <span className="xs-small xs-muted">
+                  {sit.years} · {sit.title}
+                </span>
+                {p !== undefined && <b className={p >= 0 ? 'xs-ok' : 'xs-bad'}>{p >= 0 ? `+${p}` : p}</b>}
+              </div>
+              <div className="xs-small">
+                {t.team && <span className="xs-muted">{t.team.map((x) => PERSON[x].name).join('、')} · </span>}
+                挡住 {t.blocked} · 吃亏 {t.hit} · 丢货 {t.lostCargo} 驮
+                {i === bestI && <span className="xs-ok"> · 最赚</span>}
+                {i === worstI && i !== bestI && <span className="xs-bad"> · 最亏</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <h3>谁出力最多</h3>
+      <div className="xs-report">
+        {ranks.map((p) => (
+          <div key={p} className="xs-report__who">
+            <Portrait id={p} size={28} />
+            <span>{PERSON[p].name}</span>
+            <span className="xs-muted xs-small">挡住 {byWho[p]} 次</span>
+          </div>
+        ))}
+        {goods > 0 && <p className="xs-small xs-muted">货物抵灾 {goods} 次。</p>}
+        {!ranks.length && <p className="xs-small xs-muted">这一局没有记下谁挡了灾（旧存档）。</p>}
+        <p className="xs-small xs-muted">
+          八趟一共吃亏 {hit} 次，丢货 {lost} 驮。
+        </p>
+      </div>
       <p className="xs-muted">
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
-        {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
+        {best && ` 最好成绩：纯利 ${best.net}（${best.rating}${best.mode ? ` · ${best.mode}` : ''}）。`}
       </p>
       <p className="xs-muted">评级：纯利 35000 以上萨宝之首，15000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
-          再走一局
+          再走一局（{mode.name}）
+        </button>
+        <button type="button" className="xs-btn" onClick={onPickMode}>
+          换个年景
         </button>
       </div>
     </div>

@@ -19,7 +19,8 @@ import {
   SHOP_INCOME,
   HURT_COST,
   SITUATIONS,
-  START_MONEY,
+  MODES,
+  type Mode,
   TRIPS,
   MEMBER_XP,
   CARRY_XP_LOADS,
@@ -89,10 +90,19 @@ export interface TripStats {
   lostCargo: number;
   earned: number;
   startMoney: number;
+  /** Money when back in Chang'an (set at the end of the round trip). */
+  endMoney?: number;
+  team?: PersonId[];
+  /** How many cards each person blocked on this round trip. */
+  blockedBy?: Partial<Record<PersonId, number>>;
+  /** Cards blocked by spending goods. */
+  goodsUsed?: number;
 }
 
 export interface Game {
   v: 2;
+  /** Difficulty; missing in saves from before difficulties existed. */
+  mode?: Mode;
   phase: Phase;
   trip: number;
   dir: 'out' | 'back';
@@ -155,14 +165,15 @@ export interface LogEntry {
 
 const ZERO = Object.fromEntries(PEOPLE.map((p) => [p.id, 0])) as Record<PersonId, number>;
 
-export function newGame(): Game {
+export function newGame(mode: Mode = 'peace'): Game {
   return {
     v: 2,
+    mode,
     phase: 'draft',
     trip: 1,
     dir: 'out',
     pos: 0,
-    money: START_MONEY,
+    money: MODES[mode].start,
     cargo: {},
     team: [],
     level: Object.fromEntries(PEOPLE.map((p) => [p.id, 1])) as Record<PersonId, number>,
@@ -268,7 +279,7 @@ function removeRandomCargo(c: Cargo, n: number, rng: Rng): number {
 }
 
 function cardWeight(g: Game, c: EventCard): number {
-  const base = c.cat === 'good' ? 0.4 : c.cat === 'trait' ? 0.7 : 1;
+  const base = c.cat === 'good' ? 0.4 : c.cat === 'trait' ? 0.7 : 1 * modeOf(g).bad;
   return base * (situation(g).weight[c.id] ?? 1);
 }
 
@@ -418,6 +429,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     g.charges = { ...g.charges, [who]: chargesLeft(g, who) - 1 };
     g.xp[who]++;
     stats.blocked++;
+    stats.blockedBy = { ...stats.blockedBy, [who]: (stats.blockedBy?.[who] ?? 0) + 1 };
     const left = chargesLeft(g, who);
     const loot = statsOf(g, who).loot;
     if (loot) {
@@ -433,6 +445,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     g.cargo[spare] = (g.cargo[spare] ?? 0) - 1;
     if (!g.cargo[spare]) delete g.cargo[spare];
     stats.blocked++;
+    stats.goodsUsed = (stats.goodsUsed ?? 0) + 1;
     const why = here ? `${NAME[who]}的技能格用完了，` : '';
     return { card: card.id, blockedBy: 'goods', outcome: `${why}用掉 1 驮${GOOD[spare].name}，躲过了`, tone: 'ok' };
   }
@@ -687,6 +700,8 @@ export function finishSale(g0: Game): Game {
   for (const p of g.team) g.xp[p] += MEMBER_XP;
   g.pool += POOL_PER_TRIP;
   g.money += SHOP_INCOME;
+  const t = g.trips[g.trips.length - 1];
+  if (t) t.endMoney = g.money;
   g.phase = g.trip >= TRIPS ? 'end' : 'camp';
   return g;
 }
@@ -713,7 +728,7 @@ export function startTrip(g0: Game): Game {
   g.goneNow = undefined;
   // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
   if (g.dir === 'out') g.charges = {};
-  if (g.dir === 'out') g.trips.push({ blocked: 0, hit: 0, lostCargo: 0, earned: 0, startMoney: g.money + cargoCost(g) });
+  if (g.dir === 'out') g.trips.push({ blocked: 0, hit: 0, lostCargo: 0, earned: 0, startMoney: g.money + cargoCost(g), team: [...g.team], blockedBy: {}, goodsUsed: 0 });
   return g;
 }
 
@@ -769,4 +784,6 @@ export function leaveCamp(g0: Game, team: PersonId[]): Game {
   return { ...g0, team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
 }
 
-export const net = (g: Game) => g.money - START_MONEY;
+/** Old saves have no mode: they were played at the old numbers (start 600, normal odds). */
+export const modeOf = (g: Game) => (g.mode ? MODES[g.mode] : { name: '寻常', text: '', start: 600, bad: 1 });
+export const net = (g: Game) => g.money - modeOf(g).start;
