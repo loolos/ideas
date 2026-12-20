@@ -15,13 +15,43 @@ export interface Person {
   languages: string;
   culture: string;
   ride: string;
-  /** Disaster kinds this person can block. Later upgrades may add more; they all share one pool of slots. */
+  /** Disaster kinds this person can block at level 1. Upgrades may add more; all kinds share one pool of slots. */
   blocks: BlockCategory[];
-  /** Skill slots per level 1..3: each slot blocks one card, refilled at the end of a one-way journey. */
-  slots: [number, number, number];
-  /** Any other ability, per level 1..3. */
-  perk?: [string, string, string];
+  /** Skill slots at level 1: each slot blocks one card, refilled at the end of a one-way journey. */
+  slots: number;
+  /** Other level-1 abilities. */
+  cargo?: number;
+  sell?: number;
+  /** Weather costs half the cargo. */
+  weatherHalf?: boolean;
+  /** Level-1 ability in words, if any besides blocking. */
+  perk?: string;
+  /** Two choices for level 2, then two for level 3. */
+  upgrades: [[Upgrade, Upgrade], [Upgrade, Upgrade]];
 }
+
+/** One upgrade choice. Every field adds to the person's level-1 numbers. */
+export interface Upgrade {
+  id: string;
+  name: string;
+  text: string;
+  slots?: number;
+  blocks?: BlockCategory;
+  cargo?: number;
+  sell?: number;
+  /** Silver gained each time this person blocks a card. */
+  loot?: number;
+  /** This person is never hurt. */
+  tough?: boolean;
+  /** While on the road: hurt people lose no slot and pay no medicine. */
+  medic?: boolean;
+  /** Weather costs no cargo. */
+  weatherSafe?: boolean;
+  /** No food cost. */
+  forage?: boolean;
+}
+
+const slot = (id: string): Upgrade => ({ id, name: '熟手', text: '技能格 +1', slots: 1 });
 
 export type BlockCategory = Exclude<Category, 'good' | 'trait'>;
 
@@ -45,8 +75,19 @@ export const PEOPLE: Person[] = [
     culture: '突厥，拜腾格里',
     ride: '双峰驼',
     blocks: [],
-    slots: [0, 0, 0],
-    perk: ['驮位 +3', '驮位 +4', '驮位 +5'],
+    slots: 0,
+    cargo: 3,
+    perk: '驮位 +3',
+    upgrades: [
+      [
+        { id: 'camel-a', name: '添驼', text: '驮位 +2', cargo: 2 },
+        { id: 'camel-b', name: '驼知风', text: '能挡天气，技能格 +1（老驼伏地埋口鼻，就是风沙要来）', blocks: 'weather', slots: 1 },
+      ],
+      [
+        { id: 'camel-c', name: '再添驼', text: '驮位 +2', cargo: 2 },
+        { id: 'camel-d', name: '皮实', text: '他再也不会受伤', tough: true },
+      ],
+    ],
   },
   {
     id: 'smith',
@@ -59,8 +100,20 @@ export const PEOPLE: Person[] = [
     culture: '祆教',
     ride: '骑驴',
     blocks: [],
-    slots: [0, 0, 0],
-    perk: ['驮位 +2，天气丢货减半', '驮位 +3，天气丢货减半', '驮位 +3，天气不丢货'],
+    slots: 0,
+    cargo: 2,
+    weatherHalf: true,
+    perk: '驮位 +2，天气丢货减半',
+    upgrades: [
+      [
+        { id: 'smith-a', name: '油布裹货', text: '驮位 +1，天气不丢货', cargo: 1, weatherSafe: true },
+        { id: 'smith-b', name: '银匠手艺', text: '卖价 +10%（自己打磨的银器更好卖）', sell: 0.1 },
+      ],
+      [
+        { id: 'smith-c', name: '加宽鞍架', text: '驮位 +2', cargo: 2 },
+        { id: 'smith-d', name: '修鞍补车', text: '能挡天气，技能格 +1', blocks: 'weather', slots: 1 },
+      ],
+    ],
   },
   {
     id: 'guard',
@@ -73,7 +126,11 @@ export const PEOPLE: Person[] = [
     culture: '汉人，信佛',
     ride: '骑马',
     blocks: ['bandit'],
-    slots: [2, 3, 4],
+    slots: 2,
+    upgrades: [
+      [slot('guard-a'), { id: 'guard-b', name: '军中旧识', text: '能挡官府（关上的镇兵认得他）', blocks: 'official' }],
+      [{ id: 'guard-c', name: '缴获', text: '每挡一次得 30 银钱', loot: 30 }, slot('guard-d')],
+    ],
   },
   {
     id: 'interp',
@@ -86,8 +143,13 @@ export const PEOPLE: Person[] = [
     culture: '祆教',
     ride: '骑马',
     blocks: ['official'],
-    slots: [2, 3, 4],
-    perk: ['卖价 +10%', '卖价 +15%', '卖价 +20%'],
+    slots: 2,
+    sell: 0.1,
+    perk: '卖价 +10%',
+    upgrades: [
+      [slot('interp-a'), { id: 'interp-b', name: '会说突厥话', text: '能挡盗匪（跟马贼讲价买路）', blocks: 'bandit' }],
+      [{ id: 'interp-c', name: '牙郎门路', text: '卖价再 +10%', sell: 0.1 }, slot('interp-d')],
+    ],
   },
   {
     id: 'guide',
@@ -100,7 +162,11 @@ export const PEOPLE: Person[] = [
     culture: '龟兹佛教',
     ride: '牵驴步行',
     blocks: ['weather'],
-    slots: [2, 3, 4],
+    slots: 2,
+    upgrades: [
+      [slot('guide-a'), { id: 'guide-b', name: '认得小路', text: '能挡盗匪（绕开马贼常守的谷口）', blocks: 'bandit' }],
+      [{ id: 'guide-c', name: '找得到水', text: '粮水全免', forage: true }, slot('guide-d')],
+    ],
   },
   {
     id: 'doctor',
@@ -113,7 +179,11 @@ export const PEOPLE: Person[] = [
     culture: '景教',
     ride: '骑驴',
     blocks: ['disease'],
-    slots: [2, 3, 4],
+    slots: 2,
+    upgrades: [
+      [slot('doctor-a'), { id: 'doctor-b', name: '包扎', text: '队里受伤不掉技能格、不花药钱', medic: true }],
+      [{ id: 'doctor-c', name: '波斯寺文书', text: '能挡官府（带着寺里开的文书）', blocks: 'official' }, slot('doctor-d')],
+    ],
   },
 ];
 
@@ -521,17 +591,18 @@ export const FOOD = 5;
 export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
-  { min: 4500, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
-  { min: 2500, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
+  { min: 5000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 3000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
   { min: 0, name: '行商', text: '三趟走下来，有赚，够一家人过日子。' },
   { min: -Infinity, name: '折本客', text: '这条路太难走了，三趟下来连本都没保住。' },
 ];
 
-export const UPGRADE: { xp: number; money: number }[] = [
-  { xp: 2, money: 60 },
-  { xp: 4, money: 120 },
-];
-
+/** 阅历 needed for level 2 and level 3. Paid from the person's own 阅历 first, then from the shared pool. */
+export const UPGRADE_XP = [4, 7];
+/** Shared 阅历 the caravan gains each round trip, free to spend on anyone. */
+export const POOL_PER_TRIP = 3;
+/** 阅历 every member who went on the round trip gains. */
+export const MEMBER_XP = 1;
 export interface Situation {
   years: string;
   title: string;

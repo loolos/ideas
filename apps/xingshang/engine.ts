@@ -13,12 +13,15 @@ import {
   SITUATIONS,
   START_MONEY,
   TRIPS,
-  UPGRADE,
+  MEMBER_XP,
+  POOL_PER_TRIP,
+  UPGRADE_XP,
   type BlockCategory,
   type EventCard,
   type GoodId,
   type MarketCard,
   type PersonId,
+  type Upgrade,
 } from './data';
 
 export type Phase = 'draft' | 'load' | 'travel' | 'sale' | 'camp' | 'end';
@@ -69,7 +72,7 @@ export interface TripStats {
 }
 
 export interface Game {
-  v: 1;
+  v: 2;
   phase: Phase;
   trip: number;
   dir: 'out' | 'back';
@@ -79,7 +82,11 @@ export interface Game {
   cargo: Cargo;
   team: PersonId[];
   level: Record<PersonId, number>;
+  /** Upgrades each person has chosen, in order. */
+  picks: Partial<Record<PersonId, string[]>>;
   xp: Record<PersonId, number>;
+  /** Shared 阅历, free to spend on anyone. */
+  pool: number;
   hurt: Partial<Record<PersonId, number>>;
   resting: PersonId[];
   convoy: boolean;
@@ -108,7 +115,7 @@ const ZERO = { camel: 0, smith: 0, guard: 0, interp: 0, guide: 0, doctor: 0 } as
 
 export function newGame(): Game {
   return {
-    v: 1,
+    v: 2,
     phase: 'draft',
     trip: 1,
     dir: 'out',
@@ -117,7 +124,9 @@ export function newGame(): Game {
     cargo: {},
     team: [],
     level: { camel: 1, smith: 1, guard: 1, interp: 1, guide: 1, doctor: 1 },
+    picks: {},
     xp: { ...ZERO },
+    pool: 0,
     hurt: {},
     resting: [],
     convoy: false,
@@ -129,26 +138,51 @@ export function newGame(): Game {
 }
 
 export const active = (g: Game) => g.team.filter((p) => !g.resting.includes(p));
-const lv = (g: Game, p: PersonId) => (active(g).includes(p) ? g.level[p] : 0);
+
+/** The upgrades a person has chosen. */
+export function chosen(g: Game, p: PersonId): Upgrade[] {
+  const ids = g.picks[p] ?? [];
+  return PERSON[p].upgrades.flat().filter((u) => ids.includes(u.id));
+}
+
+/** A person's numbers: level 1 plus every chosen upgrade. */
+export function statsOf(g: Game, p: PersonId) {
+  const base = PERSON[p];
+  const ups = chosen(g, p);
+  const sum = (k: 'slots' | 'cargo' | 'sell' | 'loot') => ups.reduce((a, u) => a + (u[k] ?? 0), 0);
+  return {
+    blocks: [...base.blocks, ...ups.flatMap((u) => (u.blocks ? [u.blocks] : []))],
+    slots: base.slots + sum('slots'),
+    cargo: (base.cargo ?? 0) + sum('cargo'),
+    sell: (base.sell ?? 0) + sum('sell'),
+    loot: sum('loot'),
+    tough: ups.some((u) => u.tough),
+    medic: ups.some((u) => u.medic),
+    weatherSafe: ups.some((u) => u.weatherSafe),
+    weatherHalf: !!base.weatherHalf,
+    forage: ups.some((u) => u.forage),
+  };
+}
+
+/** Whether anyone on the road has this ability, and who. */
+const onRoad = (g: Game, k: 'tough' | 'medic' | 'weatherSafe' | 'weatherHalf' | 'forage') =>
+  active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
-  const camel = lv(g, 'camel');
-  const smith = lv(g, 'smith');
-  return BASE_CAPACITY + (camel ? 2 + camel : 0) + (smith ? [0, 2, 3, 3][smith] : 0);
+  return BASE_CAPACITY + active(g).reduce((a, p) => a + statsOf(g, p).cargo, 0);
 }
 
 export const cargoCount = (c: Cargo) => Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
 
 export function sellBonus(g: Game): number {
-  const i = lv(g, 'interp');
-  return i ? [0, 0.1, 0.15, 0.2][i] : 0;
+  return active(g).reduce((a, p) => a + statsOf(g, p).sell, 0);
 }
 
-export function foodCost(): number {
-  return FOOD;
+export function foodCost(g: Game): number {
+  return onRoad(g, 'forage') ? 0 : FOOD;
 }
 
-export const slots = (g: Game, p: PersonId) => PERSON[p].slots[g.level[p] - 1];
+export const slots = (g: Game, p: PersonId) => statsOf(g, p).slots;
 export const chargesLeft = (g: Game, p: PersonId) => g.charges?.[p] ?? slots(g, p);
 export const situation = (g: Game) => SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
 
@@ -256,7 +290,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     return { card: card.id, blockedBy: 'convoy', outcome: '同行的驼队人多，一起挡住了', tone: 'ok' };
   }
   // Everyone on the road who can block this kind; slots are shared across all kinds a person blocks.
-  const able = active(g).filter((p) => PERSON[p].blocks.includes(cat));
+  const able = active(g).filter((p) => statsOf(g, p).blocks.includes(cat));
   const who = able.find((p) => chargesLeft(g, p) > 0) ?? able[0];
   const here = who !== undefined;
   if (here && chargesLeft(g, who) > 0) {
@@ -264,18 +298,24 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     g.xp[who]++;
     stats.blocked++;
     const left = chargesLeft(g, who);
-    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了（技能格还剩 ${left} 格）`, tone: 'ok' };
+    const loot = statsOf(g, who).loot;
+    if (loot) {
+      g.money += loot;
+      stats.earned += loot;
+    }
+    const lootText = loot ? `，缴获 ${loot} 银钱` : '';
+    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了${lootText}（技能格还剩 ${left} 格）`, tone: 'ok' };
   }
   stats.hit++;
   const loss = card.loss ?? {};
   const parts: string[] = [];
   if (here) parts.push(`${NAME[who]}的技能格用完了`);
   let cargoN = loss.cargo ?? 0;
-  const smith = lv(g, 'smith');
-  if (cargoN && cat === 'weather' && smith) {
+  const mender = onRoad(g, 'weatherSafe') ?? onRoad(g, 'weatherHalf');
+  if (cargoN && cat === 'weather' && mender) {
     const before = cargoN;
-    cargoN = smith >= 3 ? 0 : Math.floor(cargoN / 2);
-    if (cargoN < before) parts.push(`何十三娘修补，少丢 ${before - cargoN} 驮`);
+    cargoN = statsOf(g, mender).weatherSafe ? 0 : Math.floor(cargoN / 2);
+    if (cargoN < before) parts.push(`${NAME[mender]}护住了货，少丢 ${before - cargoN} 驮`);
   }
   // A card never takes more than half of what is left, so one bad leg cannot wipe the caravan out.
   cargoN = Math.min(cargoN, Math.floor(cargoCount(g.cargo) / 2));
@@ -292,7 +332,9 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
   }
   const rested: PersonId[] = [];
   if (loss.hurt) {
-    const pool = [...active(g)];
+    // Tough people are never hurt.
+    const pool = active(g).filter((p) => !statsOf(g, p).tough);
+    const medic = onRoad(g, 'medic');
     const hurtWho: PersonId[] = [];
     const lostSlot: PersonId[] = [];
     for (let i = 0; i < loss.hurt && pool.length; i++) {
@@ -306,14 +348,14 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       } else {
         g.hurt[p] = Math.min(h, 1);
         // A hurt blocker loses one skill slot for the rest of this one-way journey.
-        if (slots(g, p) > 0 && chargesLeft(g, p) > 0) {
+        if (!medic && slots(g, p) > 0 && chargesLeft(g, p) > 0) {
           g.charges = { ...g.charges, [p]: chargesLeft(g, p) - 1 };
           lostSlot.push(p);
         }
       }
     }
     if (hurtWho.length) {
-      const cost = Math.min(HURT_COST * hurtWho.length, Math.max(0, g.money));
+      const cost = medic ? 0 : Math.min(HURT_COST * hurtWho.length, Math.max(0, g.money));
       g.money -= cost;
       parts.push(`${hurtWho.map((p) => NAME[p]).join('、')}受了伤${cost ? `，药钱 ${cost}` : ''}`);
     }
@@ -337,7 +379,7 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
     return res;
   });
   const notes: string[] = [];
-  const food = foodCost();
+  const food = foodCost(g);
   g.money -= food;
   if (g.money < 0) {
     let got = 0;
@@ -406,7 +448,8 @@ export function finishSale(g0: Game): Game {
     g.phase = 'load';
     return g;
   }
-  for (const p of ['camel', 'smith'] as PersonId[]) if (g.team.includes(p)) g.xp[p] += 2;
+  for (const p of g.team) g.xp[p] += MEMBER_XP;
+  g.pool += POOL_PER_TRIP;
   g.money += SHOP_INCOME;
   g.phase = g.trip >= TRIPS ? 'end' : 'camp';
   return g;
@@ -443,20 +486,24 @@ export function enterCamp(g0: Game): Game {
   return g;
 }
 
-export function canUpgrade(g: Game, p: PersonId): { ok: boolean; cost?: { xp: number; money: number } } {
+/** 阅历 the next level costs, and whether the person's own plus the shared pool cover it. */
+export function canUpgrade(g: Game, p: PersonId): { ok: boolean; cost?: number; options?: [Upgrade, Upgrade] } {
   const l = g.level[p];
   if (l >= 3) return { ok: false };
-  const cost = UPGRADE[l - 1];
-  return { ok: g.xp[p] >= cost.xp && g.money >= cost.money, cost };
+  const cost = UPGRADE_XP[l - 1];
+  return { ok: g.xp[p] + g.pool >= cost, cost, options: PERSON[p].upgrades[l - 1] };
 }
 
-export function upgrade(g0: Game, p: PersonId): Game {
-  const { ok, cost } = canUpgrade(g0, p);
-  if (!ok || !cost) return g0;
+/** Takes one of the two next-level choices. Spends the person's own 阅历 first, then the pool. */
+export function upgrade(g0: Game, p: PersonId, choice: string): Game {
+  const { ok, cost, options } = canUpgrade(g0, p);
+  if (!ok || !cost || !options?.some((u) => u.id === choice)) return g0;
   const g: Game = structuredClone(g0);
-  g.xp[p] -= cost.xp;
-  g.money -= cost.money;
+  const own = Math.min(g.xp[p], cost);
+  g.xp[p] -= own;
+  g.pool -= cost - own;
   g.level[p]++;
+  g.picks[p] = [...(g.picks[p] ?? []), choice];
   return g;
 }
 
