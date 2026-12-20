@@ -608,3 +608,296 @@ button {
 .ui-shell__main {
   padding: 0;
 }
+
+.xs-btn--on {
+  border-color: var(--xs-accent);
+  color: var(--xs-accent);
+  font-weight: 700;
+}
+.xs-controls .xs-btn {
+  padding: 8px 6px;
+  font-size: 14px;
+}
+.xs-card__next {
+  align-self: flex-end;
+  font-size: 13px;
+  color: var(--xs-accent);
+  font-weight: 600;
+}
+
+.xs-logsheet {
+  position: absolute;
+  inset: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--xs-surface);
+  border: 1px solid var(--xs-line);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+  overflow-y: auto;
+}
+.xs-logsheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.xs-logbox {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--xs-surface);
+  border: 1px solid var(--xs-line);
+}
+.xs-logbox summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.xs-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xs-log ul {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xs-log__leg {
+  font-size: 13px;
+  color: var(--xs-muted);
+  font-weight: 700;
+}
+.xs-log__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  padding-left: 6px;
+  border-left: 3px solid var(--xs-line);
+}
+.xs-log__item .xs-chip {
+  margin-top: 2px;
+}
+.xs-log__item--ok {
+  border-left-color: var(--xs-ok);
+}
+.xs-log__item--bad {
+  border-left-color: var(--xs-bad);
+}
+.xs-log__item--good {
+  border-left-color: var(--xs-good);
+}
+.xs-log__item--note {
+  color: var(--xs-muted);
+  font-size: 13px;
+}
+
+/* Natural Earth map with zoom */
+.xs-mapbox {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  overflow: hidden;
+}
+.xs-mapbox .xs-mapsvg {
+  position: static;
+  cursor: grab;
+}
+.xs-geo--desert {
+  fill: var(--xs-sand);
+}
+.xs-geo--range {
+  fill: var(--xs-ridge);
+  opacity: 0.28;
+}
+.xs-geo--valley {
+  fill: #8fae6a;
+  opacity: 0.35;
+}
+.xs-river,
+.xs-road {
+  vector-effect: non-scaling-stroke;
+}
+.xs-river--big {
+  stroke-width: 2;
+}
+.xs-river--mid {
+  stroke-width: 1.3;
+}
+.xs-river--small {
+  stroke-width: 0.8;
+  opacity: 0.8;
+}
+.xs-lake {
+  fill: var(--xs-water);
+  opacity: 0.75;
+  stroke: none;
+}
+.xs-labels text,
+.xs-city text {
+  stroke: var(--xs-land);
+  stroke-width: calc(3px / var(--k, 1));
+  paint-order: stroke;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.xs-city text {
+  stroke-width: 3px;
+}
+.xs-power {
+  fill: var(--xs-muted);
+  letter-spacing: 0.4em;
+  opacity: 0.55;
+  font-weight: 700;
+}
+.xs-tlabel--range {
+  fill: #7a5530;
+}
+.xs-tlabel--desert {
+  fill: #8a6a2c;
+}
+.xs-wlabel {
+  fill: #3d6f8c;
+  font-style: italic;
+}
+.xs-peak path {
+  fill: #7a5530;
+}
+.xs-peak text {
+  fill: #7a5530;
+  stroke-width: 3px !important;
+}
+.xs-zoom {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.xs-zoom button {
+  min-width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--xs-line);
+  background: color-mix(in srgb, var(--xs-surface) 90%, transparent);
+  font-size: 20px;
+  cursor: pointer;
+}
+.xs-zoom .xs-zoom__follow {
+  font-size: 13px;
+  padding: 0 6px;
+  color: var(--xs-accent);
+  font-weight: 700;
+}
+.xs-credit {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 12px;
+  color: var(--xs-muted);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.xs-member__face {
+  position: relative;
+  display: inline-flex;
+}
+.xs-member--hurt .xs-face {
+  box-shadow: 0 0 0 3px var(--xs-bad);
+}
+.xs-member--hurt > span:nth-child(2) {
+  color: var(--xs-bad);
+  font-weight: 700;
+}
+.xs-member--rest > span:nth-child(2) {
+  color: var(--xs-muted);
+}
+.xs-badge {
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  color: #fff;
+  border: 2px solid var(--xs-surface);
+}
+.xs-badge--hurt {
+  background: var(--xs-bad);
+}
+.xs-badge--rest {
+  background: var(--xs-muted);
+}
+.xs-slots {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+.xs-slot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid var(--xs-accent);
+}
+.xs-slot--on {
+  background: var(--xs-accent);
+}
+.xs-member {
+  max-width: 25%;
+  text-align: center;
+}
+.xs-situ {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--xs-accent);
+  background: var(--xs-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.xs-situ__head {
+  display: flex;
+  flex-direction: column;
+}
+.xs-situ__head b {
+  font-size: 17px;
+}
+.xs-situ__expect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.xs-chip--trait {
+  background: #2f7d6e;
+}
+.xs-card__why {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--xs-accent);
+  font-weight: 600;
+}
+.xs-card__why .xs-face {
+  font-size: 11px !important;
+}

@@ -12,6 +12,7 @@ import {
   PEOPLE,
   PERSON,
   RATINGS,
+  SITUATIONS,
   SHOP_INCOME,
   START_MONEY,
   TRIPS,
@@ -22,6 +23,7 @@ import {
   active,
   buyPrice,
   canUpgrade,
+  chargesLeft,
   capacity,
   cargoCount,
   enterCamp,
@@ -34,10 +36,12 @@ import {
   runLeg,
   season,
   setTeam,
+  slots,
   startTrip,
   upgrade,
   type Game,
   type LegResult,
+  type LogEntry,
 } from './engine';
 import { along, legPoints, MapView } from './MapView';
 import './xingshang.css';
@@ -167,10 +171,18 @@ function PersonCard({
             {p.name} <span className="xs-muted">{p.role}</span>
             <span className="xs-lv">{l} 级</span>
           </span>
-          <span className="xs-person__skill">{p.skill[l - 1]}</span>
+          <span className="xs-person__skill">
+            {p.skill[l - 1]} {p.blocks && <Slots game={{ ...game, charges: {} }} id={id} />}
+          </span>
           <span className="xs-person__bio">{p.bio}</span>
           <span className="xs-person__meta">
             {p.languages} · {p.culture} · {p.ride}
+          </span>
+          <span className="xs-person__meta">
+            特质事件：
+            {EVENTS.filter((e) => e.who?.includes(id))
+              .map((e) => e.name)
+              .join('、')}
           </span>
         </span>
         <span className="xs-check" aria-hidden>
@@ -188,7 +200,8 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
   return (
     <div className="xs-page">
       <h2>挑 3 位伙伴</h2>
-      <p className="xs-muted">每人只有一个本事：多装货，或者专门对付一类坏事（盗匪、官府、天气、疾病）。3 个人挡不全，要押重点。</p>
+      <SituationBox trip={1} />
+      <p className="xs-muted">每人只有一个本事：多装货，或者专门对付一类坏事（盗匪、官府、天气、疾病）。挡灾的人有技能槽，每格挡一次，到了终点补满。3 个人挡不全，看清时局再押重点。</p>
       <div className="xs-list">
         {PEOPLE.map((p) => (
           <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
@@ -212,7 +225,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const left = game.money - cost;
   const city = CITIES[game.pos];
   const other = CITIES[game.pos === 0 ? 6 : 0];
-  const food = foodCost(game) * 6;
+  const food = foodCost() * 6;
   const add = (k: GoodId, d: number) => setCargo((c) => ({ ...c, [k]: Math.max(0, (c[k] ?? 0) + d) }));
   const market = MARKETS.find((m) => m.buy && Object.keys(m.buy).some((k) => game.buyMult[k as GoodId]));
   return (
@@ -230,7 +243,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         </span>
       </div>
       <p className="xs-muted">
-        到{other.name}全部卖掉。路上粮水每段 {foodCost(game)} 银钱，单程约 {food}，记得留一点。
+        到{other.name}全部卖掉。路上粮水每段 {foodCost()} 银钱，单程约 {food}，记得留一点。
       </p>
       <div className="xs-list">
         {goods.map((x) => {
@@ -281,8 +294,10 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const r: LegResult = leg.result;
   const [t, setT] = useState(0);
   const [card, setCard] = useState(-1);
-  const [paused, setPaused] = useState(false);
-  const [fast, setFast] = useState(false);
+  const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
+  const [fast, setFast] = usePersistentState(storage, 'fast-v1', false);
+  const [showLog, setShowLog] = useState(false);
+  const paused = showLog;
   const speed = fast ? 2.2 : 1;
   const done = useRef(false);
 
@@ -324,12 +339,13 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   }, [paused, walking, speed, card, leg.next, onDone]);
 
   useEffect(() => {
-    if (paused || card < 0 || card >= r.cards.length) return;
+    if (!auto || paused || card < 0 || card >= r.cards.length) return;
     const id = setTimeout(() => setCard((c) => c + 1), CARD_MS / speed);
     return () => clearTimeout(id);
-  }, [card, paused, speed, r.cards.length]);
+  }, [auto, card, paused, speed, r.cards.length]);
 
   const pos = along(path, t);
+  const shown = Math.min(card, r.cards.length - 1);
   const show = card >= 0 && card < r.cards.length ? r.cards[card] : null;
   const ev = show ? EVENTS.find((e) => e.id === show.card)! : null;
   const g = game;
@@ -353,25 +369,85 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                 {card + 1}/{r.cards.length}
               </span>
             </span>
+            {ev.who && ev.why && (
+              <span className="xs-card__why">
+                {ev.who.filter((p) => g.team.includes(p)).map((p) => (
+                  <Portrait key={p} id={p} size={22} />
+                ))}
+                <span>{ev.why}</span>
+              </span>
+            )}
             <span className="xs-card__text">{ev.text}</span>
             <span className="xs-card__result">
               {show.blockedBy && show.blockedBy !== 'convoy' && <Portrait id={show.blockedBy} size={28} />}
               <span>{show.outcome}</span>
             </span>
             <span className="xs-card__hist">史实：{ev.history}</span>
+            {!auto && <span className="xs-card__next">点一下继续 ▸</span>}
           </button>
         )}
+        {showLog && (
+          <div className="xs-logsheet" role="dialog" aria-label="路上日志">
+            <div className="xs-logsheet__head">
+              <b>这一程的路上</b>
+              <button type="button" className="xs-btn xs-btn--small" onClick={() => setShowLog(false)}>
+                关闭
+              </button>
+            </div>
+            <TripLog entries={[...(g.log ?? []), ...r.cards.slice(0, Math.max(0, Math.min(card + 1, r.cards.length))).map((c) => ({ from: r.from, to: r.to, card: c.card, tone: c.tone, text: c.outcome }))]} />
+          </div>
+        )}
       </div>
-      <Roster game={g} season={`${s.year} 年${s.name}`} />
+      <Roster game={shown >= 0 && r.cards[shown]?.after ? { ...g, ...r.cards[shown].after } : g} season={`${s.year} 年${s.name}`} />
       <div className="xs-controls">
-        <button type="button" className="xs-btn" onClick={() => setPaused((p) => !p)}>
-          {paused ? '继续' : '暂停'}
+        <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
+          自动前进：{auto ? '开' : '关'}
         </button>
         <button type="button" className="xs-btn" onClick={() => setFast((f) => !f)} aria-pressed={fast}>
           {fast ? '2 倍速' : '1 倍速'}
         </button>
+        <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>
+          日志
+        </button>
       </div>
     </div>
+  );
+}
+
+function TripLog({ entries }: { entries: LogEntry[] }) {
+  if (!entries.length) return <p className="xs-muted xs-small">还没有遇到什么事。</p>;
+  const groups: { key: string; title: string; items: LogEntry[] }[] = [];
+  for (const e of entries) {
+    const key = `${e.from}-${e.to}`;
+    let grp = groups[groups.length - 1];
+    if (!grp || grp.key !== key) {
+      grp = { key, title: `${CITIES[e.from].name} → ${CITIES[e.to].name}`, items: [] };
+      groups.push(grp);
+    }
+    grp.items.push(e);
+  }
+  return (
+    <ol className="xs-log">
+      {groups.map((grp) => (
+        <li key={grp.key}>
+          <div className="xs-log__leg">{grp.title}</div>
+          <ul>
+            {grp.items.map((e, k) => {
+              const ev = e.card ? EVENTS.find((x) => x.id === e.card) : undefined;
+              return (
+                <li key={k} className={`xs-log__item xs-log__item--${e.tone}`}>
+                  {ev && <span className={`xs-chip xs-chip--${ev.cat}`}>{CATEGORY_NAME[ev.cat]}</span>}
+                  <span>
+                    {ev && <b>{ev.name}：</b>}
+                    {e.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -391,6 +467,19 @@ function Strip({ from, to, t }: { from: number; to: number; t: number }) {
   );
 }
 
+function Slots({ game, id }: { game: Game; id: PersonId }) {
+  if (!PERSON[id].blocks) return null;
+  const total = slots(game, id);
+  const left = Math.min(total, chargesLeft(game, id));
+  return (
+    <span className="xs-slots" aria-label={`技能槽 ${left}/${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} className={i < left ? 'xs-slot xs-slot--on' : 'xs-slot'} />
+      ))}
+    </span>
+  );
+}
+
 function Roster({ game, season: when }: { game: Game; season: string }) {
   const act = active(game);
   return (
@@ -402,10 +491,16 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
         </span>
         {game.team.map((p) => {
           const resting = !act.includes(p);
+          const hurt = !resting && !!game.hurt[p];
           return (
-            <span key={p} className="xs-member">
-              <Portrait id={p} size={40} dim={resting} />
-              <span>{resting ? '养病' : game.hurt[p] ? '受伤' : PERSON[p].role}</span>
+            <span key={p} className={resting ? 'xs-member xs-member--rest' : hurt ? 'xs-member xs-member--hurt' : 'xs-member'}>
+              <span className="xs-member__face">
+                <Portrait id={p} size={40} dim={resting} />
+                {hurt && <span className="xs-badge xs-badge--hurt">伤</span>}
+                {resting && <span className="xs-badge xs-badge--rest">病</span>}
+              </span>
+              <span>{resting ? '留下养病' : hurt ? '受伤·再伤就留下' : PERSON[p].role}</span>
+              {!resting && <Slots game={game} id={p} />}
             </span>
           );
         })}
@@ -426,6 +521,29 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
   );
 }
 
+function SituationBox({ trip }: { trip: number }) {
+  const s = SITUATIONS[Math.min(trip, SITUATIONS.length) - 1];
+  return (
+    <div className="xs-situ">
+      <div className="xs-situ__head">
+        <span className="xs-muted xs-small">第 {trip} 趟时局 · {s.years}</span>
+        <b>{s.title}</b>
+      </div>
+      <div>{s.text}</div>
+      <div className="xs-situ__expect">
+        这一趟多见：
+        {s.expect.map((c) => (
+          <span key={c} className={`xs-chip xs-chip--${c}`}>
+            {CATEGORY_NAME[c]}
+          </span>
+        ))}
+        {s.fine ? <span className="xs-small">官府罚钱每次多 {s.fine}</span> : null}
+      </div>
+      <div className="xs-small xs-muted">史实：{s.history}</div>
+    </div>
+  );
+}
+
 function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   const sale = game.sale!;
   const market = MARKETS.find((m) => m.id === sale.market)!;
@@ -437,6 +555,10 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
         到了{city.name} <span className="xs-muted">{city.sub}</span>
       </h2>
       <p className="xs-muted">{city.note}</p>
+      <details className="xs-logbox" open>
+        <summary>这一程的路上（{(game.log ?? []).filter((e) => e.card).length} 件事）</summary>
+        <TripLog entries={game.log ?? []} />
+      </details>
       <div className="xs-market">
         <b>行情：{market.name}</b>
         <div>{market.text}</div>
@@ -518,6 +640,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         </span>
         <span>养病的人都回来了</span>
       </div>
+      <SituationBox trip={game.trip + 1} />
       <p className="xs-muted">
         可以换人（换下的人保留等级和阅历），也可以花阅历和银钱升级。挡住一次坏事得 1 点阅历，驼夫和工匠每走完一趟得 2 点。
       </p>
