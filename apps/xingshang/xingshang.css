@@ -1043,3 +1043,24 @@ button {
   max-height: calc(100% - 20px);
   overflow-y: auto;
 }
+
+.xs-brief {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--xs-surface);
+  border: 1px solid var(--xs-line);
+}
+.xs-brief__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.xs-brief__p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}

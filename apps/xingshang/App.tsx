@@ -281,6 +281,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         在{city.name}装货 <span className="xs-muted">第 {game.trip} 趟 · {game.dir === 'out' ? '去程' : '回程'}</span>
       </h2>
       {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
+      {game.dir === 'back' && <TeamBrief game={game} />}
       <div className="xs-stats">
         <span>
           银钱 <b>{left}</b>
@@ -624,6 +625,31 @@ function Slots({ game, id }: { game: Game; id: PersonId }) {
         <i key={i} className={i < left ? 'xs-slot xs-slot--on' : 'xs-slot'} />
       ))}
     </span>
+  );
+}
+
+/** One line per person: how the caravan stands before the journey home. */
+function TeamBrief({ game }: { game: Game }) {
+  const act = active(game);
+  return (
+    <div className="xs-brief">
+      <span className="xs-small xs-muted">队伍状态 · 伤已养好，技能格补回一格</span>
+      <div className="xs-brief__row">
+        {game.team.map((p) => {
+          const sick = !act.includes(p);
+          return (
+            <span key={p} className={sick ? 'xs-brief__p xs-member--rest' : 'xs-brief__p'}>
+              <Portrait id={p} size={28} dim={sick} />
+              <span className="xs-small">
+                {PERSON[p].name}
+                <br />
+                {sick ? <span className="xs-bad">病倒离队</span> : slots(game, p) ? <Slots game={game} id={p} /> : <span className="xs-muted">驮位 +{statsOf(game, p).cargo}</span>}
+              </span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
