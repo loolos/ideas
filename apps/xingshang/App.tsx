@@ -4,6 +4,7 @@ import { createStorage, usePersistentState } from '../../shared/storage';
 import {
   CATEGORY_NAME,
   MEMBER_XP,
+  UPGRADE_XP,
   POOL_PER_TRIP,
   CITIES,
   EVENTS,
@@ -646,8 +647,40 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   );
 }
 
+/** Shown once, the first time the caravan is back in Chang'an. */
+function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
+  return (
+    <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-intro-title">
+      <div className="xs-modal__box">
+        <h3 id="xs-intro-title">回到长安：阅历与升级</h3>
+        <ul>
+          <li>
+            <b>公共阅历</b>：每走完一个来回 +{POOL_PER_TRIP}，谁都能用。你现在有 {pool} 点。
+          </li>
+          <li>
+            <b>本人阅历</b>：同行的人每趟 +{MEMBER_XP}；路上挡住一次坏事，挡的人再 +1。
+          </li>
+          <li>
+            <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}。先花本人的，不够再从公共阅历里补。
+          </li>
+          <li>
+            <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，选了不能改。
+          </li>
+          <li>
+            <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病，不能同行，但照样能升级。
+          </li>
+        </ul>
+        <button type="button" className="xs-btn xs-btn--primary" onClick={onClose}>
+          知道了
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => void; onDone: (g: Game, team: PersonId[]) => void }) {
   const [g, setG] = useState(() => enterCamp(game));
+  const [introSeen, setIntroSeen] = usePersistentState(storage, 'camp-intro-v1', false);
   const [team, setTeamState] = useState<PersonId[]>(() => game.team.filter((p) => !game.resting.includes(p)));
   const trip = game.trips[game.trips.length - 1];
   const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < 3 ? [...t, id] : t));
@@ -659,6 +692,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   return (
     <div className="xs-page">
       <h2>回到长安，整顿驼队</h2>
+      {!introSeen && <CampIntro pool={g.pool} onClose={() => setIntroSeen(true)} />}
       <div className="xs-stats">
         <span>
           第 {game.trip} 趟挡住 <b>{trip?.blocked ?? 0}</b> 次

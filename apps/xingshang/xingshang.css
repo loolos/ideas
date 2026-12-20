@@ -965,3 +965,39 @@ button {
 .xs-chip--lux {
   background: #7a3fa0;
 }
+.xs-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.55);
+}
+.xs-modal__box {
+  width: 100%;
+  max-width: 380px;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--xs-surface);
+  color: var(--xs-text);
+  border: 1.5px solid var(--xs-accent);
+}
+.xs-modal__box h3 {
+  margin: 0;
+  color: var(--xs-accent);
+}
+.xs-modal__box ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
