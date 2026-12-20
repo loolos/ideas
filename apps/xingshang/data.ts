@@ -31,7 +31,7 @@ export interface Person {
   /** Where the recruit is met, as a short pitch. */
   pitch?: string;
   /** Two choices for each of levels 2, 3 and 4. */
-  upgrades: [[Upgrade, Upgrade], [Upgrade, Upgrade], [Upgrade, Upgrade]];
+  upgrades: [[Upgrade, Upgrade], [Upgrade, Upgrade], [Upgrade, Upgrade], [Upgrade, Upgrade]];
 }
 
 /** One upgrade choice. Every field adds to the person's level-1 numbers. */
@@ -95,6 +95,10 @@ export const PEOPLE: Person[] = [
         { id: 'camel-e', name: '驼群', text: '驮位 +3（族里借来一群骆驼）', cargo: 3 },
         { id: 'camel-f', name: '识水草', text: '粮水全免（知道哪里有草有泉）', forage: true },
       ],
+      [
+        { id: 'camel-g', name: '部落接应', text: '能挡盗匪，技能格 +1（沿途的突厥族人出来接应）', blocks: 'bandit', slots: 1 },
+        { id: 'camel-h', name: '驼毛生意', text: '卖价 +10%（路上剪驼毛捎着卖）', sell: 0.1 },
+      ],
     ],
   },
   {
@@ -125,6 +129,10 @@ export const PEOPLE: Person[] = [
         { id: 'smith-e', name: '金银作坊', text: '卖价 +15%（路上就把粗货打成细货）', sell: 0.15 },
         { id: 'smith-f', name: '包铁驮箱', text: '驮位 +2，自己不会受伤', cargo: 2, tough: true },
       ],
+      [
+        { id: 'smith-g', name: '官府匠籍', text: '能挡官府，技能格 +1（替都护府打过器物，关吏认得他）', blocks: 'official', slots: 1 },
+        { id: 'smith-h', name: '再加鞍架', text: '驮位 +3', cargo: 3 },
+      ],
     ],
   },
   {
@@ -145,6 +153,10 @@ export const PEOPLE: Person[] = [
       [
         { id: 'guard-e', name: '百战', text: '技能格 +2', slots: 2 },
         { id: 'guard-f', name: '老戍卒', text: '能挡天气（守过烽燧，知道哪里避风）', blocks: 'weather' },
+      ],
+      [
+        { id: 'guard-g', name: '陌刀手', text: '技能格 +3', slots: 3 },
+        { id: 'guard-h', name: '金疮药', text: '能挡疾病（军中的伤药方子）', blocks: 'disease' },
       ],
     ],
   },
@@ -169,6 +181,10 @@ export const PEOPLE: Person[] = [
         { id: 'interp-e', name: '胡汉通事', text: '技能格 +2', slots: 2 },
         { id: 'interp-f', name: '识药名', text: '能挡疾病（读得懂胡汉两种药方）', blocks: 'disease' },
       ],
+      [
+        { id: 'interp-g', name: '大通事', text: '卖价 +15%', sell: 0.15 },
+        { id: 'interp-h', name: '问路', text: '能挡天气（会说沿途各地的话，问得到避风的路）', blocks: 'weather' },
+      ],
     ],
   },
   {
@@ -190,6 +206,10 @@ export const PEOPLE: Person[] = [
         { id: 'guide-e', name: '三翻葱岭', text: '技能格 +2', slots: 2 },
         { id: 'guide-f', name: '不怕天气', text: '天气不丢货', weatherSafe: true },
       ],
+      [
+        { id: 'guide-g', name: '葱岭老马', text: '技能格 +3', slots: 3 },
+        { id: 'guide-h', name: '识草药', text: '能挡疾病（认得山里治病的草）', blocks: 'disease' },
+      ],
     ],
   },
   {
@@ -210,6 +230,10 @@ export const PEOPLE: Person[] = [
       [
         { id: 'doctor-e', name: '名医', text: '技能格 +2', slots: 2 },
         { id: 'doctor-f', name: '底也伽', text: '自己不会受伤，卖价 +5%（随身的解毒药也能卖）', tough: true, sell: 0.05 },
+      ],
+      [
+        { id: 'doctor-g', name: '神医', text: '技能格 +3', slots: 3 },
+        { id: 'doctor-h', name: '胡药生意', text: '卖价 +10%，驮位 +1', sell: 0.1, cargo: 1 },
       ],
     ],
   },
@@ -233,6 +257,10 @@ export const PEOPLE: Person[] = [
       [
         { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
         { id: 'archer-f', name: '猎户', text: '粮水全免（路上打猎）', forage: true },
+      ],
+      [
+        { id: 'archer-g', name: '百步穿杨', text: '技能格 +3', slots: 3 },
+        { id: 'archer-h', name: '葛逻禄马群', text: '驮位 +2，每挡一次得 20 银钱', cargo: 2, loot: 20 },
       ],
     ],
   },
@@ -258,6 +286,10 @@ export const PEOPLE: Person[] = [
       [
         { id: 'jade-e', name: '都护府熟人', text: '技能格 +2', slots: 2 },
         { id: 'jade-f', name: '玉作坊', text: '驮位 +2，卖价 +5%', cargo: 2, sell: 0.05 },
+      ],
+      [
+        { id: 'jade-g', name: '于阗王府', text: '技能格 +3', slots: 3 },
+        { id: 'jade-h', name: '玉护身', text: '自己不会受伤，卖价 +10%', tough: true, sell: 0.1 },
       ],
     ],
   },
@@ -1062,7 +1094,7 @@ export const RATINGS: { min: number; name: string; text: string }[] = [
 ];
 
 /** 阅历 needed for level 2 and level 3. Paid from the person's own 阅历 first, then from the shared pool. */
-export const UPGRADE_XP = [4, 7, 11];
+export const UPGRADE_XP = [4, 7, 11, 16];
 /** Shared 阅历 the caravan gains each round trip, free to spend on anyone. */
 export const POOL_PER_TRIP = 6;
 /** 阅历 every member who went on the round trip gains. */
