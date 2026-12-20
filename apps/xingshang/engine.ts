@@ -22,6 +22,7 @@ import {
   START_MONEY,
   TRIPS,
   MEMBER_XP,
+  CARRY_XP_LOADS,
   POOL_PER_TRIP,
   UPGRADE_XP,
   type BlockCategory,
@@ -629,6 +630,9 @@ function makeSale(g: Game, rng: Rng): Sale {
   if (bonus) notes.push(`米娑匐讨价还价，卖价 +${Math.round(bonus * 100)}%`);
   if (g.festival) notes.push('赛祆神时谈好的买家，卖价 +10%');
   if (city === 0) notes.push(`西市铺子这两年的进账 ${SHOP_INCOME} 银钱`);
+  const carriers = carriersOn(g);
+  const cxp = carrierXp(g);
+  if (carriers.length && cxp) notes.push(`平安运到 ${cargoCount(g.cargo)} 驮，${carriers.map((p) => NAME[p]).join('、')}${carriers.length > 1 ? '各' : ''} +${cxp} 阅历`);
   if (g.cargo.jing && active(g).some((p) => BUDDHISTS.includes(p))) notes.push('队里有佛教徒，写经卖价 +30%');
   const lines: SaleLine[] = [];
   for (const k of Object.keys(g.cargo) as GoodId[]) {
@@ -643,9 +647,15 @@ function makeSale(g: Game, rng: Rng): Sale {
 }
 
 /** Takes the money from the sale and moves on. */
+/** People whose skill is carrying, not blocking: they learn from every load brought in safely. */
+const carriersOn = (g: Game) => active(g).filter((p) => !PERSON[p].blocks.length && statsOf(g, p).cargo > 0);
+const carrierXp = (g: Game) => Math.floor(cargoCount(g.cargo) / CARRY_XP_LOADS);
+
 export function finishSale(g0: Game): Game {
   const g: Game = structuredClone(g0);
   const sale = g.sale!;
+  const cxp = carrierXp(g);
+  for (const p of carriersOn(g)) g.xp[p] = (g.xp[p] ?? 0) + cxp;
   g.money += sale.total;
   g.trips[g.trips.length - 1].earned += sale.total;
   g.cargo = {};
