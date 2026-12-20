@@ -36,6 +36,8 @@ import {
   foodCost,
   goodsHere,
   luxOpen,
+  luxChance,
+  LUX_MAX_CHANCE,
   leaveCamp,
   net,
   newGame,
@@ -279,6 +281,11 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       <p className="xs-muted">
         到{other.name}全部卖掉。路上粮水每段 {foodCost(game)} 银钱，单程约 {food}，记得留一点。
       </p>
+      {luxChance(cargo) > 0 && (
+        <p className="xs-small xs-bad">
+          这一驮队里贵货占 {Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}%，每段路约 {Math.round(luxChance(cargo) * 100)}% 会多来一张招眼牌。
+        </p>
+      )}
       {!luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
       <div className="xs-list">
         {goods.map((x) => {
@@ -292,7 +299,8 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                   <span className="xs-muted">买 {price} · {other.name}约卖 {x.sell}</span>
                 </div>
                 <div className="xs-muted xs-small">{x.note}</div>
-                {x.lux && <div className="xs-small xs-bad">带着它，每段路有一半机会多来一张冲着贵货的盗匪或官府牌。</div>}
+                {x.use && <div className="xs-small xs-ok">用途：{x.useText}</div>}
+                {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
               </div>
               <div className="xs-stepper">
                 <button type="button" aria-label={`少装一驮${x.name}`} disabled={!n} onClick={() => add(x.id, -1)}>
@@ -416,7 +424,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
             )}
             <span className="xs-card__text">{ev.text}</span>
             <span className="xs-card__result">
-              {show.blockedBy && show.blockedBy !== 'convoy' && <Portrait id={show.blockedBy} size={28} />}
+              {show.blockedBy && show.blockedBy !== 'convoy' && show.blockedBy !== 'goods' && <Portrait id={show.blockedBy} size={28} />}
               <span>{show.outcome}</span>
             </span>
             <span className="xs-card__hist">史实：{ev.history}</span>

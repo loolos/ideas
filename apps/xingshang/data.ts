@@ -543,17 +543,56 @@ export interface Good {
   note: string;
   /** Luxury: high profit per load, but carrying it can draw extra 招眼 cards. */
   lux?: boolean;
+  /** When nobody blocks a card of this kind, one load of this good is spent instead. */
+  use?: BlockCategory;
+  useText?: string;
 }
 
 export const GOODS: Good[] = [
-  { id: 'juan', name: '绢', from: 'changan', buy: 20, sell: 45, note: '平纹素绢，唐人也拿它当钱用。' },
-  { id: 'jin', name: '蜀锦', from: 'changan', buy: 60, sell: 140, note: '成都织的彩锦，西方贵人最爱。' },
-  { id: 'she', name: '麝香', from: 'changan', buy: 45, sell: 110, note: '轻而贵，远销波斯、大食。' },
-  { id: 'pao', name: '织成锦袍', from: 'changan', buy: 180, sell: 420, lux: true, note: '整幅织出花样的锦袍，一件抵几十匹绢，只有王公穿得起。' },
-  { id: 'yin', name: '银器', from: 'samarkand', buy: 50, sell: 120, note: '粟特银匠打的杯盘，长安贵人宴席上常见。' },
-  { id: 'boli', name: '玻璃器', from: 'samarkand', buy: 30, sell: 80, note: '萨珊风格的玻璃碗，唐人叫琉璃。' },
-  { id: 'jiao', name: '胡椒', from: 'samarkand', buy: 25, sell: 60, note: '从天竺转来，长安贵人厨房必备。' },
-  { id: 'sese', name: '瑟瑟', from: 'samarkand', buy: 160, sell: 380, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
+  {
+    id: 'juan',
+    name: '绢',
+    from: 'changan',
+    buy: 30,
+    sell: 75,
+    use: 'official',
+    useText: '没人挡官府时，交 1 驮绢抵掉',
+    note: '平纹素绢，唐人也拿它当钱用，交税、付工钱都行。',
+  },
+  {
+    id: 'she',
+    name: '麝香',
+    from: 'changan',
+    buy: 70,
+    sell: 160,
+    use: 'disease',
+    useText: '没人挡疾病时，用 1 驮当药，没人受伤',
+    note: '轻而贵，远销波斯、大食，本身也是一味药。',
+  },
+  { id: 'jin', name: '蜀锦', from: 'changan', buy: 110, sell: 230, note: '成都织的彩锦，西方贵人最爱。' },
+  { id: 'pao', name: '织成锦袍', from: 'changan', buy: 300, sell: 600, lux: true, note: '整幅织出花样的锦袍，一件抵几十匹绢，只有王公穿得起。' },
+  {
+    id: 'jiao',
+    name: '胡椒',
+    from: 'samarkand',
+    buy: 35,
+    sell: 85,
+    use: 'disease',
+    useText: '没人挡疾病时，用 1 驮入药，没人受伤',
+    note: '从天竺转来，长安贵人厨房必备，医书里也拿它治寒症。',
+  },
+  { id: 'boli', name: '玻璃器', from: 'samarkand', buy: 60, sell: 135, note: '萨珊风格的玻璃碗，唐人叫琉璃。' },
+  {
+    id: 'yin',
+    name: '银器',
+    from: 'samarkand',
+    buy: 100,
+    sell: 210,
+    use: 'official',
+    useText: '没人挡官府时，送 1 驮给官吏了事',
+    note: '粟特银匠打的杯盘，长安贵人宴席上常见，也是送礼的硬通货。',
+  },
+  { id: 'sese', name: '瑟瑟', from: 'samarkand', buy: 260, sell: 540, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
 ];
 
 export const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g])) as Record<GoodId, Good>;
