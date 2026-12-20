@@ -37,6 +37,8 @@ import {
   foodCost,
   goodsHere,
   barter,
+  met,
+  recruit,
   luxOpen,
   unavailable,
   luxChance,
@@ -134,7 +136,7 @@ function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: B
         公元 732 年，唐开元二十年。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
       </p>
       <p>
-        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返六趟。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
+        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返六趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
       </p>
       <p className="xs-muted">事件牌上标「史实」的是真实历史，人物和具体结局是架空的。</p>
       {best && (
@@ -242,7 +244,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
       <SituationBox trip={1} />
       <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
       <div className="xs-list">
-        {PEOPLE.map((p) => (
+        {PEOPLE.filter((p) => met(game, p.id)).map((p) => (
           <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
         ))}
       </div>
@@ -348,6 +350,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
   const [fast, setFast] = usePersistentState(storage, 'fast-v1', false);
   const [showLog, setShowLog] = useState(false);
+  const [joined, setJoined] = useState<PersonId | null>(null);
   const paused = showLog;
   const speed = fast ? 2.2 : 1;
   const done = useRef(false);
@@ -392,10 +395,15 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   useEffect(() => {
     if (!auto || paused || card < 0 || card >= r.cards.length) return;
     // A barter waits for the player's answer, even on auto.
-    if (r.cards[card].offer && !(card in decided)) return;
+    if ((r.cards[card].offer || r.cards[card].recruit) && !(card in decided)) return;
     const id = setTimeout(() => setCard((c) => c + 1), CARD_MS / speed);
     return () => clearTimeout(id);
   }, [auto, card, paused, speed, r.cards, decided]);
+  const pick = (p: PersonId) => {
+    setNext((n) => recruit(n, p));
+    setDecided((d) => ({ ...d, [card]: true }));
+    setJoined(p);
+  };
   const answer = (take: boolean) => {
     const o = r.cards[card]?.offer;
     if (!o) return;
@@ -449,7 +457,51 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
             )}
           </div>
         )}
-        {ev && show && !show.offer && (
+        {ev && show && show.recruit && (
+          <div className="xs-card xs-card--good">
+            <span className="xs-card__head">
+              <span className="xs-chip xs-chip--good">入伙</span>
+              <b>{ev.name}</b>
+              <span className="xs-muted xs-small">
+                {card + 1}/{r.cards.length}
+              </span>
+            </span>
+            <span className="xs-card__text">{ev.text}</span>
+            {joined ? (
+              <>
+                <span className="xs-card__result">
+                  <Portrait id={joined} size={28} />
+                  <span>
+                    {PERSON[joined].name}入伙了。这一趟他是第四个伙伴，以后整顿时也能选他。
+                  </span>
+                </span>
+                <button type="button" className="xs-btn" onClick={() => setCard((c) => c + 1)}>
+                  继续 ▸
+                </button>
+              </>
+            ) : (
+              <span className="xs-recruits">
+                {show.recruit.map((p) => (
+                  <button key={p} type="button" className="xs-recruit" onClick={() => pick(p)}>
+                    <span className="xs-recruit__head">
+                      <Portrait id={p} size={32} />
+                      <b>
+                        {PERSON[p].name} · {PERSON[p].role}
+                      </b>
+                    </span>
+                    <span className="xs-small">{PERSON[p].pitch}</span>
+                    <span className="xs-small xs-ok">
+                      能挡{statsOf(game, p).blocks.map((b) => CATEGORY_NAME[b]).join('、')} · 技能格 {PERSON[p].slots}
+                      {PERSON[p].perk ? ` · ${PERSON[p].perk}` : ''}
+                    </span>
+                  </button>
+                ))}
+              </span>
+            )}
+            <span className="xs-card__hist">史实：{ev.history}</span>
+          </div>
+        )}
+        {ev && show && !show.offer && !show.recruit && (
           <button type="button" className={`xs-card xs-card--${show.tone}`} onClick={() => setCard((c) => c + 1)}>
             <span className="xs-card__head">
               <span className={`xs-chip xs-chip--${ev.cat}`}>{CATEGORY_NAME[ev.cat]}</span>
@@ -783,7 +835,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         可以换人（换下的人保留等级和阅历）。升级时二选一，选了就不能改。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1。
       </p>
       <div className="xs-list">
-        {PEOPLE.map((p) => {
+        {PEOPLE.filter((p) => met(g, p.id)).map((p) => {
           const u = canUpgrade(g, p.id);
           return (
             <PersonCard
@@ -817,7 +869,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
       </div>
       <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== 3} onClick={() => onDone(g, team)}>
-          {team.length === 3 ? `第 ${game.trip + 1} 趟，去装货` : `已选 ${team.length}/3`}
+          {team.length === 3 ? `第 ${game.trip + 1} 趟，去装货` : team.length > 3 ? `多了 ${team.length - 3} 人，只能带 3 个` : `已选 ${team.length}/3`}
         </button>
       </div>
     </div>
@@ -869,7 +921,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
       </p>
-      <p className="xs-muted">评级：纯利 11000 以上萨宝之首，6000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      <p className="xs-muted">评级：纯利 12000 以上萨宝之首，6000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局

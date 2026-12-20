@@ -7,7 +7,11 @@ import {
   GOODS,
   HARD_LEGS,
   MARKETS,
+  PEOPLE,
   PERSON,
+  RECRUIT_CITY,
+  RECRUIT_TRIP,
+  RECRUITS,
   SHOP_INCOME,
   HURT_COST,
   SITUATIONS,
@@ -38,6 +42,8 @@ export interface CardResult {
   rested?: PersonId[];
   /** A barter the player may take or refuse. */
   offer?: Offer;
+  /** Two people who want to join; the player takes one. */
+  recruit?: PersonId[];
   /** The caravan right after this card, for the live roster. */
   after?: Pick<Game, 'money' | 'cargo' | 'hurt' | 'resting' | 'charges'>;
 }
@@ -102,6 +108,8 @@ export interface Game {
   recovering?: PersonId[];
   /** Kept home by family or official business for the next round trip. */
   away?: PersonId;
+  /** Who joined on the road, if anyone. */
+  recruit?: PersonId;
   /** The next bad card is stopped; holds which good card gave the help, true for old saves. */
   convoy: boolean | string;
   festival: boolean;
@@ -125,7 +133,7 @@ export interface LogEntry {
 }
 
 
-const ZERO = { camel: 0, smith: 0, guard: 0, interp: 0, guide: 0, doctor: 0 } as Record<PersonId, number>;
+const ZERO = Object.fromEntries(PEOPLE.map((p) => [p.id, 0])) as Record<PersonId, number>;
 
 export function newGame(): Game {
   return {
@@ -137,7 +145,7 @@ export function newGame(): Game {
     money: START_MONEY,
     cargo: {},
     team: [],
-    level: { camel: 1, smith: 1, guard: 1, interp: 1, guide: 1, doctor: 1 },
+    level: Object.fromEntries(PEOPLE.map((p) => [p.id, 1])) as Record<PersonId, number>,
     picks: {},
     xp: { ...ZERO },
     pool: 0,
@@ -241,7 +249,7 @@ function cardWeight(g: Game, c: EventCard): number {
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   const here = active(g);
-  let pool = EVENTS.filter((c) => !c.lux && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
+  let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
@@ -274,14 +282,7 @@ const CONVOY_TEXT: Record<string, string> = {
   baie: '白额领着走旧道，绕开了',
 };
 
-const NAME: Record<PersonId, string> = {
-  camel: '骨咄禄',
-  smith: '何十三娘',
-  guard: '张怀义',
-  interp: '米娑匐',
-  guide: '白苏伐',
-  doctor: '安诺娑',
-};
+const NAME = Object.fromEntries(PEOPLE.map((p) => [p.id, p.name])) as Record<PersonId, string>;
 
 function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResult {
   if (card.cat === 'good' || card.cat === 'trait') {
@@ -444,6 +445,21 @@ export function offerText(o: Offer): string {
   return `想用 ${o.m} 驮${GOOD[o.get].name}（约值 ${o.m * GOOD[o.get].sell}）换你 ${o.n} 驮${GOOD[o.give].name}（约值 ${o.n * GOOD[o.give].sell}）`;
 }
 
+/** Someone met on the road joins the caravan at once, as an extra member for the rest of this round trip. */
+export function recruit(g0: Game, p: PersonId): Game {
+  if (g0.recruit || !RECRUITS.includes(p)) return g0;
+  const g: Game = structuredClone(g0);
+  g.recruit = p;
+  g.team = [...g.team, p];
+  g.level[p] ??= 1;
+  g.xp[p] ??= 0;
+  g.log = (g.log ?? []).map((e) => (e.card === 'recruit' ? { ...e, text: `${NAME[p]}入伙了` } : e));
+  return g;
+}
+
+/** Whether this person can be picked at all yet. */
+export const met = (g: Game, p: PersonId) => !PERSON[p].joinTrip || g.recruit === p;
+
 /** Takes a barter after the leg. Does nothing if the goods are no longer there. */
 export function barter(g0: Game, o: Offer): Game {
   if ((g0.cargo[o.give] ?? 0) < o.n) return g0;
@@ -489,6 +505,9 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
   }
   g.pos = to;
   g.month += 2;
+  if (g.trip === RECRUIT_TRIP && g.dir === 'out' && to === RECRUIT_CITY && !g.recruit) {
+    cards.push({ card: 'recruit', outcome: '两个人里挑一个入伙', tone: 'good', recruit: RECRUITS, after: structuredClone({ money: g.money, cargo: g.cargo, hurt: g.hurt, resting: g.resting, charges: g.charges }) });
+  }
   if (to === endCity(g)) {
     g.sale = makeSale(g, rng);
     g.phase = 'sale';
