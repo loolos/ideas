@@ -91,6 +91,8 @@ export interface Game {
   resting: PersonId[];
   /** Fell sick on the last round trip: cannot join the next one. */
   recovering?: PersonId[];
+  /** Kept home by family or official business for the next round trip. */
+  away?: PersonId;
   /** The next bad card is stopped; holds which good card gave the help, true for old saves. */
   convoy: boolean | string;
   festival: boolean;
@@ -537,14 +539,20 @@ function cargoCost(g: Game): number {
   return (Object.keys(g.cargo) as GoodId[]).reduce((a, k) => a + (g.cargo[k] ?? 0) * buyPrice(g, k), 0);
 }
 
-export function enterCamp(g0: Game): Game {
+export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   const g: Game = structuredClone(g0);
   g.recovering = g.resting;
   g.resting = [];
   g.hurt = {};
-  g.team = g.team.filter((p) => !g.recovering!.includes(p));
+  // Someone from the last caravan has business at home and must sit this trip out.
+  const fit = g.team.filter((p) => !g.recovering!.includes(p));
+  g.away = fit.length ? fit[Math.floor(rng() * fit.length)] : undefined;
+  g.team = fit.filter((p) => p !== g.away);
   return g;
 }
+
+/** People who cannot join the next round trip. */
+export const unavailable = (g: Game): PersonId[] => [...(g.recovering ?? []), ...(g.away ? [g.away] : [])];
 
 /** 阅历 the next level costs, and whether the person's own plus the shared pool cover it. */
 export function canUpgrade(g: Game, p: PersonId): { ok: boolean; cost?: number; options?: [Upgrade, Upgrade] } {
