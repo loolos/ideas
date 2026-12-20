@@ -39,6 +39,8 @@ import {
   finishSale,
   foodCost,
   goodsHere,
+  atRisk,
+  BENCH_LIMIT,
   barter,
   buySeat,
   canBuySeat,
@@ -282,6 +284,11 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       </h2>
       {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
       {game.dir === 'back' && <TeamBrief game={game} />}
+      {!!game.goneNow?.length && (
+        <p className="xs-note xs-bad">
+          {game.goneNow.map((p) => PERSON[p].name).join('、')}等了几趟都没轮上，另投别家驼队去了。
+        </p>
+      )}
       <div className="xs-stats">
         <span>
           银钱 <b>{left}</b>
@@ -803,7 +810,7 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
             <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，选了不能改。
           </li>
           <li>
-            <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病；每次回来还会有一人家里有事。这两种人都不能同行，但照样能升级。
+            <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病；每次回来还会有一人家里有事。这两种人都不能同行，但照样能升级。连续三趟没被带上的人会提醒你一次，再不带就离开驼队。
           </li>
         </ul>
         <button type="button" className="xs-btn xs-btn--primary" onClick={onClose}>
@@ -821,6 +828,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
     if (g !== game && game.campTrip !== game.trip) onChange(g);
   }, [g, game, onChange]);
   const [introSeen, setIntroSeen] = usePersistentState(storage, 'camp-intro-v1', false);
+  const [riskSeen, setRiskSeen] = useState(false);
   const [team, setTeamState] = useState<PersonId[]>(() => g.team);
   const trip = game.trips[game.trips.length - 1];
   // Never more seats than people who can go, or the caravan could not leave.
@@ -840,6 +848,24 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
     <div className="xs-page">
       <h2>回到长安，整顿驼队</h2>
       {!introSeen && <CampIntro pool={g.pool} onClose={() => setIntroSeen(true)} />}
+      {introSeen && !riskSeen && atRisk(g).length > 0 && (
+        <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-risk-title">
+          <div className="xs-modal__box">
+            <h3 id="xs-risk-title">有人等不下去了</h3>
+            {atRisk(g).map((p) => (
+              <p key={p} className="xs-brief__p">
+                <Portrait id={p} size={32} />
+                <span>
+                  {PERSON[p].name}已经连续 {g.bench?.[p] ?? BENCH_LIMIT} 趟没被带上了。这一趟再不带，{PERSON[p].name}就另投别家驼队，不回来了。
+                </span>
+              </p>
+            ))}
+            <button type="button" className="xs-btn xs-btn--primary" onClick={() => setRiskSeen(true)}>
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
       {g.away && (
         <div className="xs-situ">
           <div className="xs-situ__head">
@@ -911,6 +937,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
                 <div className="xs-up">
                   {g.recovering?.includes(p.id) && <div className="xs-small xs-bad">养病中，这一趟不能同行（可以照样升级）</div>}
                   {g.away === p.id && <div className="xs-small xs-bad">{AWAY[p.id].title}，这一趟不能同行（可以照样升级）</div>}
+                  {atRisk(g).includes(p.id) && <div className="xs-small xs-bad">连续 {g.bench?.[p.id]} 趟没被带上，这一趟再不带就走了</div>}
                   <div className="xs-up__head">
                     <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
                     <span className="xs-small xs-muted">
