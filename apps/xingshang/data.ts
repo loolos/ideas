@@ -30,8 +30,8 @@ export interface Person {
   joinTrip?: number;
   /** Where the recruit is met, as a short pitch. */
   pitch?: string;
-  /** Two choices for level 2, then two for level 3. */
-  upgrades: [[Upgrade, Upgrade], [Upgrade, Upgrade]];
+  /** Two choices for each of levels 2, 3 and 4. */
+  upgrades: [[Upgrade, Upgrade], [Upgrade, Upgrade], [Upgrade, Upgrade]];
 }
 
 /** One upgrade choice. Every field adds to the person's level-1 numbers. */
@@ -91,6 +91,10 @@ export const PEOPLE: Person[] = [
         { id: 'camel-c', name: '再添驼', text: '驮位 +2', cargo: 2 },
         { id: 'camel-d', name: '皮实', text: '他再也不会受伤', tough: true },
       ],
+      [
+        { id: 'camel-e', name: '驼群', text: '驮位 +3（族里借来一群骆驼）', cargo: 3 },
+        { id: 'camel-f', name: '识水草', text: '粮水全免（知道哪里有草有泉）', forage: true },
+      ],
     ],
   },
   {
@@ -117,6 +121,10 @@ export const PEOPLE: Person[] = [
         { id: 'smith-c', name: '加宽鞍架', text: '驮位 +2', cargo: 2 },
         { id: 'smith-d', name: '修鞍补车', text: '能挡天气，技能格 +1', blocks: 'weather', slots: 1 },
       ],
+      [
+        { id: 'smith-e', name: '金银作坊', text: '卖价 +15%（路上就把粗货打成细货）', sell: 0.15 },
+        { id: 'smith-f', name: '包铁驮箱', text: '驮位 +2，自己不会受伤', cargo: 2, tough: true },
+      ],
     ],
   },
   {
@@ -132,8 +140,12 @@ export const PEOPLE: Person[] = [
     blocks: ['bandit'],
     slots: 2,
     upgrades: [
-      [slot('guard-a'), { id: 'guard-b', name: '军中旧识', text: '能挡官府（关上的镇兵认得他）', blocks: 'official' }],
+      [slot('guard-a'), { id: 'guard-b', name: '镇兵出身', text: '自己不会受伤', tough: true }],
       [{ id: 'guard-c', name: '缴获', text: '每挡一次得 30 银钱', loot: 30 }, slot('guard-d')],
+      [
+        { id: 'guard-e', name: '百战', text: '技能格 +2', slots: 2 },
+        { id: 'guard-f', name: '老戍卒', text: '能挡天气（守过烽燧，知道哪里避风）', blocks: 'weather' },
+      ],
     ],
   },
   {
@@ -151,8 +163,12 @@ export const PEOPLE: Person[] = [
     sell: 0.1,
     perk: '卖价 +10%',
     upgrades: [
-      [slot('interp-a'), { id: 'interp-b', name: '会说突厥话', text: '能挡盗匪（跟马贼讲价买路）', blocks: 'bandit' }],
-      [{ id: 'interp-c', name: '牙郎门路', text: '卖价再 +10%', sell: 0.1 }, slot('interp-d')],
+      [slot('interp-a'), { id: 'interp-b', name: '牙郎门路', text: '卖价再 +10%', sell: 0.1 }],
+      [{ id: 'interp-c', name: '揽货', text: '驮位 +2（替人捎带货物）', cargo: 2 }, slot('interp-d')],
+      [
+        { id: 'interp-e', name: '胡汉通事', text: '技能格 +2', slots: 2 },
+        { id: 'interp-f', name: '识药名', text: '能挡疾病（读得懂胡汉两种药方）', blocks: 'disease' },
+      ],
     ],
   },
   {
@@ -170,6 +186,10 @@ export const PEOPLE: Person[] = [
     upgrades: [
       [slot('guide-a'), { id: 'guide-b', name: '认得小路', text: '能挡盗匪（绕开马贼常守的谷口）', blocks: 'bandit' }],
       [{ id: 'guide-c', name: '找得到水', text: '粮水全免', forage: true }, slot('guide-d')],
+      [
+        { id: 'guide-e', name: '三翻葱岭', text: '技能格 +2', slots: 2 },
+        { id: 'guide-f', name: '不怕天气', text: '天气不丢货', weatherSafe: true },
+      ],
     ],
   },
   {
@@ -187,6 +207,10 @@ export const PEOPLE: Person[] = [
     upgrades: [
       [slot('doctor-a'), { id: 'doctor-b', name: '包扎', text: '队里受伤不掉技能格、不花药钱', medic: true }],
       [{ id: 'doctor-c', name: '诊金', text: '每挡一次疾病，得 30 银钱（路上的病人付的诊金）', loot: 30 }, slot('doctor-d')],
+      [
+        { id: 'doctor-e', name: '名医', text: '技能格 +2', slots: 2 },
+        { id: 'doctor-f', name: '底也伽', text: '自己不会受伤，卖价 +5%（随身的解毒药也能卖）', tough: true, sell: 0.05 },
+      ],
     ],
   },
   {
@@ -206,6 +230,10 @@ export const PEOPLE: Person[] = [
     upgrades: [
       [slot('archer-a'), { id: 'archer-b', name: '鸣镝', text: '每挡一次盗匪或天气，得 30 银钱', loot: 30 }],
       [slot('archer-c'), { id: 'archer-d', name: '皮甲', text: '自己不会受伤', tough: true }],
+      [
+        { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
+        { id: 'archer-f', name: '猎户', text: '粮水全免（路上打猎）', forage: true },
+      ],
     ],
   },
   {
@@ -227,6 +255,10 @@ export const PEOPLE: Person[] = [
     upgrades: [
       [slot('jade-a'), { id: 'jade-b', name: '再添两峰', text: '再多装 2 驮', cargo: 2 }],
       [{ id: 'jade-c', name: '识玉', text: '卖价 +10%', sell: 0.1 }, { id: 'jade-d', name: '王府文书', text: '能挡疾病（于阗王府的通行文书，沿途寺院收留）', blocks: 'disease' }],
+      [
+        { id: 'jade-e', name: '都护府熟人', text: '技能格 +2', slots: 2 },
+        { id: 'jade-f', name: '玉作坊', text: '驮位 +2，卖价 +5%', cargo: 2, sell: 0.05 },
+      ],
     ],
   },
 ];
@@ -750,14 +782,14 @@ export const FOOD = 5;
 export const HURT_COST = 25;
 
 export const RATINGS: { min: number; name: string; text: string }[] = [
-  { min: 12000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
-  { min: 6000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
+  { min: 15000, name: '萨宝之首', text: '你的名字传遍了从长安到撒马尔罕的每一座祆祠。' },
+  { min: 7000, name: '大贾', text: '西市的人都知道你的铺子，长安胡商以你为首。' },
   { min: 0, name: '行商', text: '六趟走下来，有赚，够一家人过日子。' },
   { min: -Infinity, name: '折本客', text: '这条路太难走了，六趟下来连本都没保住。' },
 ];
 
 /** 阅历 needed for level 2 and level 3. Paid from the person's own 阅历 first, then from the shared pool. */
-export const UPGRADE_XP = [4, 7];
+export const UPGRADE_XP = [4, 7, 11];
 /** Shared 阅历 the caravan gains each round trip, free to spend on anyone. */
 export const POOL_PER_TRIP = 6;
 /** 阅历 every member who went on the round trip gains. */
