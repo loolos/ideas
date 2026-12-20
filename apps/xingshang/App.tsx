@@ -771,7 +771,7 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
             <b>本人阅历</b>：同行的人每趟 +{MEMBER_XP}；路上挡住一次坏事，挡的人再 +1。
           </li>
           <li>
-            <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}。先花本人的，不够再从公共阅历里补。
+            <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}，升 4 级要 {UPGRADE_XP[2]}。先花本人的，不够再从公共阅历里补。
           </li>
           <li>
             <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，选了不能改。
@@ -957,7 +957,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
       </p>
-      <p className="xs-muted">评级：纯利 12000 以上萨宝之首，6000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      <p className="xs-muted">评级：纯利 15000 以上萨宝之首，7000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局

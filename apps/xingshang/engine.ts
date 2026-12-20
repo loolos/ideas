@@ -331,10 +331,16 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         if (!have.length) return { card: card.id, outcome: '可惜驮子是空的，换不成', tone: 'good' };
         const give = have[Math.floor(rng() * have.length)];
         const n = Math.min(g.cargo[give] ?? 0, 1 + Math.floor(rng() * 3));
-        // Worth roughly 0.9 to 1.5 times what you give, at the usual prices.
-        const m = Math.max(1, Math.round((n * GOOD[give].sell * (0.9 + rng() * 0.6)) / GOOD[get].sell));
-        const offer: Offer = { give, n, get, m };
-        return { card: card.id, outcome: offerText(offer), tone: 'good', offer };
+        // Taken at once (lolo: no need to ask). Worth 1 to 1.5 times what you give, at the usual prices.
+        const m = Math.max(1, Math.ceil((n * GOOD[give].sell * (1 + rng() * 0.5)) / GOOD[get].sell));
+        g.cargo[give] = (g.cargo[give] ?? 0) - n;
+        if (!g.cargo[give]) delete g.cargo[give];
+        g.cargo[get] = (g.cargo[get] ?? 0) + m;
+        return {
+          card: card.id,
+          outcome: `拿 ${n} 驮${GOOD[give].name}（约值 ${n * GOOD[give].sell}）换来 ${m} 驮${GOOD[get].name}（约值 ${m * GOOD[get].sell}）`,
+          tone: 'good',
+        };
       }
     }
     return { card: card.id, outcome: '', tone: 'good' };
@@ -635,7 +641,7 @@ export const unavailable = (g: Game): PersonId[] => [...(g.recovering ?? []), ..
 /** 阅历 the next level costs, and whether the person's own plus the shared pool cover it. */
 export function canUpgrade(g: Game, p: PersonId): { ok: boolean; cost?: number; options?: [Upgrade, Upgrade] } {
   const l = g.level[p];
-  if (l >= 3) return { ok: false };
+  if (l > UPGRADE_XP.length) return { ok: false };
   const cost = UPGRADE_XP[l - 1];
   return { ok: g.xp[p] + g.pool >= cost, cost, options: PERSON[p].upgrades[l - 1] };
 }
