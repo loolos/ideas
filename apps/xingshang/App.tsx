@@ -3,6 +3,8 @@ import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import {
   CATEGORY_NAME,
+  MEMBER_XP,
+  POOL_PER_TRIP,
   CITIES,
   EVENTS,
   GOOD,
@@ -23,6 +25,8 @@ import {
   active,
   buyPrice,
   canUpgrade,
+  chosen,
+  statsOf,
   chargesLeft,
   capacity,
   cargoCount,
@@ -55,7 +59,7 @@ interface Best {
 }
 
 export default function App() {
-  const [game, setGame] = usePersistentState<Game | null>(storage, 'game-v1', null);
+  const [game, setGame] = usePersistentState<Game | null>(storage, 'game-v2', null);
   const [best, setBest] = usePersistentState<Best | null>(storage, 'best-v1', null);
   const [started, setStarted] = useState(false);
 
@@ -162,6 +166,8 @@ function PersonCard({
 }) {
   const p = PERSON[id];
   const l = game.level[id];
+  const st = statsOf(game, id);
+  const ups = chosen(game, id);
   return (
     <div className={picked ? 'xs-person xs-person--on' : 'xs-person'}>
       <button type="button" className="xs-person__main" onClick={onToggle} disabled={disabled} aria-pressed={picked}>
@@ -171,9 +177,35 @@ function PersonCard({
             {p.name} <span className="xs-muted">{p.role}</span>
             <span className="xs-lv">{l} 级</span>
           </span>
-          <span className="xs-person__skill">
-            {p.skill[l - 1]} {p.blocks && <Slots game={{ ...game, charges: {} }} id={id} />}
-          </span>
+          {st.blocks.length > 0 && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">能挡</span>
+              {st.blocks.map((c) => (
+                <span key={c} className={`xs-chip xs-chip--${c}`}>
+                  {CATEGORY_NAME[c]}
+                </span>
+              ))}
+            </span>
+          )}
+          {st.slots > 0 && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">技能格</span>
+              <Slots game={{ ...game, charges: {} }} id={id} />
+              <span className="xs-muted">{slots(game, id)} 格</span>
+            </span>
+          )}
+          {p.perk && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">本事</span>
+              <span className="xs-person__skill">{p.perk}</span>
+            </span>
+          )}
+          {ups.length > 0 && (
+            <span className="xs-attr">
+              <span className="xs-attr__k">已学</span>
+              <span className="xs-person__skill">{ups.map((u) => `${u.name}（${u.text.replace(/（.*）/, '')}）`).join('、')}</span>
+            </span>
+          )}
           <span className="xs-person__bio">{p.bio}</span>
           <span className="xs-person__meta">
             {p.languages} · {p.culture} · {p.ride}
@@ -201,7 +233,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
     <div className="xs-page">
       <h2>挑 3 位伙伴</h2>
       <SituationBox trip={1} />
-      <p className="xs-muted">每人只有一个本事：多装货，或者专门对付一类坏事（盗匪、官府、天气、疾病）。挡灾的人有技能槽，每格挡一次，到了终点补满。3 个人挡不全，看清时局再押重点。</p>
+      <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，到了终点补满，受伤掉一格。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
       <div className="xs-list">
         {PEOPLE.map((p) => (
           <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
@@ -225,7 +257,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const left = game.money - cost;
   const city = CITIES[game.pos];
   const other = CITIES[game.pos === 0 ? 6 : 0];
-  const food = foodCost() * 6;
+  const food = foodCost(game) * 6;
   const add = (k: GoodId, d: number) => setCargo((c) => ({ ...c, [k]: Math.max(0, (c[k] ?? 0) + d) }));
   const market = MARKETS.find((m) => m.buy && Object.keys(m.buy).some((k) => game.buyMult[k as GoodId]));
   return (
@@ -243,7 +275,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         </span>
       </div>
       <p className="xs-muted">
-        到{other.name}全部卖掉。路上粮水每段 {foodCost()} 银钱，单程约 {food}，记得留一点。
+        到{other.name}全部卖掉。路上粮水每段 {foodCost(game)} 银钱，单程约 {food}，记得留一点。
       </p>
       <div className="xs-list">
         {goods.map((x) => {
@@ -468,11 +500,11 @@ function Strip({ from, to, t }: { from: number; to: number; t: number }) {
 }
 
 function Slots({ game, id }: { game: Game; id: PersonId }) {
-  if (!PERSON[id].blocks) return null;
   const total = slots(game, id);
+  if (!total) return null;
   const left = Math.min(total, chargesLeft(game, id));
   return (
-    <span className="xs-slots" aria-label={`技能槽 ${left}/${total}`}>
+    <span className="xs-slots" aria-label={`技能格 ${left}/${total}`}>
       {Array.from({ length: total }, (_, i) => (
         <i key={i} className={i < left ? 'xs-slot xs-slot--on' : 'xs-slot'} />
       ))}
@@ -615,8 +647,8 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   const [team, setTeamState] = useState<PersonId[]>(game.team);
   const trip = game.trips[game.trips.length - 1];
   const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < 3 ? [...t, id] : t));
-  const doUpgrade = (p: PersonId) => {
-    const next = upgrade(g, p);
+  const doUpgrade = (p: PersonId, choice: string) => {
+    const next = upgrade(g, p, choice);
     setG(next);
     onChange(next);
   };
@@ -641,8 +673,14 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         <span>养病的人都回来了</span>
       </div>
       <SituationBox trip={game.trip + 1} />
+      <div className="xs-pool">
+        <span>
+          公共阅历 <b>{g.pool}</b>
+        </span>
+        <span className="xs-small xs-muted">谁都能用。升级先花本人的阅历，不够再从这里补。</span>
+      </div>
       <p className="xs-muted">
-        可以换人（换下的人保留等级和阅历），也可以花阅历和银钱升级。挡住一次坏事得 1 点阅历，驼夫和工匠每走完一趟得 2 点。
+        可以换人（换下的人保留等级和阅历）。升级时二选一，选了就不能改。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1。
       </p>
       <div className="xs-list">
         {PEOPLE.map((p) => {
@@ -656,14 +694,18 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               onToggle={() => toggle(p.id)}
               extra={
                 <div className="xs-up">
-                  <span className="xs-small">阅历 {g.xp[p.id]}</span>
-                  {u.cost ? (
-                    <button type="button" className="xs-btn xs-btn--small" disabled={!u.ok} onClick={() => doUpgrade(p.id)}>
-                      升到 {g.level[p.id] + 1} 级：{u.cost.xp} 阅历 + {u.cost.money} 银钱
+                  <div className="xs-up__head">
+                    <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
+                    <span className="xs-small xs-muted">
+                      {u.cost ? `升 ${g.level[p.id] + 1} 级要 ${u.cost} 阅历，二选一：` : '已满级'}
+                    </span>
+                  </div>
+                  {u.options?.map((o) => (
+                    <button key={o.id} type="button" className="xs-opt" disabled={!u.ok} onClick={() => doUpgrade(p.id, o.id)}>
+                      <b>{o.name}</b>
+                      <span>{o.text}</span>
                     </button>
-                  ) : (
-                    <span className="xs-small xs-muted">已满级</span>
-                  )}
+                  ))}
                 </div>
               }
             />
@@ -724,7 +766,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
       </p>
-      <p className="xs-muted">评级：纯利 4500 以上萨宝之首，2500 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      <p className="xs-muted">评级：纯利 5000 以上萨宝之首，3000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局
