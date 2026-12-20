@@ -1,5 +1,6 @@
 import {
   BASE_CAPACITY,
+  BUDDHISTS,
   CITIES,
   EVENTS,
   FOOD,
@@ -119,6 +120,9 @@ export interface Game {
   goneNow?: PersonId[];
   /** The round trip whose camp has been set up, so a reload does not roll it again. */
   campTrip?: number;
+  /** Round trip when 张怀义 and 炽俟啜 fell out, and whether they made it up. */
+  feudTrip?: number;
+  feudDone?: boolean;
   /** Bought the extra camel: the caravan takes four people. */
   seat?: boolean;
   /** Who joined on the road, if anyone. */
@@ -208,6 +212,8 @@ export function capacity(g: Game): number {
 }
 
 export const cargoCount = (c: Cargo) => Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
+/** Loads that take a slot: horses walk by themselves. */
+export const loadCount = (c: Cargo) => (Object.keys(c) as GoodId[]).reduce((a, k) => a + (GOOD[k].horse ? 0 : (c[k] ?? 0)), 0);
 
 export function sellBonus(g: Game): number {
   return active(g).reduce((a, p) => a + statsOf(g, p).sell, 0);
@@ -245,7 +251,10 @@ function pickWeighted<T>(items: T[], weight: (t: T) => number, rng: Rng): T {
 function removeRandomCargo(c: Cargo, n: number, rng: Rng): number {
   let removed = 0;
   for (let i = 0; i < n; i++) {
-    const units = (Object.keys(c) as GoodId[]).flatMap((k) => Array<GoodId>(c[k] ?? 0).fill(k));
+    // Horses are not lost this way; porcelain breaks before anything else.
+    const keys = (Object.keys(c) as GoodId[]).filter((k) => !GOOD[k].horse && (c[k] ?? 0) > 0);
+    const fragile = keys.filter((k) => GOOD[k].fragile);
+    const units = (fragile.length ? fragile : keys).flatMap((k) => Array<GoodId>(c[k] ?? 0).fill(k));
     if (!units.length) break;
     const k = units[Math.floor(rng() * units.length)];
     c[k] = (c[k] ?? 0) - 1;
@@ -262,7 +271,7 @@ function cardWeight(g: Game, c: EventCard): number {
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   const here = active(g);
-  let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || c.who.some((p) => here.includes(p))));
+  let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
@@ -280,6 +289,13 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   return out;
 }
 
+/** The quarrel comes first; the duel only on a later round trip, once. */
+function feudOk(g: Game, c: EventCard): boolean {
+  if (c.good === 'feud') return !g.feudTrip;
+  if (c.good === 'duel') return !!g.feudTrip && g.feudTrip < g.trip && !g.feudDone;
+  return true;
+}
+
 /** Chance per leg of an extra 招眼 card: the larger the luxury share of the load, the likelier. */
 export function luxChance(c: Cargo): number {
   const total = cargoCount(c);
@@ -293,6 +309,8 @@ const CONVOY_TEXT: Record<string, string> = {
   jieban: '同行的驼队人多，一起挡住了',
   jiubu: '安西旧部的老兵还在护送，挡住了',
   baie: '白额领着走旧道，绕开了',
+  jiuzhang: '镇将派来的骑兵护着，挡住了',
+  bijian: '张怀义和炽俟啜并肩挡住了',
 };
 
 const NAME = Object.fromEntries(PEOPLE.map((p) => [p.id, p.name])) as Record<PersonId, string>;
@@ -330,6 +348,28 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         g.money += price;
         stats.earned += price;
         return { card: card.id, outcome: `卖掉 1 驮${GOOD[k].name}，得 ${price} 银钱（平常约 ${GOOD[k].sell}）`, tone: 'good' };
+      }
+      case 'xp': {
+        const to = (card.xpTo ?? card.who ?? []).filter((p) => g.team.includes(p));
+        for (const p of to) g.xp[p] = (g.xp[p] ?? 0) + (card.amount ?? 1);
+        return { card: card.id, outcome: `${to.map((p) => NAME[p]).join('、')}${to.length > 1 ? '各' : ''} +${card.amount ?? 1} 阅历`, tone: 'good' };
+      }
+      case 'charge': {
+        const to = (card.who ?? []).filter((p) => active(g).includes(p));
+        for (const p of to) g.charges = { ...g.charges, [p]: Math.min(slots(g, p), chargesLeft(g, p) + 1) };
+        return { card: card.id, outcome: `${to.map((p) => NAME[p]).join('、')}各补回一格技能`, tone: 'good' };
+      }
+      case 'feud': {
+        g.feudTrip = g.trip;
+        const to = (card.who ?? []).filter((p) => active(g).includes(p));
+        for (const p of to) g.charges = { ...g.charges, [p]: Math.max(0, chargesLeft(g, p) - 1) };
+        return { card: card.id, outcome: '两人这一程各少一格技能。下一趟再一起带上，也许能和解', tone: 'bad' };
+      }
+      case 'duel': {
+        g.feudDone = true;
+        for (const p of card.who ?? []) if (g.team.includes(p)) g.xp[p] = (g.xp[p] ?? 0) + 1;
+        g.convoy = card.id;
+        return { card: card.id, outcome: '两人各 +1 阅历，下一张坏事两人并肩挡住', tone: 'good' };
       }
       case 'barter': {
         const get = card.offers!;
@@ -412,11 +452,22 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     if (lost) parts.unshift(`被抢走 ${lost} 驮贵货`);
   }
   // A card never takes more than half of what is left, so one bad leg cannot wipe the caravan out.
-  cargoN = Math.min(cargoN, Math.floor(cargoCount(g.cargo) / 2));
+  cargoN = Math.min(cargoN, Math.floor(loadCount(g.cargo) / 2));
   if (cargoN) {
+    const broke = (g.cargo.ci ?? 0) > 0;
     const lost = removeRandomCargo(g.cargo, cargoN, rng);
     stats.lostCargo += lost;
-    if (lost) parts.unshift(`丢了 ${lost} 驮货`);
+    if (lost) parts.unshift(broke ? `丢了 ${lost} 驮货（瓷器先碎）` : `丢了 ${lost} 驮货`);
+  }
+  // Horses die of bad weather and sickness, unless the camel man is there to look after them.
+  if ((cat === 'weather' || cat === 'disease') && (g.cargo.ma ?? 0) > 0) {
+    if (active(g).includes('camel')) parts.push('骨咄禄照看着，马没事');
+    else {
+      g.cargo.ma = (g.cargo.ma ?? 0) - 1;
+      if (!g.cargo.ma) delete g.cargo.ma;
+      stats.lostCargo++;
+      parts.push('死了一匹马');
+    }
   }
   const fine = cat === 'official' && loss.money ? (situation(g).fine ?? 0) : 0;
   if (loss.money) {
@@ -578,11 +629,13 @@ function makeSale(g: Game, rng: Rng): Sale {
   if (bonus) notes.push(`米娑匐讨价还价，卖价 +${Math.round(bonus * 100)}%`);
   if (g.festival) notes.push('赛祆神时谈好的买家，卖价 +10%');
   if (city === 0) notes.push(`西市铺子这两年的进账 ${SHOP_INCOME} 银钱`);
+  if (g.cargo.jing && active(g).some((p) => BUDDHISTS.includes(p))) notes.push('队里有佛教徒，写经卖价 +30%');
   const lines: SaleLine[] = [];
   for (const k of Object.keys(g.cargo) as GoodId[]) {
     const count = g.cargo[k] ?? 0;
     if (!count) continue;
-    const mult = (market.sell?.[k] ?? 1) * (0.9 + rng() * 0.2) * (1 + bonus) * (g.festival ? 1.1 : 1);
+    const faith = GOOD[k].buddhist && active(g).some((p) => BUDDHISTS.includes(p)) ? 1 + GOOD[k].buddhist! : 1;
+    const mult = (market.sell?.[k] ?? 1) * (0.9 + rng() * 0.2) * (1 + bonus) * (g.festival ? 1.1 : 1) * faith;
     lines.push({ good: k, count, price: Math.round(GOOD[k].sell * mult) });
   }
   const total = lines.reduce((a, l) => a + l.count * l.price, 0);
@@ -624,7 +677,8 @@ export function buyPrice(g: Game, k: GoodId): number {
 /** Luxury goods reach the market from this round trip on. */
 export const LUX_FROM_TRIP = 3;
 export const luxOpen = (g: Game) => g.trip >= LUX_FROM_TRIP;
-export const goodsHere = (g: Game) => GOODS.filter((x) => x.from === CITIES[g.pos].id && (!x.lux || luxOpen(g)));
+export const goodsHere = (g: Game) =>
+  GOODS.filter((x) => x.from === CITIES[g.pos].id && (!x.lux || luxOpen(g)) && (x.fromTrip ?? 0) <= g.trip);
 
 export function setTeam(g0: Game, team: PersonId[]): Game {
   return { ...g0, team, phase: 'load', buyMult: g0.phase === 'draft' ? {} : g0.buyMult, bench: g0.phase === 'draft' ? countBench(g0, team) : g0.bench };

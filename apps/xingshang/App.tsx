@@ -39,6 +39,7 @@ import {
   finishSale,
   foodCost,
   goodsHere,
+  loadCount,
   atRisk,
   BENCH_LIMIT,
   barter,
@@ -144,7 +145,7 @@ function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: B
         公元 732 年，唐开元二十年。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
       </p>
       <p>
-        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返六趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
+        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
       </p>
       <p className="xs-muted">事件牌上标「史实」的是真实历史，人物和具体结局是架空的。</p>
       {best && (
@@ -269,7 +270,8 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [cargo, setCargo] = useState<Partial<Record<GoodId, number>>>({});
   const cap = capacity(game);
   const goods = goodsHere(game);
-  const used = cargoCount(cargo);
+  const used = loadCount(cargo);
+  const horses = cargoCount(cargo) - used;
   const cost = goods.reduce((a, x) => a + (cargo[x.id] ?? 0) * buyPrice(game, x.id), 0);
   const left = game.money - cost;
   const city = CITIES[game.pos];
@@ -306,6 +308,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         </p>
       )}
       {!luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
+      {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">第 6 趟起还会有新货上市。</p>}
       <div className="xs-list">
         {goods.map((x) => {
           const n = cargo[x.id] ?? 0;
@@ -319,6 +322,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                 </div>
                 <div className="xs-muted xs-small">{x.note}</div>
                 {x.use && <div className="xs-small xs-ok">用途：{x.useText}</div>}
+                {x.special && <div className="xs-small xs-ok">特点：{x.special}</div>}
                 {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
               </div>
               <div className="xs-stepper">
@@ -326,7 +330,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                   −
                 </button>
                 <span>{n}</span>
-                <button type="button" aria-label={`多装一驮${x.name}`} disabled={used >= cap || left < price} onClick={() => add(x.id, 1)}>
+                <button type="button" aria-label={`多装一驮${x.name}`} disabled={(x.horse ? n >= x.horse : used >= cap) || left < price} onClick={() => add(x.id, 1)}>
                   +
                 </button>
               </div>
@@ -343,7 +347,7 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
             onDone({ ...game, cargo: clean, money: left });
           }}
         >
-          {used ? `装 ${used} 驮出发` : '空驮出发'}
+          {used || horses ? `装 ${used} 驮${horses ? `、带 ${horses} 匹马` : ''}出发` : '空驮出发'}
         </button>
       </div>
     </div>
@@ -783,7 +787,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
       </div>
       <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onDone}>
-          {sale.city === 6 ? '装西货回长安' : last ? '看六趟的结果' : '回铺子整顿'}
+          {sale.city === 6 ? '装西货回长安' : last ? '看八趟的结果' : '回铺子整顿'}
         </button>
       </div>
     </div>
@@ -971,7 +975,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">六趟走完</div>
+        <div className="xs-hero__sub">八趟走完</div>
         <div className="xs-hero__title">{r.name}</div>
       </div>
       <p>{r.text}</p>
@@ -1010,7 +1014,7 @@ function End({ game, best, onRestart }: { game: Game; best: Best | null; onResta
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}）。`}
       </p>
-      <p className="xs-muted">评级：纯利 15000 以上萨宝之首，7000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      <p className="xs-muted">评级：纯利 35000 以上萨宝之首，15000 以上大贾，赚了钱是行商，亏本是折本客。</p>
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局
