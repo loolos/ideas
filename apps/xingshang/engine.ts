@@ -247,11 +247,12 @@ export function statsOf(g: Game, p: PersonId) {
     avoidPeril: ups.some((u) => u.avoidPeril),
     luck: ups.reduce((a, u) => a * (u.luck ?? 1), 1),
     halfFine: ups.some((u) => u.halfFine),
+    escort: ups.some((u) => u.escort),
   };
 }
 
 /** Whether anyone on the road has this ability, and who. */
-const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine') =>
+const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort') =>
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
@@ -354,7 +355,7 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   // A barter is decided by the player after the leg's other cards, so it always comes last.
   out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
   // Luxury goods catch eyes: half the time an extra card comes for them.
-  if (rng() < luxChance(g.cargo)) {
+  if (rng() < luxChance(g.cargo, !!onRoad(g, 'escort'))) {
     const lux = EVENTS.filter((c) => c.lux);
     out.push(lux[Math.floor(rng() * lux.length)]);
   }
@@ -404,10 +405,13 @@ function feudOk(g: Game, c: EventCard): boolean {
 }
 
 /** Chance per leg of an extra 招眼 card: the larger the luxury share of the load, the likelier. */
-export function luxChance(c: Cargo): number {
+/** Whether someone on the road guards the luxury goods. */
+export const escortOn = (g: Game) => !!onRoad(g, 'escort');
+
+export function luxChance(c: Cargo, escort = false): number {
   const total = cargoCount(c);
   const lux = (Object.keys(c) as GoodId[]).reduce((a, k) => a + (GOOD[k].lux ? (c[k] ?? 0) : 0), 0);
-  return total ? (LUX_MAX_CHANCE * lux) / total : 0;
+  return total ? ((escort ? 0.5 : 1) * LUX_MAX_CHANCE * lux) / total : 0;
 }
 export const LUX_MAX_CHANCE = 0.8;
 
@@ -649,7 +653,11 @@ export function offerText(o: Offer): string {
 
 /** How many people may leave Chang'an with the caravan. */
 /** The levy that applies to the round trip being planned or walked (in camp, that is the next one). */
-export const levyOn = (g: Game) => ((g.phase === 'camp' ? g.trip + 1 : g.trip) === LEVY.trip ? g.levy : undefined);
+/** The levy in force now. The grain is delivered on the way out, so the loads come back free for the journey home. */
+export const levyOn = (g: Game) => {
+  const on = (g.phase === 'camp' ? g.trip + 1 : g.trip) === LEVY.trip ? g.levy : undefined;
+  return on === 'slots' && g.phase !== 'camp' && g.dir === 'back' ? undefined : on;
+};
 export const teamSize = (g: Game) => (g.seat ? 4 : 3) - (levyOn(g) === 'person' ? 1 : 0);
 /** Loads of tribute carried for the king of Kang on this journey home. */
 export const tributeLoads = (g: Game) => (g.trip === TRIBUTE.trip && g.dir === 'back' ? TRIBUTE.loads : 0);
@@ -832,6 +840,7 @@ export function finishSale(g0: Game): Game {
   const teach = active(g).reduce((a, p) => a + statsOf(g, p).teach, 0);
   for (const p of g.team) g.xp[p] += MEMBER_XP + (teach - statsOf(g, p).teach);
   g.pool += POOL_PER_TRIP;
+  spillXp(g);
   g.money += SHOP_INCOME;
   const t = g.trips[g.trips.length - 1];
   if (t) t.endMoney = g.money;
@@ -885,6 +894,7 @@ export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   if (g0.campTrip === g0.trip) return g0;
   const g: Game = structuredClone(g0);
   g.campTrip = g.trip;
+  spillXp(g);
   g.campStart = structuredClone({ level: g.level, picks: g.picks, xp: g.xp, pool: g.pool });
   g.recovering = g.resting;
   g.resting = [];
@@ -924,7 +934,18 @@ export function upgrade(g0: Game, p: PersonId, choice: string): Game {
   g.pool -= cost - own;
   g.level[p]++;
   g.picks[p] = [...(g.picks[p] ?? []), choice];
+  spillXp(g);
   return g;
+}
+
+/** People at the top level cannot use 阅历 any more: theirs goes to the shared pool. */
+function spillXp(g: Game) {
+  for (const p of Object.keys(g.xp) as PersonId[]) {
+    if (g.level[p] > UPGRADE_XP.length && g.xp[p] > 0) {
+      g.pool += g.xp[p];
+      g.xp[p] = 0;
+    }
+  }
 }
 
 /** After the camp: next trip, buying goods in Chang'an. */

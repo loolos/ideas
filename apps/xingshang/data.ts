@@ -61,6 +61,8 @@ export interface Upgrade {
   avoidPeril?: boolean;
   /** Good cards come this many times as often. */
   luck?: number;
+  /** Luxury goods catch half as many eyes. */
+  escort?: boolean;
   /** Officials' money demands are halved. */
   halfFine?: boolean;
   /** While on the road: hurt people lose no slot and pay no medicine. */
@@ -163,7 +165,7 @@ export const PEOPLE: Person[] = [
     slots: 2,
     upgrades: [
       [slot('guard-a'), { id: 'guard-b', name: '教头', text: '同行的伙伴每个来回各多 +1 阅历（路上教他们使刀骑射）', teach: 1 }],
-      [{ id: 'guard-c', name: '缴获', text: '每挡一次得 30 银钱', loot: 30 }, slot('guard-d')],
+      [{ id: 'guard-c', name: '押镖', text: '带着名贵货时，招眼牌少来一半（贵货由他贴身押着，外人看不出来）', escort: true }, slot('guard-d')],
       [
         { id: 'guard-e', name: '百战', text: '技能格 +2', slots: 2 },
         { id: 'guard-f', name: '军中旧识', text: '能挡官府（关上的守卒多是旧日袍泽，打个招呼就放行）', blocks: 'official' },
@@ -1390,7 +1392,7 @@ export const LEVY = {
   trip: 8,
   slots: 3,
   title: '安西都护府征调',
-  text: '高仙芝要领兵西征，四镇征发人马粮草。驼队要么让出 3 驮位替官军运粮，要么派一个人随军当差，这一趟少带一人。',
+  text: '高仙芝要领兵西征，四镇征发人马粮草。驼队要么在去程让出 3 驮位替官军把粮运到安西（回程驮位就空出来了），要么派一个人随军当差，这一趟来回都少带一人。',
   history: '天宝年间高仙芝几次西征（小勃律、石国、怛罗斯），安西四镇每次都大举征发。',
 };
 export const TRIPS = 8;
