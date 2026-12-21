@@ -14,7 +14,7 @@ import './royal.css';
 const storage = createStorage('royal-chat');
 
 type Screen = { kind: 'list' } | { kind: 'chat'; id: string } | { kind: 'tree'; start: string };
-type Sheet = { kind: 'person'; id: string; owner?: string } | { kind: 'members'; ids: string[]; owner: string } | null;
+type Sheet = { kind: 'person'; id: string; owner?: string } | { kind: 'members'; ids: string[]; owner: string; names: Record<string, string> } | null;
 
 const FRESH: ChapterProgress = { pos: 1, picks: {} };
 
@@ -57,7 +57,7 @@ export default function App() {
           {sheet.ids.map((id) => (
             <button type="button" key={id} className="rc-node" onClick={() => openPerson(id, sheet.owner)}>
               <Avatar id={id} size={48} />
-              <span className="rc-node__name">{nameOf(id)}</span>
+              <span className="rc-node__name">{sheet.names[id] ?? nameOf(id)}</span>
               {id === sheet.owner && <span className="rc-node__years">{t('♛ 群主', '♛ Crown')}</span>}
             </button>
           ))}
@@ -78,7 +78,7 @@ export default function App() {
           progress={progress[ch.id] ?? FRESH}
           onProgress={(p) => setProgress((all) => ({ ...all, [ch.id]: p }))}
           onPerson={openPerson}
-          onMembers={(ids, owner) => setSheet({ kind: 'members', ids, owner })}
+          onMembers={(ids, owner, names) => setSheet({ kind: 'members', ids, owner, names })}
           onBack={() => setScreen({ kind: 'list' })}
           onNext={next ? () => setScreen({ kind: 'chat', id: next.id }) : undefined}
         />

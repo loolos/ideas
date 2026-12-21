@@ -94,6 +94,8 @@ export type Msg =
   | ({ k: 'leave'; who: string; why?: string; en?: { why?: string; note?: string } } & Note)
   | ({ k: 'owner'; who: string; en?: { note?: string } } & Note)
   | { k: 'rename'; name: string; en?: { name?: string } }
+  /** `who` takes the name they hold from date `at` (YYYY-MM-DD) on; see names.ts. */
+  | { k: 'nick'; who: string; at: string }
   /** A fun fact or bit of court gossip, shown as its own card. */
   | ({ k: 'gossip'; text: string; en?: { text?: string; note?: string } } & Note)
   /** Strikes `who`'s latest earlier line: it shows as recalled, tap to read. */
