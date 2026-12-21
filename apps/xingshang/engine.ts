@@ -31,6 +31,7 @@ import {
   type BlockCategory,
   type EventCard,
   type Peril,
+  type Category,
   type GoodId,
   type MarketCard,
   type PersonId,
@@ -122,6 +123,12 @@ export interface Game {
   before?: Game;
   /** Cards about particular people already drawn on this one-way journey. */
   whoSeen?: string[];
+  /** Who blocked each kind of trouble last, so blockers take turns. */
+  lastBlock?: Partial<Record<Category, PersonId>>;
+  /** Once-per-one-way abilities already used. */
+  chased?: boolean;
+  recovered?: boolean;
+  rescued?: boolean;
   phase: Phase;
   trip: number;
   dir: 'out' | 'back';
@@ -221,23 +228,30 @@ export function chosen(g: Game, p: PersonId): Upgrade[] {
 export function statsOf(g: Game, p: PersonId) {
   const base = PERSON[p];
   const ups = chosen(g, p);
-  const sum = (k: 'slots' | 'cargo' | 'sell' | 'loot') => ups.reduce((a, u) => a + (u[k] ?? 0), 0);
+  const sum = (k: 'slots' | 'cargo' | 'sell' | 'loot' | 'recover' | 'teach' | 'discount' | 'perLeg') => ups.reduce((a, u) => a + (u[k] ?? 0), 0);
   return {
     blocks: [...base.blocks, ...ups.flatMap((u) => (u.blocks ? [u.blocks] : []))],
     slots: base.slots + sum('slots'),
     cargo: (base.cargo ?? 0) + sum('cargo'),
     sell: (base.sell ?? 0) + sum('sell'),
     loot: sum('loot'),
-    tough: ups.some((u) => u.tough),
     medic: ups.some((u) => u.medic),
     weatherSafe: ups.some((u) => u.weatherSafe),
     weatherHalf: !!base.weatherHalf,
-    forage: ups.some((u) => u.forage),
+    recover: sum('recover'),
+    chase: ups.some((u) => u.chase),
+    teach: sum('teach'),
+    rescue: ups.some((u) => u.rescue),
+    discount: sum('discount'),
+    perLeg: sum('perLeg'),
+    avoidPeril: ups.some((u) => u.avoidPeril),
+    luck: ups.reduce((a, u) => a * (u.luck ?? 1), 1),
+    halfFine: ups.some((u) => u.halfFine),
   };
 }
 
 /** Whether anyone on the road has this ability, and who. */
-const onRoad = (g: Game, k: 'tough' | 'medic' | 'weatherSafe' | 'weatherHalf' | 'forage') =>
+const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine') =>
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
@@ -252,8 +266,8 @@ export function sellBonus(g: Game): number {
   return active(g).reduce((a, p) => a + statsOf(g, p).sell, 0);
 }
 
-export function foodCost(g: Game): number {
-  return onRoad(g, 'forage') ? 0 : FOOD;
+export function foodCost(_g: Game): number {
+  return FOOD;
 }
 
 export const slots = (g: Game, p: PersonId) => statsOf(g, p).slots;
@@ -303,7 +317,8 @@ function cardWeight(g: Game, c: EventCard): number {
   const base = (c.cat === 'good' ? 0.4 : c.cat === 'trait' ? 0.7 : 1 * modeOf(g).bad) * (c.onTrip ? 1.5 : 1);
   const sit = situation(g);
   const w = g.dir === 'back' && sit.backWeight ? sit.backWeight : sit.weight;
-  return base * (w[c.id] ?? 1);
+  const luck = c.cat === 'good' ? active(g).reduce((a, p) => a * statsOf(g, p).luck, 1) : 1;
+  return base * luck * (w[c.id] ?? 1);
 }
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
@@ -346,9 +361,36 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   return out;
 }
 
+/** Once per one-way journey each: the archer chases bandits down, the old camels find their way back. */
+function recoverLoss(g: Game, cat: Category, had: Cargo, stats: TripStats, parts: string[]) {
+  const lostMap = (Object.keys(had) as GoodId[]).map((k) => [k, (had[k] ?? 0) - (g.cargo[k] ?? 0)] as const).filter(([, n]) => n > 0);
+  const total = lostMap.reduce((a, [, n]) => a + n, 0);
+  if (!total) return;
+  const chaser = cat === 'bandit' && !g.chased ? onRoad(g, 'chase') : undefined;
+  const finder = !chaser && !g.recovered ? onRoad(g, 'recover') : undefined;
+  if (!chaser && !finder) return;
+  let n = chaser ? total : Math.min(total, statsOf(g, finder!).recover);
+  const back = n;
+  // The dearest loads come back first.
+  for (const [k, m] of [...lostMap].sort((a, b) => GOOD[b[0]].sell - GOOD[a[0]].sell)) {
+    const t = Math.min(m, n);
+    if (t) g.cargo[k] = (g.cargo[k] ?? 0) + t;
+    n -= t;
+  }
+  stats.lostCargo -= back;
+  if (chaser) {
+    g.chased = true;
+    parts.push(`${NAME[chaser]}带人追上去，${back} 驮货全夺回来了`);
+  } else {
+    g.recovered = true;
+    parts.push(`走散的骆驼认得路，自己找回来 ${back} 驮`);
+  }
+}
+
 /** The dangerous-leg rules that apply on this leg now. */
 export function perilsOn(g: Game, leg: number): Peril[] {
   const s = SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
+  if (onRoad(g, 'avoidPeril')) return [];
   return (s?.perils ?? []).filter((p) => p.legs.includes(leg) && (!p.dir || p.dir === g.dir));
 }
 
@@ -473,10 +515,13 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     return { card: card.id, blockedBy: 'convoy', outcome: '拿出鸿胪寺的文书，官吏看了便放行', tone: 'ok' };
   }
   const able = active(g).filter((p) => statsOf(g, p).blocks.includes(cat));
-  const who = able.find((p) => chargesLeft(g, p) > 0) ?? able[0];
+  // Take turns: whoever has the most slots left steps in, and not the same person twice running when it is a tie.
+  const last = g.lastBlock?.[cat];
+  const who = [...able].sort((a, b) => chargesLeft(g, b) - chargesLeft(g, a) || Number(a === last) - Number(b === last))[0];
   const here = who !== undefined;
   if (here && chargesLeft(g, who) > 0) {
     g.charges = { ...g.charges, [who]: chargesLeft(g, who) - 1 };
+    g.lastBlock = { ...g.lastBlock, [cat]: who };
     g.xp[who]++;
     stats.blocked++;
     stats.blockedBy = { ...stats.blockedBy, [who]: (stats.blockedBy?.[who] ?? 0) + 1 };
@@ -511,6 +556,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     cargoN = statsOf(g, mender).weatherSafe ? 0 : Math.floor(cargoN / 2);
     if (cargoN < before) parts.push(`${NAME[mender]}护住了货，少丢 ${before - cargoN} 驮`);
   }
+  const had: Cargo = { ...g.cargo };
   if (loss.lux) {
     // Thieves go for the luxury loads first.
     const luxKeys = (Object.keys(g.cargo) as GoodId[]).filter((k) => GOOD[k].lux && (g.cargo[k] ?? 0) > 0);
@@ -535,6 +581,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     stats.lostCargo += lost;
     if (lost) parts.unshift(broke ? `丢了 ${lost} 驮货（瓷器先碎）` : `丢了 ${lost} 驮货`);
   }
+  recoverLoss(g, cat, had, stats, parts);
   // Horses die of bad weather and sickness, unless the camel man is there to look after them.
   if ((cat === 'weather' || cat === 'disease') && (g.cargo.ma ?? 0) > 0) {
     if (active(g).includes('camel')) parts.push('骨咄禄照看着，马没事');
@@ -547,14 +594,16 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
   }
   const fine = cat === 'official' && loss.money ? (situation(g).fine ?? 0) : 0;
   if (loss.money) {
-    const paid = Math.min(loss.money + fine, Math.max(0, g.money));
+    const half = cat === 'official' ? onRoad(g, 'halfFine') : undefined;
+    const ask = half ? Math.ceil((loss.money + fine) / 2) : loss.money + fine;
+    const paid = Math.min(ask, Math.max(0, g.money));
+    if (half) parts.push(`${NAME[half]}拿小块玉打点，要价减半`);
     g.money -= paid;
     parts.push(paid ? `花掉 ${paid} 银钱` : '身上没钱，只挨了顿骂');
   }
   const rested: PersonId[] = [];
   if (loss.hurt) {
-    // Tough people are never hurt.
-    const pool = active(g).filter((p) => !statsOf(g, p).tough);
+    const pool = active(g);
     const medic = onRoad(g, 'medic');
     const hurtWho: PersonId[] = [];
     const lostSlot: PersonId[] = [];
@@ -562,7 +611,13 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       const p = pool.splice(Math.floor(rng() * pool.length), 1)[0];
       hurtWho.push(p);
       stats.hurtBy = { ...stats.hurtBy, [p]: (stats.hurtBy?.[p] ?? 0) + 1 };
-      const h = (g.hurt[p] ?? 0) + 1;
+      let h = (g.hurt[p] ?? 0) + 1;
+      const saver = h >= 2 && !g.rescued ? onRoad(g, 'rescue') : undefined;
+      if (saver) {
+        g.rescued = true;
+        h = 1;
+        parts.push(`${NAME[p]}差点病倒，${NAME[saver]}把人救了回来`);
+      }
       if (h >= 2) {
         g.resting.push(p);
         delete g.hurt[p];
@@ -668,6 +723,12 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
   const notes: string[] = [];
   const food = foodCost(g);
   g.money -= food;
+  const hunter = onRoad(g, 'perLeg');
+  if (hunter) {
+    const got = statsOf(g, hunter).perLeg;
+    g.money += got;
+    notes.push(`${NAME[hunter]}路上打猎，换得 ${got} 银钱`);
+  }
   if (g.money < 0) {
     let got = 0;
     const sellable = () => (Object.keys(g.cargo) as GoodId[]).filter((k) => !GOOD[k].tribute && (g.cargo[k] ?? 0) > 0);
@@ -768,7 +829,8 @@ export function finishSale(g0: Game): Game {
     g.phase = 'load';
     return g;
   }
-  for (const p of g.team) g.xp[p] += MEMBER_XP;
+  const teach = active(g).reduce((a, p) => a + statsOf(g, p).teach, 0);
+  for (const p of g.team) g.xp[p] += MEMBER_XP + (teach - statsOf(g, p).teach);
   g.pool += POOL_PER_TRIP;
   g.money += SHOP_INCOME;
   const t = g.trips[g.trips.length - 1];
@@ -778,7 +840,8 @@ export function finishSale(g0: Game): Game {
 }
 
 export function buyPrice(g: Game, k: GoodId): number {
-  return Math.round(GOOD[k].buy * (g.buyMult[k] ?? 1));
+  const off = active(g).reduce((a, p) => a + statsOf(g, p).discount, 0);
+  return Math.round(GOOD[k].buy * (g.buyMult[k] ?? 1) * (1 - off));
 }
 
 /** Luxury goods reach the market from this round trip on. */
@@ -805,6 +868,7 @@ export function startTrip(g0: Game): Game {
   g.goneNow = undefined;
   // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
   g.whoSeen = [];
+  g.chased = g.recovered = g.rescued = undefined;
   g.before = undefined;
   if (g.dir === 'out') g.charges = {};
   if (tributeLoads(g)) g.cargo = { ...g.cargo, gong: tributeLoads(g) };

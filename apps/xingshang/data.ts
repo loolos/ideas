@@ -45,14 +45,28 @@ export interface Upgrade {
   sell?: number;
   /** Silver gained each time this person blocks a card. */
   loot?: number;
-  /** This person is never hurt. */
-  tough?: boolean;
+  /** First cargo loss on each one-way journey: get up to this many loads back. */
+  recover?: number;
+  /** First loss to bandits on each one-way journey: all of it chased down and taken back. */
+  chase?: boolean;
+  /** Every other member on the road gains this much extra 阅历 per round trip. */
+  teach?: number;
+  /** Once per one-way journey, someone who would fall sick is only hurt. */
+  rescue?: boolean;
+  /** Buying price falls by this share. */
+  discount?: number;
+  /** Silver earned on every leg. */
+  perLeg?: number;
+  /** Dangerous legs of the times draw no extra card. */
+  avoidPeril?: boolean;
+  /** Good cards come this many times as often. */
+  luck?: number;
+  /** Officials' money demands are halved. */
+  halfFine?: boolean;
   /** While on the road: hurt people lose no slot and pay no medicine. */
   medic?: boolean;
   /** Weather costs no cargo. */
   weatherSafe?: boolean;
-  /** No food cost. */
-  forage?: boolean;
 }
 
 const slot = (id: string): Upgrade => ({ id, name: '熟手', text: '技能格 +1', slots: 1 });
@@ -89,11 +103,11 @@ export const PEOPLE: Person[] = [
       ],
       [
         { id: 'camel-c', name: '再添驼', text: '驮位 +2', cargo: 2 },
-        { id: 'camel-d', name: '皮实', text: '他再也不会受伤', tough: true },
+        { id: 'camel-d', name: '老驼识途', text: '每个单程第一次丢货，走散的骆驼自己找回来，最多找回 2 驮', recover: 2 },
       ],
       [
         { id: 'camel-e', name: '驼群', text: '驮位 +3（族里借来一群骆驼）', cargo: 3 },
-        { id: 'camel-f', name: '识水草', text: '粮水全免（知道哪里有草有泉）', forage: true },
+        { id: 'camel-f', name: '牧人亲友', text: '好事多见一半（沿途的突厥牧人常来做买卖、报消息）', luck: 1.5 },
       ],
       [
         { id: 'camel-g', name: '部落接应', text: '能挡盗匪，技能格 +1（沿途的突厥族人出来接应）', blocks: 'bandit', slots: 1 },
@@ -127,7 +141,7 @@ export const PEOPLE: Person[] = [
       ],
       [
         { id: 'smith-e', name: '金银作坊', text: '卖价 +15%（路上就把粗货打成细货）', sell: 0.15 },
-        { id: 'smith-f', name: '包铁驮箱', text: '驮位 +2，自己不会受伤', cargo: 2, tough: true },
+        { id: 'smith-f', name: '行家进货', text: '驮位 +2，进货价 −10%（看得出货的成色，会压价）', cargo: 2, discount: 0.1 },
       ],
       [
         { id: 'smith-g', name: '官府匠籍', text: '能挡官府，技能格 +1（替都护府打过器物，关吏认得他）', blocks: 'official', slots: 1 },
@@ -148,7 +162,7 @@ export const PEOPLE: Person[] = [
     blocks: ['bandit'],
     slots: 2,
     upgrades: [
-      [slot('guard-a'), { id: 'guard-b', name: '镇兵出身', text: '自己不会受伤', tough: true }],
+      [slot('guard-a'), { id: 'guard-b', name: '教头', text: '同行的伙伴每个来回各多 +1 阅历（路上教他们使刀骑射）', teach: 1 }],
       [{ id: 'guard-c', name: '缴获', text: '每挡一次得 30 银钱', loot: 30 }, slot('guard-d')],
       [
         { id: 'guard-e', name: '百战', text: '技能格 +2', slots: 2 },
@@ -201,7 +215,7 @@ export const PEOPLE: Person[] = [
     slots: 2,
     upgrades: [
       [slot('guide-a'), { id: 'guide-b', name: '认得小路', text: '能挡盗匪（绕开马贼常守的谷口）', blocks: 'bandit' }],
-      [{ id: 'guide-c', name: '找得到水', text: '粮水全免', forage: true }, slot('guide-d')],
+      [{ id: 'guide-c', name: '走旧道', text: '时局险段不再多抽灾难牌（认得绕开乱兵的旧路）', avoidPeril: true }, slot('guide-d')],
       [
         { id: 'guide-e', name: '三翻葱岭', text: '技能格 +2', slots: 2 },
         { id: 'guide-f', name: '不怕天气', text: '天气不丢货', weatherSafe: true },
@@ -229,7 +243,7 @@ export const PEOPLE: Person[] = [
       [{ id: 'doctor-c', name: '诊金', text: '每挡一次疾病，得 30 银钱（路上的病人付的诊金）', loot: 30 }, slot('doctor-d')],
       [
         { id: 'doctor-e', name: '名医', text: '技能格 +2', slots: 2 },
-        { id: 'doctor-f', name: '底也伽', text: '自己不会受伤，卖价 +5%（随身的解毒药也能卖）', tough: true, sell: 0.05 },
+        { id: 'doctor-f', name: '妙手回春', text: '每个单程一次：有人本该病倒离队，救回来只算受伤；卖价 +5%', rescue: true, sell: 0.05 },
       ],
       [
         { id: 'doctor-g', name: '神医', text: '技能格 +3', slots: 3 },
@@ -253,10 +267,10 @@ export const PEOPLE: Person[] = [
     pitch: '在龟兹城外的马市上，一个葛逻禄射手拦住驼队：「路上的马贼我认得一半，草原上治病的偏方我也会几个。」',
     upgrades: [
       [slot('archer-a'), { id: 'archer-b', name: '鸣镝', text: '每挡一次灾，得 30 银钱', loot: 30 }],
-      [slot('archer-c'), { id: 'archer-d', name: '皮甲', text: '自己不会受伤', tough: true }],
+      [slot('archer-c'), { id: 'archer-d', name: '追回', text: '每个单程第一次被盗匪抢走的货，他带人追回来', chase: true }],
       [
         { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
-        { id: 'archer-f', name: '猎户', text: '粮水全免（路上打猎）', forage: true },
+        { id: 'archer-f', name: '猎户', text: '每走一段路得 15 银钱（打猎换钱）', perLeg: 15 },
       ],
       [
         { id: 'archer-g', name: '百步穿杨', text: '技能格 +3', slots: 3 },
@@ -289,7 +303,7 @@ export const PEOPLE: Person[] = [
       ],
       [
         { id: 'jade-g', name: '于阗王府', text: '技能格 +3', slots: 3 },
-        { id: 'jade-h', name: '玉护身', text: '自己不会受伤，卖价 +10%', tough: true, sell: 0.1 },
+        { id: 'jade-h', name: '玉换平安', text: '官府要钱一律减半，卖价 +10%（拿小块玉打点）', halfFine: true, sell: 0.1 },
       ],
     ],
   },
