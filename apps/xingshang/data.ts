@@ -61,6 +61,8 @@ export interface Upgrade {
   avoidPeril?: boolean;
   /** Good cards come this many times as often. */
   luck?: number;
+  /** Luxury goods catch half as many eyes. */
+  escort?: boolean;
   /** Officials' money demands are halved. */
   halfFine?: boolean;
   /** While on the road: hurt people lose no slot and pay no medicine. */
@@ -163,7 +165,7 @@ export const PEOPLE: Person[] = [
     slots: 2,
     upgrades: [
       [slot('guard-a'), { id: 'guard-b', name: '教头', text: '同行的伙伴每个来回各多 +1 阅历（路上教他们使刀骑射）', teach: 1 }],
-      [{ id: 'guard-c', name: '威名在外', text: '好事多见三成（路上的商队都愿意和他结伴同行）', luck: 1.3 }, slot('guard-d')],
+      [{ id: 'guard-c', name: '押镖', text: '带着名贵货时，招眼牌少来一半（贵货由他贴身押着，外人看不出来）', escort: true }, slot('guard-d')],
       [
         { id: 'guard-e', name: '百战', text: '技能格 +2', slots: 2 },
         { id: 'guard-f', name: '军中旧识', text: '能挡官府（关上的守卒多是旧日袍泽，打个招呼就放行）', blocks: 'official' },

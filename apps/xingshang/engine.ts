@@ -247,11 +247,12 @@ export function statsOf(g: Game, p: PersonId) {
     avoidPeril: ups.some((u) => u.avoidPeril),
     luck: ups.reduce((a, u) => a * (u.luck ?? 1), 1),
     halfFine: ups.some((u) => u.halfFine),
+    escort: ups.some((u) => u.escort),
   };
 }
 
 /** Whether anyone on the road has this ability, and who. */
-const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine') =>
+const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort') =>
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
@@ -354,7 +355,7 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   // A barter is decided by the player after the leg's other cards, so it always comes last.
   out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
   // Luxury goods catch eyes: half the time an extra card comes for them.
-  if (rng() < luxChance(g.cargo)) {
+  if (rng() < luxChance(g.cargo, !!onRoad(g, 'escort'))) {
     const lux = EVENTS.filter((c) => c.lux);
     out.push(lux[Math.floor(rng() * lux.length)]);
   }
@@ -404,10 +405,13 @@ function feudOk(g: Game, c: EventCard): boolean {
 }
 
 /** Chance per leg of an extra 招眼 card: the larger the luxury share of the load, the likelier. */
-export function luxChance(c: Cargo): number {
+/** Whether someone on the road guards the luxury goods. */
+export const escortOn = (g: Game) => !!onRoad(g, 'escort');
+
+export function luxChance(c: Cargo, escort = false): number {
   const total = cargoCount(c);
   const lux = (Object.keys(c) as GoodId[]).reduce((a, k) => a + (GOOD[k].lux ? (c[k] ?? 0) : 0), 0);
-  return total ? (LUX_MAX_CHANCE * lux) / total : 0;
+  return total ? ((escort ? 0.5 : 1) * LUX_MAX_CHANCE * lux) / total : 0;
 }
 export const LUX_MAX_CHANCE = 0.8;
 

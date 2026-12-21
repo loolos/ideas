@@ -55,6 +55,7 @@ import {
   luxOpen,
   unavailable,
   luxChance,
+  escortOn,
   perilsOn,
   LUX_MAX_CHANCE,
   leaveCamp,
@@ -343,7 +344,7 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
       </p>
       {luxChance(cargo) > 0 && (
         <p className="xs-small xs-bad">
-          这一驮队里贵货占 {Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}%，每段路约 {Math.round(luxChance(cargo) * 100)}% 会多来一张招眼牌。
+          这一驮队里贵货占 {Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}%，每段路约 {Math.round(luxChance(cargo, escortOn(game)) * 100)}% 会多来一张招眼牌{escortOn(game) ? '（张怀义押镖，已减半）' : ''}。
         </p>
       )}
       {!luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
