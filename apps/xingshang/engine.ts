@@ -113,6 +113,8 @@ export interface Game {
   levy?: 'slots' | 'person';
   /** Tribute delivered in full: officials let the caravan pass on this round trip. */
   favorTrip?: number;
+  /** The game as it was on the team screen, so loading in Chang'an can go back to it. */
+  before?: Game;
   /** Cards about particular people already drawn on this one-way journey. */
   whoSeen?: string[];
   phase: Phase;
@@ -760,8 +762,14 @@ export const luxOpen = (g: Game) => g.trip >= LUX_FROM_TRIP;
 export const goodsHere = (g: Game) =>
   GOODS.filter((x) => x.from === CITIES[g.pos].id && !x.tribute && (!x.lux || luxOpen(g)) && (x.fromTrip ?? 0) <= g.trip);
 
+const snapshot = (g: Game): Game => ({ ...g, before: undefined });
+
+/** Back from loading in Chang'an to where the team was picked; the loads are not kept. */
+export const canGoBack = (g: Game) => g.phase === 'load' && g.dir === 'out' && !!g.before;
+export const goBack = (g: Game): Game => g.before ?? g;
+
 export function setTeam(g0: Game, team: PersonId[]): Game {
-  return { ...g0, team, phase: 'load', buyMult: g0.phase === 'draft' ? {} : g0.buyMult, bench: g0.phase === 'draft' ? countBench(g0, team) : g0.bench };
+  return { ...g0, before: g0.phase === 'draft' ? snapshot(g0) : g0.before, team, phase: 'load', buyMult: g0.phase === 'draft' ? {} : g0.buyMult, bench: g0.phase === 'draft' ? countBench(g0, team) : g0.bench };
 }
 
 /** Leaves the camp in Chang'an for a new trip. */
@@ -772,6 +780,7 @@ export function startTrip(g0: Game): Game {
   g.goneNow = undefined;
   // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
   g.whoSeen = [];
+  g.before = undefined;
   if (g.dir === 'out') g.charges = {};
   if (tributeLoads(g)) g.cargo = { ...g.cargo, gong: tributeLoads(g) };
   if (g.dir === 'out') g.trips.push({ blocked: 0, hit: 0, lostCargo: 0, earned: 0, startMoney: g.money + cargoCost(g), team: [...g.team], blockedBy: {}, goodsUsed: 0 });
@@ -827,7 +836,7 @@ export function leaveCamp(g0: Game, team: PersonId[]): Game {
   const leaving = atRisk(g0).filter((p) => !team.includes(p));
   const bench = countBench(g0, team);
   for (const p of leaving) delete bench[p];
-  return { ...g0, team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
+  return { ...g0, before: snapshot(g0), team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
 }
 
 /** Old saves have no mode: they were played at the old numbers (start 600, normal odds). */

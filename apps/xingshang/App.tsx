@@ -60,6 +60,8 @@ import {
   net,
   newGame,
   tributeLoads,
+  canGoBack,
+  goBack,
   levyOn,
   modeOf,
   runLeg,
@@ -113,7 +115,7 @@ export default function App() {
   } else if (game.phase === 'draft') {
     body = <Draft game={game} onDone={(team) => commit(setTeam(game, team))} />;
   } else if (game.phase === 'load') {
-    body = <Load game={game} onDone={(g) => commit(startTrip(g))} />;
+    body = <Load game={game} onDone={(g) => commit(startTrip(g))} onBack={canGoBack(game) ? () => commit(goBack(game)) : undefined} />;
   } else if (game.phase === 'travel') {
     body = <Travel key={`${game.trip}-${game.dir}-${game.pos}`} game={game} onDone={commit} />;
   } else if (game.phase === 'sale') {
@@ -283,7 +285,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
   );
 }
 
-function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
+function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void; onBack?: () => void }) {
   const [cargo, setCargo] = useState<Partial<Record<GoodId, number>>>({});
   const tribute = tributeLoads(game);
   const cap = capacity(game) - tribute;
@@ -302,6 +304,11 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       <h2>
         在{city.name}装货 <span className="xs-muted">第 {game.trip} 趟 · {game.dir === 'out' ? '去程' : '回程'}</span>
       </h2>
+      {onBack && (
+        <button type="button" className="xs-btn xs-back" onClick={onBack}>
+          ← 返回{game.trip === 1 ? '挑人' : '整顿'}（装的货不保留）
+        </button>
+      )}
       {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
       {game.dir === 'back' && <TeamBrief game={game} />}
       {tribute > 0 && (

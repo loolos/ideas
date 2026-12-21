@@ -1136,3 +1136,9 @@ button {
   flex-direction: column;
   min-width: 0;
 }
+
+.xs-back {
+  align-self: flex-start;
+  min-height: 40px;
+  font-size: 14px;
+}
