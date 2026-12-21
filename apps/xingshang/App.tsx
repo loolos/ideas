@@ -55,6 +55,7 @@ import {
   luxOpen,
   unavailable,
   luxChance,
+  perilsOn,
   LUX_MAX_CHANCE,
   leaveCamp,
   net,
@@ -483,6 +484,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         <MapView at={pos.at} facing={r.to > r.from ? 1 : -1} camels={Math.max(1, cargoCount(g.cargo))} activeLeg={i} visited={hereIdx} />
         <div className="xs-map__leg">
           {LEG_NAME[i]} · {CITIES[r.from].name} → {CITIES[r.to].name}
+          {perilsOn(g, i + 1).length > 0 && <span className="xs-chip xs-chip--bandit xs-peril">险段</span>}
         </div>
         {ev && show && show.offer && (
           <div className="xs-card xs-card--good">
@@ -567,6 +569,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                 {card + 1}/{r.cards.length}
               </span>
             </span>
+            {show.peril && <span className="xs-card__why xs-bad">险段多抽的一张：{show.peril}</span>}
             {ev.who && ev.why && (
               <span className="xs-card__why">
                 {ev.who.filter((p) => g.team.includes(p)).map((p) => (
@@ -764,6 +767,16 @@ function SituationBox({ trip }: { trip: number }) {
         {s.fine ? <span className="xs-small">官府罚钱每次多 {s.fine}</span> : null}
       </div>
       {s.backText && <div className="xs-small xs-bad">{s.backText}</div>}
+      {s.perils && (
+        <ul className="xs-perils xs-small">
+          {s.perils.map((p) => (
+            <li key={p.legs.join() + p.cat + (p.dir ?? '')}>
+              <b>险段</b> {p.legs.map((l) => LEG_NAME[l - 1]).join('、')}
+              {p.dir ? (p.dir === 'out' ? '（去程）' : '（回程）') : ''}：每段多抽一张{CATEGORY_NAME[p.cat]}牌。{p.why}。
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="xs-small xs-muted">史实：{s.history}</div>
     </div>
   );

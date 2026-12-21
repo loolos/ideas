@@ -380,6 +380,8 @@ export interface EventCard {
   loss?: { cargo?: number; money?: number; hurt?: number; lux?: number };
   /** Only drawn, as an extra card, while the caravan carries luxury goods. */
   lux?: boolean;
+  /** Set on a copy drawn as a dangerous leg's extra card: why the leg is dangerous. */
+  peril?: string;
   /** Good card effect. */
   good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter' | 'recruit' | 'xp' | 'charge' | 'feud' | 'duel';
   /** Only drawn from this round trip on. */
@@ -1418,6 +1420,18 @@ export interface Situation {
   backText?: string;
   /** Extra fine for officials this trip. */
   fine?: number;
+  /** Dangerous legs this round trip: each draws one extra card of a kind of trouble. */
+  perils?: Peril[];
+}
+
+/** A leg made worse by the times: one extra card of `cat` there. */
+export interface Peril {
+  /** Legs 1..6. */
+  legs: number[];
+  /** Only one way (missing: both ways). */
+  dir?: 'out' | 'back';
+  cat: Category;
+  why: string;
 }
 
 /** One per round trip, following what happened in those years. */
@@ -1454,6 +1468,7 @@ export const SITUATIONS: Situation[] = [
     weight: { tuqishi: 3, zhengdiao: 3, guosuo: 1.5, mazei: 1.5 },
     expect: ['bandit', 'official'],
     fine: 20,
+    perils: [{ legs: [4], cat: 'bandit', why: '突骑施骑兵越天山南下抄掠' }],
   },
   {
     years: '736—737',
@@ -1463,6 +1478,7 @@ export const SITUATIONS: Situation[] = [
     weight: { tubo: 4, guosuo: 2.5, daxue: 2, chunhong: 2, dashi: 0.5 },
     expect: ['official', 'bandit', 'weather'],
     fine: 30,
+    perils: [{ legs: [2], cat: 'bandit', why: '吐蕃游骑出没祁连山口' }],
   },
   {
     years: '738—739',
@@ -1471,6 +1487,7 @@ export const SITUATIONS: Situation[] = [
     history: '738 年苏禄被突骑施大首领所杀，部落分裂；739 年碛西节度使盖嘉运攻破碎叶，擒突骑施可汗吐火仙。',
     weight: { mazei: 3, tuqishi: 2, dashi: 1 },
     expect: ['bandit'],
+    perils: [{ legs: [5], cat: 'bandit', why: '突骑施散兵游勇满碛西都是' }],
   },
   {
     years: '744—745',
@@ -1479,6 +1496,7 @@ export const SITUATIONS: Situation[] = [
     history: '744 年回纥骨力裴罗自立为可汗，745 年杀后突厥最后一位可汗，后突厥汗国亡；天宝三载（744）改「年」为「载」。',
     weight: { mazei: 2.5, tuqishi: 2, jieban: 0.6 },
     expect: ['bandit', 'weather'],
+    perils: [{ legs: [4], cat: 'bandit', why: '溃散的突厥部众越天山南下' }],
   },
   {
     years: '天宝末',
@@ -1490,6 +1508,7 @@ export const SITUATIONS: Situation[] = [
     backText: '回程：唐军在怛罗斯大败，溃兵和马贼四出抄掠，盗匪比去程多得多。',
     expect: ['official', 'weather', 'bandit'],
     fine: 40,
+    perils: [{ legs: [6, 5], dir: 'back', cat: 'bandit', why: '怛罗斯溃兵四出抄掠' }],
   },
 ];
 

@@ -30,6 +30,7 @@ import {
   UPGRADE_XP,
   type BlockCategory,
   type EventCard,
+  type Peril,
   type GoodId,
   type MarketCard,
   type PersonId,
@@ -41,6 +42,8 @@ export type Cargo = Partial<Record<GoodId, number>>;
 
 export interface CardResult {
   card: string;
+  /** Drawn as a dangerous leg's extra card: why the leg is dangerous. */
+  peril?: string;
   /** Who stopped a bad card: a person, or the convoy. */
   blockedBy?: PersonId | 'convoy' | 'goods';
   /** Plain line of what happened to the caravan. */
@@ -326,6 +329,13 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
       pool = pool.filter((x) => !x.whoAll || pairKey(x) !== k);
     }
   }
+  // Dangerous legs of the times: one extra card of that kind of trouble.
+  for (const p of perilsOn(g, leg)) {
+    const ok = (c: EventCard) => c.cat === p.cat && !c.lux && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && !out.includes(c);
+    let more = EVENTS.filter((c) => ok(c) && (!c.legs.length || c.legs.includes(leg)));
+    if (!more.length) more = EVENTS.filter(ok);
+    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: p.why });
+  }
   // A barter is decided by the player after the leg's other cards, so it always comes last.
   out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
   // Luxury goods catch eyes: half the time an extra card comes for them.
@@ -334,6 +344,12 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
     out.push(lux[Math.floor(rng() * lux.length)]);
   }
   return out;
+}
+
+/** The dangerous-leg rules that apply on this leg now. */
+export function perilsOn(g: Game, leg: number): Peril[] {
+  const s = SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
+  return (s?.perils ?? []).filter((p) => p.legs.includes(leg) && (!p.dir || p.dir === g.dir));
 }
 
 const pairKey = (c: EventCard) => [...(c.who ?? [])].sort().join('+');
@@ -645,6 +661,7 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
   const stats = g.trips[g.trips.length - 1];
   const cards = drawCards(g, leg, rng).map((c) => {
     const res = resolve(g, c, stats, rng);
+    if (c.peril) res.peril = c.peril;
     res.after = structuredClone({ money: g.money, cargo: g.cargo, hurt: g.hurt, resting: g.resting, charges: g.charges });
     return res;
   });

@@ -1142,3 +1142,12 @@ button {
   min-height: 40px;
   font-size: 14px;
 }
+
+.xs-perils {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--xs-bad);
+}
+.xs-peril {
+  margin-left: 6px;
+}
