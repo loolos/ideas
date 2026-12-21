@@ -152,7 +152,7 @@ export const PEOPLE: Person[] = [
       [{ id: 'guard-c', name: '缴获', text: '每挡一次得 30 银钱', loot: 30 }, slot('guard-d')],
       [
         { id: 'guard-e', name: '百战', text: '技能格 +2', slots: 2 },
-        { id: 'guard-f', name: '老戍卒', text: '能挡天气（守过烽燧，知道哪里避风）', blocks: 'weather' },
+        { id: 'guard-f', name: '军中旧识', text: '能挡官府（关上的守卒多是旧日袍泽，打个招呼就放行）', blocks: 'official' },
       ],
       [
         { id: 'guard-g', name: '陌刀手', text: '技能格 +3', slots: 3 },
