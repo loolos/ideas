@@ -324,7 +324,7 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
           <div className="xs-small xs-muted">史实：{TRIBUTE.history}</div>
         </div>
       )}
-      {levyOn(game) === 'slots' && <p className="xs-note xs-bad">安西都护府征调：这一趟让出 {LEVY.slots} 驮位替官军运粮。</p>}
+      {levyOn(game) === 'slots' && <p className="xs-note xs-bad">安西都护府征调：去程让出 {LEVY.slots} 驮位替官军运粮，回程就空出来了。</p>}
       {!!game.goneNow?.length && (
         <p className="xs-note xs-bad">
           {game.goneNow.map((p) => PERSON[p].name).join('、')}等了几趟都没轮上，另投别家驼队去了。
@@ -967,7 +967,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
           <div>{LEVY.text}</div>
           <div className="xs-levy">
             <button type="button" className={g.levy === 'slots' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'slots'} onClick={() => pickLevy('slots')}>
-              让出 {LEVY.slots} 驮位
+              去程让出 {LEVY.slots} 驮位
             </button>
             <button type="button" className={g.levy === 'person' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'person'} onClick={() => pickLevy('person')}>
               派一人随军

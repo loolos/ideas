@@ -649,7 +649,11 @@ export function offerText(o: Offer): string {
 
 /** How many people may leave Chang'an with the caravan. */
 /** The levy that applies to the round trip being planned or walked (in camp, that is the next one). */
-export const levyOn = (g: Game) => ((g.phase === 'camp' ? g.trip + 1 : g.trip) === LEVY.trip ? g.levy : undefined);
+/** The levy in force now. The grain is delivered on the way out, so the loads come back free for the journey home. */
+export const levyOn = (g: Game) => {
+  const on = (g.phase === 'camp' ? g.trip + 1 : g.trip) === LEVY.trip ? g.levy : undefined;
+  return on === 'slots' && g.phase !== 'camp' && g.dir === 'back' ? undefined : on;
+};
 export const teamSize = (g: Game) => (g.seat ? 4 : 3) - (levyOn(g) === 'person' ? 1 : 0);
 /** Loads of tribute carried for the king of Kang on this journey home. */
 export const tributeLoads = (g: Game) => (g.trip === TRIBUTE.trip && g.dir === 'back' ? TRIBUTE.loads : 0);
