@@ -896,7 +896,7 @@ export const EVENTS: EventCard[] = [
   },
 ];
 
-export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese' | 'yu' | 'nao' | 'ci' | 'jing' | 'ma' | 'di';
+export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 'sese' | 'yu' | 'nao' | 'ci' | 'jing' | 'ma' | 'di' | 'gong';
 
 export interface Good {
   id: GoodId;
@@ -916,6 +916,8 @@ export interface Good {
   fromTrip?: number;
   /** Breaks first: any lost load is taken from this good before others. */
   fragile?: boolean;
+  /** Carried for someone else: not sold in shops, not for sale or barter, lost first. */
+  tribute?: boolean;
   /** Sells for more when a Buddhist is in the caravan. */
   buddhist?: number;
   /** Walks by itself: takes no load slot, at most this many, and one dies on each unblocked weather or disease card. */
@@ -1021,6 +1023,17 @@ export const GOODS: Good[] = [
     useText: '没人挡盗匪时，拿 1 袋金钱当买路钱',
     note: '拂菻（东罗马）的金币，在西域辗转流通。唐墓里常出土这种金币，长安人当宝贝收藏。',
   },
+  {
+    id: 'gong',
+    name: '康国贡品',
+    from: 'samarkand',
+    buy: 0,
+    sell: 0,
+    lux: true,
+    tribute: true,
+    special: '替康国王押送，不能卖、不能换，丢货时先丢它',
+    note: '骏马的金鞍、锁子甲、金桃种子，装在贴了封条的驮箱里，送到长安鸿胪寺。',
+  },
 ];
 
 export const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g])) as Record<GoodId, Good>;
@@ -1083,6 +1096,26 @@ export const MODES: Record<Mode, { name: string; text: string; start: number; ba
 /** Earned by the shop in Chang'an's West Market while the caravan is away. */
 export const SHOP_INCOME = 200;
 export const BASE_CAPACITY = 8;
+
+/** Trip 7: the king of Kang (Samarkand) asks you to carry his tribute home to Chang'an. */
+export const TRIBUTE = {
+  trip: 7,
+  loads: 4,
+  reward: 3000,
+  penalty: 1000,
+  title: '康国王托你押送贡品',
+  text: '康国王咄曷刚受了唐朝「钦化王」的册封，要遣使谢恩。使者把贡品托给你的驼队：4 驮，贴着封条，不能卖也不能换。全数送到长安，鸿胪寺重赏 3000 银钱，下一趟还发文书，沿途官吏不敢刁难；少一驮少一分赏；一驮都没送到，要罚 1000。',
+  history: '天宝三载（744）唐玄宗册封康国王咄曷为钦化王；天宝年间康国屡次遣使入贡。',
+};
+
+/** Trip 8: the Anxi protectorate levies caravans for the army. Choose in camp before leaving. */
+export const LEVY = {
+  trip: 8,
+  slots: 3,
+  title: '安西都护府征调',
+  text: '高仙芝要远征小勃律，四镇征发人马粮草。驼队要么让出 3 驮位替官军运粮，要么派一个人随军当差，这一趟少带一人。',
+  history: '天宝六载（747）高仙芝率万骑远征小勃律，安西四镇为此大举征发。',
+};
 export const TRIPS = 8;
 /** One more seat in the caravan: bought once in camp, from the camp after this round trip on. */
 export const SEAT_COST = 4500;
@@ -1119,6 +1152,9 @@ export interface Situation {
   weight: Record<string, number>;
   /** Kinds of trouble to expect, for the team screen. */
   expect: Category[];
+  /** Card weights on the way home, replacing `weight` (missing: same as the way out). */
+  backWeight?: Record<string, number>;
+  backText?: string;
   /** Extra fine for officials this trip. */
   fine?: number;
 }
@@ -1190,7 +1226,9 @@ export const SITUATIONS: Situation[] = [
     text: '安西副都护高仙芝率万骑翻越葱岭，远征小勃律。四镇大举征发人马粮草，关津盘查极严；不过吐蕃在葱岭一带的骑兵被打退了。',
     history: '天宝六载（747）高仙芝率军越帕米尔高原，破吐蕃连云堡，降小勃律，切断吐蕃与西域的通道。',
     weight: { zhengdiao: 3, guosuo: 2, tubo: 0.4, daxue: 1.5 },
-    expect: ['official', 'weather'],
+    backWeight: { mazei: 3, tuqishi: 2.5, tubo: 1.5, zhengdiao: 1, jieban: 0.5 },
+    backText: '回程：大军走后四镇空虚，散兵和马贼四出抄掠，盗匪比去程多得多。',
+    expect: ['official', 'weather', 'bandit'],
     fine: 40,
   },
 ];

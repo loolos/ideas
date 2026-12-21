@@ -23,6 +23,8 @@ import {
   SITUATIONS,
   SHOP_INCOME,
   MODES,
+  TRIBUTE,
+  LEVY,
   type Mode,
   TRIPS,
   type GoodId,
@@ -57,6 +59,8 @@ import {
   leaveCamp,
   net,
   newGame,
+  tributeLoads,
+  levyOn,
   modeOf,
   runLeg,
   season,
@@ -281,7 +285,8 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
 
 function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [cargo, setCargo] = useState<Partial<Record<GoodId, number>>>({});
-  const cap = capacity(game);
+  const tribute = tributeLoads(game);
+  const cap = capacity(game) - tribute;
   const goods = goodsHere(game);
   const used = loadCount(cargo);
   const horses = cargoCount(cargo) - used;
@@ -299,6 +304,17 @@ function Load({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       </h2>
       {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
       {game.dir === 'back' && <TeamBrief game={game} />}
+      {tribute > 0 && (
+        <div className="xs-situ">
+          <div className="xs-situ__head">
+            <span className="xs-muted xs-small">第 {game.trip} 趟 · 占 {tribute} 驮位</span>
+            <b>{TRIBUTE.title}</b>
+          </div>
+          <div>{TRIBUTE.text}</div>
+          <div className="xs-small xs-muted">史实：{TRIBUTE.history}</div>
+        </div>
+      )}
+      {levyOn(game) === 'slots' && <p className="xs-note xs-bad">安西都护府征调：这一趟让出 {LEVY.slots} 驮位替官军运粮。</p>}
       {!!game.goneNow?.length && (
         <p className="xs-note xs-bad">
           {game.goneNow.map((p) => PERSON[p].name).join('、')}等了几趟都没轮上，另投别家驼队去了。
@@ -738,6 +754,7 @@ function SituationBox({ trip }: { trip: number }) {
         ))}
         {s.fine ? <span className="xs-small">官府罚钱每次多 {s.fine}</span> : null}
       </div>
+      {s.backText && <div className="xs-small xs-bad">{s.backText}</div>}
       <div className="xs-small xs-muted">史实：{s.history}</div>
     </div>
   );
@@ -853,6 +870,12 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   // Never more seats than people who can go, or the caravan could not leave.
   const size = Math.min(teamSize(g), PEOPLE.filter((p) => met(g, p.id) && !unavailable(g).includes(p.id)).length);
   const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < size ? [...t, id] : t));
+  const needLevy = game.trip + 1 === LEVY.trip;
+  const pickLevy = (levy: 'slots' | 'person') => {
+    const next = { ...g, levy };
+    setG(next);
+    onChange(next);
+  };
   const doBuySeat = () => {
     const next = buySeat(g);
     setG(next);
@@ -913,6 +936,24 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         <span>{g.recovering?.length ? `${g.recovering.map((p) => PERSON[p].name).join('、')}在养病，这一趟去不了` : '大家都好好的'}</span>
       </div>
       <SituationBox trip={game.trip + 1} />
+      {needLevy && (
+        <div className="xs-situ">
+          <div className="xs-situ__head">
+            <span className="xs-muted xs-small">第 {LEVY.trip} 趟出发前要选</span>
+            <b>{LEVY.title}</b>
+          </div>
+          <div>{LEVY.text}</div>
+          <div className="xs-levy">
+            <button type="button" className={g.levy === 'slots' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'slots'} onClick={() => pickLevy('slots')}>
+              让出 {LEVY.slots} 驮位
+            </button>
+            <button type="button" className={g.levy === 'person' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'person'} onClick={() => pickLevy('person')}>
+              派一人随军
+            </button>
+          </div>
+          <div className="xs-small xs-muted">史实：{LEVY.history}</div>
+        </div>
+      )}
       {game.trip >= SEAT_FROM_TRIP && (
         <div className="xs-pool">
           {g.seat ? (
@@ -976,12 +1017,40 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         })}
       </div>
       <div className="xs-sticky">
-        <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== size} onClick={() => onDone(g, team)}>
-          {team.length === size ? `第 ${game.trip + 1} 趟，去装货` : team.length > size ? `多了 ${team.length - size} 人，只能带 ${size} 个` : `已选 ${team.length}/${size}`}
+        <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== size || (needLevy && !g.levy)} onClick={() => onDone(g, team)}>
+          {needLevy && !g.levy ? '先回应安西的征调' : team.length === size ? `第 ${game.trip + 1} 趟，去装货` : team.length > size ? `多了 ${team.length - size} 人，只能带 ${size} 个` : `已选 ${team.length}/${size}`}
         </button>
       </div>
     </div>
   );
+}
+
+/** Light-hearted titles for the end screen; each goes to whoever leads in one count. */
+function endAwards(game: Game): { title: string; who: PersonId; value: string; note: string }[] {
+  const sum = (pick: (t: Game['trips'][number]) => Partial<Record<PersonId, number>> | undefined) => {
+    const out: Partial<Record<PersonId, number>> = {};
+    for (const t of game.trips) for (const [p, k] of Object.entries(pick(t) ?? {})) out[p as PersonId] = (out[p as PersonId] ?? 0) + (k ?? 0);
+    return out;
+  };
+  const top = (m: Partial<Record<PersonId, number>>) => {
+    const ps = (Object.keys(m) as PersonId[]).filter((p) => (m[p] ?? 0) > 0).sort((a, b) => (m[b] ?? 0) - (m[a] ?? 0));
+    return ps.length ? { who: ps[0], n: m[ps[0]] ?? 0 } : undefined;
+  };
+  const trips: Partial<Record<PersonId, number>> = {};
+  for (const t of game.trips) for (const p of t.team ?? []) trips[p] = (trips[p] ?? 0) + 1;
+  const level: Partial<Record<PersonId, number>> = {};
+  for (const p of PEOPLE) if (met(game, p.id) || game.level[p.id] > 1) level[p.id] = game.level[p.id] * 100 + (game.xp[p.id] ?? 0);
+  const list: { title: string; who: PersonId; value: string; note: string }[] = [];
+  const add = (title: string, r: { who: PersonId; n: number } | undefined, value: (n: number) => string, note: string) => {
+    if (r) list.push({ title, who: r.who, value: value(r.n), note });
+  };
+  add('老资格', top(trips), (n) => `跟了 ${n} 趟`, '出勤最多，驼铃一响就在');
+  const lv = top(level);
+  if (lv && game.level[lv.who] > 1) add('阅历最深', { who: lv.who, n: game.level[lv.who] }, (n) => `升到 ${n} 级`, '走得越久，懂得越多');
+  add('倒霉蛋', top(sum((t) => t.hurtBy)), (n) => `受伤 ${n} 次`, '坏事总爱找上他');
+  add('招财', top(sum((t) => t.lootBy)), (n) => `缴获 ${n} 银钱`, '挡灾还顺手捞一笔');
+  add('故事最多', top(sum((t) => t.storyBy)), (n) => `碰上 ${n} 件自己的事`, '一路上总有人认得他');
+  return list;
 }
 
 function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | null; onRestart: () => void; onPickMode: () => void }) {
@@ -1001,6 +1070,7 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
   }
   const ranks = (Object.keys(byWho) as PersonId[]).sort((a, b) => (byWho[b] ?? 0) - (byWho[a] ?? 0));
   const hit = game.trips.reduce((a, t) => a + t.hit, 0);
+  const awards = endAwards(game);
   const lost = game.trips.reduce((a, t) => a + t.lostCargo, 0);
   return (
     <div className="xs-page xs-end">
@@ -1059,6 +1129,25 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
           八趟一共吃亏 {hit} 次，丢货 {lost} 驮。
         </p>
       </div>
+      {awards.length > 0 && (
+        <>
+          <h3>驼队评选</h3>
+          <div className="xs-awards">
+            {awards.map((a) => (
+              <div key={a.title} className="xs-award">
+                <Portrait id={a.who} size={32} />
+                <span className="xs-award__text">
+                  <b>{a.title}</b>
+                  <span className="xs-small">
+                    {PERSON[a.who].name} · {a.value}
+                  </span>
+                  <span className="xs-small xs-muted">{a.note}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       <p className="xs-muted">
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}${best.mode ? ` · ${best.mode}` : ''}）。`}
