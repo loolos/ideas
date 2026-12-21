@@ -28,7 +28,7 @@ export function Recruit({ game, onPick }: { game: Game; onPick: (c: CrewId) => v
           </button>
         ))}
       </div>
-      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了，货舱扩到 8 份。五个岗位最多派三个人。</p>
+      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了，货舱扩到 8 份。五个岗位最多派三个人。同一个人连着上岗两趟，下一趟就得歇，所以要轮着来。</p>
     </div>
   );
 }

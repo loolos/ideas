@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CREW, KIND_NAME, KIND_STAT, PORTS, POSTS, STAT_NAME, type CrewId, type Post } from './data';
-import { assign, expBonus, mainRisks, maxPosted, outlook, postOf, postsOpen, range, total, type Forecast, type Game } from './engine';
+import { CREW, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, type CrewId, type Post } from './data';
+import { assign, expBonus, mainRisks, maxPosted, mustRest, outlook, postOf, postsOpen, range, total, type Forecast, type Game } from './engine';
 import { Face, StatLine } from './parts';
 
 const LOOK = { safe: '稳过', maybe: '看运气', lost: '挡不住' } as const;
@@ -39,6 +39,14 @@ export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onCh
   const list = game.forecast[game.to!] ?? [];
   const idle = game.team.filter((c) => !postOf(game.posts, c));
 
+  const tapHand = (c: CrewId) => {
+    if (mustRest(game, c)) {
+      setSel(null);
+      return setHint(`${CREW[c].name}连着上岗两趟，这趟歇着，只当水手。`);
+    }
+    setSel(sel === c ? null : c);
+    setHint('');
+  };
   const tapPost = (p: Post) => {
     const holder = game.posts[p];
     if (sel && holder !== sel) {
@@ -111,20 +119,24 @@ export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onCh
         {game.team.map((c) => {
           const post = postOf(game.posts, c);
           const weak = game.weak.includes(c);
+          const rest = mustRest(game, c);
+          const second = !rest && !!game.streak?.[c];
           return (
-            <button key={c} type="button" className={sel === c ? 'xv-hand xv-hand--sel' : post ? 'xv-hand xv-hand--on' : 'xv-hand'} aria-pressed={sel === c} onClick={() => { setSel(sel === c ? null : c); setHint(''); }}>
+            <button key={c} type="button" className={sel === c ? 'xv-hand xv-hand--sel' : post ? 'xv-hand xv-hand--on' : rest ? 'xv-hand xv-hand--rest' : 'xv-hand'} aria-pressed={sel === c} onClick={() => tapHand(c)}>
               <span className="xv-hand__head">
                 <Face id={c} size={26} badge={weak ? '半' : undefined} />
                 <span>
                   <b>{CREW[c].name}</b>
-                  <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : '水手'}</span>
+                  <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : rest ? '这趟歇' : '水手'}</span>
                 </span>
               </span>
               <StatLine stats={game.stats[c]} weak={weak} />
+              {second && <span className="xv-hand__streak">上趟在岗</span>}
             </button>
           );
         })}
       </div>
+      {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
       {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟各项只算一半。</p>}
       <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onSail}>

@@ -327,6 +327,13 @@
 .xv-hand--on {
   border-color: var(--xs-ok);
 }
+.xv-hand--rest {
+  border-style: dashed;
+  background: transparent;
+}
+.xv-hand__streak {
+  color: var(--xv-warn);
+}
 .xv-hand--sel {
   border-color: var(--xs-accent);
   box-shadow: 0 0 0 2px var(--xs-accent);

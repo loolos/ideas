@@ -15,6 +15,9 @@ export const MAX_BUY = 4;
 export const REPAIR_COST = 40;
 export const MAX_DAMAGE = 3;
 export const MAX_POSTED = 3;
+/** After this many trips in a row on any post a person must sit one out; counted from trip REST_FROM. */
+export const REST_AFTER = 2;
+export const REST_FROM = 3;
 export const HOME_BONUS = 150;
 export const LOAN = 100;
 export const LOAN_BACK = 120;
