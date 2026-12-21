@@ -1,7 +1,7 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
   CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_POSTED,
-  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, ROUTES, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
+  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
 } from './data';
 import { GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
@@ -53,6 +53,8 @@ export interface Game {
   /** Raises that take effect once the coming trip is over. */
   later: { who: CrewId; stat: Stat | 'all' }[];
   exp: Partial<Record<CrewId, Partial<Record<Post, number>>>>;
+  /** Trips in a row on a post; missing in saves from before the rest rule. */
+  streak?: Partial<Record<CrewId, number>>;
   posts: Posting;
   /** Price swing now, and on the next arrival. */
   market: Table<Partial<Record<GoodId, number>>>;
@@ -197,6 +199,9 @@ export const expBonus = (g: Game, c: CrewId, p: Post) => {
   return n >= 5 ? 2 : n >= 2 ? 1 : 0;
 };
 
+/** Worn out by two trips in a row on duty: still sails as a sailor, but takes no post this trip. */
+export const mustRest = (g: Game, c: CrewId) => (g.streak?.[c] ?? 0) >= REST_AFTER;
+
 /** What the whole ship can muster against a kind of trouble. */
 export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
   const stat = KIND_STAT[kind];
@@ -223,11 +228,14 @@ export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' 
   return t >= hi ? 'safe' : t >= lo ? 'maybe' : 'lost';
 }
 
-/** Last trip's posts that are still valid, plus the obvious choice while every post can be filled. */
+/** Last trip's posts, without anyone who has to rest. */
 export function defaultPosts(g: Game): Posting {
   const open = postsOpen(g.trip).map((p) => p.id);
   const out: Posting = {};
-  for (const p of open) if (g.posts[p] && g.team.includes(g.posts[p]!)) out[p] = g.posts[p];
+  for (const p of open) {
+    const c = g.posts[p];
+    if (c && !mustRest(g, c)) out[p] = c;
+  }
   return out;
 }
 
@@ -543,6 +551,11 @@ export function sail(g0: Game): Voyage {
     e[post] = (e[post] ?? 0) + 1;
     if (e[post] === 2 || e[post] === 5) g.notes.push({ tone: 'good', who: [c], text: `${CREW[c].name}当${POSTS.find((x) => x.id === post)!.name}越来越熟，以后在这个岗位合计 +${e[post] === 2 ? 1 : 2}` });
   }
+  if (g.trip >= REST_FROM) {
+    g.streak = Object.fromEntries(g.team.map((c) => [c, postOf(g.posts, c) ? (g0.streak?.[c] ?? 0) + 1 : 0]));
+    const tired = g.team.filter((c) => mustRest(g, c));
+    if (tired.length && g.trip < TRIPS) g.notes.push({ tone: 'note', who: tired, text: `${names(tired)}连着上岗两趟，下一趟歇一趟，只当水手` });
+  }
   for (const l of [...g0.later, ...g.later]) {
     if (l.stat === 'all') {
       g.wisdom += 1;
@@ -698,8 +711,9 @@ export function settlePersonal(g0: Game, option = 0): Game {
 
 export const chooseNext = (g: Game, to: PortId): Game => ({ ...g, to, posts: defaultPosts(g), phase: 'posts' });
 
-/** Put someone on a post, moving or swapping as needed; null when all places are taken. */
+/** Put someone on a post, moving or swapping as needed; null when they must rest or all places are taken. */
 export function assign(g: Game, post: Post, c: CrewId): Posting | null {
+  if (mustRest(g, c)) return null;
   const posts = { ...g.posts };
   const old = postOf(posts, c);
   if (old) delete posts[old];
