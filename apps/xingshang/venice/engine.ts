@@ -1,0 +1,710 @@
+// Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
+import {
+  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_POSTED,
+  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, ROUTES, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
+  type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
+} from './data';
+import { GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
+
+export type Cargo = Partial<Record<GoodId, number>>;
+export type Posting = Partial<Record<Post, CrewId>>;
+type Table<T> = Record<PortId, T>;
+
+export interface Forecast {
+  card: string;
+  kind: Kind;
+  diff: number;
+  hidden: boolean;
+}
+
+export interface TripRecord {
+  from: PortId;
+  to: PortId;
+  posts: Posting;
+  blocked: number;
+  hit: number;
+  lost: number;
+  /** Money left on departure and after selling at the next port. */
+  spent: number;
+  sold: number;
+}
+
+export interface Note {
+  tone: 'ok' | 'bad' | 'good' | 'note';
+  text: string;
+  who?: CrewId[];
+}
+
+export interface Game {
+  seed: number;
+  /** The trip about to start or under way, 1..TRIPS. */
+  trip: number;
+  phase: 'recruit' | 'personal' | 'port' | 'choose' | 'posts' | 'travel' | 'end';
+  at: PortId;
+  to?: PortId;
+  money: number;
+  loan: number;
+  cargo: Cargo;
+  damage: number;
+  team: CrewId[];
+  stats: Record<CrewId, Record<Stat, number>>;
+  /** Counts half on the coming trip. */
+  weak: CrewId[];
+  /** Raises that take effect once the coming trip is over. */
+  later: { who: CrewId; stat: Stat | 'all' }[];
+  exp: Partial<Record<CrewId, Partial<Record<Post, number>>>>;
+  posts: Posting;
+  /** Price swing now, and on the next arrival. */
+  market: Table<Partial<Record<GoodId, number>>>;
+  nextMarket: Table<Partial<Record<GoodId, number>>>;
+  glut: Table<Partial<Record<GoodId, number>>>;
+  /** Changes to selling prices for this stay only. */
+  here: { all: number; good?: GoodId; goodMult?: number };
+  deal?: { good: GoodId; mult: number };
+  forecast: Partial<Table<Forecast[]>>;
+  /** Trade being planned; nothing is final until the ship sails. */
+  sell: Cargo;
+  buy: Cargo;
+  repair: number;
+  medicine: boolean;
+  letter: boolean;
+  consul: boolean;
+  mates: boolean;
+  recipe: boolean;
+  wisdom: number;
+  clue: boolean;
+  personal?: PersonalId;
+  donePersonal: PersonalId[];
+  donePairs: PairId[];
+  /** What happened to the ship on arrival, shown at the port. */
+  notes: Note[];
+  log: { trip: number; from: PortId; to: PortId; items: Note[] }[];
+  trips: TripRecord[];
+}
+
+/** mulberry32 over a mutable holder. */
+function rng(holder: { seed: number }) {
+  return () => {
+    holder.seed = (holder.seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(holder.seed ^ (holder.seed >>> 15), 1 | holder.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const int = (r: () => number, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+const pickOne = <T,>(r: () => number, list: T[]): T => list[Math.floor(r() * list.length)];
+const table = <T,>(make: (p: PortId) => T): Table<T> => Object.fromEntries(PORT_IDS.map((p) => [p, make(p)])) as Table<T>;
+export const count = (c: Cargo) => Object.values(c).reduce((a, n) => a + (n ?? 0), 0);
+
+function rollMarket(r: () => number): Table<Partial<Record<GoodId, number>>> {
+  return table((p) => Object.fromEntries(GOOD_IDS.filter((g) => GOODS[g].sell[p]).map((g) => [g, 1 - SWING + r() * 2 * SWING])));
+}
+
+export function newGame(seed: number): Game {
+  const holder = { seed: seed | 0 };
+  const r = rng(holder);
+  const g: Game = {
+    seed: 0, trip: 1, phase: 'port', at: 'V', money: START_MONEY, loan: 0, cargo: {}, damage: 0, team: [...STARTERS],
+    stats: Object.fromEntries(Object.values(CREW).map((p) => [p.id, { ...p.stats }])) as Game['stats'],
+    weak: [], later: [], exp: {}, posts: {}, market: rollMarket(r), nextMarket: rollMarket(r), glut: table(() => ({})),
+    here: { all: 1 }, forecast: {}, sell: {}, buy: {}, repair: 0, medicine: false, letter: false, consul: false,
+    mates: false, recipe: false, wisdom: 0, clue: false, donePersonal: [], donePairs: [], notes: [], log: [], trips: [],
+  };
+  g.forecast = makeForecasts(g, r);
+  g.seed = holder.seed;
+  return g;
+}
+
+// ---- Ports and routes ----
+
+export const eraOf = (trip: number) => ERAS[Math.min(trip, ERAS.length) - 1];
+
+/** Why a port cannot be the next stop, or null when it can. */
+export function closedReason(g: Game, p: PortId): string | null {
+  if (p === g.at) return '你在这里';
+  if (p === 'T' && g.trip < 6) return '第 6 趟起开放';
+  if (p === 'K' && g.trip === 6) return '城破封港，下一趟重开';
+  return null;
+}
+export const openPorts = (g: Game) => PORT_IDS.filter((p) => !closedReason(g, p));
+
+function weights(trip: number, from: PortId, to: PortId): Record<Kind, number> {
+  const base = { ...ROUTES[routeKey(from, to)].weight };
+  if (trip <= 3) {
+    for (const k of KINDS) if (!(k === 'nav' || k === 'bos' || (k === 'gun' && trip === 3))) base[k] = 0;
+  }
+  for (const m of eraOf(trip).more ?? []) if (!m.port || m.port === from || m.port === to) base[m.kind] *= m.mult;
+  return base;
+}
+
+/** The kinds a route is known for on this trip, most likely first. */
+export function mainRisks(trip: number, from: PortId, to: PortId): Kind[] {
+  const wt = weights(trip, from, to);
+  const ks = KINDS.filter((k) => wt[k] > 0).sort((a, b) => wt[b] - wt[a]);
+  return ks.filter((k) => wt[k] >= wt[ks[0]] * 0.7).slice(0, 3);
+}
+
+function makeForecasts(g: Game, r: () => number): Game['forecast'] {
+  const out: Game['forecast'] = {};
+  const { lo, hi } = DIFFICULTY(g.trip);
+  for (const to of openPorts(g)) {
+    const n = g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards;
+    const wt = weights(g.trip, g.at, to);
+    const list: Forecast[] = [];
+    const used = new Set<string>();
+    if (g.trip === 6 && g.at === 'K') list.push({ card: GOLDEN_HORN.id, kind: 'gun', diff: 18, hidden: false });
+    while (list.length < n) {
+      let kind: Kind = 'nav';
+      if (g.trip === 3 && !list.length) kind = 'gun';
+      else {
+        let x = r() * KINDS.reduce((a, k) => a + wt[k], 0);
+        for (const k of KINDS) {
+          if (wt[k] <= 0) continue;
+          kind = k;
+          x -= wt[k];
+          if (x <= 0) break;
+        }
+      }
+      // The same trouble twice on one voyage is possible but rarer.
+      wt[kind] *= 0.4;
+      const fits = RISKS.filter(
+        (c) =>
+          c.kind === kind && !used.has(c.id) && (!c.port || c.port === g.at || c.port === to) && (!c.to || c.to === to) &&
+          g.trip >= (c.from ?? 1) && g.trip <= (c.until ?? TRIPS),
+      );
+      if (!fits.length) {
+        wt[kind] = 0;
+        continue;
+      }
+      // Cards tied to a place come up twice as often there.
+      const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
+      used.add(card.id);
+      list.push({ card: card.id, kind, diff: int(r, lo, hi), hidden: false });
+    }
+    if (g.trip >= 4) list[list.length - 1].hidden = true;
+    out[to] = list;
+  }
+  return out;
+}
+
+// ---- Crew and posts ----
+
+export const postsOpen = (trip: number) => POSTS.filter((p) => trip >= p.from);
+export const maxPosted = (trip: number) => Math.min(MAX_POSTED, postsOpen(trip).length);
+export const postOf = (posts: Posting, c: CrewId) => (Object.keys(posts) as Post[]).find((p) => posts[p] === c);
+export const expBonus = (g: Game, c: CrewId, p: Post) => {
+  const n = g.exp[c]?.[p] ?? 0;
+  return n >= 5 ? 2 : n >= 2 ? 1 : 0;
+};
+
+/** What the whole ship can muster against a kind of trouble. */
+export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
+  const stat = KIND_STAT[kind];
+  const holder = kind === 'calm' ? undefined : posts[kind];
+  let sum = 0;
+  for (const c of g.team) sum += (g.stats[c][stat] * (c === holder ? 2 : 1)) / (g.weak.includes(c) ? 2 : 1);
+  if (holder) sum += expBonus(g, holder, kind as Post);
+  if (stat === 'mind') sum += g.wisdom;
+  if (g.mates && (kind === 'nav' || kind === 'bos') && posts.nav === 'manoli' && posts.bos === 'luka') sum += 1;
+  if (g.recipe && kind === 'doc') sum += 2;
+  return Math.floor(sum);
+}
+
+/** Range the real difficulty will fall in. */
+export function range(g: Game, f: Forecast): [number, number] {
+  const { spread } = DIFFICULTY(g.trip);
+  const cut = f.kind === 'scr' && g.consul ? 4 : 0;
+  return [f.diff - spread - cut, f.diff + spread - cut];
+}
+export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' | 'maybe' | 'lost' {
+  if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) return 'safe';
+  const [lo, hi] = range(g, f);
+  const t = total(g, f.kind, posts);
+  return t >= hi ? 'safe' : t >= lo ? 'maybe' : 'lost';
+}
+
+/** Last trip's posts that are still valid, plus the obvious choice while every post can be filled. */
+export function defaultPosts(g: Game): Posting {
+  const open = postsOpen(g.trip).map((p) => p.id);
+  const out: Posting = {};
+  for (const p of open) if (g.posts[p] && g.team.includes(g.posts[p]!)) out[p] = g.posts[p];
+  return out;
+}
+
+// ---- Trade ----
+
+export const capacity = (g: Game, repaired = 0) => (g.trip <= 3 ? 6 : 8) + (g.team.includes('joao') ? 1 : 0) - (g.damage - repaired);
+
+export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * (g.deal?.good === good ? g.deal.mult : 1));
+
+/** Price of the next unit here after `sold` units are already sold in this stay. */
+export function sellPrice(g: Game, good: GoodId, sold = 0): number {
+  const base = GOODS[good].sell[g.at];
+  if (!base) return 0;
+  const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+}
+export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
+/** First-unit price expected at another port on the next arrival. */
+export function quote(g: Game, p: PortId, good: GoodId): number | null {
+  const base = GOODS[good].sell[p];
+  if (!base) return null;
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER));
+}
+
+export interface Plan {
+  income: number;
+  cost: number;
+  money: number;
+  cargo: Cargo;
+  cap: number;
+  used: number;
+}
+/** The hold and purse after the planned trade. */
+export function plan(g: Game): Plan {
+  let income = 0;
+  const cargo: Cargo = { ...g.cargo };
+  for (const [k, n] of Object.entries(g.sell) as [GoodId, number][]) {
+    income += sellTotal(g, k, n);
+    cargo[k] = (cargo[k] ?? 0) - n;
+  }
+  let cost = g.repair * REPAIR_COST;
+  for (const [k, n] of Object.entries(g.buy) as [GoodId, number][]) {
+    cost += n * buyPrice(g, k);
+    cargo[k] = (cargo[k] ?? 0) + n;
+  }
+  for (const k of Object.keys(cargo) as GoodId[]) if (!cargo[k]) delete cargo[k];
+  return { income, cost, money: g.money + income - cost, cargo, cap: capacity(g, g.repair), used: count(cargo) };
+}
+export const planOk = (g: Game) => {
+  const p = plan(g);
+  return p.money >= 0 && p.used <= p.cap;
+};
+/** Change a planned amount, refusing anything that breaks stock, purse or hold. */
+export function adjust(g: Game, what: 'sell' | 'buy' | 'repair', d: number, good?: GoodId): Game {
+  const next: Game = { ...g, sell: { ...g.sell }, buy: { ...g.buy } };
+  if (what === 'repair') next.repair += d;
+  else if (good) {
+    const list = what === 'sell' ? next.sell : next.buy;
+    list[good] = (list[good] ?? 0) + d;
+  }
+  if (next.repair < 0 || next.repair > g.damage) return g;
+  if (good) {
+    const n = (what === 'sell' ? next.sell : next.buy)[good] ?? 0;
+    if (n < 0 || n > (what === 'sell' ? (g.cargo[good] ?? 0) : MAX_BUY)) return g;
+  }
+  const before = plan(g);
+  const after = plan(next);
+  if (after.money < 0 && after.money < before.money) return g;
+  if (after.used > after.cap && after.used - after.cap > before.used - before.cap) return g;
+  return next;
+}
+export const canBorrow = (g: Game) => !g.loan && g.money < 100 && !count(g.cargo);
+export const borrow = (g: Game): Game => (canBorrow(g) ? { ...g, money: g.money + LOAN, loan: LOAN_BACK } : g);
+
+// ---- Sailing ----
+
+export interface Step {
+  type: 'risk' | 'luck' | 'pair';
+  id: string;
+  tone: 'ok' | 'bad' | 'good';
+  title: string;
+  text: string;
+  history?: string;
+  outcome: string;
+  who?: CrewId[];
+  kind?: Kind;
+  total?: number;
+  need?: number;
+  range?: [number, number];
+  wasHidden?: boolean;
+  /** The two of 掰手腕 wait for the player's word. */
+  ask?: [string, string];
+  /** Ship state after this card, for the bar under the map. */
+  now: { money: number; cargo: number; damage: number; down: CrewId[] };
+}
+export interface Voyage {
+  steps: Step[];
+  next: Game;
+}
+
+const names = (cs: CrewId[]) => cs.map((c) => CREW[c].name).join('、');
+
+function pairFor(g: Game, r: () => number): PairId | null {
+  if (g.trip < 3) return null;
+  const p = g.posts;
+  const on = (c: CrewId) => g.team.includes(c);
+  const idle = (c: CrewId) => on(c) && !postOf(p, c);
+  const can: Record<PairId, boolean> = {
+    mates: p.bos === 'luka' && p.nav === 'manoli',
+    knots: p.bos === 'luka' && idle('bene'),
+    wrestle: idle('stefan') && idle('luka'),
+    speech: p.scr === 'jacob',
+    herbs: false, // Checked at the end of the voyage, once someone is ill.
+    stars: on('sofia') && (p.nav === 'sofia' || p.nav === 'manoli'),
+    recipe: on('sofia') && (p.doc === 'sofia' || p.doc === 'jacob'),
+    contest: on('joao') && (p.gun === 'joao' || p.gun === 'stefan'),
+    africa: on('joao') && p.nav === 'manoli',
+  };
+  const list = (Object.keys(can) as PairId[]).filter((k) => can[k] && !g.donePairs.includes(k));
+  return list.length ? pickOne(r, list) : null;
+}
+
+/** Commit the plan and sail: returns every card in order and the game on arrival. */
+export function sail(g0: Game): Voyage {
+  const to = g0.to!;
+  const holder = { seed: g0.seed };
+  const r = rng(holder);
+  const p = plan(g0);
+  const g: Game = {
+    ...g0, money: p.money, cargo: p.cargo, damage: g0.damage - g0.repair, sell: {}, buy: {}, repair: 0,
+    stats: structuredClone(g0.stats), glut: structuredClone(g0.glut), exp: structuredClone(g0.exp),
+    donePairs: [...g0.donePairs], donePersonal: [...g0.donePersonal], later: [], notes: [],
+  };
+  for (const [k, n] of Object.entries(g0.sell) as [GoodId, number][]) g.glut[g.at][k] = Math.max(MIN_GLUT, (g.glut[g.at][k] ?? 1) - n * DROP);
+  const rec: TripRecord = { from: g.at, to, posts: { ...g.posts }, blocked: 0, hit: 0, lost: 0, spent: p.cost, sold: p.income };
+
+  // Everyone's state below is about the next trip; this trip runs on g.weak as it was at departure.
+  const down = new Set<CrewId>();
+  const ill = new Set<CrewId>();
+  const here: Game['here'] = { all: 1 };
+  const steps: Step[] = [];
+  const push = (s: Omit<Step, 'now'>) => steps.push({ ...s, now: { money: g.money, cargo: count(g.cargo), damage: g.damage, down: [...down] } });
+  const lose = (n: number) => {
+    let gone = 0;
+    for (; gone < n; gone++) {
+      const units = (Object.entries(g.cargo) as [GoodId, number][]).flatMap(([k, q]) => Array<GoodId>(q).fill(k));
+      if (!units.length) break;
+      const k = pickOne(r, units);
+      g.cargo[k]! -= 1;
+      if (!g.cargo[k]) delete g.cargo[k];
+    }
+    rec.lost += gone;
+    return gone ? `丢了 ${gone} 份货` : '舱里没货可丢';
+  };
+  const pay = (n: number) => {
+    const real = Math.min(n, g.money);
+    g.money -= real;
+    return real;
+  };
+  const strike = (n: number) => {
+    const pool = g.team.filter((c) => !down.has(c));
+    const out: CrewId[] = [];
+    while (out.length < n && pool.length) out.push(...pool.splice(Math.floor(r() * pool.length), 1));
+    out.forEach((c) => {
+      down.add(c);
+      ill.add(c);
+    });
+    return out;
+  };
+
+  const forecast = g.forecast[to] ?? [];
+  const pair = pairFor(g, r);
+  let navExtra = 0;
+  let wrestle = false;
+  const runPair = (id: PairId) => {
+    const base = { type: 'pair' as const, id, tone: 'good' as const, title: PAIRS[id].name, text: PAIRS[id].text, who: PAIRS[id].who as CrewId[] };
+    g.donePairs.push(id);
+    const raise = (c: CrewId, s: Stat) => {
+      g.stats[c][s] += 1;
+    };
+    switch (id) {
+      case 'mates':
+        g.mates = true;
+        return push({ ...base, outcome: '以后马诺利领航、卢卡当水手长时，暗礁和风暴合计各 +1' });
+      case 'knots':
+        raise('bene', 'body');
+        return push({ ...base, outcome: '贝内代托体力 +1' });
+      case 'wrestle':
+        wrestle = true;
+        return push({ ...base, outcome: '', ask: ['劝开。没有变化', '让他们打一架。两人下一趟只算半份，之后体力各 +1'] });
+      case 'speech':
+        raise('bene', 'tongue');
+        return push({ ...base, outcome: '贝内代托口才 +1' });
+      case 'stars': {
+        const learner: CrewId = g.posts.nav === 'manoli' ? 'sofia' : 'manoli';
+        raise(learner, 'mind');
+        return push({ ...base, outcome: `${CREW[learner].name}知识 +1` });
+      }
+      case 'recipe':
+        g.recipe = true;
+        return push({ ...base, outcome: '以后疫病合计 +2' });
+      case 'contest': {
+        const winner: CrewId = r() < 0.5 ? 'joao' : 'stefan';
+        raise(winner, 'nerve');
+        return push({ ...base, outcome: `${CREW[winner].name}赢了，胆识 +1` });
+      }
+      case 'africa':
+        navExtra = 2;
+        g.later.push({ who: 'joao', stat: 'mind' });
+        return push({ ...base, outcome: '这趟暗礁难度 +2。吵完和好，到港后若昂知识 +1' });
+      case 'herbs':
+        ill.forEach((c) => down.delete(c));
+        ill.clear();
+        return push({ ...base, outcome: '生病和晕船的人都好了' });
+    }
+  };
+
+  const luckAt = r() < 0.45 ? int(r, 0, forecast.length) : -1;
+  const runLuck = () => {
+    const held = Object.keys(g.cargo).filter((k) => GOODS[k as GoodId].sell[to]) as GoodId[];
+    const can: LuckId[] = ['wind', 'friend', 'letters', 'drift'];
+    if (held.length) can.push('short', 'short');
+    if (down.size) can.push('elmo', 'elmo');
+    const id = pickOne(r, can);
+    let outcome: string;
+    if (id === 'wind') {
+      here.all *= 1.08;
+      outcome = '货新鲜，下一站卖价 +8%';
+    } else if (id === 'friend' || id === 'letters') {
+      const n = id === 'friend' ? 40 : 30;
+      g.money += n;
+      outcome = `得 ${n} 杜卡特`;
+    } else if (id === 'short') {
+      here.good = pickOne(r, held);
+      here.goodMult = 1.25;
+      outcome = `${PORTS[to].name}的${GOODS[here.good].name}卖价 +25%`;
+    } else if (id === 'elmo') {
+      down.clear();
+      ill.clear();
+      outcome = '船上的伤病全好了';
+    } else if (count(g.cargo) < capacity(g)) {
+      const k = pickOne(r, (['cheese', 'wine', 'fur', 'incense', 'leather'] as GoodId[]).filter((x) => GOODS[x].from !== to));
+      g.cargo[k] = (g.cargo[k] ?? 0) + 1;
+      outcome = `捞到 1 份${GOODS[k].name}`;
+    } else {
+      g.money += 25;
+      outcome = '舱满了，就地转卖，得 25 杜卡特';
+    }
+    push({ type: 'luck', id, tone: 'good', title: LUCK[id].name, text: LUCK[id].text, history: LUCK[id].history, outcome });
+  };
+
+  if (pair) runPair(pair);
+  forecast.forEach((f, i) => {
+    if (i === luckAt) runLuck();
+    const card = f.card === GOLDEN_HORN.id ? GOLDEN_HORN : RISKS.find((c) => c.id === f.card)!;
+    const { spread } = DIFFICULTY(g.trip);
+    const base = { type: 'risk' as const, id: card.id, title: card.name, text: card.text, history: card.history, kind: f.kind, wasHidden: f.hidden };
+    if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) {
+      const med = f.kind === 'doc';
+      if (med) g.medicine = false;
+      else g.letter = false;
+      rec.blocked += 1;
+      return push({ ...base, tone: 'ok', who: ['jacob'], outcome: med ? '老师给的药派上了用场，挡住了' : '港务官的信递上去，直接放行' });
+    }
+    const extra = f.kind === 'nav' ? navExtra : 0;
+    const [lo, hi] = range(g, f);
+    if (f.kind === 'scr') g.consul = false;
+    const need = lo + int(r, 0, spread * 2) + extra;
+    const t = total(g, f.kind);
+    const post = f.kind === 'calm' ? undefined : g.posts[f.kind];
+    const who = post ? [post] : undefined;
+    const score = { total: t, need, range: [lo + extra, hi + extra] as [number, number], who };
+    if (t >= need) {
+      rec.blocked += 1;
+      const line = post ? `${CREW[post].name}${GOOD_LINES[f.kind]}` : f.kind === 'calm' ? '大家轮流干活，没有耽误' : '没人在岗，靠大家一起扛住了';
+      return push({ ...base, ...score, tone: 'ok', outcome: `挡住了。${line}` });
+    }
+    rec.hit += 1;
+    const big = need - t >= 4;
+    const parts: string[] = [];
+    if (f.kind === 'nav') {
+      const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
+      g.damage += n;
+      parts.push(n ? `船破损 ${n} 处` : '船已经破得不能再破');
+      parts.push(lose(big ? 2 : 1));
+    } else if (f.kind === 'bos') {
+      parts.push(`${names(strike(big ? 3 : 2)) || '没有别的人'}晕船`);
+      parts.push(lose(big ? 2 : 1));
+    } else if (f.kind === 'gun') {
+      parts.push(lose(big ? 3 : 2));
+      if (big && post) {
+        down.add(post);
+        parts.push(`${CREW[post].name}受伤`);
+      }
+    } else if (f.kind === 'scr') {
+      parts.push(`罚了 ${pay(big ? 240 : 120)} 杜卡特`);
+    } else if (f.kind === 'doc') {
+      parts.push(`${names(strike(big ? 3 : 2)) || '没有别的人'}生病`);
+      parts.push(`药费 ${pay(big ? 160 : 80)} 杜卡特`);
+    } else {
+      here.all *= 0.85;
+      parts.push('晚到了，下一站卖价 −15%');
+      if (big) parts.push(lose(1));
+    }
+    push({ ...base, ...score, tone: 'bad', outcome: `差 ${need - t}。${parts.join('，')}` });
+  });
+  if (luckAt === forecast.length) runLuck();
+  if (!pair && g.trip >= 3 && ill.size && !g.donePairs.includes('herbs')) runPair('herbs');
+
+  // Arrival.
+  for (const [post, c] of Object.entries(g.posts) as [Post, CrewId][]) {
+    const e = (g.exp[c] ??= {});
+    e[post] = (e[post] ?? 0) + 1;
+    if (e[post] === 2 || e[post] === 5) g.notes.push({ tone: 'good', who: [c], text: `${CREW[c].name}当${POSTS.find((x) => x.id === post)!.name}越来越熟，以后在这个岗位合计 +${e[post] === 2 ? 1 : 2}` });
+  }
+  for (const l of [...g0.later, ...g.later]) {
+    if (l.stat === 'all') {
+      g.wisdom += 1;
+      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，还带着大家读那包旧纸。全船知识合计 +1` });
+    } else {
+      g.stats[l.who][l.stat] += 1;
+      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，${{ body: '体力', mind: '知识', nerve: '胆识', tongue: '口才' }[l.stat]} +1` });
+    }
+  }
+  g.later = [];
+  g.money += SHOP_INCOME;
+  if (to === 'C' && (g.damage || down.size)) {
+    g.notes.push({ tone: 'good', text: '坎迪亚的船坞免费修好了船，伤病的人也养好了' });
+    g.damage = 0;
+    down.clear();
+  }
+  g.weak = [...down];
+  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟只算半份` });
+  g.here = here;
+  g.deal = undefined;
+  for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
+  g.market = g.nextMarket;
+  g.nextMarket = rollMarket(r);
+  g.log = [...g0.log, { trip: g.trip, from: g.at, to, items: steps.map((s) => ({ tone: s.tone, text: `${s.title}：${s.outcome}`, who: s.who })) }];
+  g.trips = [...g0.trips, rec];
+  g.at = to;
+  g.to = undefined;
+  g.trip += 1;
+  if (g.trip > TRIPS) finish(g);
+  else {
+    g.personal = undefined;
+    const mine = PERSONALS.filter((e) => e.port === to && g.team.includes(e.who) && g.trip >= (e.from ?? 2) && !g.donePersonal.includes(e.id));
+    if (mine.length) g.personal = pickOne(r, mine).id;
+    g.forecast = makeForecasts(g, r);
+    g.phase = g.trip === 4 ? 'recruit' : g.personal ? 'personal' : 'port';
+  }
+  g.seed = holder.seed;
+  if (wrestle) steps.find((s) => s.id === 'wrestle')!.outcome = '你把两个人拉开了';
+  return { steps, next: g };
+}
+const GOOD_LINES: Record<Kind, string> = {
+  nav: '提前看出了水色不对', bos: '带人抢在风前收好了帆', gun: '让弩手排在船舷，对方掉头走了', scr: '三言两语说通了', doc: '早早把病人隔开了', calm: '',
+};
+
+/** The player let 斯特凡 and 卢卡 fight it out; applied to the game on arrival. */
+export function letThemFight(g: Game): Game {
+  if (g.phase === 'end') return g;
+  // Candia heals on arrival, but this quarrel is about the next trip.
+  return {
+    ...g,
+    weak: [...new Set<CrewId>([...g.weak, 'stefan', 'luka'])],
+    later: [...g.later, { who: 'stefan', stat: 'body' }, { who: 'luka', stat: 'body' }],
+    log: g.log.map((l, i) => (i < g.log.length - 1 ? l : { ...l, items: l.items.map((n) => (n.text.startsWith(PAIRS.wrestle.name) ? { ...n, text: `${PAIRS.wrestle.name}：两人打了一架` } : n)) })),
+    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: '斯特凡和卢卡鼻青脸肿，下一趟只算半份，之后体力各 +1' }],
+  };
+}
+
+function finish(g: Game) {
+  let sum = 0;
+  for (const [k, n] of Object.entries(g.cargo) as [GoodId, number][]) {
+    // Goods sold where they come from fetch half of what they cost.
+    sum += GOODS[k].sell[g.at] ? sellTotal(g, k, n) : Math.round((GOODS[k].buy * n) / 2);
+  }
+  g.money += sum;
+  g.notes.push({ tone: 'good', text: `最后一批货卖得 ${sum} 杜卡特` });
+  if (g.at === 'V') {
+    g.money += HOME_BONUS;
+    g.notes.push({ tone: 'good', text: `回到威尼斯，街坊凑了 ${HOME_BONUS} 杜卡特的贺礼` });
+  }
+  if (g.loan) {
+    const back = Math.min(g.loan, g.money);
+    g.money -= back;
+    g.notes.push({ tone: 'note', text: `还清行会的 ${back} 杜卡特` });
+    g.loan = 0;
+  }
+  g.cargo = {};
+  g.phase = 'end';
+}
+
+// ---- Port steps ----
+
+const afterRecruit = (g: Game): Game['phase'] => (g.personal ? 'personal' : 'port');
+export function recruit(g: Game, c: CrewId): Game {
+  if (!RECRUITS.includes(c) || g.team.length > STARTERS.length) return g;
+  return { ...g, team: [...g.team, c], phase: afterRecruit(g) };
+}
+
+/** Settle the personal event; `option` is 0 or 1 where there is a choice. */
+export function settlePersonal(g0: Game, option = 0): Game {
+  const id = g0.personal;
+  if (!id) return { ...g0, phase: 'port' };
+  const e = PERSONAL[id];
+  const g: Game = { ...g0, phase: 'port', personal: undefined, donePersonal: [...g0.donePersonal, id], stats: structuredClone(g0.stats), later: [...g0.later], weak: [...g0.weak] };
+  const raise = (s: Stat) => {
+    g.stats[e.who][s] += 1;
+  };
+  const tire = () => {
+    if (!g.weak.includes(e.who)) g.weak.push(e.who);
+  };
+  const paid = option === 0 && g.money >= (e.cost ?? 0);
+  if (e.cost && paid) g.money -= e.cost;
+  switch (id) {
+    case 'luka-V':
+      if (g.damage) g.damage = 0;
+      else raise('body');
+      break;
+    case 'luka-C':
+      if (paid) raise('nerve');
+      else tire();
+      break;
+    case 'manoli-C':
+      g.deal = { good: 'wine', mult: 0.8 };
+      break;
+    case 'manoli-K':
+    case 'joao-A':
+      raise('mind');
+      if (id === 'joao-A') g.clue = true;
+      break;
+    case 'stefan-V':
+      if (paid) raise('nerve');
+      break;
+    case 'stefan-K':
+      tire();
+      g.later.push({ who: 'stefan', stat: 'nerve' });
+      break;
+    case 'jacob-A':
+      g.medicine = true;
+      break;
+    case 'jacob-T':
+      g.letter = true;
+      break;
+    case 'bene-V':
+      if (paid) raise('tongue');
+      else tire();
+      break;
+    case 'bene-A':
+      g.consul = true;
+      break;
+    case 'sofia-C':
+      if (option === 0) g.money += 120;
+      else raise('tongue');
+      break;
+    case 'sofia-K':
+      tire();
+      g.later.push({ who: 'sofia', stat: 'all' });
+      break;
+    case 'joao-T':
+      g.deal = { good: 'gold', mult: 0.85 };
+      break;
+  }
+  return g;
+}
+
+export const chooseNext = (g: Game, to: PortId): Game => ({ ...g, to, posts: defaultPosts(g), phase: 'posts' });
+
+/** Put someone on a post, moving or swapping as needed; null when all places are taken. */
+export function assign(g: Game, post: Post, c: CrewId): Posting | null {
+  const posts = { ...g.posts };
+  const old = postOf(posts, c);
+  if (old) delete posts[old];
+  if (!posts[post] && Object.keys(posts).length >= maxPosted(g.trip)) return null;
+  if (old && posts[post]) posts[old] = posts[post];
+  posts[post] = c;
+  return posts;
+}

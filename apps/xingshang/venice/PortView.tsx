@@ -1,0 +1,245 @@
+import { useState } from 'react';
+import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import {
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, openPorts, plan, planOk, quote, sellPrice, sellTotal, type Game,
+} from './engine';
+import { SeaMap } from './SeaMap';
+import { KindChip, Notes, StatLine, VoyageLog, Face } from './parts';
+
+export function EraBox({ game }: { game: Game }) {
+  const e = eraOf(game.trip);
+  return (
+    <div className="xs-situ">
+      <div className="xs-situ__head">
+        <span className="xs-muted xs-small">
+          第 {game.trip}/{TRIPS} 趟
+        </span>
+        <b>{e.title}</b>
+      </div>
+      <div>{e.text}</div>
+      <div className="xs-ok">{e.tip}</div>
+      <div className="xs-small xs-muted">史实：{e.history}</div>
+    </div>
+  );
+}
+
+function Stepper({ label, n, less, more, onStep }: { label: string; n: number; less: boolean; more: boolean; onStep: (d: number) => void }) {
+  return (
+    <div className="xs-stepper">
+      <button type="button" aria-label={`少${label}`} disabled={!less} onClick={() => onStep(-1)}>
+        −
+      </button>
+      <span>{n}</span>
+      <button type="button" aria-label={`多${label}`} disabled={!more} onClick={() => onStep(1)}>
+        +
+      </button>
+    </div>
+  );
+}
+
+/** What a good should fetch elsewhere on the next arrival. */
+function Quotes({ game, good }: { game: Game; good: GoodId }) {
+  const list = openPorts(game)
+    .map((p) => ({ p, q: quote(game, p, good) }))
+    .filter((x): x is { p: PortId; q: number } => x.q !== null);
+  const top = Math.max(...list.map((x) => x.q));
+  return (
+    <div className="xv-quotes">
+      {list.map(({ p, q }) => (
+        <span key={p} className={q === top ? 'xv-quote xv-quote--top' : 'xv-quote'}>
+          {PORTS[p].name} <b>{q}</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g: Game) => void; onNext: () => void }) {
+  const [log, setLog] = useState(false);
+  const port = PORTS[game.at];
+  const p = plan(game);
+  const held = GOOD_IDS.filter((k) => game.cargo[k]);
+  const step = (what: 'sell' | 'buy' | 'repair', d: number, good?: GoodId) => onChange(adjust(game, what, d, good));
+  const can = (what: 'sell' | 'buy' | 'repair', d: number, good?: GoodId) => adjust(game, what, d, good) !== game;
+  const sellAll = () => {
+    let g = game;
+    for (const k of held) for (let i = g.sell[k] ?? 0; i < (game.cargo[k] ?? 0); i++) g = adjust(g, 'sell', 1, k);
+    onChange(g);
+  };
+  return (
+    <div className="xs-page">
+      <h2>
+        {port.name} <span className="xs-muted">{port.note}</span>
+      </h2>
+      <Notes notes={game.notes} />
+      <EraBox game={game} />
+      {(game.here.all !== 1 || game.here.good) && (
+        <p className="xs-note">
+          {game.here.all !== 1 && `这次到得${game.here.all > 1 ? '早' : '晚'}，这里的卖价整体${game.here.all > 1 ? '高' : '低'} ${Math.abs(Math.round((game.here.all - 1) * 100))}%。`}
+          {game.here.good && `这里正缺${GOODS[game.here.good].name}，卖价高 25%。`}
+        </p>
+      )}
+
+      {held.length > 0 && (
+        <>
+          <div className="xv-head">
+            <h3>卖货</h3>
+            <button type="button" className="xs-btn xs-btn--small" onClick={sellAll}>
+              全部卖掉
+            </button>
+          </div>
+          <p className="xs-small xs-muted">每多卖一份，这种货在这里就便宜一截。不卖的留在舱里，带去别处。</p>
+          <div className="xs-list">
+            {held.map((k) => {
+              const n = game.sell[k] ?? 0;
+              const have = game.cargo[k] ?? 0;
+              const price = sellPrice(game, k, n);
+              return (
+                <div key={k} className="xs-good">
+                  <div className="xs-good__text">
+                    <div className="xs-good__name">
+                      {GOODS[k].name} <span className="xs-muted">舱里 {have} 份</span>
+                    </div>
+                    <div className="xs-small">
+                      {!price ? '产地不收这种货' : n < have ? <>下一份卖 <b className="xs-ok">{price}</b></> : '全卖了'}
+                      {n > 0 && <span className="xs-muted"> · 已选共 {sellTotal(game, k, n)}</span>}
+                    </div>
+                    <Quotes game={game} good={k} />
+                  </div>
+                  <Stepper label={`卖一份${GOODS[k].name}`} n={n} less={n > 0 && can('sell', -1, k)} more={price > 0 && can('sell', 1, k)} onStep={(d) => step('sell', d, k)} />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <h3>买货</h3>
+      <div className="xs-list">
+        {port.goods.map((k) => {
+          const n = game.buy[k] ?? 0;
+          return (
+            <div key={k} className="xs-good">
+              <div className="xs-good__text">
+                <div className="xs-good__name">
+                  {GOODS[k].name} <span className="xs-muted">买 {buyPrice(game, k)}</span>
+                  {game.deal?.good === k && <span className="xs-ok xs-small"> 熟人价</span>}
+                </div>
+                <Quotes game={game} good={k} />
+              </div>
+              <Stepper label={`买一份${GOODS[k].name}`} n={n} less={n > 0 && can('buy', -1, k)} more={can('buy', 1, k)} onStep={(d) => step('buy', d, k)} />
+            </div>
+          );
+        })}
+      </div>
+      <p className="xs-small xs-muted">小字是各港下一趟的行情，绿色最高。每种货一次最多买 4 份。</p>
+
+      {game.damage > 0 && (
+        <div className="xs-good">
+          <div className="xs-good__text">
+            <div className="xs-good__name">
+              修船 <span className="xs-muted">破损 {game.damage} 处</span>
+            </div>
+            <div className="xs-small">每处占 1 份货舱，修一处 {REPAIR_COST}。坎迪亚免费修。</div>
+          </div>
+          <Stepper label="修一处" n={game.repair} less={can('repair', -1)} more={can('repair', 1)} onStep={(d) => step('repair', d)} />
+        </div>
+      )}
+      {canBorrow(game) && (
+        <button type="button" className="xs-btn" onClick={() => onChange(borrow(game))}>
+          向行会借 {LOAN}，结局时还 {LOAN_BACK}
+        </button>
+      )}
+
+      <details className="xs-logbox">
+        <summary>船员</summary>
+        <CrewList game={game} />
+      </details>
+      <button type="button" className="xs-btn" onClick={() => setLog((v) => !v)} aria-expanded={log}>
+        {log ? '收起航海日志' : '航海日志'}
+      </button>
+      {log && <VoyageLog log={game.log} />}
+
+      <div className="xs-sticky xv-sticky">
+        <div className="xv-purse">
+          <span>
+            货舱 <b className={p.used > p.cap ? 'xs-bad' : ''}>{p.used}</b>/{p.cap}
+          </span>
+          <span>
+            杜卡特 <b>{p.money}</b>
+          </span>
+        </div>
+        <button type="button" className="xs-btn xs-btn--primary" disabled={!planOk(game)} onClick={onNext}>
+          {p.used > p.cap ? '超载了，卖掉一些或修船' : '选下一站'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CrewList({ game }: { game: Game }) {
+  return (
+    <div className="xs-list">
+      {game.team.map((c) => (
+        <div key={c} className="xv-bio">
+          <Face id={c} badge={game.weak.includes(c) ? '半' : undefined} />
+          <span>
+            <b>{CREW[c].name}</b> <span className="xs-muted xs-small">{CREW[c].role}</span>
+            <StatLine stats={game.stats[c]} weak={game.weak.includes(c)} />
+            <span className="xs-small">{CREW[c].bio}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => void; onPick: (p: PortId) => void }) {
+  const cargo = plan(game).cargo;
+  const held = GOOD_IDS.filter((k) => cargo[k]);
+  const others = PORT_IDS.filter((p) => p !== game.at);
+  return (
+    <div className="xs-page">
+      <button type="button" className="xs-btn xs-back" onClick={onBack}>
+        ← 返回买卖
+      </button>
+      <h2>
+        从{PORTS[game.at].name}去哪里 <span className="xs-muted">第 {game.trip} 趟</span>
+      </h2>
+      <div className="xv-map">
+        <SeaMap still here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
+      </div>
+      <div className="xs-list">
+        {others.map((p) => {
+          const why = closedReason(game, p);
+          const r = ROUTES[routeKey(game.at, p)];
+          const n = game.forecast[p]?.length ?? 0;
+          return (
+            <button key={p} type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
+              <span className="xv-dest__head">
+                <b>{PORTS[p].name}</b>
+                <span className="xs-small xs-muted">{why ?? `${r.length} · ${n} 张事件`}</span>
+              </span>
+              {!why && (
+                <>
+                  <span className="xv-dest__risks">
+                    多见
+                    {mainRisks(game.trip, game.at, p).map((k) => (
+                      <KindChip key={k} kind={k} />
+                    ))}
+                  </span>
+                  <span className="xs-small">
+                    {held.length
+                      ? held.map((k) => `${GOODS[k].name} ${quote(game, p, k) ?? '不收'}`).join(' · ')
+                      : '舱里没有货'}
+                  </span>
+                </>
+              )}
+              <span className="xs-small xs-muted">{PORTS[p].note}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
