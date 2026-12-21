@@ -296,7 +296,8 @@ function removeRandomCargo(c: Cargo, n: number, rng: Rng): number {
 }
 
 function cardWeight(g: Game, c: EventCard): number {
-  const base = c.cat === 'good' ? 0.4 : c.cat === 'trait' ? 0.7 : 1 * modeOf(g).bad;
+  // Famous events of the trip's era come up more often than everyday ones.
+  const base = (c.cat === 'good' ? 0.4 : c.cat === 'trait' ? 0.7 : 1 * modeOf(g).bad) * (c.onTrip ? 1.5 : 1);
   const sit = situation(g);
   const w = g.dir === 'back' && sit.backWeight ? sit.backWeight : sit.weight;
   return base * (w[c.id] ?? 1);
@@ -304,15 +305,16 @@ function cardWeight(g: Game, c: EventCard): number {
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   const here = active(g);
-  let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
+  let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (c.onTrip === undefined || c.onTrip === g.trip) && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
   // Each pair gets at most one pair event per round trip; any card about particular people once per one-way journey.
-  pool = pool.filter((c) => (!c.whoAll || g.pairTrip?.[pairKey(c)] !== g.trip) && (!c.who || !g.whoSeen?.includes(c.id)));
+  pool = pool.filter((c) => (!c.whoAll || g.pairTrip?.[pairKey(c)] !== g.trip) && (!(c.who || c.onTrip) || !g.whoSeen?.includes(c.id)));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
     const c = pickWeighted(pool, (x) => cardWeight(g, x), rng);
     out.push(c);
     pool = pool.filter((x) => x !== c);
+    if (c.onTrip) g.whoSeen = [...(g.whoSeen ?? []), c.id];
     if (c.who) {
       g.whoSeen = [...(g.whoSeen ?? []), c.id];
       const t = g.trips[g.trips.length - 1];
@@ -357,6 +359,10 @@ const CONVOY_TEXT: Record<string, string> = {
   jiubu: '安西旧部的老兵还在护送，挡住了',
   baie: '白额领着走旧道，绕开了',
   jiuzhang: '镇将派来的骑兵护着，挡住了',
+  chishu: '跟着传敕书的官差，没人敢拦',
+  gaijiayun: '大军就在前头，挡住了',
+  jincheng: '吐蕃使团同行，游骑不敢来犯',
+  cefeng: '册使的旌节一亮，没人敢拦',
   bijian: '张怀义和炽俟啜并肩挡住了',
 };
 
