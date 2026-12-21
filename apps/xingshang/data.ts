@@ -247,12 +247,12 @@ export const PEOPLE: Person[] = [
     languages: '突厥语、粟特语',
     culture: '草原游牧，拜天神',
     ride: '骑马',
-    blocks: ['bandit', 'weather'],
+    blocks: ['bandit', 'disease'],
     slots: 2,
     joinTrip: 4,
-    pitch: '在龟兹城外的马市上，一个葛逻禄射手拦住驼队：「路上的马贼我认得一半，风沙我也看得懂。」',
+    pitch: '在龟兹城外的马市上，一个葛逻禄射手拦住驼队：「路上的马贼我认得一半，草原上治病的偏方我也会几个。」',
     upgrades: [
-      [slot('archer-a'), { id: 'archer-b', name: '鸣镝', text: '每挡一次盗匪或天气，得 30 银钱', loot: 30 }],
+      [slot('archer-a'), { id: 'archer-b', name: '鸣镝', text: '每挡一次灾，得 30 银钱', loot: 30 }],
       [slot('archer-c'), { id: 'archer-d', name: '皮甲', text: '自己不会受伤', tough: true }],
       [
         { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
