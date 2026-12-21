@@ -113,6 +113,8 @@ export interface Game {
   levy?: 'slots' | 'person';
   /** Tribute delivered in full: officials let the caravan pass on this round trip. */
   favorTrip?: number;
+  /** Levels and 阅历 on entering this camp, so its upgrades can be undone. */
+  campStart?: Pick<Game, 'level' | 'picks' | 'xp' | 'pool'>;
   /** The game as it was on the team screen, so loading in Chang'an can go back to it. */
   before?: Game;
   /** Cards about particular people already drawn on this one-way journey. */
@@ -796,6 +798,7 @@ export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   if (g0.campTrip === g0.trip) return g0;
   const g: Game = structuredClone(g0);
   g.campTrip = g.trip;
+  g.campStart = structuredClone({ level: g.level, picks: g.picks, xp: g.xp, pool: g.pool });
   g.recovering = g.resting;
   g.resting = [];
   g.hurt = {};
@@ -804,6 +807,13 @@ export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   g.away = fit.length ? fit[Math.floor(rng() * fit.length)] : undefined;
   g.team = fit.filter((p) => p !== g.away);
   return g;
+}
+
+/** Undoes every upgrade bought in this camp: 阅历 goes back where it came from. */
+export const upgradedInCamp = (g: Game) => !!g.campStart && JSON.stringify(g.campStart.picks) !== JSON.stringify(g.picks);
+export function resetUpgrades(g: Game): Game {
+  if (!g.campStart) return g;
+  return { ...g, ...structuredClone(g.campStart) };
 }
 
 /** People who cannot join the next round trip. */

@@ -61,6 +61,8 @@ import {
   newGame,
   tributeLoads,
   canGoBack,
+  resetUpgrades,
+  upgradedInCamp,
   goBack,
   levyOn,
   modeOf,
@@ -850,7 +852,7 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
             <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}，升 4 级要 {UPGRADE_XP[2]}，升 5 级要 {UPGRADE_XP[3]}。先花本人的，不够再从公共阅历里补。
           </li>
           <li>
-            <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，选了不能改。
+            <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，离开长安之前可以「重置这次的升级」重新分配。
           </li>
           <li>
             <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病；每次回来还会有一人家里有事。这两种人都不能同行，但照样能升级。连续三趟没被带上的人会提醒你一次，再不带就离开驼队。
@@ -985,9 +987,22 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
           公共阅历 <b>{g.pool}</b>
         </span>
         <span className="xs-small xs-muted">谁都能用。升级先花本人的阅历，不够再从这里补。</span>
+        {upgradedInCamp(g) && (
+          <button
+            type="button"
+            className="xs-btn xs-back"
+            onClick={() => {
+              const next = resetUpgrades(g);
+              setG(next);
+              onChange(next);
+            }}
+          >
+            重置这次的升级
+          </button>
+        )}
       </div>
       <p className="xs-muted">
-        可以换人（换下的人保留等级和阅历）。升级时二选一，选了就不能改。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。
+        可以换人（换下的人保留等级和阅历）。升级时二选一；离开长安之前，可以「重置这次的升级」重新分配。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。
       </p>
       <div className="xs-list">
         {PEOPLE.filter((p) => met(g, p.id)).map((p) => {
