@@ -154,7 +154,7 @@ function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: B
         <div className="xs-hero__sub">第一关 · 开元驼队</div>
       </div>
       <p>
-        公元 732 年，唐开元二十年。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
+        唐朝开元、天宝年间。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
       </p>
       <p>
         从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
@@ -596,7 +596,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
           </div>
         )}
       </div>
-      <Roster game={shown >= 0 && r.cards[shown]?.after ? { ...g, ...r.cards[shown].after } : g} season={`${s.year} 年${s.name}`} />
+      <Roster game={shown >= 0 && r.cards[shown]?.after ? { ...g, ...r.cards[shown].after } : g} season={`第 ${g.trip} 趟 · ${s.name}`} />
       <div className="xs-controls">
         <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
           自动前进：{auto ? '开' : '关'}
@@ -750,7 +750,7 @@ function SituationBox({ trip }: { trip: number }) {
   return (
     <div className="xs-situ">
       <div className="xs-situ__head">
-        <span className="xs-muted xs-small">第 {trip} 趟时局 · {s.years}</span>
+        <span className="xs-muted xs-small">第 {trip} 趟时局</span>
         <b>{s.title}</b>
       </div>
       <div>{s.text}</div>
@@ -1121,9 +1121,7 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
             <div key={i} className={i === bestI ? 'xs-report__trip xs-report__trip--best' : i === worstI ? 'xs-report__trip xs-report__trip--worst' : 'xs-report__trip'}>
               <div className="xs-report__head">
                 <b>第 {i + 1} 趟</b>
-                <span className="xs-small xs-muted">
-                  {sit.years} · {sit.title}
-                </span>
+                <span className="xs-small xs-muted">{sit.title}</span>
                 {p !== undefined && <b className={p >= 0 ? 'xs-ok' : 'xs-bad'}>{p >= 0 ? `+${p}` : p}</b>}
               </div>
               <div className="xs-small">
