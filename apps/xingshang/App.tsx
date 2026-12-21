@@ -860,7 +860,7 @@ function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
             <b>公共阅历</b>：每走完一个来回 +{POOL_PER_TRIP}，谁都能用。你现在有 {pool} 点。
           </li>
           <li>
-            <b>本人阅历</b>：同行的人每趟 +{MEMBER_XP}；路上挡住一次坏事，挡的人再 +1；驼夫、工匠这类不挡灾的人，每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。
+            <b>本人阅历</b>：同行的人每趟 +{MEMBER_XP}；路上挡住一次坏事，挡的人再 +1；驼夫、工匠这类不挡灾的人，每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满 5 级的人，再得的阅历都归公共。
           </li>
           <li>
             <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}，升 4 级要 {UPGRADE_XP[2]}，升 5 级要 {UPGRADE_XP[3]}。先花本人的，不够再从公共阅历里补。
@@ -1016,7 +1016,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         )}
       </div>
       <p className="xs-muted">
-        可以换人（换下的人保留等级和阅历）。升级时二选一；离开长安之前，可以「重置这次的升级」重新分配。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。
+        可以换人（换下的人保留等级和阅历）。升级时二选一；离开长安之前，可以「重置这次的升级」重新分配。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满级的人再得的阅历归公共。
       </p>
       <div className="xs-list">
         {PEOPLE.filter((p) => met(g, p.id)).map((p) => {

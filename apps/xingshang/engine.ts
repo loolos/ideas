@@ -840,6 +840,7 @@ export function finishSale(g0: Game): Game {
   const teach = active(g).reduce((a, p) => a + statsOf(g, p).teach, 0);
   for (const p of g.team) g.xp[p] += MEMBER_XP + (teach - statsOf(g, p).teach);
   g.pool += POOL_PER_TRIP;
+  spillXp(g);
   g.money += SHOP_INCOME;
   const t = g.trips[g.trips.length - 1];
   if (t) t.endMoney = g.money;
@@ -893,6 +894,7 @@ export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   if (g0.campTrip === g0.trip) return g0;
   const g: Game = structuredClone(g0);
   g.campTrip = g.trip;
+  spillXp(g);
   g.campStart = structuredClone({ level: g.level, picks: g.picks, xp: g.xp, pool: g.pool });
   g.recovering = g.resting;
   g.resting = [];
@@ -932,7 +934,18 @@ export function upgrade(g0: Game, p: PersonId, choice: string): Game {
   g.pool -= cost - own;
   g.level[p]++;
   g.picks[p] = [...(g.picks[p] ?? []), choice];
+  spillXp(g);
   return g;
+}
+
+/** People at the top level cannot use 阅历 any more: theirs goes to the shared pool. */
+function spillXp(g: Game) {
+  for (const p of Object.keys(g.xp) as PersonId[]) {
+    if (g.level[p] > UPGRADE_XP.length && g.xp[p] > 0) {
+      g.pool += g.xp[p];
+      g.xp[p] = 0;
+    }
+  }
 }
 
 /** After the camp: next trip, buying goods in Chang'an. */
