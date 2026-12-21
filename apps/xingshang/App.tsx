@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import {
@@ -78,10 +78,17 @@ import {
   type LegResult,
   type LogEntry,
 } from './engine';
-import { along, legPoints, MapView } from './MapView';
+import { legPoints, MapView } from './MapView';
+import { along } from './path';
 import './xingshang.css';
 
 const storage = createStorage('xingshang');
+const Venice = lazy(() => import('./venice/Venice'));
+
+const LEVELS = [
+  { id: 1, title: '第一关', name: '开元驼队' },
+  { id: 2, title: '第二关', name: '圣马可商船' },
+];
 
 interface Best {
   net: number;
@@ -90,10 +97,50 @@ interface Best {
   mode?: string;
 }
 
+/** Level picker around the two games; each level keeps its own save. */
 export default function App() {
+  const [level, setLevel] = usePersistentState(storage, 'level-v1', 1);
+  const [started, setStarted] = useState(false);
+  const tabs = (
+    <div className="xs-levels" role="group" aria-label="选关">
+      {LEVELS.map((l) => (
+        <button key={l.id} type="button" className={l.id === level ? 'xs-btn xs-btn--on' : 'xs-btn'} aria-pressed={l.id === level} onClick={() => setLevel(l.id)}>
+          <span className="xs-small">{l.title}</span>
+          <br />
+          {l.name}
+        </button>
+      ))}
+    </div>
+  );
+  const name = LEVELS.find((l) => l.id === level)?.name ?? LEVELS[0].name;
+  return (
+    <AppShell
+      title={`行商 · ${name}`}
+      actions={
+        started && (
+          <button type="button" className="xs-btn xs-btn--small" onClick={() => setStarted(false)}>
+            选关
+          </button>
+        )
+      }
+    >
+      <div className="xs-app">
+        {level === 2 ? (
+          <Suspense fallback={<p className="xs-page xs-muted">正在展开海图…</p>}>
+            <Venice storage={storage} tabs={tabs} started={started} setStarted={setStarted} />
+          </Suspense>
+        ) : (
+          <SilkRoad tabs={tabs} started={started} setStarted={setStarted} />
+        )}
+      </div>
+    </AppShell>
+  );
+}
+
+/** Level 1 「开元驼队」. */
+function SilkRoad({ tabs, started, setStarted }: { tabs: ReactNode; started: boolean; setStarted: (v: boolean) => void }) {
   const [game, setGame] = usePersistentState<Game | null>(storage, 'game-v2', null);
   const [best, setBest] = usePersistentState<Best | null>(storage, 'best-v1', null);
-  const [started, setStarted] = useState(false);
 
   const commit = (g: Game) => {
     if (g.phase === 'end') {
@@ -107,6 +154,7 @@ export default function App() {
   if (!game || !started) {
     body = (
       <Intro
+        tabs={tabs}
         hasGame={!!game && game.phase !== 'end'}
         best={best}
         onNew={(mode) => {
@@ -130,11 +178,7 @@ export default function App() {
     body = <End game={game} best={best} onRestart={() => commit(newGame(game.mode ?? 'peace'))} onPickMode={() => setStarted(false)} />;
   }
 
-  return (
-    <AppShell title="行商 · 开元驼队">
-      <div className="xs-app">{body}</div>
-    </AppShell>
-  );
+  return body;
 }
 
 const rating = (n: number) => RATINGS.find((r) => n >= r.min)!;
@@ -148,13 +192,14 @@ function Portrait({ id, size = 44, dim }: { id: PersonId | 'leader'; size?: numb
   );
 }
 
-function Intro({ hasGame, best, onNew, onContinue }: { hasGame: boolean; best: Best | null; onNew: (mode: Mode) => void; onContinue: () => void }) {
+function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; hasGame: boolean; best: Best | null; onNew: (mode: Mode) => void; onContinue: () => void }) {
   return (
     <div className="xs-page xs-intro">
       <div className="xs-hero">
         <div className="xs-hero__title">行商</div>
         <div className="xs-hero__sub">第一关 · 开元驼队</div>
       </div>
+      {tabs}
       <p>
         唐朝开元、天宝年间。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
       </p>

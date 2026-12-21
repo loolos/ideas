@@ -1151,3 +1151,10 @@ button {
 .xs-peril {
   margin-left: 6px;
 }
+
+/* Level picker on the cover */
+.xs-levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

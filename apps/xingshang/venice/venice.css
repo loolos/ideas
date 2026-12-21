@@ -1,0 +1,375 @@
+/* Level 2 additions on top of xingshang.css; class names start with xv-. */
+:root {
+  --xv-sea: #cfe0e4;
+  --xv-coast: #a98f62;
+  --xv-warn: #96690a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --xv-sea: #1c2c35;
+    --xv-coast: #6b5a3e;
+    --xv-warn: #e3b25a;
+  }
+}
+
+.xs-page h3 {
+  margin: 6px 0 0;
+}
+
+.xv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.xv-notes {
+  gap: 4px;
+}
+
+/* Map */
+.xv-sea {
+  fill: var(--xv-sea);
+}
+.xv-seabox,
+.xv-map {
+  background: var(--xv-sea);
+}
+.xv-land {
+  fill: var(--xs-land);
+  stroke: var(--xv-coast);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.xv-map {
+  position: relative;
+  height: 230px;
+  border-radius: 12px;
+  border: 1px solid var(--xs-line);
+  overflow: hidden;
+}
+.xs-mapbox.xv-still {
+  pointer-events: none;
+  touch-action: auto;
+}
+.xv-lane {
+  fill: none;
+  stroke: var(--xs-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+}
+.xv-lane--on {
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.xv-seaname,
+.xv-landname {
+  text-anchor: middle;
+  pointer-events: none;
+}
+.xv-seaname {
+  fill: var(--xs-water);
+  font-style: italic;
+}
+.xv-landname {
+  fill: var(--xs-muted);
+  letter-spacing: 0.3em;
+}
+.xv-port circle {
+  fill: var(--xs-surface);
+  stroke: var(--xs-text);
+  stroke-width: 2;
+}
+.xv-port--here circle {
+  fill: var(--xs-accent);
+}
+.xv-port--closed {
+  opacity: 0.5;
+}
+.xv-port text {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--xs-text);
+  stroke: var(--xs-land);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.xv-ship path {
+  fill: var(--xs-text);
+}
+.xv-ship .xv-sail {
+  fill: var(--xs-bad);
+}
+
+/* Port */
+.xv-quotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 12px;
+  color: var(--xs-muted);
+}
+.xv-quote--top {
+  color: var(--xs-ok);
+}
+.xv-sticky {
+  background: var(--xs-bg);
+  border-top: 1px solid var(--xs-line);
+}
+.xv-purse {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+}
+.xv-purse b {
+  color: var(--xs-accent);
+}
+.xv-purse b.xs-bad {
+  color: var(--xs-bad);
+}
+.xv-bio {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.xv-dest {
+  gap: 4px;
+  font-size: 14px;
+}
+.xv-dest__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+}
+.xv-dest__head b {
+  font-size: 17px;
+}
+.xv-dest__risks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.xv-chip--nav {
+  background: #2a6f8a;
+}
+.xv-chip--bos {
+  background: #4a6276;
+}
+.xv-chip--gun {
+  background: #b3412e;
+}
+.xv-chip--scr {
+  background: #3b5fb6;
+}
+.xv-chip--doc {
+  background: #6a55a8;
+}
+.xv-chip--calm {
+  background: #7a6330;
+}
+
+.xv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 12px;
+  color: var(--xs-muted);
+}
+.xv-stats b {
+  color: var(--xs-text);
+}
+.xv-stats--weak b {
+  color: var(--xs-bad);
+}
+
+/* Posts */
+.xv-posts {
+  gap: 8px;
+}
+.xv-fores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.xv-fore {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--xs-line);
+  border-left-width: 5px;
+  background: var(--xs-surface);
+  font-size: 13px;
+}
+.xv-fore__kind {
+  font-weight: 700;
+}
+.xv-fore--safe {
+  border-color: var(--xs-ok);
+}
+.xv-fore--safe .xv-fore__kind {
+  color: var(--xs-ok);
+}
+.xv-fore--maybe {
+  border-color: var(--xv-warn);
+}
+.xv-fore--maybe .xv-fore__kind {
+  color: var(--xv-warn);
+}
+.xv-fore--lost {
+  border-color: var(--xs-bad);
+}
+.xv-fore--lost .xv-fore__kind {
+  color: var(--xs-bad);
+}
+.xv-fore--hidden {
+  border-style: dashed;
+}
+.xv-deck {
+  position: relative;
+  padding: 6px 6px 8px;
+}
+.xv-hull {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.xv-hull__body {
+  fill: var(--xs-ridge);
+  opacity: 0.55;
+}
+.xv-hull__mast {
+  fill: var(--xs-ridge);
+}
+.xv-hull__sail {
+  fill: var(--xs-line);
+}
+.xv-slots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.xv-slot {
+  grid-column: span 2;
+  min-width: 0;
+  min-height: 58px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--xs-muted);
+  background: color-mix(in srgb, var(--xs-surface) 90%, transparent);
+  font-size: 12px;
+  cursor: pointer;
+}
+.xv-slots--2 .xv-slot,
+.xv-slots--5 .xv-slot:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.xv-slot--on {
+  border: 2px solid var(--xs-ok);
+}
+.xv-slot--ready {
+  border: 2px dashed var(--xs-accent);
+}
+.xv-slot__name {
+  font-weight: 700;
+  font-size: 14px;
+}
+.xv-slot__who {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 22px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.xv-slot__sum {
+  color: var(--xs-muted);
+  white-space: nowrap;
+}
+.xv-slot__sum b {
+  color: var(--xs-text);
+}
+.xv-hint {
+  min-height: 20px;
+}
+.xv-crew {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.xv-hand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 10px;
+  border: 2px solid var(--xs-line);
+  background: var(--xs-surface);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+.xv-hand--on {
+  border-color: var(--xs-ok);
+}
+.xv-hand--sel {
+  border-color: var(--xs-accent);
+  box-shadow: 0 0 0 2px var(--xs-accent);
+}
+.xv-hand__head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.xv-hand__head > span:last-child {
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.xv-hand .xv-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 4px;
+}
+
+/* Voyage and scenes */
+.xs-member .xs-face {
+  flex: none;
+}
+.xv-roster .xs-member {
+  max-width: none;
+}
+.xv-score {
+  font-size: 14px;
+}
+.xs-card__text .xs-member__face {
+  vertical-align: middle;
+}
+.xv-seabox .xs-card {
+  cursor: default;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+}
+.xv-story b {
+  font-size: 18px;
+}
+.xv-rating {
+  font-size: 30px;
+  letter-spacing: 2px;
+}
