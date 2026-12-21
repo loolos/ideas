@@ -1109,3 +1109,36 @@ button {
   align-items: center;
   gap: 8px;
 }
+
+.xs-levy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.xs-awards {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.xs-award {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--xs-surface);
+  border: 1px solid var(--xs-line);
+  min-width: 0;
+}
+.xs-award__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xs-back {
+  align-self: flex-start;
+  min-height: 40px;
+  font-size: 14px;
+}
