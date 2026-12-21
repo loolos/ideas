@@ -87,6 +87,7 @@ export const ch14: Chapter = {
       en: { prompt: 'The last Tudor monarch has died without a written will. Who gets the crown of England?', history: 'That morning the Privy Council in London proclaimed James VI of Scotland as James I of England, without opposition. Everyone chose to ignore Henry VIII’s will.' },
     },
     { k: 'owner', who: 'james6' },
+    { k: 'nick', who: 'james6', at: '1603-03-24' },
     { k: 'say', who: 'robertCecil', to: 'james6', text: '陛下，英格兰枢密院已经宣布您为国王。一切按计划进行。', en: { text: 'Your Majesty, the English Privy Council has proclaimed you king. Everything is going to plan.' } },
     { k: 'say', who: 'james6', to: 'robertCecil', text: '辛苦了，我的小猎犬。我这就南下。', tag: '史实', note: '詹姆斯给身材矮小的塞西尔起了外号「我的小猎犬」，信里常这样称呼他。', en: { text: 'Well done, my little beagle. I’m heading south.', note: 'James nicknamed the short Cecil “my little beagle” and often called him that in letters.' } },
     { k: 'say', who: 'arbella', to: 'james6', text: '……恭喜堂兄。', en: { text: '…Congratulations, cousin.' } },

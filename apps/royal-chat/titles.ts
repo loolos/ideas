@@ -205,7 +205,7 @@ const TITLE_EN: Record<string, string> = {
 };
 
 /** A date as a fractional year, so "1461 年 3 月 4 日" and "1461-03-04" compare. */
-function toYear(y: number, m = 1, d = 1): number {
+export function toYear(y: number, m = 1, d = 1): number {
   return y + (m - 1) / 12 + (d - 1) / 372;
 }
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { getLang, type Lang } from './i18n';
+import { NAMES } from './names';
 import { ALL_PEOPLE } from './people';
 import { PEOPLE_EN } from './people-en';
 
@@ -34,12 +35,25 @@ const ALIASES_EN: Record<string, string> = {
   'Richard of Gloucester': 'richard3',
   'Lord Darnley': 'darnley',
   'the Kingmaker': 'warwick',
+  'Dauphin Louis': 'grandDauphin',
 };
+
+/** Earlier names (纳瓦拉的亨利) link too, when only one person ever bore them and they are not a bare "prince". */
+function addEarlierNames(keys: Record<string, string>, col: 1 | 2) {
+  const count: Record<string, number> = {};
+  for (const list of Object.values(NAMES)) for (const e of list) count[e[col]] = (count[e[col]] ?? 0) + 1;
+  for (const [id, list] of Object.entries(NAMES))
+    for (const e of list) {
+      const n = e[col];
+      if (count[n] === 1 && !(n in keys) && !/王子|公主|Prince|Lady/.test(n)) keys[n] = id;
+    }
+}
 
 function buildKeys(lang: Lang): Record<string, string> {
   const keys: Record<string, string> = {};
   if (lang === 'en') {
     for (const [id, p] of Object.entries(PEOPLE_EN)) keys[p.name] = id;
+    addEarlierNames(keys, 2);
     for (const [k, v] of Object.entries(ALIASES_EN)) keys[k] = v;
     return keys;
   }
@@ -47,6 +61,7 @@ function buildKeys(lang: Lang): Record<string, string> {
     // Skip names with a bracketed qualifier; they never appear like that in text.
     if (!p.name.includes('（')) keys[p.name] = p.id;
   }
+  addEarlierNames(keys, 1);
   for (const [k, v] of Object.entries(ALIASES)) keys[k] = v;
   return keys;
 }

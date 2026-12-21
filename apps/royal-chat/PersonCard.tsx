@@ -3,8 +3,9 @@ import { FamilyGraph } from './FamilyGraph';
 import { CHAPTERS } from './chapters';
 import { chapterPeople } from './engine';
 import { relationSentence } from './kinship';
-import { t } from './i18n';
+import { getLang, t } from './i18n';
 import { dynastyLabel, person, textOf } from './people';
+import { NAMES } from './names';
 
 interface Props {
   id: string;
@@ -30,6 +31,17 @@ export function PersonCard({ id, owner, onOpen, onTree, onClose }: Props) {
           <div className="rc-card__names">
             <div className="rc-card__name">{tx.name}</div>
             {p.orig !== tx.name && <div className="rc-card__orig">{p.orig}</div>}
+            {NAMES[id] && (
+              <div className="rc-card__orig">
+                {NAMES[id].map(([from, zh, en], i) => (
+                  <span key={i}>
+                    {i > 0 && ' → '}
+                    {getLang() === 'en' ? en : zh}
+                    {from && ` (${from.slice(0, 4)})`}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="rc-card__meta">
               <span className={`rc-dyn-chip rc-dyn-${p.dynasty}`}>{dynastyLabel(p.dynasty)}</span>
               <span>
