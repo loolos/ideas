@@ -1,4 +1,4 @@
-import { CREW, KIND_NAME, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
+import { CREW, KIND_NAME, KIN_PAY, KIN_PORTS, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
 import { PAIRS, PERSONALS, type PairId } from './cards';
 import { mustRest, skill, type Game } from './engine';
 
@@ -33,6 +33,11 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
             ))}
           </div>
           {id === 'joao' && <div>船上有他，货舱多装 1 份。</div>}
+          {id === 'sofia' && (
+            <div>
+              船上有她，{KIN_PORTS.map((k) => PORTS[k].name).join('和')}的卖价 +{KIN_PAY * 100}%，那里有她父亲的熟人。
+            </div>
+          )}
           {game.weak.includes(id) && <div className="xs-bad">还没恢复，这趟能力减半。</div>}
         </div>
         <div>

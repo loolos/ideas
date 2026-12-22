@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { RATINGS, START_MONEY, TRIPS } from './data';
-import { chooseNext, newGame, recruit, sail, settlePersonal, type Game } from './engine';
+import { chooseNext, newGame, recruit, refresh, sail, settlePersonal, type Game } from './engine';
 import { Choose, PortView } from './PortView';
 import { PostsView } from './PostsView';
 import { Voyage } from './Voyage';
@@ -16,7 +16,8 @@ const ratingOf = (n: number) => RATINGS.find((r) => n >= r.min)!;
 
 /** Level 2 「圣马可商船」. `tabs` is the level picker, shown only on the cover. */
 export default function Venice({ storage, tabs, started, setStarted }: { storage: AppStorage; tabs: ReactNode; started: boolean; setStarted: (v: boolean) => void }) {
-  const [game, setGame] = usePersistentState<Game | null>(storage, 'venice-game-v1', null);
+  const [saved, setGame] = usePersistentState<Game | null>(storage, 'venice-game-v1', null);
+  const game = useMemo(() => saved && refresh(saved), [saved]);
   const [best, setBest] = usePersistentState<Best | null>(storage, 'venice-best-v1', null);
 
   const start = () => {
