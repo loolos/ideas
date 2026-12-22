@@ -89,17 +89,17 @@ export interface Personal {
 }
 export const PERSONALS: Personal[] = [
   { id: 'luka-V', who: 'luka', port: 'V', name: '同乡会来人', text: '达尔马提亚同乡会的水手听说卢卡回来了，拎着工具箱就上了船。', effect: '船上破损全部免费修好；没有破损，他就跟着练了几天，体力 +1。', history: '史实：威尼斯的达尔马提亚移民刚刚获准成立自己的兄弟会，会员多是水手和工人。' },
-  { id: 'luka-C', who: 'luka', port: 'C', name: '弟弟的忌日', text: '卢卡在酒馆喝倒了。今天是他弟弟落海的日子。', options: ['请全船陪他喝，付 40 杜卡特。他胆识 +1', '让他自己待着。下一趟他只算半份'], cost: 40 },
+  { id: 'luka-C', who: 'luka', port: 'C', name: '弟弟的忌日', text: '卢卡在酒馆喝倒了。今天是他弟弟落海的日子。', options: ['请全船陪他喝，付 40 杜卡特。他胆识 +1', '让他自己待着。下一趟他能力减半'], cost: 40 },
   { id: 'manoli-C', who: 'manoli', port: 'C', name: '马诺利回家', text: '女儿躲在门后，差点没认出他。邻居搬来几桶酒，说是自家人的价钱。', effect: '这次靠港，甜酒便宜两成。', history: '史实：克里特的甜酒当时远销整个地中海，一直卖到英国。' },
   { id: 'manoli-K', who: 'manoli', port: 'K', name: '一张旧海图', text: '一位老领航员眼睛花了，把用了一辈子的海图送给马诺利。', effect: '马诺利知识 +1。' },
   { id: 'stefan-V', who: 'stefan', port: 'V', name: '替家乡募捐', text: '有人在广场上替阿尔巴尼亚的抵抗军募捐。斯特凡站着听了很久。', options: ['捐 60 杜卡特。他胆识 +1', '不捐。没有变化'], cost: 60, history: '史实：斯坎德培带领阿尔巴尼亚人抵抗奥斯曼二十多年，克鲁亚几次被围都没有失守。' },
-  { id: 'stefan-K', who: 'stefan', port: 'K', from: 7, name: '城头换了旗', text: '斯特凡看着城头的旗子，说什么也不肯下船。', effect: '下一趟他只算半份，之后胆识 +1。' },
+  { id: 'stefan-K', who: 'stefan', port: 'K', from: 7, name: '城头换了旗', text: '斯特凡看着城头的旗子，说什么也不肯下船。', effect: '下一趟他能力减半，之后胆识 +1。' },
   { id: 'jacob-A', who: 'jacob', port: 'A', name: '老师还在', text: '老医生头发全白了，还记得雅各布背错的那一页。两人谈了一夜，临走他塞来一箱药。', effect: '下一次疫病自动挡住。' },
   { id: 'jacob-T', who: 'jacob', port: 'T', name: '港务官的孩子', text: '港务官的孩子烧了三天，雅各布守了两夜，烧退了。', effect: '港务官写了一封信，下一次海关自动挡住。' },
-  { id: 'bene-V', who: 'bene', port: 'V', name: '债主堵在码头', text: '三个债主站在跳板下面，说今天不还钱，谁也别想走。', options: ['替他还 80 杜卡特。他口才 +1', '帮他躲起来。下一趟他只算半份'], cost: 80 },
+  { id: 'bene-V', who: 'bene', port: 'V', name: '债主堵在码头', text: '三个债主站在跳板下面，说今天不还钱，谁也别想走。', options: ['替他还 80 杜卡特。他口才 +1', '帮他躲起来。下一趟他能力减半'], cost: 80 },
   { id: 'bene-A', who: 'bene', port: 'A', name: '叔父的旧友', text: '威尼斯领事一听他的姓，就让人多摆一副餐具。', effect: '领事打了招呼，下一次海关难度 −4。', history: '史实：威尼斯在亚历山大港有自己的商馆和领事，替本国商人和苏丹的官员打交道。' },
   { id: 'sofia-C', who: 'sofia', port: 'C', name: '收抄本的人', text: '有人替枢机主教贝萨里翁收希腊抄本，一眼看中了索菲亚的箱子。', options: ['卖一卷，得 120 杜卡特', '只借给他们抄。她口才 +1'], history: '史实：贝萨里翁四处收购希腊抄本，买不到的就请人抄写。他的藏书后来成了威尼斯圣马可图书馆的底子。' },
-  { id: 'sofia-K', who: 'sofia', port: 'K', from: 7, name: '父亲的旧居', text: '门牌还在，屋里已经住了别人。新住户把一包旧纸还给了她。', effect: '下一趟她只算半份，之后全船知识合计 +1。' },
+  { id: 'sofia-K', who: 'sofia', port: 'K', from: 7, name: '父亲的旧居', text: '门牌还在，屋里已经住了别人。新住户把一包旧纸还给了她。', effect: '下一趟她能力减半，之后全船知识合计 +1。' },
   { id: 'joao-T', who: 'joao', port: 'T', name: '黄金从哪儿来', text: '若昂和沙漠商队的人比画了半天，问清楚了金砂在路上换过几次手。', effect: '这次靠港，金砂便宜一成半。', history: '史实：西非的黄金靠骆驼商队穿过撒哈拉，运到北非的港口。' },
   { id: 'joao-A', who: 'joao', port: 'A', name: '印度洋的季风', text: '一个从红海来的水手用豆子摆出海岸线，告诉若昂那边的风半年换一次方向。', effect: '若昂知识 +1。他把豆子的样子画了下来。', history: '史实：阿拉伯和印度水手早就靠季风往返印度洋。' },
 ];

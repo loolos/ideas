@@ -66,7 +66,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   const pos = along(line, t);
   const seen = steps.slice(0, open ? i + 1 : i);
   const now = seen.length ? seen[seen.length - 1].now : { money: start.money, cargo: start.used, damage: game.damage - game.repair, down: [] };
-  const outcome = card?.ask && fight !== null ? (fight ? '两人打了一架，下一趟只算半份，之后体力各 +1' : '你把两个人拉开了，没有变化') : card?.outcome;
+  const outcome = card?.ask && fight !== null ? (fight ? '两人打了一架，下一趟能力减半，之后体力各 +1' : '你把两个人拉开了，没有变化') : card?.outcome;
 
   return (
     <div className="xs-travel">
