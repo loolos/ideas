@@ -1,4 +1,4 @@
-import { CREW, GOODS, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Kind, type Stat } from './data';
+import { CREW, GOODS, KIND_NAME, PORTS, ROUGH_UP, STATS, STAT_NAME, type CrewId, type Kind, type Stat } from './data';
 import type { Game, Note } from './engine';
 import type { News } from './news';
 
@@ -24,7 +24,7 @@ export function NewsBox({ news }: { news: News }) {
   if (news.buy) fx.push({ text: `${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, good: news.buy[1] < 1 });
   if (news.all) fx.push({ text: news.all > 1 ? `所有卖价 ${pc(news.all)}` : `关税加重，所有卖价 ${pc(news.all)}`, good: news.all > 1 });
   if (news.rare) fx.push({ text: `珍稀货：${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, good: true });
-  if (news.risk) fx.push({ text: `去的路上多一张${KIND_NAME[news.risk]}`, good: false });
+  if (news.risk) fx.push({ text: `去的路上多一张${KIND_NAME[news.risk]}，难度 +${ROUGH_UP}`, good: false });
   return (
     <span className="xv-news">
       <span>

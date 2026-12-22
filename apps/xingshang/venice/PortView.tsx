@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, isBusy, roughWhy, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, isBusy, roughAt, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -14,7 +14,7 @@ import { KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
 
 export function EraBox({ game }: { game: Game }) {
   const e = eraOf(game.trip);
-  const rough = openPorts(game).filter((p) => roughWhy(game, p));
+  const rough = openPorts(game).filter((p) => roughAt(game, p));
   return (
     <div className="xs-situ">
       <div className="xs-situ__head">
@@ -27,7 +27,7 @@ export function EraBox({ game }: { game: Game }) {
       <div className="xs-ok">{e.tip}</div>
       {rough.length > 0 && (
         <div className="xs-bad">
-          险路：去{rough.map((p) => PORTS[p].name).join('、')}，难度 +{ROUGH_UP}，卖价 +{ROUGH_PAY * 100}%
+          险路：{rough.map((p) => `去${PORTS[p].name}，${roughAt(game, p)!.kinds.map((k) => KIND_NAME[k]).join('、')}难度 +${ROUGH_UP}`).join('；')}。那里卖价 +{ROUGH_PAY * 100}%
         </div>
       )}
       <div className="xs-small xs-muted">史实：{e.history}</div>
@@ -287,7 +287,7 @@ function Worth({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }
 
 export function Choose({ game, storage, onBack, onPick }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void }) {
   const { cargo, used } = plan(game);
-  const guide = useGuides(storage, chooseGuides(game.trip >= NEWS_FROM, openPorts(game).some((p) => roughWhy(game, p))));
+  const guide = useGuides(storage, chooseGuides(game.trip >= NEWS_FROM, openPorts(game).some((p) => roughAt(game, p))));
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
@@ -308,7 +308,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
           const why = closedReason(game, p);
           const r = ROUTES[routeKey(game.at, p)];
           const n = game.forecast[p]?.length ?? 0;
-          const danger = roughWhy(game, p);
+          const danger = roughAt(game, p);
           return (
             <div key={p} className="xv-stop">
               <button type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
@@ -321,9 +321,9 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                     {danger && (
                       <span className="xv-rough">
                         <span>
-                          <b>险路</b> {danger}
+                          <b>险路</b> {danger.why}
                         </span>
-                        <span className="xs-bad">路上所有风险难度 +{ROUGH_UP}</span>
+                        <span className="xs-bad">{danger.kinds.map((k) => KIND_NAME[k]).join('、')}难度 +{ROUGH_UP}，其他照常</span>
                         <span className="xs-ok">到那里所有卖价 +{ROUGH_PAY * 100}%</span>
                       </span>
                     )}

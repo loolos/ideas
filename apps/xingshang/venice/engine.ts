@@ -155,8 +155,13 @@ function weights(trip: number, from: PortId, to: PortId): Record<Kind, number> {
   return base;
 }
 
-/** Why the voyage to this port is a rough, better paid one in these times, if it is. */
-export const roughWhy = (g: Game, to: PortId): string | undefined => eraOf(g.trip).rough?.[to];
+/** What makes the voyage to this port a rough, better paid one in these times, if it is. */
+export const roughAt = (g: Game, to: PortId) => eraOf(g.trip).rough?.[to];
+/** The kinds that are harder than usual on the way to this port, because of the times or of what happens there. */
+export function harderKinds(g: Game, to: PortId): Kind[] {
+  const news = newsAt(g, to)?.risk;
+  return [...new Set([...(roughAt(g, to)?.kinds ?? []), ...(news ? [news] : [])])];
+}
 /** A voyage with many events is worth a warning before choosing it. */
 export const isBusy = (g: Game, to: PortId) => (g.forecast[to]?.length ?? 0) >= MANY_CARDS;
 
@@ -205,17 +210,20 @@ function rollNews(g: Game, r: () => number) {
 function makeForecasts(g: Game, r: () => number): Game['forecast'] {
   const out: Game['forecast'] = {};
   for (const to of openPorts(g)) {
-    let extra = newsAt(g, to)?.risk;
-    const n = (g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards) + (extra ? 1 : 0);
+    const news = newsAt(g, to)?.risk;
+    const harder = harderKinds(g, to);
+    const rough = roughAt(g, to);
+    // Troubles that are sure to come: the one in the port's news, on top of the usual number, and one that makes the route rough.
+    const sure = [...(news ? [news] : []), ...(rough ? [pickOne(r, rough.kinds)] : [])];
+    const n = (g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards) + (news ? 1 : 0);
     const wt = weights(g.trip, g.at, to);
     const list: Forecast[] = [];
     const used = new Set<string>();
     if (g.trip === 6 && g.at === 'K') list.push({ card: GOLDEN_HORN.id, kind: 'gun', diff: 18, hidden: false });
     while (list.length < n) {
       let kind: Kind = 'nav';
-      if (extra) {
-        kind = extra;
-        extra = undefined;
+      if (sure.length) {
+        kind = sure.shift()!;
       } else if (g.trip === 3 && !list.length) kind = 'gun';
       else {
         let x = r() * KINDS.reduce((a, k) => a + wt[k], 0);
@@ -241,7 +249,7 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
       used.add(card.id);
       const { lo, hi } = DIFFICULTY(g.trip, kind);
-      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (roughWhy(g, to) ? ROUGH_UP : 0), hidden: false });
+      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (harder.includes(kind) ? ROUGH_UP : 0), hidden: false });
     }
     if (g.trip >= 4) list[list.length - 1].hidden = true;
     out[to] = list;
@@ -281,7 +289,7 @@ export function range(g: Game, f: Forecast): [number, number] {
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
   const cut = f.kind === 'scr' && g.consul ? 4 : 0;
   // Saves from before the difficulty was lowered may hold a higher forecast.
-  const mid = Math.min(f.diff, hi + (eraOf(g.trip).rough ? ROUGH_UP : 0)) - cut;
+  const mid = Math.min(f.diff, hi + ROUGH_UP) - cut;
   return [mid - spread, mid + spread];
 }
 export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' | 'maybe' | 'lost' {
@@ -363,7 +371,7 @@ export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ leng
 export function quote(g: Game, p: PortId, good: GoodId): number | null {
   const base = GOODS[good].sell[p];
   if (!base) return null;
-  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (roughWhy(g, p) ? 1 + ROUGH_PAY : 1) * newsSell(newsAt(g, p), good));
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (roughAt(g, p) ? 1 + ROUGH_PAY : 1) * newsSell(newsAt(g, p), good));
 }
 
 export interface Plan {
@@ -709,7 +717,7 @@ export function sail(g0: Game): Voyage {
   g.weak = [...down];
   if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟能力减半` });
   g.here = here;
-  g.roughHere = !!roughWhy(g, to);
+  g.roughHere = !!roughAt(g, to);
   g.deal = undefined;
   for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
   g.market = g.nextMarket;
