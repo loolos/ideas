@@ -436,3 +436,79 @@
   font-size: 30px;
   letter-spacing: 2px;
 }
+
+/* Port news and crew growth */
+.xv-news {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+.xv-news b {
+  color: var(--xs-accent);
+}
+.xv-hand__skill {
+  color: var(--xs-muted);
+  white-space: nowrap;
+}
+.xv-hand__skill b {
+  color: var(--xs-ok);
+}
+.xv-skill {
+  display: block;
+}
+.xv-stat--up b,
+.xv-stat__up {
+  color: var(--xs-ok);
+}
+/* No room for the arrow on the small cards; the green number says it. */
+.xv-hand .xv-stat__up {
+  display: none;
+}
+
+/* Crew details under the cards */
+.xv-crew .xv-berth {
+  grid-column: auto;
+}
+.xv-crew .xv-hand {
+  flex: 1;
+}
+.xv-person {
+  grid-column: 1 / -1;
+}
+.xv-person strong {
+  font-weight: 700;
+}
+.xv-person__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.xv-person__post {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.xv-person__post > :first-child {
+  min-width: 96px;
+}
+.xv-person__post > :last-child {
+  font-size: 13px;
+}
+.xv-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.xv-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--xs-muted);
+}
+.xv-pip--on {
+  border-color: var(--xs-ok);
+  background: var(--xs-ok);
+}

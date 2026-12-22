@@ -6,12 +6,14 @@ export type CrewId = 'luka' | 'manoli' | 'stefan' | 'jacob' | 'bene' | 'sofia' |
 export type Post = 'nav' | 'bos' | 'gun' | 'scr' | 'doc';
 /** What a card threatens. 'calm' (no wind, leaks) has no post of its own. */
 export type Kind = Post | 'calm';
-export type GoodId = 'cloth' | 'copper' | 'wine' | 'cheese' | 'pepper' | 'incense' | 'silk' | 'fur' | 'gold' | 'leather';
+export type GoodId = 'cloth' | 'copper' | 'wine' | 'cheese' | 'pepper' | 'incense' | 'silk' | 'fur' | 'gold' | 'leather' | 'glass' | 'icon' | 'porcelain' | 'book' | 'feather';
 
 export const TRIPS = 10;
 export const START_MONEY = 300;
 export const SHOP_INCOME = 20;
 export const MAX_BUY = 4;
+/** Rare goods come in ones and twos. */
+export const MAX_RARE = 2;
 export const REPAIR_COST = 40;
 export const MAX_DAMAGE = 3;
 export const MAX_POSTED = 3;
@@ -68,6 +70,8 @@ export interface Good {
   from: PortId;
   buy: number;
   sell: Partial<Record<PortId, number>>;
+  /** Only on sale when the port's news says so. */
+  rare?: boolean;
 }
 export const GOODS: Record<GoodId, Good> = {
   cloth: { id: 'cloth', name: '呢绒', from: 'V', buy: 40, sell: { C: 62, A: 70, K: 60, T: 76 } },
@@ -80,6 +84,11 @@ export const GOODS: Record<GoodId, Good> = {
   fur: { id: 'fur', name: '毛皮', from: 'K', buy: 35, sell: { V: 56, C: 50, A: 62, T: 50 } },
   gold: { id: 'gold', name: '金砂', from: 'T', buy: 100, sell: { V: 146, C: 132, A: 150, K: 140 } },
   leather: { id: 'leather', name: '皮革', from: 'T', buy: 45, sell: { V: 62, C: 60, A: 84, K: 74 } },
+  glass: { id: 'glass', name: '水晶玻璃', from: 'V', buy: 130, sell: { C: 195, A: 235, K: 225, T: 230 }, rare: true },
+  icon: { id: 'icon', name: '圣像画', from: 'C', buy: 110, sell: { V: 200, K: 180 }, rare: true },
+  porcelain: { id: 'porcelain', name: '中国瓷器', from: 'A', buy: 150, sell: { V: 265, C: 210, K: 245, T: 220 }, rare: true },
+  book: { id: 'book', name: '希腊手稿', from: 'K', buy: 140, sell: { V: 270, C: 215 }, rare: true },
+  feather: { id: 'feather', name: '鸵鸟羽毛', from: 'T', buy: 120, sell: { V: 220, C: 175, K: 205 }, rare: true },
 };
 export const GOOD_IDS = Object.keys(GOODS) as GoodId[];
 
@@ -167,8 +176,8 @@ export const DIFFICULTY = (trip: number): { lo: number; hi: number; spread: numb
   trip <= 3 ? { lo: 11, hi: 15, spread: 1 } : trip <= 6 ? { lo: 15, hi: 22, spread: 2 } : { lo: 18, hi: 26, spread: 2 };
 
 export const RATINGS = [
-  { min: 2400, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
-  { min: 1600, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
-  { min: 750, name: '老练船长', text: '没有发大财，但船在，人也在。' },
+  { min: 2700, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
+  { min: 1800, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
+  { min: 850, name: '老练船长', text: '没有发大财，但船在，人也在。' },
   { min: 0, name: '勉强靠岸', text: '十趟下来，钱袋和出发时差不多轻。海总是有下一次的。' },
 ];

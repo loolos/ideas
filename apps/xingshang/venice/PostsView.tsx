@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { CREW, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, type CrewId, type Post } from './data';
 import { assign, expBonus, mainRisks, maxPosted, mustRest, outlook, postOf, postsOpen, range, total, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { POST_HEADS, POST_STORIES } from './stories';
+import { CrewAbout } from './CrewAbout';
 import { Face, StatLine } from './parts';
 
 const LOOK = { safe: '稳过', maybe: '看运气', lost: '挡不住' } as const;
@@ -114,6 +115,10 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const [sel, setSel] = useState<CrewId | null>(null);
   const [hint, setHint] = useState('');
   const [about, setAbout] = useState<Post | null>(null);
+  const [person, setPerson] = useState<CrewId | null>(null);
+  // The open panel takes a full row, right under the row its card is in.
+  const openAt = person ? game.team.indexOf(person) : -1;
+  const panelAfter = openAt < 0 ? -1 : Math.min(game.team.length - 1, openAt - (openAt % 3) + 2);
   // 0: nothing read yet, 1: the basics, 2: also the trip 4 rules.
   const [read, setRead] = usePersistentState(storage, 'venice-posts-guide-v1', 0);
   const [guide, setGuide] = useState<'basic' | 'more' | null>(read < 1 ? 'basic' : read < 2 && game.trip >= 4 ? 'more' : null);
@@ -209,26 +214,40 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : '全船能力相加。遇到岗位防的风险，在岗的人能力×2。')}
       </p>
       <div className="xv-crew">
-        {game.team.map((c) => {
+        {game.team.map((c, i) => {
           const post = postOf(game.posts, c);
           const weak = game.weak.includes(c);
           const rest = mustRest(game, c);
           const second = !rest && !!game.streak?.[c];
           return (
-            <button key={c} type="button" className={sel === c ? 'xv-hand xv-hand--sel' : post ? 'xv-hand xv-hand--on' : rest ? 'xv-hand xv-hand--rest' : 'xv-hand'} aria-pressed={sel === c} onClick={() => tapHand(c)}>
-              <span className="xv-hand__head">
-                <Face id={c} size={26} badge={weak ? '半' : undefined} />
-                <span>
-                  <b>{CREW[c].name}</b>
-                  <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : rest ? '这趟歇' : '水手'}</span>
-                </span>
-              </span>
-              <StatLine stats={game.stats[c]} weak={weak} />
-              {second && <span className="xv-hand__streak">上趟在岗</span>}
-            </button>
+            <Fragment key={c}>
+              <div className="xv-berth">
+                <button type="button" className={sel === c ? 'xv-hand xv-hand--sel' : post ? 'xv-hand xv-hand--on' : rest ? 'xv-hand xv-hand--rest' : 'xv-hand'} aria-pressed={sel === c} onClick={() => tapHand(c)}>
+                  <span className="xv-hand__head">
+                    <Face id={c} size={26} badge={weak ? '半' : undefined} />
+                    <span>
+                      <b>{CREW[c].name}</b>
+                      <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : rest ? '这趟歇' : '水手'}</span>
+                    </span>
+                  </span>
+                  <StatLine stats={game.stats[c]} weak={weak} base={CREW[c].stats} />
+                  {POSTS.filter((x) => expBonus(game, c, x.id)).map((x) => (
+                    <span key={x.id} className="xv-hand__skill">
+                      {x.name} <b>+{expBonus(game, c, x.id)}</b>
+                    </span>
+                  ))}
+                  {second && <span className="xv-hand__streak">上趟在岗</span>}
+                </button>
+                <button type="button" className="xv-berth__more" aria-expanded={person === c} aria-controls="xv-crew-about" aria-label={`${CREW[c].name}的详情`} onClick={() => setPerson(person === c ? null : c)}>
+                  {person === c ? '收起 ▴' : '详情 ▾'}
+                </button>
+              </div>
+              {i === panelAfter && person && <CrewAbout game={game} id={person} />}
+            </Fragment>
           );
         })}
       </div>
+      {game.trip > 1 && <p className="xs-small xs-muted">在同一个岗位干满 2 趟，以后在这个岗位合计 +1，满 5 趟 +2。绿色数字是涨过的能力。</p>}
       {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
       {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟能力减半。</p>}
       <button type="button" className="xs-btn xs-btn--small" onClick={() => setGuide('basic')}>

@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, MAX_BUY, PORTS, PORT_IDS, POSTS, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, openPorts, plan, planOk, quote, scarceHere, scarceNext, sellPrice, sellTotal, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, scarceHere, scarceNext, sellPrice, sellTotal, skill, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
-import { KindChip, Notes, StatLine, VoyageLog, Face } from './parts';
+import { NEWS_FROM } from './news';
+import { KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
 
 export function EraBox({ game }: { game: Game }) {
   const e = eraOf(game.trip);
@@ -83,6 +84,11 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
       )}
       <Notes notes={game.notes} />
       <EraBox game={game} />
+      {newsHere(game) && (
+        <div className="xs-note">
+          <NewsBox news={newsHere(game)!} />
+        </div>
+      )}
       {scarceHere(game) > 0 && <p className="xs-note">你有一阵子没来，这里缺货，各种货的卖价高 {Math.round(scarceHere(game) * 100)}%。</p>}
       {(game.here.all !== 1 || game.here.good) && (
         <p className="xs-note">
@@ -128,13 +134,13 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
 
       <h3>买货</h3>
       <div className="xs-list">
-        {port.goods.map((k) => {
+        {onSale(game).map((k) => {
           const n = game.buy[k] ?? 0;
           return (
             <div key={k} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  {name(k)} <span className="xs-muted">买 {buyPrice(game, k)}</span>
+                  {name(k)} {GOODS[k].rare && <span className="xs-chip xs-chip--lux xs-nowrap">珍稀 · 最多 {maxBuy(k)} 份</span>} <span className="xs-muted">买 {buyPrice(game, k)}</span>
                   {game.deal?.good === k && <span className="xs-ok xs-small"> 熟人价</span>}
                 </div>
                 <Quotes game={game} good={k} />
@@ -145,7 +151,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
           );
         })}
       </div>
-      <p className="xs-small xs-muted">小字是各港下一趟的行情，绿色最高。每种货一次最多买 4 份。</p>
+      <p className="xs-small xs-muted">小字是各港下一趟的行情，绿色最高。普通货一次最多买 {MAX_BUY} 份。</p>
 
       {game.damage > 0 && (
         <div className="xs-good">
@@ -198,7 +204,17 @@ function CrewList({ game }: { game: Game }) {
           <Face id={c} badge={game.weak.includes(c) ? '半' : undefined} />
           <span>
             <b>{CREW[c].name}</b> <span className="xs-muted xs-small">{CREW[c].role}</span>
-            <StatLine stats={game.stats[c]} weak={game.weak.includes(c)} />
+            <StatLine stats={game.stats[c]} weak={game.weak.includes(c)} base={CREW[c].stats} />
+            {POSTS.filter((x) => game.exp[c]?.[x.id]).map((x) => {
+              const n = game.exp[c]![x.id]!;
+              const { bonus, next } = skill(n);
+              return (
+                <span key={x.id} className="xs-small xs-ok xv-skill">
+                  {x.name}干过 {n} 趟{bonus > 0 && `，合计 +${bonus}`}
+                  {next && `，满 ${next} 趟 +${bonus + 1}`}
+                </span>
+              );
+            })}
             <span className="xs-small">{CREW[c].bio}</span>
           </span>
         </div>
@@ -244,7 +260,7 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
       <div className="xv-map">
         <SeaMap still here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
       </div>
-      <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。几趟没去的港口会缺货涨价。</p>
+      <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。几趟没去的港口会缺货涨价。{game.trip >= NEWS_FROM && '近况的影响已经算进估价。'}</p>
       <div className="xs-list">
         {others.map((p) => {
           const why = closedReason(game, p);
@@ -265,6 +281,7 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
                         <KindChip key={k} kind={k} />
                       ))}
                     </span>
+                    {newsAt(game, p) ? <NewsBox news={newsAt(game, p)!} /> : game.trip >= NEWS_FROM && <span className="xs-small xs-muted">近来没什么大事</span>}
                     {scarceNext(game, p) > 0 && <span className="xs-small xs-ok">你有一阵子没去，卖价涨了 {Math.round(scarceNext(game, p) * 100)}%</span>}
                     <Worth game={game} port={p} cargo={cargo} />
                   </>

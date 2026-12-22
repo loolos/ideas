@@ -1,0 +1,83 @@
+import { CREW, KIND_NAME, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
+import { PAIRS, PERSONALS, type PairId } from './cards';
+import { mustRest, skill, type Game } from './engine';
+
+/** Everything about one of the crew: background, how they have grown, practice at each post, and their stories. */
+export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
+  const p = CREW[id];
+  const now = game.stats[id];
+  const streak = game.streak?.[id] ?? 0;
+  const mine = PERSONALS.filter((e) => e.who === id);
+  const lived = mine.filter((e) => game.donePersonal.includes(e.id));
+  const ahead = [...new Set(mine.filter((e) => !game.donePersonal.includes(e.id)).map((e) => PORTS[e.port].name))];
+  const pairs = (Object.keys(PAIRS) as PairId[]).filter((k) => PAIRS[k].who.includes(id));
+  const other = (k: PairId) => PAIRS[k].who.find((c) => c !== id)!;
+  const met = pairs.filter((k) => game.donePairs.includes(k));
+  const mates = [...new Set(pairs.filter((k) => !game.donePairs.includes(k) && game.team.includes(other(k))).map((k) => CREW[other(k)].name))];
+  return (
+    <div className="xs-good xv-person" id="xv-crew-about">
+      <div className="xs-story">
+        <p>
+          <b>
+            {p.name} · {p.role}
+          </b>
+          {p.bio}
+        </p>
+        <div>
+          <b>能力</b>
+          <div className="xv-person__stats">
+            {STATS.map((s) => (
+              <span key={s}>
+                {STAT_NAME[s]} {now[s] > p.stats[s] ? <>{p.stats[s]} → <strong className="xs-ok">{now[s]}</strong></> : <strong>{now[s]}</strong>}
+              </span>
+            ))}
+          </div>
+          {id === 'joao' && <div>船上有他，货舱多装 1 份。</div>}
+          {game.weak.includes(id) && <div className="xs-bad">还没恢复，这趟能力减半。</div>}
+        </div>
+        <div>
+          <b>岗位熟练</b>
+          {POSTS.map((x) => {
+            const n = game.exp[id]?.[x.id] ?? 0;
+            const { bonus, next } = skill(n);
+            return (
+              <div key={x.id} className="xv-person__post">
+                <span>
+                  {x.name} <span className="xs-muted">防{KIND_NAME[x.id]}</span>
+                </span>
+                <span className="xv-pips" aria-hidden>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <i key={i} className={i <= n ? 'xv-pip xv-pip--on' : 'xv-pip'} />
+                  ))}
+                </span>
+                <span className={bonus ? 'xs-ok' : 'xs-muted'}>
+                  {bonus > 0 && `合计 +${bonus}`}
+                  {bonus > 0 && next && '，'}
+                  {next ? `再干 ${next - n} 趟 +${bonus + 1}` : '，练到头了'}
+                </span>
+              </div>
+            );
+          })}
+          {streak > 0 && game.trip <= TRIPS && (
+            <div className="xs-muted">{mustRest(game, id) ? `连着上岗 ${REST_AFTER} 趟，这趟要歇。` : '上趟在岗，这趟再上岗，下趟就得歇。'}</div>
+          )}
+        </div>
+        <div>
+          <b>经历</b>
+          {lived.map((e) => (
+            <div key={e.id}>
+              {PORTS[e.port].name}：{e.name}
+            </div>
+          ))}
+          {met.map((k) => (
+            <div key={k}>
+              和{CREW[other(k)].name}：{PAIRS[k].name}
+            </div>
+          ))}
+          {ahead.length > 0 && <div className="xs-muted">到{ahead.join('、')}，可能遇上自己的事。</div>}
+          {mates.length > 0 && <div className="xs-muted">和{mates.join('、')}一起出海，可能有故事。</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
