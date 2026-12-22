@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, openPorts, plan, planOk, quote, sellPrice, sellTotal, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, openPorts, plan, planOk, quote, scarceHere, scarceNext, sellPrice, sellTotal, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { PORT_HEADS, STORIES, portStory } from './stories';
@@ -83,6 +83,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
       )}
       <Notes notes={game.notes} />
       <EraBox game={game} />
+      {scarceHere(game) > 0 && <p className="xs-note">你有一阵子没来，这里缺货，各种货的卖价高 {Math.round(scarceHere(game) * 100)}%。</p>}
       {(game.here.all !== 1 || game.here.good) && (
         <p className="xs-note">
           {game.here.all !== 1 && `这次到得${game.here.all > 1 ? '早' : '晚'}，这里的卖价整体${game.here.all > 1 ? '高' : '低'} ${Math.abs(Math.round((game.here.all - 1) * 100))}%。`}
@@ -206,9 +207,30 @@ function CrewList({ game }: { game: Game }) {
   );
 }
 
+/** What the whole hold would fetch at a port: units times the first-unit price. */
+function Worth({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }) {
+  const rows = GOOD_IDS.filter((k) => cargo[k]).map((k) => ({ k, n: cargo[k]!, q: quote(game, port, k) }));
+  if (!rows.length) return <span className="xs-small">舱里没有货</span>;
+  return (
+    <span className="xv-worth">
+      {rows.map(({ k, n, q }) => (
+        <span key={k} className="xv-worth__row">
+          <span>
+            {GOODS[k].name} {q === null ? `${n} 份` : `${q} × ${n}`}
+          </span>
+          <span>{q === null ? '不收' : q * n}</span>
+        </span>
+      ))}
+      <span className="xv-worth__row xv-worth__sum">
+        <span>整船约卖</span>
+        <b>{rows.reduce((a, { n, q }) => a + (q ?? 0) * n, 0)}</b>
+      </span>
+    </span>
+  );
+}
+
 export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => void; onPick: (p: PortId) => void }) {
   const cargo = plan(game).cargo;
-  const held = GOOD_IDS.filter((k) => cargo[k]);
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
@@ -222,6 +244,7 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
       <div className="xv-map">
         <SeaMap still here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
       </div>
+      <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。几趟没去的港口会缺货涨价。</p>
       <div className="xs-list">
         {others.map((p) => {
           const why = closedReason(game, p);
@@ -242,11 +265,8 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
                         <KindChip key={k} kind={k} />
                       ))}
                     </span>
-                    <span className="xs-small">
-                      {held.length
-                        ? held.map((k) => `${GOODS[k].name} ${quote(game, p, k) ?? '不收'}`).join(' · ')
-                        : '舱里没有货'}
-                    </span>
+                    {scarceNext(game, p) > 0 && <span className="xs-small xs-ok">你有一阵子没去，卖价涨了 {Math.round(scarceNext(game, p) * 100)}%</span>}
+                    <Worth game={game} port={p} cargo={cargo} />
                   </>
                 )}
                 <span className="xs-small xs-muted">{PORTS[p].note}</span>
