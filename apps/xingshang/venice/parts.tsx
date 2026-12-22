@@ -1,5 +1,6 @@
-import { CREW, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Kind, type Stat } from './data';
+import { CREW, GOODS, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Kind, type Stat } from './data';
 import type { Game, Note } from './engine';
+import type { News } from './news';
 
 export function Face({ id, size = 40, badge }: { id: CrewId; size?: number; badge?: string }) {
   const p = CREW[id];
@@ -15,13 +16,37 @@ export function Face({ id, size = 40, badge }: { id: CrewId; size?: number; badg
 
 export const KindChip = ({ kind }: { kind: Kind }) => <span className={`xs-chip xv-chip--${kind}`}>{KIND_NAME[kind]}</span>;
 
-/** Four stats in one line; `focus` marks the one that matters right now. */
-export function StatLine({ stats, weak, focus }: { stats: Record<Stat, number>; weak?: boolean; focus?: Stat }) {
+/** A port's news with what it does to trade and the trip there. */
+export function NewsBox({ news }: { news: News }) {
+  const pc = (m: number) => `${m > 1 ? '+' : '−'}${Math.abs(Math.round((m - 1) * 100))}%`;
+  const fx: { text: string; good: boolean }[] = [];
+  if (news.sell) fx.push({ text: `${GOODS[news.sell[0]].name}卖价 ${pc(news.sell[1])}`, good: news.sell[1] > 1 });
+  if (news.buy) fx.push({ text: `${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, good: news.buy[1] < 1 });
+  if (news.all) fx.push({ text: news.all > 1 ? `所有卖价 ${pc(news.all)}` : `关税加重，所有卖价 ${pc(news.all)}`, good: news.all > 1 });
+  if (news.rare) fx.push({ text: `珍稀货：${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, good: true });
+  if (news.risk) fx.push({ text: `去的路上多一张${KIND_NAME[news.risk]}`, good: false });
+  return (
+    <span className="xv-news">
+      <span>
+        <b>近况</b> {news.text}
+      </span>
+      {fx.map((f) => (
+        <span key={f.text} className={f.good ? 'xs-ok' : 'xs-bad'}>
+          {f.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Four stats in one line; `focus` marks the one that matters right now, `base` shows what has grown since the start. */
+export function StatLine({ stats, weak, focus, base }: { stats: Record<Stat, number>; weak?: boolean; focus?: Stat; base?: Record<Stat, number> }) {
   return (
     <span className={weak ? 'xv-stats xv-stats--weak' : 'xv-stats'}>
       {STATS.map((s) => (
-        <span key={s} className={focus === s ? 'xv-stat xv-stat--on' : 'xv-stat'}>
+        <span key={s} className={`xv-stat${focus === s ? ' xv-stat--on' : ''}${base && stats[s] > base[s] ? ' xv-stat--up' : ''}`}>
           {STAT_NAME[s]} <b>{stats[s]}</b>
+          {base && stats[s] > base[s] && <span className="xv-stat__up" aria-label={`涨了 ${stats[s] - base[s]}`}>↑{stats[s] - base[s] > 1 ? stats[s] - base[s] : ''}</span>}
         </span>
       ))}
     </span>

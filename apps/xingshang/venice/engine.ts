@@ -1,9 +1,10 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_POSTED,
+  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
   MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
 } from './data';
+import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
 import { GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
 
 export type Cargo = Partial<Record<GoodId, number>>;
@@ -63,6 +64,10 @@ export interface Game {
   /** Changes to selling prices for this stay only. */
   here: { all: number; good?: GoodId; goodMult?: number };
   deal?: { good: GoodId; mult: number };
+  /** News of the port the ship is in, and of the others as it will stand on the next arrival. `left` counts trips. Missing in older saves. */
+  newsHere?: string;
+  news?: Partial<Table<{ id: string; left: number }>>;
+  newsSeen?: string[];
   forecast: Partial<Table<Forecast[]>>;
   /** Trade being planned; nothing is final until the ship sails. */
   sell: Cargo;
@@ -149,18 +154,50 @@ export function mainRisks(trip: number, from: PortId, to: PortId): Kind[] {
   return ks.filter((k) => wt[k] >= wt[ks[0]] * 0.7).slice(0, 3);
 }
 
+export const newsHere = (g: Game): News | undefined => NEWS_BY_ID[g.newsHere ?? ''];
+export const newsAt = (g: Game, p: PortId): News | undefined => NEWS_BY_ID[g.news?.[p]?.id ?? ''];
+
+/** Let old news run out and new news arrive, for the trip about to start. */
+function rollNews(g: Game, r: () => number) {
+  const old = g.news ?? {};
+  g.news = {};
+  g.newsSeen = [...(g.newsSeen ?? [])];
+  if (g.trip < NEWS_FROM) return;
+  const fits = (n: News) =>
+    g.trip >= (n.from ?? 1) && g.trip <= (n.until ?? TRIPS) &&
+    // Trip 3 promises no losses to a well-posted crew; after the last trip there is nothing left to buy.
+    !(n.risk && g.trip <= 3) && !((n.buy || n.rare) && g.trip >= TRIPS);
+  for (const p of openPorts(g)) {
+    const was = old[p];
+    if (was && was.left > 1 && fits(NEWS_BY_ID[was.id])) {
+      g.news[p] = { ...was, left: was.left - 1 };
+      continue;
+    }
+    if (r() >= NEWS_CHANCE) continue;
+    const list = NEWS.filter((n) => n.port === p && fits(n) && !g.newsSeen!.includes(n.id));
+    if (!list.length) continue;
+    const { id } = pickOne(r, list);
+    g.news[p] = { id, left: int(r, 1, 2) };
+    g.newsSeen.push(id);
+  }
+}
+
 function makeForecasts(g: Game, r: () => number): Game['forecast'] {
   const out: Game['forecast'] = {};
   const { lo, hi } = DIFFICULTY(g.trip);
   for (const to of openPorts(g)) {
-    const n = g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards;
+    let extra = newsAt(g, to)?.risk;
+    const n = (g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards) + (extra ? 1 : 0);
     const wt = weights(g.trip, g.at, to);
     const list: Forecast[] = [];
     const used = new Set<string>();
     if (g.trip === 6 && g.at === 'K') list.push({ card: GOLDEN_HORN.id, kind: 'gun', diff: 18, hidden: false });
     while (list.length < n) {
       let kind: Kind = 'nav';
-      if (g.trip === 3 && !list.length) kind = 'gun';
+      if (extra) {
+        kind = extra;
+        extra = undefined;
+      } else if (g.trip === 3 && !list.length) kind = 'gun';
       else {
         let x = r() * KINDS.reduce((a, k) => a + wt[k], 0);
         for (const k of KINDS) {
@@ -197,9 +234,10 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
 export const postsOpen = (trip: number) => POSTS.filter((p) => trip >= p.from);
 export const maxPosted = (trip: number) => Math.min(MAX_POSTED, postsOpen(trip).length);
 export const postOf = (posts: Posting, c: CrewId) => (Object.keys(posts) as Post[]).find((p) => posts[p] === c);
+/** Practice at one post: the bonus it gives and the trip count of the next step. */
+export const skill = (trips: number): { bonus: number; next?: number } => (trips >= 5 ? { bonus: 2 } : trips >= 2 ? { bonus: 1, next: 5 } : { bonus: 0, next: 2 });
 export const expBonus = (g: Game, c: CrewId, p: Post) => {
-  const n = g.exp[c]?.[p] ?? 0;
-  return n >= 5 ? 2 : n >= 2 ? 1 : 0;
+  return skill(g.exp[c]?.[p] ?? 0).bonus;
 };
 
 /** Worn out by two trips in a row on duty: still sails as a sailor, but takes no post this trip. */
@@ -246,7 +284,15 @@ export function defaultPosts(g: Game): Posting {
 
 export const capacity = (g: Game, repaired = 0) => (g.trip <= 3 ? 6 : 8) + (g.team.includes('joao') ? 1 : 0) - (g.damage - repaired);
 
-export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * (g.deal?.good === good ? g.deal.mult : 1));
+export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * (g.deal?.good === good ? g.deal.mult : 1) * (newsHere(g)?.buy?.[0] === good ? newsHere(g)!.buy![1] : 1));
+/** What this port has to offer now. */
+export const onSale = (g: Game): GoodId[] => {
+  const rare = newsHere(g)?.rare;
+  return rare ? [rare, ...PORTS[g.at].goods] : PORTS[g.at].goods;
+};
+export const maxBuy = (good: GoodId) => (GOODS[good].rare ? MAX_RARE : MAX_BUY);
+/** How news changes a selling price. */
+const newsSell = (n: News | undefined, good: GoodId) => (n?.all ?? 1) * (n?.sell?.[0] === good ? n.sell[1] : 1);
 
 /** Rise in selling prices at `p` for a stop at the end of trip `n`, from how long the ship has stayed away. */
 function scarcity(g: Game, p: PortId, n: number): number {
@@ -265,14 +311,14 @@ export function sellPrice(g: Game, good: GoodId, sold = 0): number {
   const base = GOODS[good].sell[g.at];
   if (!base) return 0;
   const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
-  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
 }
 export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
 /** First-unit price expected at another port on the next arrival. */
 export function quote(g: Game, p: PortId, good: GoodId): number | null {
   const base = GOODS[good].sell[p];
   if (!base) return null;
-  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)));
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * newsSell(newsAt(g, p), good));
 }
 
 export interface Plan {
@@ -314,7 +360,8 @@ export function adjust(g: Game, what: 'sell' | 'buy' | 'repair', d: number, good
   if (next.repair < 0 || next.repair > g.damage) return g;
   if (good) {
     const n = (what === 'sell' ? next.sell : next.buy)[good] ?? 0;
-    if (n < 0 || n > (what === 'sell' ? (g.cargo[good] ?? 0) : MAX_BUY)) return g;
+    if (n < 0 || n > (what === 'sell' ? (g.cargo[good] ?? 0) : maxBuy(good))) return g;
+    if (what === 'buy' && n > 0 && !onSale(g).includes(good)) return g;
   }
   const before = plan(g);
   const after = plan(next);
@@ -596,6 +643,7 @@ export function sail(g0: Game): Voyage {
   g.nextMarket = rollMarket(r);
   g.log = [...g0.log, { trip: g.trip, from: g.at, to, items: steps.map((s) => ({ tone: s.tone, text: `${s.title}：${s.outcome}`, who: s.who })) }];
   g.trips = [...g0.trips, rec];
+  g.newsHere = g0.news?.[to]?.id;
   g.at = to;
   g.to = undefined;
   g.trip += 1;
@@ -604,6 +652,7 @@ export function sail(g0: Game): Voyage {
     g.personal = undefined;
     const mine = PERSONALS.filter((e) => e.port === to && g.team.includes(e.who) && g.trip >= (e.from ?? 2) && !g.donePersonal.includes(e.id));
     if (mine.length) g.personal = pickOne(r, mine).id;
+    rollNews(g, r);
     g.forecast = makeForecasts(g, r);
     g.phase = g.trip === 4 ? 'recruit' : g.personal ? 'personal' : 'port';
   }
