@@ -1,7 +1,7 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
-  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
+  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
+  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
@@ -73,6 +73,9 @@ export interface Game {
   sell: Cargo;
   buy: Cargo;
   repair: number;
+  /** Yard jobs done on the hold, and whether the next one is ordered in this stay. Missing in older saves. */
+  hold?: number;
+  refit?: boolean;
   medicine: boolean;
   letter: boolean;
   consul: boolean;
@@ -126,6 +129,8 @@ export function newGame(seed: number): Game {
 
 /** Tunis opens from this trip on. */
 const TUNIS_FROM = 6;
+/** War with the sultan shuts Constantinople to Venetians until this trip. */
+const WAR = { from: 14, reopen: 16 };
 
 export const eraOf = (trip: number) => ERAS[Math.min(trip, ERAS.length) - 1];
 
@@ -134,6 +139,7 @@ export function closedReason(g: Game, p: PortId): string | null {
   if (p === g.at) return '你在这里';
   if (p === 'T' && g.trip < TUNIS_FROM) return `第 ${TUNIS_FROM} 趟起开放`;
   if (p === 'K' && g.trip === 6) return '城破封港，下一趟重开';
+  if (p === 'K' && g.trip >= WAR.from && g.trip < WAR.reopen) return `两国开战，第 ${WAR.reopen} 趟起重开`;
   return null;
 }
 export const openPorts = (g: Game) => PORT_IDS.filter((p) => !closedReason(g, p));
@@ -174,7 +180,14 @@ function rollNews(g: Game, r: () => number) {
       continue;
     }
     if (r() >= NEWS_CHANCE) continue;
-    const list = NEWS.filter((n) => n.port === p && fits(n) && !g.newsSeen!.includes(n.id));
+    const known = NEWS.filter((n) => n.port === p && fits(n));
+    let list = known.filter((n) => !g.newsSeen!.includes(n.id));
+    // Everything has been heard once: start over, but not with what was heard last.
+    if (!list.length) {
+      const last = g.newsSeen!.filter((id) => known.some((n) => n.id === id)).pop();
+      g.newsSeen = g.newsSeen!.filter((id) => id === last || !known.some((n) => n.id === id));
+      list = known.filter((n) => n.id !== last);
+    }
     if (!list.length) continue;
     const { id } = pickOne(r, list);
     g.news[p] = { id, left: int(r, 1, 2) };
@@ -282,7 +295,7 @@ export function defaultPosts(g: Game): Posting {
 
 // ---- Trade ----
 
-export const capacity = (g: Game, repaired = 0) => (g.trip <= 3 ? 6 : 8) + (g.team.includes('joao') ? 1 : 0) - (g.damage - repaired);
+export const capacity = (g: Game, repaired = 0) => (g.trip <= 3 ? 6 : 8) + REFIT_ROOM * ((g.hold ?? 0) + (g.refit ? 1 : 0)) + (g.team.includes('joao') ? 1 : 0) - (g.damage - repaired);
 
 export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * (g.deal?.good === good ? g.deal.mult : 1) * (newsHere(g)?.buy?.[0] === good ? newsHere(g)!.buy![1] : 1));
 /** What this port has to offer now. */
@@ -290,7 +303,12 @@ export const onSale = (g: Game): GoodId[] => {
   const rare = newsHere(g)?.rare;
   return rare ? [rare, ...PORTS[g.at].goods] : PORTS[g.at].goods;
 };
-export const maxBuy = (good: GoodId) => (GOODS[good].rare ? MAX_RARE : MAX_BUY);
+export const maxBuy = (g: Game, good: GoodId) => (GOODS[good].rare ? MAX_RARE : MAX_BUY + (g.hold ?? 0) + (g.refit ? 1 : 0));
+/** The next job the yard can do on the hold in this stay, ordered or not. */
+export const refitHere = (g: Game) => {
+  const job = REFITS[g.hold ?? 0];
+  return g.at === 'V' && job && g.trip >= job.from ? job : undefined;
+};
 /** How news changes a selling price. */
 const newsSell = (n: News | undefined, good: GoodId) => (n?.all ?? 1) * (n?.sell?.[0] === good ? n.sell[1] : 1);
 
@@ -337,7 +355,7 @@ export function plan(g: Game): Plan {
     income += sellTotal(g, k, n);
     cargo[k] = (cargo[k] ?? 0) - n;
   }
-  let cost = g.repair * REPAIR_COST;
+  let cost = g.repair * REPAIR_COST + (g.refit ? REFITS[g.hold ?? 0].cost : 0);
   for (const [k, n] of Object.entries(g.buy) as [GoodId, number][]) {
     cost += n * buyPrice(g, k);
     cargo[k] = (cargo[k] ?? 0) + n;
@@ -350,17 +368,20 @@ export const planOk = (g: Game) => {
   return p.money >= 0 && p.used <= p.cap;
 };
 /** Change a planned amount, refusing anything that breaks stock, purse or hold. */
-export function adjust(g: Game, what: 'sell' | 'buy' | 'repair', d: number, good?: GoodId): Game {
+export function adjust(g: Game, what: 'sell' | 'buy' | 'repair' | 'refit', d: number, good?: GoodId): Game {
   const next: Game = { ...g, sell: { ...g.sell }, buy: { ...g.buy } };
   if (what === 'repair') next.repair += d;
+  else if (what === 'refit') next.refit = d > 0;
   else if (good) {
     const list = what === 'sell' ? next.sell : next.buy;
     list[good] = (list[good] ?? 0) + d;
   }
+  if (next.refit && !refitHere(g)) return g;
+  if ((Object.entries(next.buy) as [GoodId, number][]).some(([k, n]) => n > maxBuy(next, k))) return g;
   if (next.repair < 0 || next.repair > g.damage) return g;
   if (good) {
     const n = (what === 'sell' ? next.sell : next.buy)[good] ?? 0;
-    if (n < 0 || n > (what === 'sell' ? (g.cargo[good] ?? 0) : maxBuy(good))) return g;
+    if (n < 0 || n > (what === 'sell' ? (g.cargo[good] ?? 0) : maxBuy(g, good))) return g;
     if (what === 'buy' && n > 0 && !onSale(g).includes(good)) return g;
   }
   const before = plan(g);
@@ -369,8 +390,8 @@ export function adjust(g: Game, what: 'sell' | 'buy' | 'repair', d: number, good
   if (after.used > after.cap && after.used - after.cap > before.used - before.cap) return g;
   return next;
 }
-export const canBorrow = (g: Game) => !g.loan && g.money < 100 && !count(g.cargo);
-export const borrow = (g: Game): Game => (canBorrow(g) ? { ...g, money: g.money + LOAN, loan: LOAN_BACK } : g);
+export const canBorrow = (g: Game) => g.loan < LOANS * LOAN_BACK && g.money < 100 && !count(g.cargo);
+export const borrow = (g: Game): Game => (canBorrow(g) ? { ...g, money: g.money + LOAN, loan: g.loan + LOAN_BACK } : g);
 
 // ---- Sailing ----
 
@@ -427,7 +448,7 @@ export function sail(g0: Game): Voyage {
   const r = rng(holder);
   const p = plan(g0);
   const g: Game = {
-    ...g0, money: p.money, cargo: p.cargo, damage: g0.damage - g0.repair, sell: {}, buy: {}, repair: 0,
+    ...g0, money: p.money, cargo: p.cargo, damage: g0.damage - g0.repair, hold: (g0.hold ?? 0) + (g0.refit ? 1 : 0), refit: false, sell: {}, buy: {}, repair: 0,
     stats: structuredClone(g0.stats), glut: structuredClone(g0.glut), exp: structuredClone(g0.exp),
     donePairs: [...g0.donePairs], donePersonal: [...g0.donePersonal], later: [], notes: [],
   };
@@ -650,7 +671,7 @@ export function sail(g0: Game): Voyage {
   if (g.trip > TRIPS) finish(g);
   else {
     g.personal = undefined;
-    const mine = PERSONALS.filter((e) => e.port === to && g.team.includes(e.who) && g.trip >= (e.from ?? 2) && !g.donePersonal.includes(e.id));
+    const mine = PERSONALS.filter((e) => e.port === to && g.team.includes(e.who) && g.trip >= (e.from ?? 2) && g.trip <= (e.until ?? TRIPS) && !g.donePersonal.includes(e.id));
     if (mine.length) g.personal = pickOne(r, mine).id;
     rollNews(g, r);
     g.forecast = makeForecasts(g, r);
@@ -765,6 +786,33 @@ export function settlePersonal(g0: Game, option = 0): Game {
     case 'sofia-K':
       tire();
       g.later.push({ who: 'sofia', stat: 'all' });
+      break;
+    case 'luka-T':
+      if (paid) {
+        raise('nerve');
+        raise('body');
+      } else tire();
+      break;
+    case 'manoli-V':
+      if (paid) raise('mind');
+      else tire();
+      break;
+    case 'stefan-C':
+      tire();
+      g.later.push({ who: 'stefan', stat: 'nerve' });
+      break;
+    case 'jacob-V':
+      if (option === 0) g.money += 150;
+      else raise('mind');
+      break;
+    case 'bene-C':
+      if (paid) raise('nerve');
+      break;
+    case 'sofia-V':
+      g.wisdom += 1;
+      break;
+    case 'joao-V':
+      raise('mind');
       break;
     case 'joao-T':
       g.deal = { good: 'gold', mult: 0.85 };

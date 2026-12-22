@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, MAX_BUY, PORTS, PORT_IDS, POSTS, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, scarceHere, scarceNext, sellPrice, sellTotal, skill, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, scarceHere, scarceNext, sellPrice, sellTotal, skill, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { PORT_HEADS, STORIES, portStory } from './stories';
@@ -62,11 +62,13 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
   const [story, setStory] = useState<GoodId | null>(null);
   const name = (k: GoodId) => <GoodName name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
   const [about, setAbout] = useState(false);
+  const [yard, setYard] = useState(false);
+  const job = refitHere(game);
   const port = PORTS[game.at];
   const p = plan(game);
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
-  const step = (what: 'sell' | 'buy' | 'repair', d: number, good?: GoodId) => onChange(adjust(game, what, d, good));
-  const can = (what: 'sell' | 'buy' | 'repair', d: number, good?: GoodId) => adjust(game, what, d, good) !== game;
+  const step = (what: 'sell' | 'buy' | 'repair' | 'refit', d: number, good?: GoodId) => onChange(adjust(game, what, d, good));
+  const can = (what: 'sell' | 'buy' | 'repair' | 'refit', d: number, good?: GoodId) => adjust(game, what, d, good) !== game;
   const sellAll = () => {
     let g = game;
     for (const k of held) for (let i = g.sell[k] ?? 0; i < (game.cargo[k] ?? 0); i++) g = adjust(g, 'sell', 1, k);
@@ -140,7 +142,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
             <div key={k} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  {name(k)} {GOODS[k].rare && <span className="xs-chip xs-chip--lux xs-nowrap">珍稀 · 最多 {maxBuy(k)} 份</span>} <span className="xs-muted">买 {buyPrice(game, k)}</span>
+                  {name(k)} {GOODS[k].rare && <span className="xs-chip xs-chip--lux xs-nowrap">珍稀 · 最多 {maxBuy(game, k)} 份</span>} <span className="xs-muted">买 {buyPrice(game, k)}</span>
                   {game.deal?.good === k && <span className="xs-ok xs-small"> 熟人价</span>}
                 </div>
                 <Quotes game={game} good={k} />
@@ -151,7 +153,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
           );
         })}
       </div>
-      <p className="xs-small xs-muted">小字是各港下一趟的行情，绿色最高。普通货一次最多买 {MAX_BUY} 份。</p>
+      <p className="xs-small xs-muted">小字是各港下一趟的行情，绿色最高。普通货一次最多买 {maxBuy(game, port.goods[0])} 份。</p>
 
       {game.damage > 0 && (
         <div className="xs-good">
@@ -163,6 +165,32 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
           </div>
           <Stepper label="修一处" n={game.repair} less={can('repair', -1)} more={can('repair', 1)} onStep={(d) => step('repair', d)} />
         </div>
+      )}
+      {job && (
+        <>
+          <h3>船厂</h3>
+          <div className="xs-good">
+            <div className="xs-good__text">
+              <div className="xs-good__name">
+                <GoodName name={job.name} open={yard} onToggle={() => setYard((v) => !v)} /> <span className="xs-muted xs-nowrap">花 {job.cost}</span>
+              </div>
+              <div className="xs-small">
+                货舱 +{REFIT_ROOM}，普通货一次能多买 1 份。马上能用，以后一直有效。
+                {game.refit && !can('refit', -1) && ' 要取消，先少买一点。'}
+              </div>
+            </div>
+            <button
+              type="button"
+              className={game.refit ? 'xs-btn xs-btn--small xs-btn--on' : 'xs-btn xs-btn--small'}
+              aria-pressed={!!game.refit}
+              disabled={!can('refit', game.refit ? -1 : 1)}
+              onClick={() => step('refit', game.refit ? -1 : 1)}
+            >
+              {game.refit ? '取消改装' : can('refit', 1) ? '改装' : '钱不够'}
+            </button>
+            {yard && <GoodStory story={job} heads={['怎么改', '当时是什么样']} />}
+          </div>
+        </>
       )}
       {canBorrow(game) && (
         <button type="button" className="xs-btn" onClick={() => onChange(borrow(game))}>

@@ -28,7 +28,7 @@ export function Recruit({ game, onPick }: { game: Game; onPick: (c: CrewId) => v
           </button>
         ))}
       </div>
-      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了，货舱扩到 8 份。五个岗位最多派三个人。同一个人连着上岗两趟，下一趟就得歇，所以要轮着来。</p>
+      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了，货舱扩到 8 份，停在威尼斯时还能花钱改装，装得更多。五个岗位最多派三个人。同一个人连着上岗两趟，下一趟就得歇，所以要轮着来。</p>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">十趟走完 · 停在{PORTS[game.at].name}</div>
+        <div className="xs-hero__sub">{game.trips.length} 趟走完 · 停在{PORTS[game.at].name}</div>
         <div className="xs-hero__title xv-rating">{rating.name}</div>
       </div>
       <p>{rating.text}</p>
@@ -141,7 +141,7 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
       <div className="xs-situ">
         <b>后来</b>
         <div>
-          半个世纪以后，葡萄牙人达·伽马绕过非洲到了印度，胡椒多了一条不经过亚历山大港的路。威尼斯的商船还在跑，只是地中海不再是唯一的路了。
+          将近二十年以后，葡萄牙人达·伽马绕过非洲到了印度，胡椒多了一条不经过亚历山大港的路。威尼斯的商船还在跑，只是地中海不再是唯一的路了。
         </div>
         {game.team.includes('joao') && (
           <div>
