@@ -207,8 +207,8 @@ export interface Era {
   history: string;
   /** A kind comes up more often, on every route or only on routes touching `port`. */
   more?: { kind: Kind; mult: number; port?: PortId }[];
-  /** Voyages to these ports are rough in these times, and why. At most two, so an easy route is always left. */
-  rough?: Partial<Record<PortId, string>>;
+  /** Voyages to these ports are rough in these times: which kinds are harder, and why. At most two, so an easy route is always left. */
+  rough?: Partial<Record<PortId, { kinds: Kind[]; why: string }>>;
 }
 const QUIET: Era = {
   title: '风平浪静',
@@ -220,23 +220,23 @@ export const ERAS: Era[] = [
   QUIET,
   { ...QUIET, text: '第一趟顺利，码头上的人开始记住你的船。' },
   { title: '爱琴海有海盗', text: '几条船在岛屿之间被劫，各家商船都在找会使弩的人。', tip: '新岗位：弩手长。三个岗位都派上人。', history: '爱琴海岛屿多、水道窄，中世纪一直是海盗出没的地方。' },
-  { title: '苏丹的海关', text: '埃及的税吏查得更细，港口之间也开始流传热病。', tip: '书记和船医开放。五个岗位最多派三个人，要决定这趟不防什么。威尼斯的船厂也能改装货舱了。', history: '统治埃及的马穆鲁克苏丹从香料过境贸易里抽重税，还一度把胡椒收归官营。', more: [{ kind: 'scr', mult: 1.4, port: 'A' }], rough: { A: '埃及税吏层层盘查，别家船都绕着走。', C: '坎迪亚一带传热病，来船少了一半。' } },
-  { title: '割喉堡', text: '年轻的苏丹在博斯普鲁斯海峡边修起堡垒，炮口对着过往的船。', tip: '去君士坦丁堡的航线，海盗和海关更凶。', history: '堡垒建成后，威尼斯船长安东尼奥·里佐的运粮船没有停船，被大炮击沉。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: '海峡边的炮口对着过往的船。', A: '税吏还在加码，好些船改了道。' } },
-  { title: '君士坦丁堡陷落', text: '大炮轰开了城墙，拜占庭的千年都城易主。那边的港口暂时去不了。', tip: '君士坦丁堡封港一趟。往西的突尼斯开放了。', history: '围城持续了五十多天。城破那天，几条威尼斯船冲开金角湾逃了出来。', rough: { A: '逃难的船和劫船都挤在东边海上。', T: '往西的航线刚开，水手们还没走熟。' } },
-  { title: '与苏丹议和', text: '威尼斯和新主人签了约，商船又能进君士坦丁堡，只是海关换了一批人。', tip: '君士坦丁堡重开，那边海关更严。', history: '城陷第二年，威尼斯就和穆罕默德二世订约，恢复了贸易。', more: [{ kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: '海关换了一批人，规矩没人说得清。', T: '海盗挪到了西边，见船就追。' } },
-  { title: '瘟疫又起', text: '好几个港口报告有人发烧、起肿块。威尼斯要求来船先停在检疫岛。', tip: '各条航线疫病更多，船医变得要紧。威尼斯的船厂多了第二种改装。', history: '威尼斯早在三十年前就把潟湖里的一座小岛改成了检疫站。这一场瘟疫是虚构的。', more: [{ kind: 'doc', mult: 2.5 }], rough: { A: '那边疫情最重，码头几乎空了。', V: '来船都要先在检疫岛外等候，粮水吃紧。' } },
-  { title: '瘟疫未退', text: '疫情还没过去，水手的工钱涨了，敢出海的船少了。', tip: '各条航线疫病仍然多。', history: '黑死病之后的一百多年里，瘟疫隔些年就会在地中海港口重来一次。', more: [{ kind: 'doc', mult: 2.5 }], rough: { A: '疫情还没过去，敢去的船很少。', C: '有疫船漂到了克里特附近。' } },
-  { title: '彗星拖着长尾', text: '一颗大彗星挂在夜空里好几个晚上，水手们说这是坏兆头，谁也不愿值夜班。', tip: '各条航线风暴更多。', history: '这颗彗星就是后来说的哈雷彗星。那年夏天，苏丹的大军正在攻打贝尔格莱德，没有打下来。', more: [{ kind: 'bos', mult: 1.6 }], rough: { T: '西边的风暴一场接一场。', A: '南边海面开阔，起风了没处躲。' } },
-  { title: '希腊南部易主', text: '苏丹的军队进了摩里亚半岛，岛屿之间到处是逃难的船，也混着趁火打劫的船。', tip: '各条航线海盗更多。', history: '拜占庭皇室最后一块像样的领地就是摩里亚。威尼斯还守着半岛南端的科罗尼和莫东两座港口，人称「共和国的双眼」。', more: [{ kind: 'gun', mult: 1.6 }], rough: { K: '一路要穿过逃难船和劫船。', C: '劫船跟着难民到了克里特附近。' } },
-  { title: '黑海也关上了门', text: '黑海边的小帝国特拉布宗投降了，从波斯来的商队只剩苏丹的关口可走。', tip: '去君士坦丁堡的航线，海关更严。', history: '特拉布宗是拜占庭皇族另立的小国，比君士坦丁堡多撑了八年。', more: [{ kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: '东边的货都卡在苏丹的关口。', A: '商队改走埃及，海盗也跟了过去。' } },
-  { title: '教皇的明矾', text: '罗马附近挖出了大矿脉。染布少不了明矾，从前大半要向苏丹的地盘买。', tip: '海上难得平静。两国关系越来越僵，想去君士坦丁堡就趁现在，下一趟起封港两趟。', history: '发现矿脉的人向教皇报喜，说这是对土耳其人的一场大胜。教廷后来禁止信徒买土耳其明矾。', rough: { K: '两国越来越僵，那边处处刁难。' } },
-  { title: '威尼斯对苏丹开战', text: '元老院投票开战。君士坦丁堡的威尼斯人匆匆装船，那边的港口又去不了了。', tip: '君士坦丁堡封港两趟，各条航线海盗更多。', history: '开战的由头之一，是一个奴隶带着主人的钱逃进威尼斯的要塞，威尼斯不肯交人。这一仗打了十六年。', more: [{ kind: 'gun', mult: 1.5 }], rough: { A: '苏丹的战船在东边海上拦船。', C: '克里特外海有战船游弋。' } },
-  { title: '没有出发的十字军', text: '教皇在安科纳等船，要亲自带兵东征。码头上挤满了人，热病也跟着来了。', tip: '君士坦丁堡仍然封港。各条航线疫病更多。', history: '教皇庇护二世带病赶到安科纳，不久就死在那里，东征也散了。', more: [{ kind: 'doc', mult: 1.8 }], rough: { V: '亚得里亚海挤满东征的船，热病也跟着来了。', A: '苏丹的战船还在东边拦船。' } },
-  { title: '换一面旗进港', text: '仗还在打，生意人先想出了办法：借一面中立的旗，托一位中间人，又能进君士坦丁堡了。', tip: '君士坦丁堡重开，那边海盗和海关都很凶。', history: '虚构：借旗进港这件事是编的。打仗时改走中立商人的门路，倒是各国商人常用的办法。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.8, port: 'K' }], rough: { K: '那是敌国的港口，全靠一面借来的旗。', T: '海盗趁着打仗，守在西边。' } },
-  { title: '印出来的书', text: '一位德意志匠人在威尼斯架起印刷机，几个月就印完了从前要抄好几年的书。', tip: '去君士坦丁堡的航线，海盗和海关仍然凶。', history: '施派尔的约翰在威尼斯印出了第一批书，元老院给了他五年专营权，他却第二年就去世了。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: '仗还没打完，借来的旗越来越不管用。', C: '两边的战船在爱琴海来回追逐。' } },
-  { title: '内格罗蓬特陷落', text: '苏丹带着大军和舰队夺走了威尼斯在爱琴海的大岛，海上全是战船。', tip: '各条航线海盗更多，去君士坦丁堡尤其凶。', history: '内格罗蓬特就是今天希腊的埃维亚岛。守了不到一个月，岛城失守，威尼斯举城震动。', more: [{ kind: 'gun', mult: 1.6 }, { kind: 'gun', mult: 1.3, port: 'K' }], rough: { K: '大岛刚丢，沿路全是战船。', C: '下一个会不会轮到克里特，谁也说不准。' } },
-  { title: '终于讲和', text: '两边都打累了。威尼斯交出几座城，每年再付一笔钱，换回做生意的权利。', tip: '去君士坦丁堡不再特别凶险。下一趟是最后一趟，进货时想好最后停在哪里。', history: '和约规定威尼斯每年付一万杜卡特。同一年，画家真蒂莱·贝利尼被派去君士坦丁堡，后来给苏丹画了像。', rough: { T: '仗打完了，没活干的水兵当起海盗，守在西边。', A: '海盗也去了南边的香料航线。' } },
-  { title: '最后一趟', text: '你打算跑完这一趟就上岸，把船交给年轻人。', tip: `到港后舱里的货全部卖掉。停在威尼斯，另有 ${HOME_BONUS} 杜卡特贺礼。`, history: '许多威尼斯商人年轻时随船奔走，中年以后留在里亚尔托桥边，靠代理人做海外生意。', rough: { T: '西边的海盗还没散。', A: '香料船最招人惦记，南边不太平。' } },
+  { title: '苏丹的海关', text: '埃及的税吏查得更细，港口之间也开始流传热病。', tip: '书记和船医开放。五个岗位最多派三个人，要决定这趟不防什么。威尼斯的船厂也能改装货舱了。', history: '统治埃及的马穆鲁克苏丹从香料过境贸易里抽重税，还一度把胡椒收归官营。', more: [{ kind: 'scr', mult: 1.4, port: 'A' }], rough: { A: { kinds: ['scr'], why: '埃及税吏层层盘查，别家船都绕着走。' }, C: { kinds: ['doc'], why: '坎迪亚一带传热病，来船少了一半。' } } },
+  { title: '割喉堡', text: '年轻的苏丹在博斯普鲁斯海峡边修起堡垒，炮口对着过往的船。', tip: '去君士坦丁堡的航线，海盗和海关更凶。', history: '堡垒建成后，威尼斯船长安东尼奥·里佐的运粮船没有停船，被大炮击沉。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: { kinds: ['gun', 'scr'], why: '海峡边的炮口对着过往的船，停船还要交钱。' }, A: { kinds: ['scr'], why: '税吏还在加码，好些船改了道。' } } },
+  { title: '君士坦丁堡陷落', text: '大炮轰开了城墙，拜占庭的千年都城易主。那边的港口暂时去不了。', tip: '君士坦丁堡封港一趟。往西的突尼斯开放了。', history: '围城持续了五十多天。城破那天，几条威尼斯船冲开金角湾逃了出来。', rough: { A: { kinds: ['gun'], why: '逃难的船和劫船都挤在东边海上。' }, T: { kinds: ['nav'], why: '往西的航线刚开，水手们还没走熟。' } } },
+  { title: '与苏丹议和', text: '威尼斯和新主人签了约，商船又能进君士坦丁堡，只是海关换了一批人。', tip: '君士坦丁堡重开，那边海关更严。', history: '城陷第二年，威尼斯就和穆罕默德二世订约，恢复了贸易。', more: [{ kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: { kinds: ['scr'], why: '海关换了一批人，规矩没人说得清。' }, T: { kinds: ['gun'], why: '海盗挪到了西边，见船就追。' } } },
+  { title: '瘟疫又起', text: '好几个港口报告有人发烧、起肿块。威尼斯要求来船先停在检疫岛。', tip: '各条航线疫病更多，船医变得要紧。威尼斯的船厂多了第二种改装。', history: '威尼斯早在三十年前就把潟湖里的一座小岛改成了检疫站。这一场瘟疫是虚构的。', more: [{ kind: 'doc', mult: 2.5 }], rough: { A: { kinds: ['doc'], why: '那边疫情最重，码头几乎空了。' }, V: { kinds: ['doc'], why: '有人发热的船都挤在检疫岛外面。' } } },
+  { title: '瘟疫未退', text: '疫情还没过去，水手的工钱涨了，敢出海的船少了。', tip: '各条航线疫病仍然多。', history: '黑死病之后的一百多年里，瘟疫隔些年就会在地中海港口重来一次。', more: [{ kind: 'doc', mult: 2.5 }], rough: { A: { kinds: ['doc'], why: '疫情还没过去，敢去的船很少。' }, C: { kinds: ['doc'], why: '有疫船漂到了克里特附近。' } } },
+  { title: '彗星拖着长尾', text: '一颗大彗星挂在夜空里好几个晚上，水手们说这是坏兆头，谁也不愿值夜班。', tip: '各条航线风暴更多。', history: '这颗彗星就是后来说的哈雷彗星。那年夏天，苏丹的大军正在攻打贝尔格莱德，没有打下来。', more: [{ kind: 'bos', mult: 1.6 }], rough: { T: { kinds: ['bos'], why: '西边的风暴一场接一场。' }, A: { kinds: ['bos'], why: '南边海面开阔，起风了没处躲。' } } },
+  { title: '希腊南部易主', text: '苏丹的军队进了摩里亚半岛，岛屿之间到处是逃难的船，也混着趁火打劫的船。', tip: '各条航线海盗更多。', history: '拜占庭皇室最后一块像样的领地就是摩里亚。威尼斯还守着半岛南端的科罗尼和莫东两座港口，人称「共和国的双眼」。', more: [{ kind: 'gun', mult: 1.6 }], rough: { K: { kinds: ['gun'], why: '一路要穿过逃难船和劫船。' }, C: { kinds: ['gun'], why: '劫船跟着难民到了克里特附近。' } } },
+  { title: '黑海也关上了门', text: '黑海边的小帝国特拉布宗投降了，从波斯来的商队只剩苏丹的关口可走。', tip: '去君士坦丁堡的航线，海关更严。', history: '特拉布宗是拜占庭皇族另立的小国，比君士坦丁堡多撑了八年。', more: [{ kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: { kinds: ['scr'], why: '东边的货都卡在苏丹的关口。' }, A: { kinds: ['gun'], why: '商队改走埃及，海盗也跟了过去。' } } },
+  { title: '教皇的明矾', text: '罗马附近挖出了大矿脉。染布少不了明矾，从前大半要向苏丹的地盘买。', tip: '海上难得平静。两国关系越来越僵，想去君士坦丁堡就趁现在，下一趟起封港两趟。', history: '发现矿脉的人向教皇报喜，说这是对土耳其人的一场大胜。教廷后来禁止信徒买土耳其明矾。', rough: { K: { kinds: ['scr'], why: '两国越来越僵，那边处处刁难。' } } },
+  { title: '威尼斯对苏丹开战', text: '元老院投票开战。君士坦丁堡的威尼斯人匆匆装船，那边的港口又去不了了。', tip: '君士坦丁堡封港两趟，各条航线海盗更多。', history: '开战的由头之一，是一个奴隶带着主人的钱逃进威尼斯的要塞，威尼斯不肯交人。这一仗打了十六年。', more: [{ kind: 'gun', mult: 1.5 }], rough: { A: { kinds: ['gun'], why: '苏丹的战船在东边海上拦船。' }, C: { kinds: ['nav'], why: '怕招来战船，沿岸的灯火夜里全熄了。' } } },
+  { title: '没有出发的十字军', text: '教皇在安科纳等船，要亲自带兵东征。码头上挤满了人，热病也跟着来了。', tip: '君士坦丁堡仍然封港。各条航线疫病更多。', history: '教皇庇护二世带病赶到安科纳，不久就死在那里，东征也散了。', more: [{ kind: 'doc', mult: 1.8 }], rough: { V: { kinds: ['doc'], why: '亚得里亚海挤满东征的船，热病也跟着来了。' }, A: { kinds: ['gun'], why: '苏丹的战船还在东边拦船。' } } },
+  { title: '换一面旗进港', text: '仗还在打，生意人先想出了办法：借一面中立的旗，托一位中间人，又能进君士坦丁堡了。', tip: '君士坦丁堡重开，那边海盗和海关都很凶。', history: '虚构：借旗进港这件事是编的。打仗时改走中立商人的门路，倒是各国商人常用的办法。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.8, port: 'K' }], rough: { K: { kinds: ['gun', 'scr'], why: '那是敌国的港口，全靠一面借来的旗。' }, T: { kinds: ['gun'], why: '海盗趁着打仗，守在西边。' } } },
+  { title: '印出来的书', text: '一位德意志匠人在威尼斯架起印刷机，几个月就印完了从前要抄好几年的书。', tip: '去君士坦丁堡的航线，海盗和海关仍然凶。', history: '施派尔的约翰在威尼斯印出了第一批书，元老院给了他五年专营权，他却第二年就去世了。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.6, port: 'K' }], rough: { K: { kinds: ['gun', 'scr'], why: '仗还没打完，借来的旗越来越不管用。' }, C: { kinds: ['gun'], why: '两边的战船在爱琴海来回追逐。' } } },
+  { title: '内格罗蓬特陷落', text: '苏丹带着大军和舰队夺走了威尼斯在爱琴海的大岛，海上全是战船。', tip: '各条航线海盗更多，去君士坦丁堡尤其凶。', history: '内格罗蓬特就是今天希腊的埃维亚岛。守了不到一个月，岛城失守，威尼斯举城震动。', more: [{ kind: 'gun', mult: 1.6 }, { kind: 'gun', mult: 1.3, port: 'K' }], rough: { K: { kinds: ['gun'], why: '大岛刚丢，沿路全是战船。' }, C: { kinds: ['doc'], why: '难民挤满了坎迪亚，热病跟着来了。' } } },
+  { title: '终于讲和', text: '两边都打累了。威尼斯交出几座城，每年再付一笔钱，换回做生意的权利。', tip: '去君士坦丁堡不再特别凶险。下一趟是最后一趟，进货时想好最后停在哪里。', history: '和约规定威尼斯每年付一万杜卡特。同一年，画家真蒂莱·贝利尼被派去君士坦丁堡，后来给苏丹画了像。', rough: { T: { kinds: ['gun'], why: '仗打完了，没活干的水兵当起海盗，守在西边。' }, A: { kinds: ['scr'], why: '生意都回来了，埃及海关趁机加派人手。' } } },
+  { title: '最后一趟', text: '你打算跑完这一趟就上岸，把船交给年轻人。', tip: `到港后舱里的货全部卖掉。停在威尼斯，另有 ${HOME_BONUS} 杜卡特贺礼。`, history: '许多威尼斯商人年轻时随船奔走，中年以后留在里亚尔托桥边，靠代理人做海外生意。', rough: { T: { kinds: ['bos'], why: '季节晚了，西边风浪一天比一天大。' }, A: { kinds: ['gun'], why: '香料船最招人惦记，南边不太平。' } } },
 ];
 
 /**
@@ -250,11 +250,12 @@ export const DIFFICULTY = (trip: number, kind?: Kind): { lo: number; hi: number;
   return { lo: 15 - cut, hi: 22 - cut, spread: 2 };
 };
 /**
- * Routes the times make rough (`rough` in ERAS, from trip 4): every risk on the way is harder by ROUGH_UP, and as few
- * ships dare to go, everything sells for ROUGH_PAY more there. The other routes stay as usual, so there is a choice.
+ * Routes the times make rough (`rough` in ERAS, from trip 4): the kinds named there are harder by ROUGH_UP and at least
+ * one of them turns up, and as few ships dare to go, everything sells for ROUGH_PAY more. Other kinds and routes stay as
+ * usual. Port news with a `risk` makes that one kind harder too.
  */
-export const ROUGH_UP = 3;
-export const ROUGH_PAY = 0.25;
+export const ROUGH_UP = 4;
+export const ROUGH_PAY = 0.2;
 /** A voyage with this many events or more is called a busy one. */
 export const MANY_CARDS = 4;
 
