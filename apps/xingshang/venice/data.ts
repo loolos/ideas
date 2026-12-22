@@ -26,6 +26,10 @@ export const DROP = 0.07;
 export const RECOVER = 0.09;
 export const MIN_GLUT = 0.3;
 export const SWING = 0.25;
+/** A port left alone runs short: selling prices rise by SCARCE per trip after the first SCARCE_AFTER trips without a stop, up to SCARCE_MAX. */
+export const SCARCE = 0.08;
+export const SCARCE_AFTER = 2;
+export const SCARCE_MAX = 0.4;
 
 export const STATS: Stat[] = ['body', 'mind', 'nerve', 'tongue'];
 export const STAT_NAME: Record<Stat, string> = { body: '体力', mind: '知识', nerve: '胆识', tongue: '口才' };
@@ -163,8 +167,8 @@ export const DIFFICULTY = (trip: number): { lo: number; hi: number; spread: numb
   trip <= 3 ? { lo: 11, hi: 15, spread: 1 } : trip <= 6 ? { lo: 15, hi: 22, spread: 2 } : { lo: 18, hi: 26, spread: 2 };
 
 export const RATINGS = [
-  { min: 2000, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
-  { min: 1300, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
-  { min: 600, name: '老练船长', text: '没有发大财，但船在，人也在。' },
+  { min: 2400, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
+  { min: 1600, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
+  { min: 750, name: '老练船长', text: '没有发大财，但船在，人也在。' },
   { min: 0, name: '勉强靠岸', text: '十趟下来，钱袋和出发时差不多轻。海总是有下一次的。' },
 ];

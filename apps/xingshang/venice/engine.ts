@@ -1,7 +1,7 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
   CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_POSTED,
-  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
+  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
 } from './data';
 import { GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
@@ -119,12 +119,15 @@ export function newGame(seed: number): Game {
 
 // ---- Ports and routes ----
 
+/** Tunis opens from this trip on. */
+const TUNIS_FROM = 6;
+
 export const eraOf = (trip: number) => ERAS[Math.min(trip, ERAS.length) - 1];
 
 /** Why a port cannot be the next stop, or null when it can. */
 export function closedReason(g: Game, p: PortId): string | null {
   if (p === g.at) return '你在这里';
-  if (p === 'T' && g.trip < 6) return '第 6 趟起开放';
+  if (p === 'T' && g.trip < TUNIS_FROM) return `第 ${TUNIS_FROM} 趟起开放`;
   if (p === 'K' && g.trip === 6) return '城破封港，下一趟重开';
   return null;
 }
@@ -245,19 +248,31 @@ export const capacity = (g: Game, repaired = 0) => (g.trip <= 3 ? 6 : 8) + (g.te
 
 export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * (g.deal?.good === good ? g.deal.mult : 1));
 
+/** Rise in selling prices at `p` for a stop at the end of trip `n`, from how long the ship has stayed away. */
+function scarcity(g: Game, p: PortId, n: number): number {
+  let last = p === 'T' ? TUNIS_FROM - 1 : 0;
+  g.trips.slice(0, n - 1).forEach((t, i) => {
+    if (t.to === p) last = i + 1;
+  });
+  return Math.min(SCARCE_MAX, Math.max(0, n - last - SCARCE_AFTER) * SCARCE);
+}
+/** Scarcity in the current stay, and on the next arrival at another port. */
+export const scarceHere = (g: Game) => scarcity(g, g.at, g.trips.length);
+export const scarceNext = (g: Game, p: PortId) => scarcity(g, p, g.trips.length + 1);
+
 /** Price of the next unit here after `sold` units are already sold in this stay. */
 export function sellPrice(g: Game, good: GoodId, sold = 0): number {
   const base = GOODS[good].sell[g.at];
   if (!base) return 0;
   const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
-  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
 }
 export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
 /** First-unit price expected at another port on the next arrival. */
 export function quote(g: Game, p: PortId, good: GoodId): number | null {
   const base = GOODS[good].sell[p];
   if (!base) return null;
-  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER));
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)));
 }
 
 export interface Plan {

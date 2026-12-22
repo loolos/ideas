@@ -164,6 +164,24 @@
 .xv-dest__head b {
   font-size: 17px;
 }
+.xv-worth {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: stretch;
+  font-size: 13px;
+}
+.xv-worth__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.xv-worth__sum {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--xs-line);
+}
 .xv-dest__risks {
   display: flex;
   flex-wrap: wrap;
