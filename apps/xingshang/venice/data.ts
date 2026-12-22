@@ -15,17 +15,19 @@ export const MAX_BUY = 4;
 /** Work the Venice yard can do on the hold, in order, one per stay. Each adds room and lets the ship buy one more of every ordinary good. */
 export const REFITS: { name: string; from: number; cost: number; what: string; why: string }[] = [
   {
-    name: '加高货舱', from: 4, cost: 250,
+    name: '加高货舱', from: 4, cost: 150,
     what: '把船舷接高一截，舱里再搭一层隔板，下面放桶和铜锭，上面放怕压的布包和香料。',
     why: '圆帆船靠肚子大赚钱，多装一层货，水手却不用多雇。威尼斯怕船主贪心，早就规定商船两侧要画十字记号，水没过记号就是超载，要受罚。所以想多装，得先把船改好。',
   },
   {
-    name: '甲板搭货棚', from: 8, cost: 500,
+    name: '甲板搭货棚', from: 8, cost: 400,
     what: '在甲板后半截搭一座木棚，蒙上涂过沥青的帆布，轻的货可以堆在里面。',
     why: '当时的大商船越造越高，船头船尾都有好几层木楼，既能放货住人，打起来也能居高临下。国营船厂主要造桨帆船，圆帆船多半由城里的私人船坞修造，船主自己出钱，想怎么改就跟工匠商量。',
   },
 ];
-export const REFIT_ROOM = 2;
+/** Units the ship holds before any refit; it grows only in the yard. */
+export const HOLD = 6;
+export const REFIT_ROOM = 3;
 /** Rare goods come in ones and twos. */
 export const MAX_RARE = 2;
 export const REPAIR_COST = 40;
