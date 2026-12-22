@@ -450,8 +450,8 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
   );
 }
 
-const WALK_MS = 2400;
-const CARD_MS = 2800;
+const WALK_MS = 1100;
+const CARD_MS = 1300;
 
 function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [leg] = useState(() => runLeg(game));
@@ -462,11 +462,9 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [t, setT] = useState(0);
   const [card, setCard] = useState(-1);
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
-  const [fast, setFast] = usePersistentState(storage, 'fast-v1', false);
   const [showLog, setShowLog] = useState(false);
   const [joined, setJoined] = useState<PersonId | null>(null);
   const paused = showLog;
-  const speed = fast ? 2.2 : 1;
   const done = useRef(false);
 
   const i = Math.min(r.from, r.to);
@@ -483,7 +481,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
     const tick = (now: number) => {
       const dt = now - last;
       last = now;
-      let v = Math.min(1, tRef.current + (dt * speed) / WALK_MS);
+      let v = Math.min(1, tRef.current + dt / WALK_MS);
       if (card < 0 && v >= 0.55) {
         v = 0.55;
         tRef.current = v;
@@ -504,15 +502,15 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [paused, walking, speed, card, next, onDone]);
+  }, [paused, walking, card, next, onDone]);
 
   useEffect(() => {
     if (!auto || paused || card < 0 || card >= r.cards.length) return;
     // A barter waits for the player's answer, even on auto.
     if ((r.cards[card].offer || r.cards[card].recruit) && !(card in decided)) return;
-    const id = setTimeout(() => setCard((c) => c + 1), CARD_MS / speed);
+    const id = setTimeout(() => setCard((c) => c + 1), CARD_MS);
     return () => clearTimeout(id);
-  }, [auto, card, paused, speed, r.cards, decided]);
+  }, [auto, card, paused, r.cards, decided]);
   const pick = (p: PersonId) => {
     setNext((n) => recruit(n, p));
     setDecided((d) => ({ ...d, [card]: true }));
@@ -659,9 +657,6 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       <div className="xs-controls">
         <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
           自动前进：{auto ? '开' : '关'}
-        </button>
-        <button type="button" className="xs-btn" onClick={() => setFast((f) => !f)} aria-pressed={fast}>
-          {fast ? '2 倍速' : '1 倍速'}
         </button>
         <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>
           日志
