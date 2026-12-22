@@ -4,7 +4,7 @@ import {
   adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, openPorts, plan, planOk, quote, sellPrice, sellTotal, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
-import { STORIES } from './stories';
+import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
 import { KindChip, Notes, StatLine, VoyageLog, Face } from './parts';
 
@@ -60,6 +60,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
   const [log, setLog] = useState(false);
   const [story, setStory] = useState<GoodId | null>(null);
   const name = (k: GoodId) => <GoodName name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
+  const [about, setAbout] = useState(false);
   const port = PORTS[game.at];
   const p = plan(game);
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
@@ -73,8 +74,13 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
   return (
     <div className="xs-page">
       <h2>
-        {port.name} <span className="xs-muted">{port.note}</span>
+        <GoodName name={port.name} open={about} onToggle={() => setAbout((v) => !v)} /> <span className="xs-muted">{port.note}</span>
       </h2>
+      {about && (
+        <div className="xs-good">
+          <GoodStory story={portStory(game.at, game.trip)} heads={PORT_HEADS} />
+        </div>
+      )}
       <Notes notes={game.notes} />
       <EraBox game={game} />
       {(game.here.all !== 1 || game.here.good) && (
@@ -111,7 +117,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
                     <Quotes game={game} good={k} />
                   </div>
                   <Stepper label={`卖一份${GOODS[k].name}`} n={n} less={n > 0 && can('sell', -1, k)} more={price > 0 && can('sell', 1, k)} onStep={(d) => step('sell', d, k)} />
-              {story === k && <GoodStory story={STORIES[k]} />}
+                  {story === k && <GoodStory story={STORIES[k]} />}
                 </div>
               );
             })}
@@ -204,6 +210,7 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
   const cargo = plan(game).cargo;
   const held = GOOD_IDS.filter((k) => cargo[k]);
   const others = PORT_IDS.filter((p) => p !== game.at);
+  const [about, setAbout] = useState<PortId | null>(null);
   return (
     <div className="xs-page">
       <button type="button" className="xs-btn xs-back" onClick={onBack}>
@@ -221,28 +228,32 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
           const r = ROUTES[routeKey(game.at, p)];
           const n = game.forecast[p]?.length ?? 0;
           return (
-            <button key={p} type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
-              <span className="xv-dest__head">
-                <b>{PORTS[p].name}</b>
-                <span className="xs-small xs-muted">{why ?? `${r.length} · ${n} 张事件`}</span>
-              </span>
-              {!why && (
-                <>
-                  <span className="xv-dest__risks">
-                    多见
-                    {mainRisks(game.trip, game.at, p).map((k) => (
-                      <KindChip key={k} kind={k} />
-                    ))}
-                  </span>
-                  <span className="xs-small">
-                    {held.length
-                      ? held.map((k) => `${GOODS[k].name} ${quote(game, p, k) ?? '不收'}`).join(' · ')
-                      : '舱里没有货'}
-                  </span>
-                </>
-              )}
-              <span className="xs-small xs-muted">{PORTS[p].note}</span>
-            </button>
+            <div key={p} className="xv-stop">
+              <button type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
+                <span className="xv-dest__head">
+                  <b>{PORTS[p].name}</b>
+                  <span className="xs-small xs-muted">{why ?? `${r.length} · ${n} 张事件`}</span>
+                </span>
+                {!why && (
+                  <>
+                    <span className="xv-dest__risks">
+                      多见
+                      {mainRisks(game.trip, game.at, p).map((k) => (
+                        <KindChip key={k} kind={k} />
+                      ))}
+                    </span>
+                    <span className="xs-small">
+                      {held.length
+                        ? held.map((k) => `${GOODS[k].name} ${quote(game, p, k) ?? '不收'}`).join(' · ')
+                        : '舱里没有货'}
+                    </span>
+                  </>
+                )}
+                <span className="xs-small xs-muted">{PORTS[p].note}</span>
+              </button>
+              <GoodName name="这座城" open={about === p} onToggle={() => setAbout(about === p ? null : p)} />
+              {about === p && <GoodStory story={portStory(p, game.trip)} heads={PORT_HEADS} />}
+            </div>
           );
         })}
       </div>
