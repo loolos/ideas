@@ -3,6 +3,8 @@ import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, REPAIR_COST, R
 import {
   adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, openPorts, plan, planOk, quote, sellPrice, sellTotal, type Game,
 } from './engine';
+import { GoodName, GoodStory } from '../GoodStory';
+import { STORIES } from './stories';
 import { SeaMap } from './SeaMap';
 import { KindChip, Notes, StatLine, VoyageLog, Face } from './parts';
 
@@ -56,6 +58,8 @@ function Quotes({ game, good }: { game: Game; good: GoodId }) {
 
 export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g: Game) => void; onNext: () => void }) {
   const [log, setLog] = useState(false);
+  const [story, setStory] = useState<GoodId | null>(null);
+  const name = (k: GoodId) => <GoodName name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
   const port = PORTS[game.at];
   const p = plan(game);
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
@@ -98,7 +102,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
                 <div key={k} className="xs-good">
                   <div className="xs-good__text">
                     <div className="xs-good__name">
-                      {GOODS[k].name} <span className="xs-muted">舱里 {have} 份</span>
+                      {name(k)} <span className="xs-muted">舱里 {have} 份</span>
                     </div>
                     <div className="xs-small">
                       {!price ? '产地不收这种货' : n < have ? <>下一份卖 <b className="xs-ok">{price}</b></> : '全卖了'}
@@ -107,6 +111,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
                     <Quotes game={game} good={k} />
                   </div>
                   <Stepper label={`卖一份${GOODS[k].name}`} n={n} less={n > 0 && can('sell', -1, k)} more={price > 0 && can('sell', 1, k)} onStep={(d) => step('sell', d, k)} />
+              {story === k && <GoodStory story={STORIES[k]} />}
                 </div>
               );
             })}
@@ -122,12 +127,13 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
             <div key={k} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  {GOODS[k].name} <span className="xs-muted">买 {buyPrice(game, k)}</span>
+                  {name(k)} <span className="xs-muted">买 {buyPrice(game, k)}</span>
                   {game.deal?.good === k && <span className="xs-ok xs-small"> 熟人价</span>}
                 </div>
                 <Quotes game={game} good={k} />
               </div>
               <Stepper label={`买一份${GOODS[k].name}`} n={n} less={n > 0 && can('buy', -1, k)} more={can('buy', 1, k)} onStep={(d) => step('buy', d, k)} />
+              {story === k && <GoodStory story={STORIES[k]} />}
             </div>
           );
         })}

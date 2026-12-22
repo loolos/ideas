@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import {
@@ -80,6 +80,8 @@ import {
 } from './engine';
 import { legPoints, MapView } from './MapView';
 import { along } from './path';
+import { GoodName, GoodStory } from './GoodStory';
+import { STORIES } from './stories';
 import './xingshang.css';
 
 const storage = createStorage('xingshang');
@@ -337,6 +339,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
 function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void; onBack?: () => void }) {
   const [cargo, setCargo] = useState<Partial<Record<GoodId, number>>>({});
   const tribute = tributeLoads(game);
+  const [story, setStory] = useState<GoodId | null>(null);
   const cap = capacity(game) - tribute;
   const goods = goodsHere(game);
   const used = loadCount(cargo);
@@ -367,6 +370,10 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
             <b>{TRIBUTE.title}</b>
           </div>
           <div>{TRIBUTE.text}</div>
+          <div>
+            <GoodName name={GOOD.gong.name} open={story === 'gong'} onToggle={() => setStory(story === 'gong' ? null : 'gong')} />
+          </div>
+          {story === 'gong' && <GoodStory story={STORIES.gong} />}
           <div className="xs-small xs-muted">史实：{TRIBUTE.history}</div>
         </div>
       )}
@@ -402,8 +409,10 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
             <div key={x.id} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  {x.name} {x.lux && <span className="xs-chip xs-chip--lux">名贵·招眼</span>}{' '}
-                  <span className="xs-muted">买 {price} · {other.name}约卖 {x.sell}</span>
+                  <GoodName name={x.name} open={story === x.id} onToggle={() => setStory(story === x.id ? null : x.id)} />{' '}
+                  {x.lux && <span className="xs-chip xs-chip--lux xs-nowrap">名贵·招眼</span>}{' '}
+                  <span className="xs-muted xs-nowrap">买 {price}</span>{' '}
+                  <span className="xs-muted xs-nowrap">· {other.name}约卖 {x.sell}</span>
                 </div>
                 <div className="xs-muted xs-small">{x.note}</div>
                 {x.use && <div className="xs-small xs-ok">用途：{x.useText}</div>}
@@ -419,6 +428,7 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
                   +
                 </button>
               </div>
+              {story === x.id && <GoodStory story={STORIES[x.id]} />}
             </div>
           );
         })}
@@ -830,6 +840,7 @@ function SituationBox({ trip }: { trip: number }) {
 
 function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   const sale = game.sale!;
+  const [story, setStory] = useState<GoodId | null>(null);
   const market = MARKETS.find((m) => m.id === sale.market)!;
   const city = CITIES[sale.city];
   const last = sale.city === 0 && game.trip >= TRIPS;
@@ -860,12 +871,23 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
           </thead>
           <tbody>
             {sale.lines.map((l) => (
-              <tr key={l.good}>
-                <td>{GOOD[l.good].name}</td>
-                <td>{l.count}</td>
-                <td>{l.price}</td>
-                <td>{l.count * l.price}</td>
-              </tr>
+              <Fragment key={l.good}>
+                <tr>
+                  <td>
+                    <GoodName name={GOOD[l.good].name} open={story === l.good} onToggle={() => setStory(story === l.good ? null : l.good)} />
+                  </td>
+                  <td>{l.count}</td>
+                  <td>{l.price}</td>
+                  <td>{l.count * l.price}</td>
+                </tr>
+                {story === l.good && (
+                  <tr>
+                    <td colSpan={4}>
+                      <GoodStory story={STORIES[l.good]} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

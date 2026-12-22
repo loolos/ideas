@@ -264,12 +264,49 @@ button {
 
 .xs-good {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 10px;
   border-radius: 12px;
   background: var(--xs-surface);
   border: 1px solid var(--xs-line);
+}
+.xs-nowrap {
+  white-space: nowrap;
+}
+.xs-good__toggle {
+  min-width: 40px;
+  min-height: 40px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.xs-good__toggle span {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--xs-accent);
+}
+.xs-story {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--xs-line);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.xs-story b {
+  display: block;
+  font-size: 13px;
+  color: var(--xs-accent);
 }
 .xs-good__text {
   flex: 1;
