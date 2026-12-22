@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type Era, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, warnings, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -11,6 +11,13 @@ import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
 import { KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
+
+/** "各条航线 海盗 +2；进出君士坦丁堡 海关 +2" */
+const harderLines = (e: Era) =>
+  [undefined, ...PORT_IDS].flatMap((p) => {
+    const here = (e.more ?? []).filter((m) => m.port === p);
+    return here.length ? `${p ? `进出${PORTS[p].name}` : '各条航线'} ${here.map((m) => `${KIND_NAME[m.kind]} +${m.up}`).join('、')}` : [];
+  });
 
 export function EraBox({ game }: { game: Game }) {
   const e = eraOf(game.trip);
@@ -24,6 +31,11 @@ export function EraBox({ game }: { game: Game }) {
       </div>
       <div>{e.text}</div>
       <div className="xs-ok">{e.tip}</div>
+      {e.more && (
+        <div className="xs-bad">
+          这趟难度：{harderLines(e).join('；')}
+        </div>
+      )}
       <div className="xs-small xs-muted">史实：{e.history}</div>
     </div>
   );
@@ -301,6 +313,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
           const why = closedReason(game, p);
           const r = ROUTES[routeKey(game.at, p)];
           const n = game.forecast[p]?.length ?? 0;
+          const warn = warnings(game, p);
           return (
             <div key={p} className="xv-stop">
               <button type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
@@ -310,6 +323,11 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                 </span>
                 {!why && (
                   <>
+                    {(warn.many || warn.hard.length > 0) && (
+                      <span className="xv-dest__warn">
+                        {[warn.many && `困难较多（${n} 件）`, warn.hard.length > 0 && `难度较高：${warn.hard.map((k) => KIND_NAME[k]).join('、')}`].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
                     <span className="xv-dest__risks">
                       多见
                       {mainRisks(game.trip, game.at, p).map((k) => (
