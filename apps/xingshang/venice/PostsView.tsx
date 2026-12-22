@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { CREW, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, type CrewId, type Post } from './data';
 import { assign, expBonus, mainRisks, maxPosted, mustRest, outlook, postOf, postsOpen, range, total, type Forecast, type Game } from './engine';
+import { GoodStory } from '../GoodStory';
+import { POST_HEADS, POST_STORIES } from './stories';
 import { Face, StatLine } from './parts';
 
 const LOOK = { safe: '稳过', maybe: '看运气', lost: '挡不住' } as const;
@@ -56,7 +58,7 @@ function PostsGuide({ game, more, onClose }: { game: Game; more: boolean; onClos
               <b>先看预报</b>：上面每个格子是路上会遇到的一件事。「体力 {base} / 12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
             </li>
             <li>
-              <b>全船一起算</b>：每个人的能力都加进合计。站上岗位的人，在岗位写的那一项算两份，比如水手长是「体力×2」。
+              <b>全船一起算</b>：每个人的能力都加进合计。每个岗位防一种风险，碰上时，在岗的人能力算两份，比如水手长防风暴，体力×2。点岗位下面的「介绍」能看每个岗位的说明。
             </li>
             <li>
               <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
@@ -77,9 +79,41 @@ function PostsGuide({ game, more, onClose }: { game: Game; more: boolean; onClos
   );
 }
 
+/** What the post does in the rules, then the history behind it. */
+function PostAbout({ game, post }: { game: Game; post: Post }) {
+  const p = POSTS.find((x) => x.id === post)!;
+  const c = game.posts[post];
+  const stat = STAT_NAME[p.stat];
+  const kind = KIND_NAME[post];
+  const bonus = c ? expBonus(game, c, post) : 0;
+  return (
+    <div className="xs-good xv-about" id="xv-post-about">
+      <div className="xv-about__rule">
+        <b>
+          {p.name}：对抗{kind}时，{stat}×2
+        </b>
+        <span>派到这里的人，碰到{kind}时{stat}算两份，其他人照样算一份。碰到别的风险不加倍。</span>
+        <span>
+          全船{stat} {total(game, post, {})}，
+          {c ? (
+            <>
+              {CREW[c].name}在岗{bonus > 0 && `（熟练 +${bonus}）`}，{kind}合计 <b>{total(game, post)}</b>
+            </>
+          ) : (
+            '现在空着，没人加倍'
+          )}
+          。
+        </span>
+      </div>
+      <GoodStory story={POST_STORIES[post]} heads={POST_HEADS} />
+    </div>
+  );
+}
+
 export function PostsView({ game, storage, onChange, onBack, onSail }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onBack: () => void; onSail: () => void }) {
   const [sel, setSel] = useState<CrewId | null>(null);
   const [hint, setHint] = useState('');
+  const [about, setAbout] = useState<Post | null>(null);
   // 0: nothing read yet, 1: the basics, 2: also the trip 4 rules.
   const [read, setRead] = usePersistentState(storage, 'venice-posts-guide-v1', 0);
   const [guide, setGuide] = useState<'basic' | 'more' | null>(read < 1 ? 'basic' : read < 2 && game.trip >= 4 ? 'more' : null);
@@ -147,30 +181,33 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
             const c = game.posts[p.id];
             const bonus = c ? expBonus(game, c, p.id) : 0;
             return (
-              <button key={p.id} type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，${STAT_NAME[p.stat]}乘二，${c ? CREW[c].name : '空着'}`}>
-                <span className="xv-slot__name">
-                  {p.name} <span className="xv-slot__x2">{STAT_NAME[p.stat]}×2</span>
-                </span>
-                <span className="xv-slot__who">
-                  {c ? (
-                    <>
-                      <Face id={c} size={22} /> {CREW[c].name}
-                      {bonus > 0 && <b className="xs-ok">+{bonus}</b>}
-                    </>
-                  ) : (
-                    <span className="xs-muted">空着</span>
-                  )}
-                </span>
-                <span className="xv-slot__sum">
-                  {KIND_NAME[p.id]}合计 <b>{total(game, p.id)}</b>
-                </span>
-              </button>
+              <div key={p.id} className="xv-berth">
+                <button type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，${c ? CREW[c].name : '空着'}`}>
+                  <span className="xv-slot__name">
+                    {p.name} <span className="xv-slot__guard">防{KIND_NAME[p.id]}</span>
+                  </span>
+                  <span className="xv-slot__who">
+                    {c ? (
+                      <>
+                        <Face id={c} size={22} /> {CREW[c].name}
+                        {bonus > 0 && <b className="xs-ok">+{bonus}</b>}
+                      </>
+                    ) : (
+                      <span className="xs-muted">空着</span>
+                    )}
+                  </span>
+                </button>
+                <button type="button" className="xv-berth__more" aria-expanded={about === p.id} aria-controls="xv-post-about" aria-label={`${p.name}的介绍`} onClick={() => setAbout(about === p.id ? null : p.id)}>
+                  {about === p.id ? '收起 ▴' : '介绍 ▾'}
+                </button>
+              </div>
             );
           })}
         </div>
       </div>
+      {about && <PostAbout game={game} post={about} />}
       <p className="xv-hint xs-small" role="status">
-        {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : `上岗的人算两份，其余 ${idle.length} 人当水手算一份。`)}
+        {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : `碰上自己岗位防的风险，在岗的人算两份。其余 ${idle.length} 人当水手，算一份。`)}
       </p>
       <div className="xv-crew">
         {game.team.map((c) => {

@@ -1,5 +1,5 @@
 import type { Story } from '../stories';
-import type { GoodId, PortId } from './data';
+import type { GoodId, PortId, Post } from './data';
 
 /** Longer read on each good of level 2. */
 export const STORIES: Record<GoodId, Story> = {
@@ -83,3 +83,28 @@ const FALLEN: Story = {
 /** The city on the Bosporus reads differently once it has fallen. */
 export const portStory = (p: PortId, trip: number): Story => (p !== 'K' || trip < 6 ? PORT_STORIES[p] : trip === 6 ? FALLING : FALLEN);
 export const PORT_HEADS: [string, string] = ['这座城', '为什么来这里'];
+
+/** Longer read on each post: the job, and how it was done at the time. */
+export const POST_STORIES: Record<Post, Story> = {
+  nav: {
+    what: '认路的人。晴天沿着海岸走，靠一个个山头、塔楼和海角辨认位置；看不见岸的时候，就靠罗盘和航行手册，算走了多远、偏了多少。',
+    why: '那时没有办法在海上测出准确的位置，熟悉一段海岸，只能靠一趟趟地跑。有个叫罗得岛的米凯莱的水手，从划桨的干起，一路升到船队里平民能当的最高职位，还留下一本手稿，里面抄满了航路和算术题。进威尼斯港时，外面回来的大船还得请本地领港人带路。',
+  },
+  bos: {
+    what: '带着水手干活的人，管帆、缆绳、锚和桅杆。起锚、收帆、排水，都听这个人的号令。',
+    why: '圆帆船的帆又大又重，风暴来时收慢了一步，桅杆就可能折断。船长懂生意，未必懂绳子，船能不能熬过一夜大风，多半看水手长喊得及不及时、大家听不听。当时的水手长大多是从普通水手一步步熬出来的。',
+  },
+  gun: {
+    what: '管船上弩手的人。弩装填慢，但射得准、力道大，站在高高的船舷后面往下射，小船很难靠近。',
+    why: '威尼斯要求出海的商船按大小带够弩手和武器。城里和岛上设有靶场，市民常去比赛射弩。穷贵族家的年轻人也能领一份名额，上船当弩手，一边挣钱，一边学做生意。这时候船上已经有了小炮，但弩还没有退场。',
+  },
+  scr: {
+    what: '管账、写文书的人。谁的货、几包、什么记号、运费多少，都要记进船上的登记簿，到港后拿它和海关、货主对账。',
+    why: '书记上任前要宣誓，登记簿只有这个人能写，别人写的不算数，打官司时可以当证据。地中海通行的《海事法典》规定得很吓人：书记要是记假账，要砍掉右手，没收家产。识字又会说话的人，在港口上办事也方便得多。',
+  },
+  doc: {
+    what: '给船上的人看病、包扎、放血、配药的人。很多时候是理发师兼外科，正经读过医书的医生很少。',
+    why: '普通商船常常没有船医，国家的桨帆船队才比较讲究，所以你能请到一位，算是运气。那时没人知道瘟疫怎么传染，但威尼斯人发现，把来船和病人隔开几十天很管用。君士坦丁堡围城时，有个叫尼科洛·巴尔巴罗的威尼斯人自称是船队的医生，写下了一天一天的日记。',
+  },
+};
+export const POST_HEADS: [string, string] = ['这个岗位', '当时是什么样'];
