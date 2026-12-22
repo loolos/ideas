@@ -176,6 +176,10 @@ export const ROUTES: Record<string, Route> = {
 };
 export const routeKey = (a: PortId, b: PortId) => (PORT_IDS.indexOf(a) < PORT_IDS.indexOf(b) ? a + b : b + a);
 
+/** 索菲亚's father had friends among the Greeks of these ports: with her aboard everything sells for KIN_PAY more there. */
+export const KIN_PORTS: PortId[] = ['C', 'K'];
+export const KIN_PAY = 0.1;
+
 export interface Person {
   id: CrewId;
   name: string;
@@ -193,7 +197,7 @@ export const CREW: Record<CrewId, Person> = {
   stefan: { id: 'stefan', name: '斯特凡', role: '山民弩手', glyph: '斯', color: '#a0432f', stats: s(3, 1, 5, 1), bio: '家乡在阿尔巴尼亚的克鲁亚附近，奥斯曼大军围城那年，他的村子烧了。他随难民到了威尼斯的属地，靠一手好弩法找到差事。' },
   jacob: { id: 'jacob', name: '雅各布', role: '犹太医生', glyph: '雅', color: '#6a55a8', stats: s(1, 4, 1, 4), bio: '坎迪亚犹太区的医生，年轻时在亚历山大港跟一位埃及医生学过几年，阿拉伯语就是那时学的。上船是为了攒钱，把老师的医书译出来。' },
   bene: { id: 'bene', name: '贝内代托', role: '破落贵族', glyph: '贝', color: '#a87818', stats: s(2, 2, 3, 3), bio: '贵族家的小儿子，在赌桌上输掉了自己那份家产。家里替他还了一次债，条件是他出海，别再回来丢人。' },
-  sofia: { id: 'sofia', name: '索菲亚', role: '学者之女', glyph: '索', color: '#a34a78', stats: s(1, 5, 2, 4), bio: '父亲是君士坦丁堡的抄书人兼学者。父亲把最值钱的一箱抄本交给她，让她先走，自己留在了城里。', pitch: '能领航，能看病，也能当书记。' },
+  sofia: { id: 'sofia', name: '索菲亚', role: '学者之女', glyph: '索', color: '#a34a78', stats: s(2, 5, 2, 4), bio: '父亲是君士坦丁堡的抄书人兼学者。父亲把最值钱的一箱抄本交给她，让她先走，自己留在了城里。', pitch: `能领航、看病、当书记。坎迪亚和君士坦丁堡有她父亲的熟人，那里卖价 +${KIN_PAY * 100}%。` },
   joao: { id: 'joao', name: '若昂', role: '葡萄牙水手', glyph: '若', color: '#2f7d6e', stats: s(5, 2, 4, 2), bio: '跟船去过西非海岸。他总说海岸一直往南延伸，没人见过尽头，别人都当他吹牛。', pitch: '能顶水手长或弩手长，货舱还能多装 1 份。' },
 };
 export const LEADER = { name: '马林·丰塔纳', glyph: '马', color: '#7a2f2a' };

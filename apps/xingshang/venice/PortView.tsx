@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, isBusy, roughAt, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, roughAt, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -103,6 +103,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
         </div>
       )}
       {game.roughHere && <p className="xs-small xs-ok">你走险路来的，这里缺货，所有卖价 +{ROUGH_PAY * 100}%。</p>}
+      {hasKin(game, game.at) && <p className="xs-small xs-ok">索菲亚父亲的熟人帮着介绍买家，所有卖价 +{KIN_PAY * 100}%。</p>}
       {(game.here.all !== 1 || game.here.good) && (
         <p className="xs-note">
           {game.here.all !== 1 && `这次到得${game.here.all > 1 ? '早' : '晚'}，这里的卖价整体${game.here.all > 1 ? '高' : '低'} ${Math.abs(Math.round((game.here.all - 1) * 100))}%。`}
@@ -327,6 +328,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                         <span className="xs-ok">到那里所有卖价 +{ROUGH_PAY * 100}%</span>
                       </span>
                     )}
+                    {hasKin(game, p) && <span className="xs-small xs-ok">索菲亚在这里有熟人，所有卖价 +{KIN_PAY * 100}%</span>}
                     {isBusy(game, p) && <span className="xv-dest__warn">困难较多（{n} 件）</span>}
                     <span className="xv-dest__risks">
                       多见

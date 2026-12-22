@@ -1,6 +1,6 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
+  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
   MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUGH_PAY, ROUGH_UP, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
@@ -125,6 +125,13 @@ export function newGame(seed: number): Game {
   g.forecast = makeForecasts(g, r);
   g.seed = holder.seed;
   return g;
+}
+
+/** Bring a saved game up to the current rules: 索菲亚 used to start with one 体力 less. */
+export function refresh(g: Game): Game {
+  const { sofia } = g.stats;
+  const least = CREW.sofia.stats.body;
+  return sofia.body >= least ? g : { ...g, stats: { ...g.stats, sofia: { ...sofia, body: least } } };
 }
 
 // ---- Ports and routes ----
@@ -359,19 +366,22 @@ function scarcity(g: Game, p: PortId, n: number): number {
 const scarceHere = (g: Game) => scarcity(g, g.at, g.trips.length);
 const scarceNext = (g: Game, p: PortId) => scarcity(g, p, g.trips.length + 1);
 
+/** Whether 索菲亚 knows people at this port, and what that does to selling prices. */
+export const hasKin = (g: Game, p: PortId) => g.team.includes('sofia') && KIN_PORTS.includes(p);
+const kin = (g: Game, p: PortId) => (hasKin(g, p) ? 1 + KIN_PAY : 1);
 /** Price of the next unit here after `sold` units are already sold in this stay. */
 export function sellPrice(g: Game, good: GoodId, sold = 0): number {
   const base = GOODS[good].sell[g.at];
   if (!base) return 0;
   const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
-  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (g.roughHere ? 1 + ROUGH_PAY : 1) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (g.roughHere ? 1 + ROUGH_PAY : 1) * kin(g, g.at) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
 }
 export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
 /** First-unit price expected at another port on the next arrival. */
 export function quote(g: Game, p: PortId, good: GoodId): number | null {
   const base = GOODS[good].sell[p];
   if (!base) return null;
-  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (roughAt(g, p) ? 1 + ROUGH_PAY : 1) * newsSell(newsAt(g, p), good));
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (roughAt(g, p) ? 1 + ROUGH_PAY : 1) * kin(g, p) * newsSell(newsAt(g, p), good));
 }
 
 export interface Plan {
