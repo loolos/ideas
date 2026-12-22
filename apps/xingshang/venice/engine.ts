@@ -1,6 +1,6 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
+  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
   MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
@@ -153,6 +153,20 @@ function weights(trip: number, from: PortId, to: PortId): Record<Kind, number> {
   return base;
 }
 
+/** How much harder the times make a kind on this route. */
+export const harder = (trip: number, kind: Kind, from: PortId, to: PortId) =>
+  (eraOf(trip).more ?? []).filter((m) => m.kind === kind && (!m.port || m.port === from || m.port === to)).reduce((a, m) => a + m.up, 0);
+/** The hardest forecast this trip allows for a kind anywhere. */
+const topDiff = (trip: number, kind: Kind) =>
+  DIFFICULTY(trip, kind).hi + (eraOf(trip).more ?? []).filter((m) => m.kind === kind).reduce((a, m) => a + m.up, 0);
+
+/** What stands out about a voyage before choosing it: many events, or kinds forecast at the top of the range or above. */
+export function warnings(g: Game, to: PortId): { many: boolean; hard: Kind[] } {
+  const list = g.forecast[to] ?? [];
+  const hard = g.trip <= 3 ? [] : list.filter((f) => !f.hidden && f.diff >= DIFFICULTY(g.trip, f.kind).hi).map((f) => f.kind);
+  return { many: list.length >= MANY_CARDS, hard: [...new Set(hard)] };
+}
+
 /** The kinds a route is known for on this trip, most likely first. */
 export function mainRisks(trip: number, from: PortId, to: PortId): Kind[] {
   const wt = weights(trip, from, to);
@@ -197,7 +211,6 @@ function rollNews(g: Game, r: () => number) {
 
 function makeForecasts(g: Game, r: () => number): Game['forecast'] {
   const out: Game['forecast'] = {};
-  const { lo, hi } = DIFFICULTY(g.trip);
   for (const to of openPorts(g)) {
     let extra = newsAt(g, to)?.risk;
     const n = (g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards) + (extra ? 1 : 0);
@@ -234,7 +247,8 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       // Cards tied to a place come up twice as often there.
       const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
       used.add(card.id);
-      list.push({ card: card.id, kind, diff: int(r, lo, hi), hidden: false });
+      const { lo, hi } = DIFFICULTY(g.trip, kind);
+      list.push({ card: card.id, kind, diff: int(r, lo, hi) + harder(g.trip, kind, g.at, to), hidden: false });
     }
     if (g.trip >= 4) list[list.length - 1].hidden = true;
     out[to] = list;
@@ -271,9 +285,11 @@ export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
 
 /** Range the real difficulty will fall in. */
 export function range(g: Game, f: Forecast): [number, number] {
-  const { spread } = DIFFICULTY(g.trip);
+  const { spread } = DIFFICULTY(g.trip, f.kind);
   const cut = f.kind === 'scr' && g.consul ? 4 : 0;
-  return [f.diff - spread - cut, f.diff + spread - cut];
+  // Saves from before the difficulty was lowered may hold a higher forecast.
+  const mid = Math.min(f.diff, topDiff(g.trip, f.kind)) - cut;
+  return [mid - spread, mid + spread];
 }
 export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' | 'maybe' | 'lost' {
   if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) return 'safe';
