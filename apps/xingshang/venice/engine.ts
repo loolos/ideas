@@ -320,9 +320,9 @@ function scarcity(g: Game, p: PortId, n: number): number {
   });
   return Math.min(SCARCE_MAX, Math.max(0, n - last - SCARCE_AFTER) * SCARCE);
 }
-/** Scarcity in the current stay, and on the next arrival at another port. */
-export const scarceHere = (g: Game) => scarcity(g, g.at, g.trips.length);
-export const scarceNext = (g: Game, p: PortId) => scarcity(g, p, g.trips.length + 1);
+/** Scarcity in the current stay, and on the next arrival at another port. Kept out of the UI on purpose: players find it in the prices. */
+const scarceHere = (g: Game) => scarcity(g, g.at, g.trips.length);
+const scarceNext = (g: Game, p: PortId) => scarcity(g, p, g.trips.length + 1);
 
 /** Price of the next unit here after `sold` units are already sold in this stay. */
 export function sellPrice(g: Game, good: GoodId, sold = 0): number {

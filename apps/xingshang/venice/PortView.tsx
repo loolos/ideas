@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, scarceHere, scarceNext, sellPrice, sellTotal, skill, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sellPrice, sellTotal, skill, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { PORT_HEADS, STORIES, portStory } from './stories';
@@ -91,7 +91,6 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
           <NewsBox news={newsHere(game)!} />
         </div>
       )}
-      {scarceHere(game) > 0 && <p className="xs-note">你有一阵子没来，这里缺货，各种货的卖价高 {Math.round(scarceHere(game) * 100)}%。</p>}
       {(game.here.all !== 1 || game.here.good) && (
         <p className="xs-note">
           {game.here.all !== 1 && `这次到得${game.here.all > 1 ? '早' : '晚'}，这里的卖价整体${game.here.all > 1 ? '高' : '低'} ${Math.abs(Math.round((game.here.all - 1) * 100))}%。`}
@@ -288,7 +287,7 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
       <div className="xv-map">
         <SeaMap still here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
       </div>
-      <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。几趟没去的港口会缺货涨价。{game.trip >= NEWS_FROM && '近况的影响已经算进估价。'}</p>
+      <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。{game.trip >= NEWS_FROM && '近况的影响已经算进估价。'}</p>
       <div className="xs-list">
         {others.map((p) => {
           const why = closedReason(game, p);
@@ -310,7 +309,6 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
                       ))}
                     </span>
                     {newsAt(game, p) ? <NewsBox news={newsAt(game, p)!} /> : game.trip >= NEWS_FROM && <span className="xs-small xs-muted">近来没什么大事</span>}
-                    {scarceNext(game, p) > 0 && <span className="xs-small xs-ok">你有一阵子没去，卖价涨了 {Math.round(scarceNext(game, p) * 100)}%</span>}
                     <Worth game={game} port={p} cargo={cargo} />
                   </>
                 )}
