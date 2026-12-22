@@ -104,7 +104,9 @@ async function walk(name, path, width) {
     // Click the visible, enabled control used least so far (ties: last in the page, where "next" and "confirm" usually are),
     // so the walk keeps moving forward through menus, games and dialogs.
     const target = await page.evaluateHandle((counts) => {
-      const els = [...document.querySelectorAll('button:not([disabled]), [role=button]')].filter((el) => {
+      // Only the open modal can be clicked while there is one.
+      const root = document.querySelector('[aria-modal="true"]') ?? document;
+      const els = [...root.querySelectorAll('button:not([disabled]), [role=button]')].filter((el) => {
         const r = el.getBoundingClientRect();
         const key = (el.textContent || el.getAttribute('aria-label') || '').trim();
         return r.width > 0 && r.height > 0 && !/clear|清除|delete|删除|reset|重置|清零|remove|install|language/i.test(key) && !/^[−–-]\s*\d*$/.test(key);

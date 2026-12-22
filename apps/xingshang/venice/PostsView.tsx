@@ -1,8 +1,9 @@
 import { Fragment, useState } from 'react';
-import { usePersistentState, type AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
+import type { AppStorage } from '../../../shared/storage';
+import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
 import { assign, draftTest, expBonus, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
+import { useGuides, type Guide } from '../guides';
 import { POST_HEADS, POST_STORIES } from './stories';
 import { CrewAbout } from './CrewAbout';
 import { Face, StatLine } from './parts';
@@ -49,51 +50,68 @@ function DraftChip({ d }: { d: Draft }) {
   );
 }
 
-/** Pops up at the first posting, and again on trip 4 when choosing gets harder. */
-function PostsGuide({ game, more, onClose }: { game: Game; more: boolean; onClose: () => void }) {
-  const base = total(game, 'bos', {});
-  return (
-    <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xv-guide-title">
-      <div className="xs-modal__box">
-        <h3 id="xv-guide-title">{more ? '派岗：从现在起要取舍' : '怎么派岗'}</h3>
-        {more ? (
-          <ul>
-            <li>
-              <b>五个岗位，最多派三个人</b>：看预报，决定这趟不防什么。
-            </li>
-            <li>
-              <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么，下面写着多半会是哪几类。
-            </li>
-            <li>
-              <b>要轮着来</b>：同一个人连着上岗两趟，下一趟必须歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。
-            </li>
-          </ul>
-        ) : (
-          <ul>
-            <li>
-              <b>先看预报</b>：上面每个格子是路上会遇到的一件事。「体力 {base} / 12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
-            </li>
-            <li>
-              <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
-            </li>
-            <li>
-              <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
-            </li>
-            <li>
-              <b>看颜色</b>：绿色稳过，黄色看运气，红色挡不住。换人时马上会变。
-            </li>
-            <li>
-              <b>试一试</b>：卢卡体力 {game.stats.luka.body}，让他当水手长，体力合计就从 {base} 变成 {total(game, 'bos', { bos: 'luka' })}。
-            </li>
-          </ul>
-        )}
-        <button type="button" className="xs-btn xs-btn--primary" onClick={onClose}>
-          知道了
-        </button>
-      </div>
-    </div>
-  );
-}
+/** Tutorials for posting: the basics, what changes on trip 4, and the shallow-harbour test. */
+const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
+  {
+    id: 'v-posts',
+    title: '怎么派岗',
+    body: (
+      <>
+        <li>
+          <b>先看预报</b>：上面每个格子是路上会遇到的一件事。「体力 {base} / 12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
+        </li>
+        <li>
+          <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
+        </li>
+        <li>
+          <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
+        </li>
+        <li>
+          <b>看颜色</b>：绿色稳过，黄色看运气，红色挡不住。换人时马上会变。
+        </li>
+        <li>
+          <b>试一试</b>：卢卡体力 {game.stats.luka.body}，让他当水手长，体力合计就从 {base} 变成 {total(game, 'bos', { bos: 'luka' })}。
+        </li>
+      </>
+    ),
+  },
+  {
+    id: 'v-posts-more',
+    title: '派岗：从现在起要取舍',
+    when: game.trip >= 4,
+    body: (
+      <>
+        <li>
+          <b>五个岗位，最多派三个人</b>：看预报，决定这趟不防什么。
+        </li>
+        <li>
+          <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么，下面写着多半会是哪几类。
+        </li>
+        <li>
+          <b>要轮着来</b>：同一个人连着上岗两趟，下一趟必须歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。
+        </li>
+      </>
+    ),
+  },
+  {
+    id: 'v-draft',
+    title: '船太沉，进港要小心',
+    when: draft,
+    body: (
+      <>
+        <li>
+          <b>多一关</b>：货装到 {DEEP_LOAD} 份以上，进浅水港要过吃水这一关，预报里单独有一格。
+        </li>
+        <li>
+          <b>看两项能力</b>：两项全船合计加在一起。对应的两个岗位派上人，各自能力×2。
+        </li>
+        <li>
+          <b>不够怎么办</b>：换人上岗，或者回去少装几份，也可以去水深的港口。
+        </li>
+      </>
+    ),
+  },
+];
 
 /** What the post does in the rules, then the history behind it. */
 function PostAbout({ game, post }: { game: Game; post: Post }) {
@@ -134,18 +152,12 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   // The open panel takes a full row, right under the row its card is in.
   const openAt = person ? game.team.indexOf(person) : -1;
   const panelAfter = openAt < 0 ? -1 : Math.min(game.team.length - 1, openAt - (openAt % 3) + 2);
-  // 0: nothing read yet, 1: the basics, 2: also the trip 4 rules.
-  const [read, setRead] = usePersistentState(storage, 'venice-posts-guide-v1', 0);
-  const [guide, setGuide] = useState<'basic' | 'more' | null>(read < 1 ? 'basic' : read < 2 && game.trip >= 4 ? 'more' : null);
-  const closeGuide = () => {
-    setRead(Math.max(read, guide === 'more' ? 2 : 1));
-    setGuide(guide === 'basic' && game.trip >= 4 ? 'more' : null);
-  };
   const open = postsOpen(game.trip);
   const max = maxPosted(game.trip);
   const n = Object.keys(game.posts).length;
   const list = game.forecast[game.to!] ?? [];
   const draft = draftTest(game, game.to!, plan(game).used);
+  const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
 
   const tapHand = (c: CrewId) => {
     if (mustRest(game, c)) {
@@ -176,7 +188,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
 
   return (
     <div className="xs-page xv-posts">
-      {guide && <PostsGuide game={game} more={guide === 'more'} onClose={closeGuide} />}
+      {guide.node}
       <div className="xv-head">
         <button type="button" className="xs-btn xs-btn--small" onClick={onBack}>
           ← 换目的地
@@ -267,7 +279,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       {game.trip > 1 && <p className="xs-small xs-muted">在同一个岗位干满 2 趟，以后在这个岗位合计 +1，满 5 趟 +2。绿色数字是涨过的能力。</p>}
       {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
       {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟能力减半。</p>}
-      <button type="button" className="xs-btn xs-btn--small" onClick={() => setGuide('basic')}>
+      <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('v-posts')}>
         怎么派岗？
       </button>
       <div className="xs-sticky">
