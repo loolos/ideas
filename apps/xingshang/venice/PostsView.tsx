@@ -58,7 +58,7 @@ function PostsGuide({ game, more, onClose }: { game: Game; more: boolean; onClos
               <b>先看预报</b>：上面每个格子是路上会遇到的一件事。「体力 {base} / 12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
             </li>
             <li>
-              <b>全船一起算</b>：每个人的能力都加进合计。每个岗位防一种风险，碰上时，在岗的人能力算两份，比如水手长防风暴，体力×2。点岗位下面的「介绍」能看每个岗位的说明。
+              <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
             </li>
             <li>
               <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
@@ -92,7 +92,7 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
         <b>
           {p.name}：对抗{kind}时，{stat}×2
         </b>
-        <span>派到这里的人，碰到{kind}时{stat}算两份，其他人照样算一份。碰到别的风险不加倍。</span>
+        <span>遇到{kind}，全船{stat}相加，在这个岗位上的人{stat}×2。遇到别的风险不翻倍。</span>
         <span>
           全船{stat} {total(game, post, {})}，
           {c ? (
@@ -100,7 +100,7 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
               {CREW[c].name}在岗{bonus > 0 && `（熟练 +${bonus}）`}，{kind}合计 <b>{total(game, post)}</b>
             </>
           ) : (
-            '现在空着，没人加倍'
+            '现在空着，没人×2'
           )}
           。
         </span>
@@ -125,7 +125,6 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const max = maxPosted(game.trip);
   const n = Object.keys(game.posts).length;
   const list = game.forecast[game.to!] ?? [];
-  const idle = game.team.filter((c) => !postOf(game.posts, c));
 
   const tapHand = (c: CrewId) => {
     if (mustRest(game, c)) {
@@ -207,7 +206,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       </div>
       {about && <PostAbout game={game} post={about} />}
       <p className="xv-hint xs-small" role="status">
-        {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : `碰上自己岗位防的风险，在岗的人算两份。其余 ${idle.length} 人当水手，算一份。`)}
+        {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : '全船能力相加。遇到岗位防的风险，在岗的人能力×2。')}
       </p>
       <div className="xv-crew">
         {game.team.map((c) => {
@@ -231,7 +230,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         })}
       </div>
       {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
-      {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟各项只算一半。</p>}
+      {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟能力减半。</p>}
       <button type="button" className="xs-btn xs-btn--small" onClick={() => setGuide('basic')}>
         怎么派岗？
       </button>

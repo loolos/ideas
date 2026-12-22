@@ -440,7 +440,7 @@ export function sail(g0: Game): Voyage {
         return push({ ...base, outcome: '贝内代托体力 +1' });
       case 'wrestle':
         wrestle = true;
-        return push({ ...base, outcome: '', ask: ['劝开。没有变化', '让他们打一架。两人下一趟只算半份，之后体力各 +1'] });
+        return push({ ...base, outcome: '', ask: ['劝开。没有变化', '让他们打一架。两人下一趟能力减半，之后体力各 +1'] });
       case 'speech':
         raise('bene', 'tongue');
         return push({ ...base, outcome: '贝内代托口才 +1' });
@@ -588,7 +588,7 @@ export function sail(g0: Game): Voyage {
     down.clear();
   }
   g.weak = [...down];
-  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟只算半份` });
+  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟能力减半` });
   g.here = here;
   g.deal = undefined;
   for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
@@ -624,7 +624,7 @@ export function letThemFight(g: Game): Game {
     weak: [...new Set<CrewId>([...g.weak, 'stefan', 'luka'])],
     later: [...g.later, { who: 'stefan', stat: 'body' }, { who: 'luka', stat: 'body' }],
     log: g.log.map((l, i) => (i < g.log.length - 1 ? l : { ...l, items: l.items.map((n) => (n.text.startsWith(PAIRS.wrestle.name) ? { ...n, text: `${PAIRS.wrestle.name}：两人打了一架` } : n)) })),
-    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: '斯特凡和卢卡鼻青脸肿，下一趟只算半份，之后体力各 +1' }],
+    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: '斯特凡和卢卡鼻青脸肿，下一趟能力减半，之后体力各 +1' }],
   };
 }
 
