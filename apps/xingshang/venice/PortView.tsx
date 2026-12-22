@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type Era, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, warnings, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, isBusy, roughWhy, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -12,15 +12,9 @@ import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
 import { KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
 
-/** "各条航线 海盗 +2；进出君士坦丁堡 海关 +2" */
-const harderLines = (e: Era) =>
-  [undefined, ...PORT_IDS].flatMap((p) => {
-    const here = (e.more ?? []).filter((m) => m.port === p);
-    return here.length ? `${p ? `进出${PORTS[p].name}` : '各条航线'} ${here.map((m) => `${KIND_NAME[m.kind]} +${m.up}`).join('、')}` : [];
-  });
-
 export function EraBox({ game }: { game: Game }) {
   const e = eraOf(game.trip);
+  const rough = openPorts(game).filter((p) => roughWhy(game, p));
   return (
     <div className="xs-situ">
       <div className="xs-situ__head">
@@ -31,9 +25,9 @@ export function EraBox({ game }: { game: Game }) {
       </div>
       <div>{e.text}</div>
       <div className="xs-ok">{e.tip}</div>
-      {e.more && (
+      {rough.length > 0 && (
         <div className="xs-bad">
-          这趟难度：{harderLines(e).join('；')}
+          险路：去{rough.map((p) => PORTS[p].name).join('、')}，难度 +{ROUGH_UP}，卖价 +{ROUGH_PAY * 100}%
         </div>
       )}
       <div className="xs-small xs-muted">史实：{e.history}</div>
@@ -108,6 +102,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
           <NewsBox news={newsHere(game)!} />
         </div>
       )}
+      {game.roughHere && <p className="xs-small xs-ok">你走险路来的，这里缺货，所有卖价 +{ROUGH_PAY * 100}%。</p>}
       {(game.here.all !== 1 || game.here.good) && (
         <p className="xs-note">
           {game.here.all !== 1 && `这次到得${game.here.all > 1 ? '早' : '晚'}，这里的卖价整体${game.here.all > 1 ? '高' : '低'} ${Math.abs(Math.round((game.here.all - 1) * 100))}%。`}
@@ -292,7 +287,7 @@ function Worth({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }
 
 export function Choose({ game, storage, onBack, onPick }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void }) {
   const { cargo, used } = plan(game);
-  const guide = useGuides(storage, chooseGuides(game.trip >= NEWS_FROM));
+  const guide = useGuides(storage, chooseGuides(game.trip >= NEWS_FROM, openPorts(game).some((p) => roughWhy(game, p))));
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
@@ -313,7 +308,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
           const why = closedReason(game, p);
           const r = ROUTES[routeKey(game.at, p)];
           const n = game.forecast[p]?.length ?? 0;
-          const warn = warnings(game, p);
+          const danger = roughWhy(game, p);
           return (
             <div key={p} className="xv-stop">
               <button type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
@@ -323,11 +318,16 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                 </span>
                 {!why && (
                   <>
-                    {(warn.many || warn.hard.length > 0) && (
-                      <span className="xv-dest__warn">
-                        {[warn.many && `困难较多（${n} 件）`, warn.hard.length > 0 && `难度较高：${warn.hard.map((k) => KIND_NAME[k]).join('、')}`].filter(Boolean).join(' · ')}
+                    {danger && (
+                      <span className="xv-rough">
+                        <span>
+                          <b>险路</b> {danger}
+                        </span>
+                        <span className="xs-bad">路上所有风险难度 +{ROUGH_UP}</span>
+                        <span className="xs-ok">到那里所有卖价 +{ROUGH_PAY * 100}%</span>
                       </span>
                     )}
+                    {isBusy(game, p) && <span className="xv-dest__warn">困难较多（{n} 件）</span>}
                     <span className="xv-dest__risks">
                       多见
                       {mainRisks(game.trip, game.at, p).map((k) => (

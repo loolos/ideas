@@ -1,7 +1,7 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
   CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
-  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
+  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUGH_PAY, ROUGH_UP, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
@@ -68,6 +68,8 @@ export interface Game {
   newsHere?: string;
   news?: Partial<Table<{ id: string; left: number }>>;
   newsSeen?: string[];
+  /** The ship came here by a rough route. Missing in older saves. */
+  roughHere?: boolean;
   forecast: Partial<Table<Forecast[]>>;
   /** Trade being planned; nothing is final until the ship sails. */
   sell: Cargo;
@@ -153,19 +155,10 @@ function weights(trip: number, from: PortId, to: PortId): Record<Kind, number> {
   return base;
 }
 
-/** How much harder the times make a kind on this route. */
-export const harder = (trip: number, kind: Kind, from: PortId, to: PortId) =>
-  (eraOf(trip).more ?? []).filter((m) => m.kind === kind && (!m.port || m.port === from || m.port === to)).reduce((a, m) => a + m.up, 0);
-/** The hardest forecast this trip allows for a kind anywhere. */
-const topDiff = (trip: number, kind: Kind) =>
-  DIFFICULTY(trip, kind).hi + (eraOf(trip).more ?? []).filter((m) => m.kind === kind).reduce((a, m) => a + m.up, 0);
-
-/** What stands out about a voyage before choosing it: many events, or kinds forecast at the top of the range or above. */
-export function warnings(g: Game, to: PortId): { many: boolean; hard: Kind[] } {
-  const list = g.forecast[to] ?? [];
-  const hard = g.trip <= 3 ? [] : list.filter((f) => !f.hidden && f.diff >= DIFFICULTY(g.trip, f.kind).hi).map((f) => f.kind);
-  return { many: list.length >= MANY_CARDS, hard: [...new Set(hard)] };
-}
+/** Why the voyage to this port is a rough, better paid one in these times, if it is. */
+export const roughWhy = (g: Game, to: PortId): string | undefined => eraOf(g.trip).rough?.[to];
+/** A voyage with many events is worth a warning before choosing it. */
+export const isBusy = (g: Game, to: PortId) => (g.forecast[to]?.length ?? 0) >= MANY_CARDS;
 
 /** The kinds a route is known for on this trip, most likely first. */
 export function mainRisks(trip: number, from: PortId, to: PortId): Kind[] {
@@ -248,7 +241,7 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
       used.add(card.id);
       const { lo, hi } = DIFFICULTY(g.trip, kind);
-      list.push({ card: card.id, kind, diff: int(r, lo, hi) + harder(g.trip, kind, g.at, to), hidden: false });
+      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (roughWhy(g, to) ? ROUGH_UP : 0), hidden: false });
     }
     if (g.trip >= 4) list[list.length - 1].hidden = true;
     out[to] = list;
@@ -285,10 +278,10 @@ export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
 
 /** Range the real difficulty will fall in. */
 export function range(g: Game, f: Forecast): [number, number] {
-  const { spread } = DIFFICULTY(g.trip, f.kind);
+  const { hi, spread } = DIFFICULTY(g.trip, f.kind);
   const cut = f.kind === 'scr' && g.consul ? 4 : 0;
   // Saves from before the difficulty was lowered may hold a higher forecast.
-  const mid = Math.min(f.diff, topDiff(g.trip, f.kind)) - cut;
+  const mid = Math.min(f.diff, hi + (eraOf(g.trip).rough ? ROUGH_UP : 0)) - cut;
   return [mid - spread, mid + spread];
 }
 export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' | 'maybe' | 'lost' {
@@ -363,14 +356,14 @@ export function sellPrice(g: Game, good: GoodId, sold = 0): number {
   const base = GOODS[good].sell[g.at];
   if (!base) return 0;
   const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
-  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (g.roughHere ? 1 + ROUGH_PAY : 1) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
 }
 export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
 /** First-unit price expected at another port on the next arrival. */
 export function quote(g: Game, p: PortId, good: GoodId): number | null {
   const base = GOODS[good].sell[p];
   if (!base) return null;
-  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * newsSell(newsAt(g, p), good));
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (roughWhy(g, p) ? 1 + ROUGH_PAY : 1) * newsSell(newsAt(g, p), good));
 }
 
 export interface Plan {
@@ -716,6 +709,7 @@ export function sail(g0: Game): Voyage {
   g.weak = [...down];
   if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟能力减半` });
   g.here = here;
+  g.roughHere = !!roughWhy(g, to);
   g.deal = undefined;
   for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
   g.market = g.nextMarket;
