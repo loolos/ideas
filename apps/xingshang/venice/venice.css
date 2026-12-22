@@ -182,6 +182,15 @@
   padding-top: 4px;
   border-top: 1px dashed var(--xs-line);
 }
+.xv-rough {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: stretch;
+  padding-left: 8px;
+  border-left: 3px solid var(--xs-bad);
+  font-size: 13px;
+}
 .xv-dest__warn {
   color: var(--xs-bad);
   font-size: 13px;

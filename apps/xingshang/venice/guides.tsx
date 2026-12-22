@@ -1,5 +1,5 @@
 import type { Guide } from '../guides';
-import { REFIT_ROOM, REPAIR_COST } from './data';
+import { REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP } from './data';
 
 /** Tutorials of the port page. */
 export const portGuides = (yard: boolean, hurt: boolean): Guide[] => [
@@ -65,7 +65,7 @@ export const portGuides = (yard: boolean, hurt: boolean): Guide[] => [
 ];
 
 /** Tutorials of the page that picks the next port. */
-export const chooseGuides = (news: boolean): Guide[] => [
+export const chooseGuides = (news: boolean, rough: boolean): Guide[] => [
   {
     id: 'v-choose',
     title: '选下一站',
@@ -76,9 +76,6 @@ export const chooseGuides = (news: boolean): Guide[] => [
         </li>
         <li>
           <b>多见</b>：这条航线上常碰到的风险。路越远，事件越多。
-        </li>
-        <li>
-          <b>红字</b>：这条航线的困难比较多，或者已经探到难度较高的风险。
         </li>
         <li>
           <b>还能反悔</b>：选好以后会看到详细预报，不合适可以退回来换一个。
@@ -100,6 +97,24 @@ export const chooseGuides = (news: boolean): Guide[] => [
         </li>
         <li>
           <b>不会等你</b>：近况一两趟就过去了。
+        </li>
+      </>
+    ),
+  },
+  {
+    id: 'v-rough',
+    title: '险路和平常的路',
+    when: rough,
+    body: (
+      <>
+        <li>
+          <b>险路</b>：时局会让一两条航线变险，路上所有风险难度 +{ROUGH_UP}。敢去的船少，到那里所有卖价 +{ROUGH_PAY * 100}%。
+        </li>
+        <li>
+          <b>怎么选</b>：船员健康、货多，走险路更赚。有人病了，或者关键的人要歇，就走平常的路。
+        </li>
+        <li>
+          <b>每趟不同</b>：险路跟着时局换，港口页最上面会先写明。
         </li>
       </>
     ),
