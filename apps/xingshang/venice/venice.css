@@ -288,6 +288,13 @@
   font-weight: 700;
   font-size: 14px;
 }
+.xv-slot__x2 {
+  font-size: 12px;
+  color: var(--xs-accent);
+}
+.xv-slot__name {
+  white-space: nowrap;
+}
 .xv-slot__who {
   display: flex;
   align-items: center;

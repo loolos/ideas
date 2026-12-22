@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { CREW, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, type CrewId, type Post } from './data';
 import { assign, expBonus, mainRisks, maxPosted, mustRest, outlook, postOf, postsOpen, range, total, type Forecast, type Game } from './engine';
 import { Face, StatLine } from './parts';
@@ -30,9 +31,62 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
   );
 }
 
-export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onChange: (g: Game) => void; onBack: () => void; onSail: () => void }) {
+/** Pops up at the first posting, and again on trip 4 when choosing gets harder. */
+function PostsGuide({ game, more, onClose }: { game: Game; more: boolean; onClose: () => void }) {
+  const base = total(game, 'bos', {});
+  return (
+    <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xv-guide-title">
+      <div className="xs-modal__box">
+        <h3 id="xv-guide-title">{more ? '派岗：从现在起要取舍' : '怎么派岗'}</h3>
+        {more ? (
+          <ul>
+            <li>
+              <b>五个岗位，最多派三个人</b>：看预报，决定这趟不防什么。
+            </li>
+            <li>
+              <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么，下面写着多半会是哪几类。
+            </li>
+            <li>
+              <b>要轮着来</b>：同一个人连着上岗两趟，下一趟必须歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。
+            </li>
+          </ul>
+        ) : (
+          <ul>
+            <li>
+              <b>先看预报</b>：上面每个格子是路上会遇到的一件事。「体力 {base} / 12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
+            </li>
+            <li>
+              <b>全船一起算</b>：每个人的能力都加进合计。站上岗位的人，在岗位写的那一项算两份，比如水手长是「体力×2」。
+            </li>
+            <li>
+              <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
+            </li>
+            <li>
+              <b>看颜色</b>：绿色稳过，黄色看运气，红色挡不住。换人时马上会变。
+            </li>
+            <li>
+              <b>试一试</b>：卢卡体力 {game.stats.luka.body}，让他当水手长，体力合计就从 {base} 变成 {total(game, 'bos', { bos: 'luka' })}。
+            </li>
+          </ul>
+        )}
+        <button type="button" className="xs-btn xs-btn--primary" onClick={onClose}>
+          知道了
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function PostsView({ game, storage, onChange, onBack, onSail }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onBack: () => void; onSail: () => void }) {
   const [sel, setSel] = useState<CrewId | null>(null);
   const [hint, setHint] = useState('');
+  // 0: nothing read yet, 1: the basics, 2: also the trip 4 rules.
+  const [read, setRead] = usePersistentState(storage, 'venice-posts-guide-v1', 0);
+  const [guide, setGuide] = useState<'basic' | 'more' | null>(read < 1 ? 'basic' : read < 2 && game.trip >= 4 ? 'more' : null);
+  const closeGuide = () => {
+    setRead(Math.max(read, guide === 'more' ? 2 : 1));
+    setGuide(guide === 'basic' && game.trip >= 4 ? 'more' : null);
+  };
   const open = postsOpen(game.trip);
   const max = maxPosted(game.trip);
   const n = Object.keys(game.posts).length;
@@ -68,6 +122,7 @@ export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onCh
 
   return (
     <div className="xs-page xv-posts">
+      {guide && <PostsGuide game={game} more={guide === 'more'} onClose={closeGuide} />}
       <div className="xv-head">
         <button type="button" className="xs-btn xs-btn--small" onClick={onBack}>
           ← 换目的地
@@ -92,8 +147,10 @@ export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onCh
             const c = game.posts[p.id];
             const bonus = c ? expBonus(game, c, p.id) : 0;
             return (
-              <button key={p.id} type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，${c ? CREW[c].name : '空着'}`}>
-                <span className="xv-slot__name">{p.name}</span>
+              <button key={p.id} type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，${STAT_NAME[p.stat]}乘二，${c ? CREW[c].name : '空着'}`}>
+                <span className="xv-slot__name">
+                  {p.name} <span className="xv-slot__x2">{STAT_NAME[p.stat]}×2</span>
+                </span>
                 <span className="xv-slot__who">
                   {c ? (
                     <>
@@ -105,7 +162,7 @@ export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onCh
                   )}
                 </span>
                 <span className="xv-slot__sum">
-                  {KIND_NAME[p.id]} · {STAT_NAME[p.stat]} <b>{total(game, p.id)}</b>
+                  {KIND_NAME[p.id]}合计 <b>{total(game, p.id)}</b>
                 </span>
               </button>
             );
@@ -138,6 +195,9 @@ export function PostsView({ game, onChange, onBack, onSail }: { game: Game; onCh
       </div>
       {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
       {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟各项只算一半。</p>}
+      <button type="button" className="xs-btn xs-btn--small" onClick={() => setGuide('basic')}>
+        怎么派岗？
+      </button>
       <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onSail}>
           出航（上岗 {n}/{max}）
