@@ -2,7 +2,7 @@
 // It is not imported by the app, so it never ships in the bundle.
 //
 // The bot plays like a careful human: it picks the gates it is told to, dodges arrow
-// rain, fire and Lü Bu's charges, lets its archers thin out a squad before the spearmen
+// rain, fire and the cavalry captain's charges, lets its archers thin out a squad before the spearmen
 // go in, charges banner bearers at once, and at a city wall keeps to the ram.
 import { CAV_RANGE, RAM_COVER, W, World, fireBurning, fireWarning, type Squad } from './engine';
 import type { Level } from './level';
