@@ -6,8 +6,8 @@ import { letThemFight, plan, postOf, type Game, type Voyage as Trip } from './en
 import { SeaMap, lane } from './SeaMap';
 import { Face, KindChip, VoyageLog } from './parts';
 
-const SAIL_MS = 4200;
-const CARD_MS = 3200;
+const SAIL_MS = 1900;
+const CARD_MS = 1450;
 
 /** The ship sails its lane and stops at evenly spaced points to turn each card. */
 export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: Game) => Trip; storage: AppStorage; onDone: (g: Game) => void }) {
@@ -18,9 +18,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   const [i, setI] = useState(0);
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
-  const [fast, setFast] = usePersistentState(storage, 'fast-v1', false);
   const [showLog, setShowLog] = useState(false);
-  const speed = fast ? 2.2 : 1;
   const [line] = useState(() => lane(game.at, game.to!));
   const tRef = useRef(0);
   const done = useRef(false);
@@ -32,7 +30,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const v = Math.min(stop, tRef.current + ((now - last) * speed) / SAIL_MS);
+      const v = Math.min(stop, tRef.current + (now - last) / SAIL_MS);
       last = now;
       tRef.current = v;
       setT(v);
@@ -45,7 +43,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [open, showLog, stop, speed, i, steps.length, next, fight, onDone]);
+  }, [open, showLog, stop, i, steps.length, next, fight, onDone]);
 
   const card = open ? steps[i] : null;
   const turn = () => {
@@ -58,9 +56,9 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
     const id = setTimeout(() => {
       setOpen(false);
       setI((v) => v + 1);
-    }, CARD_MS / speed);
+    }, CARD_MS);
     return () => clearTimeout(id);
-  }, [auto, open, showLog, waiting, speed, i]);
+  }, [auto, open, showLog, waiting, i]);
 
   const start = plan(game);
   const pos = along(line, t);
@@ -162,9 +160,6 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
       <div className="xs-controls">
         <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
           自动前进：{auto ? '开' : '关'}
-        </button>
-        <button type="button" className="xs-btn" onClick={() => setFast((f) => !f)} aria-pressed={fast}>
-          {fast ? '2 倍速' : '1 倍速'}
         </button>
         <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>
           日志
