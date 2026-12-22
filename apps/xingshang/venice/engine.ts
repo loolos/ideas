@@ -1,6 +1,6 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
+  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
   MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
 } from './data';
@@ -295,7 +295,7 @@ export function defaultPosts(g: Game): Posting {
 
 // ---- Trade ----
 
-export const capacity = (g: Game, repaired = 0) => (g.trip <= 3 ? 6 : 8) + REFIT_ROOM * ((g.hold ?? 0) + (g.refit ? 1 : 0)) + (g.team.includes('joao') ? 1 : 0) - (g.damage - repaired);
+export const capacity = (g: Game, repaired = 0) => HOLD + REFIT_ROOM * ((g.hold ?? 0) + (g.refit ? 1 : 0)) + (g.team.includes('joao') ? 1 : 0) - (g.damage - repaired);
 
 export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * (g.deal?.good === good ? g.deal.mult : 1) * (newsHere(g)?.buy?.[0] === good ? newsHere(g)!.buy![1] : 1));
 /** What this port has to offer now. */
