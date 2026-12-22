@@ -76,7 +76,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
         {card && (
           <div className={`xs-card xs-card--${card.tone}`}>
             <span className="xs-card__head">
-              {card.kind ? <KindChip kind={card.kind} /> : <span className="xs-chip xs-chip--good">{card.type === 'pair' ? '船上的事' : '好运'}</span>}
+              {card.kind ? <KindChip kind={card.kind} /> : card.stats ? <span className="xs-chip xv-chip--draft">吃水</span> : <span className="xs-chip xs-chip--good">{card.type === 'pair' ? '船上的事' : '好运'}</span>}
               <b>{card.title}</b>
               <span className="xs-muted xs-small">
                 {i + 1}/{steps.length}
@@ -86,9 +86,9 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
             <span className="xs-card__text">
               {card.type === 'pair' && card.who?.map((c) => <Face key={c} id={c} size={24} />)} {card.text}
             </span>
-            {card.need !== undefined && card.kind && (
+            {card.need !== undefined && (card.kind || card.stats) && (
               <span className="xv-score">
-                {STAT_NAME[KIND_STAT[card.kind]]}合计 <b>{card.total}</b>，实际难度 <b>{card.need}</b>
+                {card.stats ? card.stats.map((s) => STAT_NAME[s]).join('+') : STAT_NAME[KIND_STAT[card.kind!]]}合计 <b>{card.total}</b>，实际难度 <b>{card.need}</b>
                 {card.range && (
                   <span className="xs-muted">
                     （{card.wasHidden ? '范围' : '预报'} {card.range[0]}–{card.range[1]}）

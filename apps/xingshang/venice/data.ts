@@ -28,6 +28,44 @@ export const REFITS: { name: string; from: number; cost: number; what: string; w
 /** Units the ship holds before any refit; it grows only in the yard. */
 export const HOLD = 6;
 export const REFIT_ROOM = 3;
+
+/** After the second refit a full ship sits deep: with this many units or more, some harbours put it through one more test on arrival. */
+export const DEEP_HOLD = 2;
+export const DEEP_LOAD = 10;
+export interface Shoal {
+  /** Both count, summed over the crew; the person at the post for either stat counts twice in it. */
+  stats: [Stat, Stat];
+  /** Middle of the difficulty at DEEP_LOAD; every further unit adds DEEP_STEP. */
+  need: number;
+  title: string;
+  text: string;
+  history: string;
+  ok: string;
+}
+export const DEEP_STEP = 2;
+export const DEEP_SPREAD = 2;
+export const DEEP_FEE = 60;
+export const SHOALS: Partial<Record<PortId, Shoal>> = {
+  V: {
+    stats: ['mind', 'body'], need: 40, title: '潟湖口的沙洲',
+    text: '船装得太沉，龙骨几乎蹭着沙子。得有人认准水道，还得有人把重货搬上小船，减一减分量。',
+    history: '史实：威尼斯的潟湖很浅，能走大船的水道只有几条，沙洲还会移动，进港要靠熟悉水道的领港人。',
+    ok: '认准了水道，又卸了几桶到小船上，稳稳进了潟湖',
+  },
+  A: {
+    stats: ['mind', 'nerve'], need: 42, title: '东港的礁石',
+    text: '基督徒的船只准停东边的港口，那里水浅礁多。船吃水太深，每一道浪都像要把你按到石头上。',
+    history: '史实：当时亚历山大港有东西两个港口，西边更好的那个不让基督徒的船进。',
+    ok: '看准浪头，一口气从礁石中间穿了过去',
+  },
+  T: {
+    stats: ['body', 'tongue'], need: 39, title: '浅湖外的驳船',
+    text: '城和大海之间隔着一片浅湖，沉甸甸的大船靠不过去。得跟船夫讲好价钱，再把货一包包搬上驳船。',
+    history: '史实：突尼斯城在浅湖里侧，大船要停在湖口外面，货物靠小船转运。',
+    ok: '价钱讲得公道，货也搬得快，一包没湿',
+  },
+};
+export const STAT_POST: Record<Stat, Post> = { mind: 'nav', body: 'bos', nerve: 'gun', tongue: 'scr' };
 /** Rare goods come in ones and twos. */
 export const MAX_RARE = 2;
 export const REPAIR_COST = 40;

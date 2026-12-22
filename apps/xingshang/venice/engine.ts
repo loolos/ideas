@@ -1,8 +1,8 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
-  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOP_INCOME, STARTERS, START_MONEY, SWING, TRIPS, routeKey,
-  type CrewId, type GoodId, type Kind, type PortId, type Post, type Stat,
+  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, LOAN, LOANS, LOAN_BACK, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
+  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
+  type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
 import { GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
@@ -282,6 +282,24 @@ export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' 
   return t >= hi ? 'safe' : t >= lo ? 'maybe' : 'lost';
 }
 
+export interface Draft {
+  shoal: Shoal;
+  total: number;
+  range: [number, number];
+  look: 'safe' | 'maybe' | 'lost';
+}
+/** Whether the ship is big enough by now for a full load to be a problem in shallow harbours. */
+export const sitsDeep = (g: Game) => (g.hold ?? 0) + (g.refit ? 1 : 0) >= DEEP_HOLD;
+/** The extra test for entering `to` with `load` units aboard, or null when there is none. */
+export function draftTest(g: Game, to: PortId, load: number, posts: Posting = g.posts): Draft | null {
+  const shoal = SHOALS[to];
+  if (!shoal || !sitsDeep(g) || load < DEEP_LOAD) return null;
+  const mid = shoal.need + (load - DEEP_LOAD) * DEEP_STEP;
+  const sum = shoal.stats.reduce((a, s) => a + total(g, STAT_POST[s], posts), 0);
+  const [lo, hi] = [mid - DEEP_SPREAD, mid + DEEP_SPREAD];
+  return { shoal, total: sum, range: [lo, hi], look: sum >= hi ? 'safe' : sum >= lo ? 'maybe' : 'lost' };
+}
+
 /** Last trip's posts, without anyone who has to rest. */
 export function defaultPosts(g: Game): Posting {
   const open = postsOpen(g.trip).map((p) => p.id);
@@ -405,6 +423,8 @@ export interface Step {
   outcome: string;
   who?: CrewId[];
   kind?: Kind;
+  /** Set on the shallow-harbour test, which sums two stats. */
+  stats?: Stat[];
   total?: number;
   need?: number;
   range?: [number, number];
@@ -627,6 +647,28 @@ export function sail(g0: Game): Voyage {
   });
   if (luckAt === forecast.length) runLuck();
   if (!pair && g.trip >= 3 && ill.size && !g.donePairs.includes('herbs')) runPair('herbs');
+
+  // Goods lost on the way lighten the ship, so the load is the one it arrives with.
+  const draft = draftTest(g, to, count(g.cargo));
+  if (draft) {
+    const { shoal, range: span } = draft;
+    const need = span[0] + int(r, 0, DEEP_SPREAD * 2);
+    const who = shoal.stats.flatMap((s) => g.posts[STAT_POST[s]] ?? []);
+    const base = { type: 'risk' as const, id: 'draft', title: shoal.title, text: shoal.text, history: shoal.history, stats: shoal.stats, total: draft.total, need, range: span, who };
+    if (draft.total >= need) {
+      rec.blocked += 1;
+      push({ ...base, tone: 'ok', outcome: `过关了。${shoal.ok}` });
+    } else {
+      rec.hit += 1;
+      const short = need - draft.total;
+      const big = short >= 5;
+      const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
+      g.damage += n;
+      const parts = [n ? `船底蹭坏 ${n} 处` : '船底又蹭了一回', `雇小船帮忙，花了 ${pay(DEEP_FEE)} 杜卡特`];
+      if (big) parts.push(lose(2));
+      push({ ...base, tone: 'bad', outcome: `差 ${short}。${parts.join('，')}` });
+    }
+  }
 
   // Arrival.
   for (const [post, c] of Object.entries(g.posts) as [Post, CrewId][]) {

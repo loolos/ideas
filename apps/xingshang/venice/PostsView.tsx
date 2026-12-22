@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
-import { CREW, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, type CrewId, type Post } from './data';
-import { assign, expBonus, mainRisks, maxPosted, mustRest, outlook, postOf, postsOpen, range, total, type Forecast, type Game } from './engine';
+import { CREW, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
+import { assign, draftTest, expBonus, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { POST_HEADS, POST_STORIES } from './stories';
 import { CrewAbout } from './CrewAbout';
@@ -29,6 +29,21 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
       </span>
       <span className="xv-fore__need">
         {free ? (f.kind === 'doc' ? '有老师给的药' : '有港务官的信') : <>{STAT_NAME[KIND_STAT[f.kind]]} <b>{total(game, f.kind)}</b> / {lo}–{hi}</>}
+      </span>
+    </div>
+  );
+}
+
+/** The shallow-harbour test a heavy ship faces at the end of the trip. */
+function DraftChip({ d }: { d: Draft }) {
+  return (
+    <div className={`xv-fore xv-fore--wide xv-fore--${d.look}`}>
+      <span className="xv-fore__kind">进港吃水 · {LOOK[d.look]}</span>
+      <span className="xv-fore__need">
+        {d.shoal.stats.map((s) => STAT_NAME[s]).join('+')} <b>{d.total}</b> / {d.range[0]}–{d.range[1]}
+      </span>
+      <span className="xv-fore__need">
+        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${STAT_NAME[s]}×2`).join('，')}。少装 1 份，难度 −{DEEP_STEP}
       </span>
     </div>
   );
@@ -130,6 +145,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const max = maxPosted(game.trip);
   const n = Object.keys(game.posts).length;
   const list = game.forecast[game.to!] ?? [];
+  const draft = draftTest(game, game.to!, plan(game).used);
 
   const tapHand = (c: CrewId) => {
     if (mustRest(game, c)) {
@@ -173,6 +189,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         {list.map((f, i) => (
           <ForecastChip key={i} game={game} f={f} />
         ))}
+        {draft && <DraftChip d={draft} />}
       </div>
       <div className="xv-deck">
         <svg className="xv-hull" viewBox="0 0 320 170" preserveAspectRatio="none" aria-hidden>
