@@ -1,6 +1,6 @@
 import type { Story } from './stories';
 
-/** The good's name as a switch for its story below. */
+/** A name (good or port) as a switch for its story below. */
 export function GoodName({ name, open, onToggle }: { name: string; open: boolean; onToggle: () => void }) {
   return (
     <button type="button" className="xs-good__toggle" aria-expanded={open} onClick={onToggle}>
@@ -9,15 +9,15 @@ export function GoodName({ name, open, onToggle }: { name: string; open: boolean
   );
 }
 
-export function GoodStory({ story }: { story: Story }) {
+export function GoodStory({ story, heads = ['是什么', '为什么走俏'] }: { story: Story; heads?: [string, string] }) {
   return (
     <div className="xs-story">
       <p>
-        <b>是什么</b>
+        <b>{heads[0]}</b>
         {story.what}
       </p>
       <p>
-        <b>为什么走俏</b>
+        <b>{heads[1]}</b>
         {story.why}
       </p>
     </div>

@@ -303,6 +303,10 @@ button {
   font-size: 14px;
   line-height: 1.6;
 }
+.xs-story:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
 .xs-story b {
   display: block;
   font-size: 13px;
