@@ -204,6 +204,9 @@
 .xv-chip--doc {
   background: #6a55a8;
 }
+.xv-chip--draft {
+  background: #1f6b63;
+}
 .xv-chip--calm {
   background: #7a6330;
 }
@@ -240,6 +243,9 @@
   border-left-width: 5px;
   background: var(--xs-surface);
   font-size: 13px;
+}
+.xv-fore--wide {
+  grid-column: 1 / -1;
 }
 .xv-fore__kind {
   font-weight: 700;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CREW, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sellPrice, sellTotal, skill, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { PORT_HEADS, STORIES, portStory } from './stories';
@@ -175,6 +175,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
               </div>
               <div className="xs-small">
                 货舱 +{REFIT_ROOM}，普通货一次能多买 1 份。马上能用，以后一直有效。
+                {(game.hold ?? 0) + 1 >= DEEP_HOLD && ` 装到 ${DEEP_LOAD} 份以上，进${PORT_IDS.filter((x) => SHOALS[x]).map((x) => PORTS[x].name).join('、')}要多过一关吃水。`}
                 {game.refit && !can('refit', -1) && ' 要取消，先少买一点。'}
               </div>
             </div>
@@ -273,7 +274,7 @@ function Worth({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }
 }
 
 export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => void; onPick: (p: PortId) => void }) {
-  const cargo = plan(game).cargo;
+  const { cargo, used } = plan(game);
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
@@ -309,6 +310,11 @@ export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => voi
                       ))}
                     </span>
                     {newsAt(game, p) ? <NewsBox news={newsAt(game, p)!} /> : game.trip >= NEWS_FROM && <span className="xs-small xs-muted">近来没什么大事</span>}
+                    {SHOALS[p] && sitsDeep(game) && (
+                      <span className={used >= DEEP_LOAD ? 'xs-small xs-bad' : 'xs-small xs-muted'}>
+                        {used >= DEEP_LOAD ? `船装了 ${used} 份，吃水太深，进港多一关` : `这里水浅，装满 ${DEEP_LOAD} 份进港要多过一关`}，看{SHOALS[p].stats.map((s) => STAT_NAME[s]).join('和')}
+                      </span>
+                    )}
                     <Worth game={game} port={p} cargo={cargo} />
                   </>
                 )}
