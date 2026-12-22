@@ -6,8 +6,9 @@
    - `index.html`: a minimal page with `<div id="root"></div>` and
      `<script type="module" src="./main.tsx"></script>`. Set `<title>` and the viewport meta.
    - `main.tsx`: `createRoot(document.getElementById('root')!).render(<App />)`.
-   - `App.tsx`: the app. Wrap it in `AppShell` from `shared/ui` to get the back-to-hub
-     link, or provide your own link to `import.meta.env.BASE_URL`.
+   - `App.tsx`: the app. Wrap it in `AppShell` from `shared/ui` to get the × link
+     back to the hub, or provide your own × link to `import.meta.env.BASE_URL`. Keep `←` for
+     going back one step inside the app.
    - `meta.ts`: metadata, see [ARCHITECTURE.md](ARCHITECTURE.md#app-metadata-metats).
    - `icon.svg`: a square icon.
 3. **Build the app.** Keep code and assets inside the folder. Import assets (images,
