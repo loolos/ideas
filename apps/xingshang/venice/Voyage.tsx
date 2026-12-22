@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
+import { useGuides } from '../guides';
 import { along } from '../path';
 import { KIND_STAT, PORTS, POSTS, STAT_NAME, TRIPS } from './data';
 import { letThemFight, plan, postOf, type Game, type Voyage as Trip } from './engine';
+import { SEA_GUIDE } from './guides';
 import { SeaMap, lane } from './SeaMap';
 import { Face, KindChip, VoyageLog } from './parts';
 
@@ -19,6 +21,8 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
   const [showLog, setShowLog] = useState(false);
+  const guide = useGuides(storage, [{ ...SEA_GUIDE, when: open }]);
+  const paused = showLog || guide.open;
   const [line] = useState(() => lane(game.at, game.to!));
   const tRef = useRef(0);
   const done = useRef(false);
@@ -26,7 +30,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   // Sail to the next stop, or to the port once every card is turned.
   const stop = i < steps.length ? (i + 1) / (steps.length + 1) : 1;
   useEffect(() => {
-    if (open || showLog) return;
+    if (open || paused) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -43,7 +47,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [open, showLog, stop, i, steps.length, next, fight, onDone]);
+  }, [open, paused, stop, i, steps.length, next, fight, onDone]);
 
   const card = open ? steps[i] : null;
   const turn = () => {
@@ -52,13 +56,13 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   };
   const waiting = !!card?.ask && fight === null;
   useEffect(() => {
-    if (!auto || !open || showLog || waiting) return;
+    if (!auto || !open || paused || waiting) return;
     const id = setTimeout(() => {
       setOpen(false);
       setI((v) => v + 1);
     }, CARD_MS);
     return () => clearTimeout(id);
-  }, [auto, open, showLog, waiting, i]);
+  }, [auto, open, paused, waiting, i]);
 
   const start = plan(game);
   const pos = along(line, t);
@@ -68,6 +72,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
 
   return (
     <div className="xs-travel">
+      {guide.node}
       <div className="xs-map xv-seabox">
         <SeaMap lanes={[]} active={[game.at, game.to!]} ship={{ at: pos.at, facing: pos.dx >= 0 ? 1 : -1 }} />
         <div className="xs-map__leg">

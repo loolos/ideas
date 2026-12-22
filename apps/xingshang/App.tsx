@@ -81,6 +81,7 @@ import {
 import { legPoints, MapView } from './MapView';
 import { along } from './path';
 import { GoodName, GoodStory } from './GoodStory';
+import { GuideSwitch, useGuides, type Guide } from './guides';
 import { STORIES } from './stories';
 import './xingshang.css';
 
@@ -112,6 +113,7 @@ export default function App() {
           {l.name}
         </button>
       ))}
+      <GuideSwitch storage={storage} />
     </div>
   );
   const name = LEVELS.find((l) => l.id === level)?.name ?? LEVELS[0].name;
@@ -138,6 +140,111 @@ export default function App() {
     </AppShell>
   );
 }
+
+const DRAFT_GUIDES: Guide[] = [
+  {
+    id: 'draft',
+    title: '挑伙伴',
+    body: (
+      <>
+        <li>
+          <b>能挡</b>：路上的坏事分几类，比如盗匪、官府、天气、疾病。卡上写着能挡哪类，遇到时就自动挡住。
+        </li>
+        <li>
+          <b>技能格</b>：每挡一次用掉一格，用完就挡不了。到撒马尔罕补回一格，回长安补满。
+        </li>
+        <li>
+          <b>本事</b>：有的人不挡灾，但能让你多装货，赚得更多。
+        </li>
+        <li>
+          <b>先看时局</b>：最上面写着这一趟哪类坏事多。三个人挡不全，优先挑对得上的。
+        </li>
+      </>
+    ),
+  },
+];
+const loadGuides = (lux: boolean): Guide[] => [
+  {
+    id: 'load',
+    title: '装货',
+    body: (
+      <>
+        <li>
+          <b>两头做买卖</b>：在这里买，走六段路，到对面全部卖掉。每样货都写着买价和对面大约的卖价。
+        </li>
+        <li>
+          <b>驮位</b>：货装多少看驮位，驼夫和工匠能让它变多。路上可能丢货，别只押一样贵的。
+        </li>
+        <li>
+          <b>留点银钱</b>：每段路都要花粮水钱，碰上官府还可能罚款。
+        </li>
+        <li>
+          <b>用途</b>：有的货路上能救急，比如没人挡官府时，用它打点。
+        </li>
+        <li>
+          <b>介绍</b>：点货名可以展开，看它是什么、当时为什么走俏。
+        </li>
+      </>
+    ),
+  },
+  {
+    id: 'load-lux',
+    title: '名贵货上市了',
+    when: lux,
+    body: (
+      <>
+        <li>
+          <b>赚得多</b>：标着「名贵·招眼」的货，一驮能赚的比普通货多。
+        </li>
+        <li>
+          <b>也招眼</b>：贵货占得越多，路上越容易多来一张盗匪或官府的牌。混在普通货里少带一点，就不显眼。
+        </li>
+      </>
+    ),
+  },
+];
+const travelGuides = (card: boolean): Guide[] => [
+  {
+    id: 'travel',
+    title: '在路上',
+    when: card,
+    body: (
+      <>
+        <li>
+          <b>事件牌</b>：每段路会翻出几张，有好有坏。队里有人能挡，又还有技能格，坏事就挡住了，不用你操作。
+        </li>
+        <li>
+          <b>受伤</b>：没挡住可能丢货、罚钱，也可能有人受伤。受伤的人少一格技能格，再伤一次就病倒离队。
+        </li>
+        <li>
+          <b>队伍</b>：下面能看到每个人还剩几格，有没有受伤。
+        </li>
+        <li>
+          <b>自动前进</b>：打开后，牌会自己往下翻。错过的可以点「日志」回看。
+        </li>
+      </>
+    ),
+  },
+];
+const SALE_GUIDES: Guide[] = [
+  {
+    id: 'sale',
+    title: '到站卖货',
+    body: (
+      <>
+        <li>
+          <b>自动卖完</b>：运到的货在这里全部卖掉，不用一样样选。
+        </li>
+        <li>
+          <b>行情</b>：每次到站的行情不一样，会让卖价涨或跌。
+        </li>
+        <li>
+          <b>接下来</b>：去程卖完，装上西边的货往回走。回到长安，就能升级、换人。
+        </li>
+      </>
+    ),
+  },
+];
 
 /** Level 1 「开元驼队」. */
 function SilkRoad({ tabs, started, setStarted }: { tabs: ReactNode; started: boolean; setStarted: (v: boolean) => void }) {
@@ -316,9 +423,11 @@ function PersonCard({
 
 function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => void }) {
   const [team, setTeamState] = useState<PersonId[]>([]);
+  const guide = useGuides(storage, DRAFT_GUIDES);
   const toggle = (id: PersonId) => setTeamState((t) => (t.includes(id) ? t.filter((x) => x !== id) : t.length < 3 ? [...t, id] : t));
   return (
     <div className="xs-page">
+      {guide.node}
       <h2>挑 3 位伙伴</h2>
       <SituationBox trip={1} />
       <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
@@ -339,6 +448,7 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
 function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void; onBack?: () => void }) {
   const [cargo, setCargo] = useState<Partial<Record<GoodId, number>>>({});
   const tribute = tributeLoads(game);
+  const guide = useGuides(storage, loadGuides(luxOpen(game)));
   const [story, setStory] = useState<GoodId | null>(null);
   const cap = capacity(game) - tribute;
   const goods = goodsHere(game);
@@ -353,6 +463,7 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
   const market = MARKETS.find((m) => m.buy && Object.keys(m.buy).some((k) => game.buyMult[k as GoodId]));
   return (
     <div className="xs-page">
+      {guide.node}
       <h2>
         在{city.name}装货 <span className="xs-muted">第 {game.trip} 趟 · {game.dir === 'out' ? '去程' : '回程'}</span>
       </h2>
@@ -464,7 +575,8 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
   const [showLog, setShowLog] = useState(false);
   const [joined, setJoined] = useState<PersonId | null>(null);
-  const paused = showLog;
+  const guide = useGuides(storage, travelGuides(card >= 0));
+  const paused = showLog || guide.open;
   const done = useRef(false);
 
   const i = Math.min(r.from, r.to);
@@ -533,6 +645,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
 
   return (
     <div className="xs-travel">
+      {guide.node}
       <Strip from={r.from} to={r.to} t={t} />
       <div className="xs-map">
         <MapView at={pos.at} facing={r.to > r.from ? 1 : -1} camels={Math.max(1, cargoCount(g.cargo))} activeLeg={i} visited={hereIdx} />
@@ -835,12 +948,14 @@ function SituationBox({ trip }: { trip: number }) {
 
 function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   const sale = game.sale!;
+  const guide = useGuides(storage, SALE_GUIDES);
   const [story, setStory] = useState<GoodId | null>(null);
   const market = MARKETS.find((m) => m.id === sale.market)!;
   const city = CITIES[sale.city];
   const last = sale.city === 0 && game.trip >= TRIPS;
   return (
     <div className="xs-page">
+      {guide.node}
       <h2>
         到了{city.name} <span className="xs-muted">{city.sub}</span>
       </h2>
@@ -911,36 +1026,30 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   );
 }
 
-/** Shown once, the first time the caravan is back in Chang'an. */
-function CampIntro({ pool, onClose }: { pool: number; onClose: () => void }) {
-  return (
-    <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-intro-title">
-      <div className="xs-modal__box">
-        <h3 id="xs-intro-title">回到长安：阅历与升级</h3>
-        <ul>
-          <li>
-            <b>公共阅历</b>：每走完一个来回 +{POOL_PER_TRIP}，谁都能用。你现在有 {pool} 点。
-          </li>
-          <li>
-            <b>本人阅历</b>：同行的人每趟 +{MEMBER_XP}；路上挡住一次坏事，挡的人再 +1；驼夫、工匠这类不挡灾的人，每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满 5 级的人，再得的阅历都归公共。
-          </li>
-          <li>
-            <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}，升 4 级要 {UPGRADE_XP[2]}，升 5 级要 {UPGRADE_XP[3]}。先花本人的，不够再从公共阅历里补。
-          </li>
-          <li>
-            <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，离开长安之前可以「重置这次的升级」重新分配。
-          </li>
-          <li>
-            <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病；每次回来还会有一人家里有事。这两种人都不能同行，但照样能升级。连续三趟没被带上的人会提醒你一次，再不带就离开驼队。
-          </li>
-        </ul>
-        <button type="button" className="xs-btn xs-btn--primary" onClick={onClose}>
-          知道了
-        </button>
-      </div>
-    </div>
-  );
-}
+/** Tutorial for the first time the caravan is back in Chang'an. */
+const campGuide = (pool: number): Guide => ({
+  id: 'camp',
+  title: '回到长安：阅历与升级',
+  body: (
+    <>
+      <li>
+        <b>公共阅历</b>：每走完一个来回 +{POOL_PER_TRIP}，谁都能用。你现在有 {pool} 点。
+      </li>
+      <li>
+        <b>本人阅历</b>：同行的人每趟 +{MEMBER_XP}；路上挡住一次坏事，挡的人再 +1；驼夫、工匠这类不挡灾的人，每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满 5 级的人，再得的阅历都归公共。
+      </li>
+      <li>
+        <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}，升 4 级要 {UPGRADE_XP[2]}，升 5 级要 {UPGRADE_XP[3]}。先花本人的，不够再从公共阅历里补。
+      </li>
+      <li>
+        <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，离开长安之前可以「重置这次的升级」重新分配。
+      </li>
+      <li>
+        <b>换人</b>：可以重新挑 3 个人。上一趟病倒的人这一趟在养病；每次回来还会有一人家里有事。这两种人都不能同行，但照样能升级。连续三趟没被带上的人会提醒你一次，再不带就离开驼队。
+      </li>
+    </>
+  ),
+});
 
 function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => void; onDone: (g: Game, team: PersonId[]) => void }) {
   const [g, setG] = useState(() => enterCamp(game));
@@ -948,7 +1057,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   useEffect(() => {
     if (g !== game && game.campTrip !== game.trip) onChange(g);
   }, [g, game, onChange]);
-  const [introSeen, setIntroSeen] = usePersistentState(storage, 'camp-intro-v1', false);
+  const guide = useGuides(storage, [campGuide(g.pool)]);
   const [riskSeen, setRiskSeen] = useState(false);
   const [team, setTeamState] = useState<PersonId[]>(() => g.team);
   const trip = game.trips[game.trips.length - 1];
@@ -974,8 +1083,8 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   return (
     <div className="xs-page">
       <h2>回到长安，整顿驼队</h2>
-      {!introSeen && <CampIntro pool={g.pool} onClose={() => setIntroSeen(true)} />}
-      {introSeen && !riskSeen && atRisk(g).length > 0 && (
+      {guide.node}
+      {!guide.open && !riskSeen && atRisk(g).length > 0 && (
         <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-risk-title">
           <div className="xs-modal__box">
             <h3 id="xs-risk-title">有人等不下去了</h3>

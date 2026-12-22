@@ -1194,6 +1194,24 @@ button {
 }
 
 /* Level picker on the cover */
+.xs-guide-off {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.xs-guide-off input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--xs-accent);
+}
+.xs-guide-switch {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
 .xs-levels {
   display: grid;
   grid-template-columns: 1fr 1fr;

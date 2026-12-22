@@ -1,0 +1,79 @@
+import { useState, type ReactNode } from 'react';
+import type { AppStorage } from '../../shared/storage';
+
+const KEY = 'guides-v1';
+interface State {
+  /** The player ticked the box: no tutorial in either level any more. */
+  off: boolean;
+  seen: string[];
+}
+
+function read(storage: AppStorage): State {
+  const saved = storage.get<State | null>(KEY, null);
+  if (saved) return saved;
+  // Tutorials read before they shared one list.
+  const posts = storage.get('venice-posts-guide-v1', 0);
+  const seen = [...(storage.get('camp-intro-v1', false) ? ['camp'] : []), ...(posts >= 1 ? ['v-posts'] : []), ...(posts >= 2 ? ['v-posts-more'] : [])];
+  return { off: false, seen };
+}
+
+export interface Guide {
+  id: string;
+  title: string;
+  body: ReactNode;
+  /** Leave out a tutorial whose subject is not on the screen yet. */
+  when?: boolean;
+}
+
+/**
+ * Tutorials of one screen. Each pops up once, the first time its subject is there, one after another.
+ * Render `node`, and hold any clock on the screen while `open`.
+ */
+export function useGuides(storage: AppStorage, list: Guide[]) {
+  const [state, setState] = useState(() => read(storage));
+  const [asked, setAsked] = useState<string | null>(null);
+  const [tick, setTick] = useState(false);
+  const guide = list.find((g) => g.id === asked) ?? (state.off ? undefined : list.find((g) => g.when !== false && !state.seen.includes(g.id)));
+  const close = () => {
+    // Read again: another screen may have written since this one opened.
+    const now = read(storage);
+    const next = { off: now.off || tick, seen: [...new Set([...now.seen, guide!.id])] };
+    storage.set(KEY, next);
+    setState(next);
+    setAsked(null);
+    setTick(false);
+  };
+  const node = guide && (
+    <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-guide-title">
+      <div className="xs-modal__box">
+        <h3 id="xs-guide-title">{guide.title}</h3>
+        <ul>{guide.body}</ul>
+        {!state.off && (
+          <label className="xs-guide-off">
+            <input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} />
+            以后不再显示任何教程
+          </label>
+        )}
+        <button type="button" className="xs-btn xs-btn--primary" onClick={close}>
+          知道了
+        </button>
+      </div>
+    </div>
+  );
+  return { open: !!guide, node, show: setAsked };
+}
+
+/** On the cover: turn the tutorials off, or back on from the start. */
+export function GuideSwitch({ storage }: { storage: AppStorage }) {
+  const [state, setState] = useState(() => read(storage));
+  const flip = () => {
+    const next: State = { off: !state.off, seen: [] };
+    storage.set(KEY, next);
+    setState(next);
+  };
+  return (
+    <button type="button" className="xs-btn xs-btn--small xs-guide-switch" role="switch" aria-checked={!state.off} onClick={flip}>
+      新手教程：{state.off ? '关' : '开'}
+    </button>
+  );
+}

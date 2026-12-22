@@ -36,9 +36,9 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
     case 'personal':
       return <PersonalView key={game.personal} game={game} onDone={(o) => commit(settlePersonal(game, o))} />;
     case 'port':
-      return <PortView game={game} onChange={setGame} onNext={() => commit({ ...game, phase: 'choose' })} />;
+      return <PortView game={game} storage={storage} onChange={setGame} onNext={() => commit({ ...game, phase: 'choose' })} />;
     case 'choose':
-      return <Choose game={game} onBack={() => commit({ ...game, phase: 'port' })} onPick={(p) => commit(chooseNext(game, p))} />;
+      return <Choose game={game} storage={storage} onBack={() => commit({ ...game, phase: 'port' })} onPick={(p) => commit(chooseNext(game, p))} />;
     case 'posts':
       return <PostsView key={game.trip} game={game} storage={storage} onChange={setGame} onBack={() => commit({ ...game, phase: 'choose' })} onSail={() => commit({ ...game, phase: 'travel' })} />;
     case 'travel':

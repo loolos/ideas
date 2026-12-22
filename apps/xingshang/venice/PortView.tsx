@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
   adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
+import { useGuides } from '../guides';
+import { chooseGuides, portGuides } from './guides';
 import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
@@ -57,13 +60,14 @@ function Quotes({ game, good }: { game: Game; good: GoodId }) {
   );
 }
 
-export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g: Game) => void; onNext: () => void }) {
+export function PortView({ game, storage, onChange, onNext }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onNext: () => void }) {
   const [log, setLog] = useState(false);
   const [story, setStory] = useState<GoodId | null>(null);
   const name = (k: GoodId) => <GoodName name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
   const [about, setAbout] = useState(false);
   const [yard, setYard] = useState(false);
   const job = refitHere(game);
+  const guide = useGuides(storage, portGuides(!!job, game.damage > 0 || game.weak.length > 0));
   const port = PORTS[game.at];
   const p = plan(game);
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
@@ -76,6 +80,7 @@ export function PortView({ game, onChange, onNext }: { game: Game; onChange: (g:
   };
   return (
     <div className="xs-page">
+      {guide.node}
       <h2>
         <GoodName name={port.name} open={about} onToggle={() => setAbout((v) => !v)} /> <span className="xs-muted">{port.note}</span>
       </h2>
@@ -273,12 +278,14 @@ function Worth({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }
   );
 }
 
-export function Choose({ game, onBack, onPick }: { game: Game; onBack: () => void; onPick: (p: PortId) => void }) {
+export function Choose({ game, storage, onBack, onPick }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void }) {
   const { cargo, used } = plan(game);
+  const guide = useGuides(storage, chooseGuides(game.trip >= NEWS_FROM));
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
     <div className="xs-page">
+      {guide.node}
       <button type="button" className="xs-btn xs-back" onClick={onBack}>
         ← 返回买卖
       </button>
