@@ -7,19 +7,21 @@ interface AppShellProps {
   title: ReactNode;
   /** Buttons shown at the right of the title bar. */
   actions?: ReactNode;
-  /** Hide the back link (the hub uses this). */
+  /** Hide the close link (the hub uses this). */
   hideBack?: boolean;
   children: ReactNode;
 }
 
-/** Page frame with a title bar and a link back to the hub. */
+/** Page frame with a title bar and a × link that leaves the app for the hub (an arrow reads as "back one step"). */
 export function AppShell({ title, actions, hideBack, children }: AppShellProps) {
   return (
     <div className="ui-shell">
       <header className="ui-shell__bar">
         {!hideBack && (
-          <a className="ui-shell__back" href={import.meta.env.BASE_URL} aria-label="Back to all ideas">
-            ←
+          <a className="ui-shell__back" href={import.meta.env.BASE_URL} aria-label="Close and return to all ideas">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
           </a>
         )}
         <h1 className="ui-shell__title">{title}</h1>
