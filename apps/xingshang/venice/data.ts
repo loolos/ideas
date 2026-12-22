@@ -8,10 +8,24 @@ export type Post = 'nav' | 'bos' | 'gun' | 'scr' | 'doc';
 export type Kind = Post | 'calm';
 export type GoodId = 'cloth' | 'copper' | 'wine' | 'cheese' | 'pepper' | 'incense' | 'silk' | 'fur' | 'gold' | 'leather' | 'glass' | 'icon' | 'porcelain' | 'book' | 'feather';
 
-export const TRIPS = 10;
+export const TRIPS = 20;
 export const START_MONEY = 300;
 export const SHOP_INCOME = 20;
 export const MAX_BUY = 4;
+/** Work the Venice yard can do on the hold, in order, one per stay. Each adds room and lets the ship buy one more of every ordinary good. */
+export const REFITS: { name: string; from: number; cost: number; what: string; why: string }[] = [
+  {
+    name: '加高货舱', from: 4, cost: 250,
+    what: '把船舷接高一截，舱里再搭一层隔板，下面放桶和铜锭，上面放怕压的布包和香料。',
+    why: '圆帆船靠肚子大赚钱，多装一层货，水手却不用多雇。威尼斯怕船主贪心，早就规定商船两侧要画十字记号，水没过记号就是超载，要受罚。所以想多装，得先把船改好。',
+  },
+  {
+    name: '甲板搭货棚', from: 8, cost: 500,
+    what: '在甲板后半截搭一座木棚，蒙上涂过沥青的帆布，轻的货可以堆在里面。',
+    why: '当时的大商船越造越高，船头船尾都有好几层木楼，既能放货住人，打起来也能居高临下。国营船厂主要造桨帆船，圆帆船多半由城里的私人船坞修造，船主自己出钱，想怎么改就跟工匠商量。',
+  },
+];
+export const REFIT_ROOM = 2;
 /** Rare goods come in ones and twos. */
 export const MAX_RARE = 2;
 export const REPAIR_COST = 40;
@@ -23,6 +37,8 @@ export const REST_FROM = 3;
 export const HOME_BONUS = 150;
 export const LOAN = 100;
 export const LOAN_BACK = 120;
+/** Loans the guild will grant in one game. */
+export const LOANS = 3;
 /** Each unit sold lowers that price here by DROP; it climbs back by RECOVER per trip. */
 export const DROP = 0.07;
 export const RECOVER = 0.09;
@@ -162,22 +178,32 @@ export const ERAS: Era[] = [
   QUIET,
   { ...QUIET, text: '第一趟顺利，码头上的人开始记住你的船。' },
   { title: '爱琴海有海盗', text: '几条船在岛屿之间被劫，各家商船都在找会使弩的人。', tip: '新岗位：弩手长。三个岗位都派上人。', history: '爱琴海岛屿多、水道窄，中世纪一直是海盗出没的地方。' },
-  { title: '苏丹的海关', text: '埃及的税吏查得更细，港口之间也开始流传热病。', tip: '书记和船医开放。五个岗位最多派三个人，要决定这趟不防什么。', history: '统治埃及的马穆鲁克苏丹从香料过境贸易里抽重税，还一度把胡椒收归官营。', more: [{ kind: 'scr', mult: 1.4, port: 'A' }] },
+  { title: '苏丹的海关', text: '埃及的税吏查得更细，港口之间也开始流传热病。', tip: '书记和船医开放。五个岗位最多派三个人，要决定这趟不防什么。威尼斯的船厂也能改装货舱了。', history: '统治埃及的马穆鲁克苏丹从香料过境贸易里抽重税，还一度把胡椒收归官营。', more: [{ kind: 'scr', mult: 1.4, port: 'A' }] },
   { title: '割喉堡', text: '年轻的苏丹在博斯普鲁斯海峡边修起堡垒，炮口对着过往的船。', tip: '去君士坦丁堡的航线，海盗和海关更凶。', history: '堡垒建成后，威尼斯船长安东尼奥·里佐的运粮船没有停船，被大炮击沉。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.6, port: 'K' }] },
   { title: '君士坦丁堡陷落', text: '大炮轰开了城墙，拜占庭的千年都城易主。那边的港口暂时去不了。', tip: '君士坦丁堡封港一趟。往西的突尼斯开放了。', history: '围城持续了五十多天。城破那天，几条威尼斯船冲开金角湾逃了出来。' },
   { title: '与苏丹议和', text: '威尼斯和新主人签了约，商船又能进君士坦丁堡，只是海关换了一批人。', tip: '君士坦丁堡重开，那边海关更严。风险整体变难。', history: '城陷第二年，威尼斯就和穆罕默德二世订约，恢复了贸易。', more: [{ kind: 'scr', mult: 1.6, port: 'K' }] },
-  { title: '瘟疫又起', text: '好几个港口报告有人发烧、起肿块。威尼斯要求来船先停在检疫岛。', tip: '各条航线疫病更多，船医变得要紧。', history: '威尼斯早在三十年前就把潟湖里的一座小岛改成了检疫站。这一场瘟疫是虚构的。', more: [{ kind: 'doc', mult: 2.5 }] },
+  { title: '瘟疫又起', text: '好几个港口报告有人发烧、起肿块。威尼斯要求来船先停在检疫岛。', tip: '各条航线疫病更多，船医变得要紧。威尼斯的船厂多了第二种改装。', history: '威尼斯早在三十年前就把潟湖里的一座小岛改成了检疫站。这一场瘟疫是虚构的。', more: [{ kind: 'doc', mult: 2.5 }] },
   { title: '瘟疫未退', text: '疫情还没过去，水手的工钱涨了，敢出海的船少了。', tip: '各条航线疫病仍然多。', history: '黑死病之后的一百多年里，瘟疫隔些年就会在地中海港口重来一次。', more: [{ kind: 'doc', mult: 2.5 }] },
+  { title: '彗星拖着长尾', text: '一颗大彗星挂在夜空里好几个晚上，水手们说这是坏兆头，谁也不愿值夜班。', tip: '各条航线风暴更多。', history: '这颗彗星就是后来说的哈雷彗星。那年夏天，苏丹的大军正在攻打贝尔格莱德，没有打下来。', more: [{ kind: 'bos', mult: 1.6 }] },
+  { title: '希腊南部易主', text: '苏丹的军队进了摩里亚半岛，岛屿之间到处是逃难的船，也混着趁火打劫的船。', tip: '各条航线海盗更多。', history: '拜占庭皇室最后一块像样的领地就是摩里亚。威尼斯还守着半岛南端的科罗尼和莫东两座港口，人称「共和国的双眼」。', more: [{ kind: 'gun', mult: 1.6 }] },
+  { title: '黑海也关上了门', text: '黑海边的小帝国特拉布宗投降了，从波斯来的商队只剩苏丹的关口可走。', tip: '去君士坦丁堡的航线，海关更严。', history: '特拉布宗是拜占庭皇族另立的小国，比君士坦丁堡多撑了八年。', more: [{ kind: 'scr', mult: 1.6, port: 'K' }] },
+  { title: '教皇的明矾', text: '罗马附近挖出了大矿脉。染布少不了明矾，从前大半要向苏丹的地盘买。', tip: '海上难得平静。两国关系越来越僵，想去君士坦丁堡就趁现在，下一趟起封港两趟。', history: '发现矿脉的人向教皇报喜，说这是对土耳其人的一场大胜。教廷后来禁止信徒买土耳其明矾。' },
+  { title: '威尼斯对苏丹开战', text: '元老院投票开战。君士坦丁堡的威尼斯人匆匆装船，那边的港口又去不了了。', tip: '君士坦丁堡封港两趟，各条航线海盗更多。', history: '开战的由头之一，是一个奴隶带着主人的钱逃进威尼斯的要塞，威尼斯不肯交人。这一仗打了十六年。', more: [{ kind: 'gun', mult: 1.5 }] },
+  { title: '没有出发的十字军', text: '教皇在安科纳等船，要亲自带兵东征。码头上挤满了人，热病也跟着来了。', tip: '君士坦丁堡仍然封港。各条航线疫病更多。', history: '教皇庇护二世带病赶到安科纳，不久就死在那里，东征也散了。', more: [{ kind: 'doc', mult: 1.8 }] },
+  { title: '换一面旗进港', text: '仗还在打，生意人先想出了办法：借一面中立的旗，托一位中间人，又能进君士坦丁堡了。', tip: '君士坦丁堡重开，那边海盗和海关都很凶。', history: '虚构：借旗进港这件事是编的。打仗时改走中立商人的门路，倒是各国商人常用的办法。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.8, port: 'K' }] },
+  { title: '印出来的书', text: '一位德意志匠人在威尼斯架起印刷机，几个月就印完了从前要抄好几年的书。', tip: '去君士坦丁堡的航线，海盗和海关仍然凶。', history: '施派尔的约翰在威尼斯印出了第一批书，元老院给了他五年专营权，他却第二年就去世了。', more: [{ kind: 'gun', mult: 1.6, port: 'K' }, { kind: 'scr', mult: 1.6, port: 'K' }] },
+  { title: '内格罗蓬特陷落', text: '苏丹带着大军和舰队夺走了威尼斯在爱琴海的大岛，海上全是战船。', tip: '各条航线海盗更多，去君士坦丁堡尤其凶。', history: '内格罗蓬特就是今天希腊的埃维亚岛。守了不到一个月，岛城失守，威尼斯举城震动。', more: [{ kind: 'gun', mult: 1.6 }, { kind: 'gun', mult: 1.3, port: 'K' }] },
+  { title: '终于讲和', text: '两边都打累了。威尼斯交出几座城，每年再付一笔钱，换回做生意的权利。', tip: '去君士坦丁堡不再特别凶险。下一趟是最后一趟，进货时想好最后停在哪里。', history: '和约规定威尼斯每年付一万杜卡特。同一年，画家真蒂莱·贝利尼被派去君士坦丁堡，后来给苏丹画了像。' },
   { title: '最后一趟', text: '你打算跑完这一趟就上岸，把船交给年轻人。', tip: `到港后舱里的货全部卖掉。停在威尼斯，另有 ${HOME_BONUS} 杜卡特贺礼。`, history: '许多威尼斯商人年轻时随船奔走，中年以后留在里亚尔托桥边，靠代理人做海外生意。' },
 ];
 
 /** Forecast difficulty range and how far the real one may stray, by trip. */
 export const DIFFICULTY = (trip: number): { lo: number; hi: number; spread: number } =>
-  trip <= 3 ? { lo: 11, hi: 15, spread: 1 } : trip <= 6 ? { lo: 15, hi: 22, spread: 2 } : { lo: 18, hi: 26, spread: 2 };
+  trip <= 3 ? { lo: 11, hi: 15, spread: 1 } : trip <= 6 ? { lo: 15, hi: 22, spread: 2 } : trip <= 13 ? { lo: 18, hi: 26, spread: 2 } : { lo: 19, hi: 27, spread: 2 };
 
 export const RATINGS = [
-  { min: 2700, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
-  { min: 1800, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
-  { min: 850, name: '老练船长', text: '没有发大财，但船在，人也在。' },
-  { min: 0, name: '勉强靠岸', text: '十趟下来，钱袋和出发时差不多轻。海总是有下一次的。' },
+  { min: 5500, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
+  { min: 3500, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
+  { min: 1500, name: '老练船长', text: '没有发大财，但船在，人也在。' },
+  { min: 0, name: '勉强靠岸', text: '一路跑下来，钱袋和出发时差不多轻。海总是有下一次的。' },
 ];

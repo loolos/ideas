@@ -9,7 +9,7 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
   const streak = game.streak?.[id] ?? 0;
   const mine = PERSONALS.filter((e) => e.who === id);
   const lived = mine.filter((e) => game.donePersonal.includes(e.id));
-  const ahead = [...new Set(mine.filter((e) => !game.donePersonal.includes(e.id)).map((e) => PORTS[e.port].name))];
+  const ahead = [...new Set(mine.filter((e) => !game.donePersonal.includes(e.id) && game.trip <= (e.until ?? TRIPS)).map((e) => PORTS[e.port].name))];
   const pairs = (Object.keys(PAIRS) as PairId[]).filter((k) => PAIRS[k].who.includes(id));
   const other = (k: PairId) => PAIRS[k].who.find((c) => c !== id)!;
   const met = pairs.filter((k) => game.donePairs.includes(k));

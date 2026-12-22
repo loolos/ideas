@@ -30,6 +30,8 @@ export const RISKS: RiskCard[] = [
   { id: 'barbary', kind: 'gun', name: '北非海岸的劫船', port: 'T', text: '岸边一排桨船同时下水，直奔你的船尾。', history: '史实：北非和西西里之间的水道很窄，两岸都有人以劫船为生。' },
   { id: 'rudder', kind: 'scr', name: '先把船舵交出来', port: 'A', text: '税吏上船，要先搬走船舵和船帆，等税交清才还。', history: '史实：中世纪旅人的记载里提到，亚历山大港的官员会扣下来船的舵和帆。' },
   { id: 'throat', kind: 'scr', name: '割喉堡的过路钱', port: 'K', from: 5, text: '堡垒上打来一发空炮，小船靠过来收过路钱。', history: '史实：这座堡垒要求过往船只停船受检，不停就开炮。' },
+  { id: 'warfleet', kind: 'gun', name: '苏丹的战船', port: 'K', from: 14, until: 18, text: '桨声越来越近，三条战船排成一列，直冲着你的旗子来。', history: '史实：这场战争里，两边的战船都会拦截对方的商船。' },
+  { id: 'flag', kind: 'scr', name: '这面旗是谁的', port: 'K', from: 16, until: 18, text: '官员抬头看看旗，又低头看看你，问你是哪里人。', history: '虚构：这次盘问是编的。战时冒用别国旗号，被查出来货就保不住。' },
   { id: 'manifest', kind: 'scr', name: '货单对不上', text: '官员把货单和货舱来回对了三遍，说少写了一箱。', history: '史实：威尼斯和各大港口都按货单抽税，漏报的货可以没收。' },
   { id: 'seal', kind: 'scr', name: '缺一枚印章', text: '文书上少了一枚印章，官员摊开手，等你说点什么。', history: '虚构：这位官员是编的，港口的文书和规费倒是真的多。' },
   { id: 'quarantine', kind: 'doc', name: '停在检疫岛', to: 'V', from: 7, text: '船被拦在潟湖外，医官要看船上有没有发烧的人。', history: '史实：威尼斯把一座小岛改成检疫站，疑似染病的船和人要停四十天。' },
@@ -73,12 +75,14 @@ export const PAIRS: Record<PairId, { who: [CrewId, CrewId]; name: string; text: 
 
 export type PersonalId =
   | 'luka-V' | 'luka-C' | 'manoli-C' | 'manoli-K' | 'stefan-V' | 'stefan-K' | 'jacob-A'
-  | 'jacob-T' | 'bene-V' | 'bene-A' | 'sofia-C' | 'sofia-K' | 'joao-T' | 'joao-A';
+  | 'jacob-T' | 'bene-V' | 'bene-A' | 'sofia-C' | 'sofia-K' | 'joao-T' | 'joao-A'
+  | 'luka-T' | 'manoli-V' | 'stefan-C' | 'jacob-V' | 'bene-C' | 'sofia-V' | 'joao-V';
 export interface Personal {
   id: PersonalId;
   who: CrewId;
   port: PortId;
   from?: number;
+  until?: number;
   name: string;
   text: string;
   history?: string;
@@ -92,7 +96,7 @@ export const PERSONALS: Personal[] = [
   { id: 'luka-C', who: 'luka', port: 'C', name: '弟弟的忌日', text: '卢卡在酒馆喝倒了。今天是他弟弟落海的日子。', options: ['请全船陪他喝，付 40 杜卡特。他胆识 +1', '让他自己待着。下一趟他能力减半'], cost: 40 },
   { id: 'manoli-C', who: 'manoli', port: 'C', name: '马诺利回家', text: '女儿躲在门后，差点没认出他。邻居搬来几桶酒，说是自家人的价钱。', effect: '这次靠港，甜酒便宜两成。', history: '史实：克里特的甜酒当时远销整个地中海，一直卖到英国。' },
   { id: 'manoli-K', who: 'manoli', port: 'K', name: '一张旧海图', text: '一位老领航员眼睛花了，把用了一辈子的海图送给马诺利。', effect: '马诺利知识 +1。' },
-  { id: 'stefan-V', who: 'stefan', port: 'V', name: '替家乡募捐', text: '有人在广场上替阿尔巴尼亚的抵抗军募捐。斯特凡站着听了很久。', options: ['捐 60 杜卡特。他胆识 +1', '不捐。没有变化'], cost: 60, history: '史实：斯坎德培带领阿尔巴尼亚人抵抗奥斯曼二十多年，克鲁亚几次被围都没有失守。' },
+  { id: 'stefan-V', who: 'stefan', port: 'V', until: 16, name: '替家乡募捐', text: '有人在广场上替阿尔巴尼亚的抵抗军募捐。斯特凡站着听了很久。', options: ['捐 60 杜卡特。他胆识 +1', '不捐。没有变化'], cost: 60, history: '史实：斯坎德培带领阿尔巴尼亚人抵抗奥斯曼二十多年，克鲁亚几次被围都没有失守。' },
   { id: 'stefan-K', who: 'stefan', port: 'K', from: 7, name: '城头换了旗', text: '斯特凡看着城头的旗子，说什么也不肯下船。', effect: '下一趟他能力减半，之后胆识 +1。' },
   { id: 'jacob-A', who: 'jacob', port: 'A', name: '老师还在', text: '老医生头发全白了，还记得雅各布背错的那一页。两人谈了一夜，临走他塞来一箱药。', effect: '下一次疫病自动挡住。' },
   { id: 'jacob-T', who: 'jacob', port: 'T', name: '港务官的孩子', text: '港务官的孩子烧了三天，雅各布守了两夜，烧退了。', effect: '港务官写了一封信，下一次海关自动挡住。' },
@@ -102,5 +106,13 @@ export const PERSONALS: Personal[] = [
   { id: 'sofia-K', who: 'sofia', port: 'K', from: 7, name: '父亲的旧居', text: '门牌还在，屋里已经住了别人。新住户把一包旧纸还给了她。', effect: '下一趟她能力减半，之后全船知识合计 +1。' },
   { id: 'joao-T', who: 'joao', port: 'T', name: '黄金从哪儿来', text: '若昂和沙漠商队的人比画了半天，问清楚了金砂在路上换过几次手。', effect: '这次靠港，金砂便宜一成半。', history: '史实：西非的黄金靠骆驼商队穿过撒哈拉，运到北非的港口。' },
   { id: 'joao-A', who: 'joao', port: 'A', name: '印度洋的季风', text: '一个从红海来的水手用豆子摆出海岸线，告诉若昂那边的风半年换一次方向。', effect: '若昂知识 +1。他把豆子的样子画了下来。', history: '史实：阿拉伯和印度水手早就靠季风往返印度洋。' },
+  // Second half of the game.
+  { id: 'luka-T', who: 'luka', port: 'T', from: 11, name: '奴隶市场上的乡音', text: '有人用扎达尔的方言喊救命。是个被海盗掳来的渔民，和卢卡的弟弟差不多年纪。', options: ['出 120 杜卡特赎他回家。卢卡体力、胆识各 +1', '拿不出这笔钱。下一趟卢卡能力减半'], cost: 120, history: '史实：北非港口常有被掳来的水手等人赎身，欧洲还有专门筹钱赎人的修会。' },
+  { id: 'manoli-V', who: 'manoli', port: 'V', from: 11, name: '女儿的婚事', text: '马诺利的女儿要嫁给威尼斯城里一位希腊裁缝。他坐在跳板上算嫁妆，算了一遍又一遍。', options: ['添 100 杜卡特嫁妆。他知识 +1', '帮不上忙。下一趟他能力减半'], cost: 100, history: '史实：君士坦丁堡陷落以后，许多希腊人搬到威尼斯，城里的希腊人越来越多。' },
+  { id: 'stefan-C', who: 'stefan', port: 'C', from: 16, name: '斯坎德培死了', text: '消息是一条运粮船带来的。斯特凡一个人在城墙上坐到天亮。', effect: '下一趟他能力减半，之后胆识 +1。', history: '史实：斯坎德培在威尼斯的要塞莱什病逝，据说死于疟疾。十年后，克鲁亚也失守了。' },
+  { id: 'jacob-V', who: 'jacob', port: 'V', from: 17, name: '医书译完了', text: '雅各布把老师的医书译完了最后一页。一位印书匠翻了翻，问卖不卖。', options: ['卖给印书匠，得 150 杜卡特', '再校一遍。他知识 +1'], history: '史实：印刷机到了威尼斯以后，这座城很快成了欧洲印书最多的地方之一，医书也卖得好。' },
+  { id: 'bene-C', who: 'bene', port: 'C', from: 11, name: '又见牌桌', text: '贝内代托在酒馆门口站住了。里面有人认出他，笑着替他拉开了椅子。', options: ['掏 80 杜卡特请大家喝酒，拉他走。他胆识 +1', '让他自己决定。他看了一会儿，走开了'], cost: 80 },
+  { id: 'sofia-V', who: 'sofia', port: 'V', from: 16, name: '主教的书箱', text: '枢机主教把一箱箱希腊抄本送给了威尼斯。索菲亚在清单上找到了父亲抄的那一卷。', effect: '她天天去读，回来讲给大家听。全船知识合计 +1。', history: '史实：贝萨里翁把藏书赠给威尼斯，七百多卷里大半是希腊文。' },
+  { id: 'joao-V', who: 'joao', port: 'V', from: 11, name: '修士画的世界', text: '小岛修道院里挂着一幅圆圆的世界地图，上面的非洲四面是海。若昂看了整整一下午。', effect: '若昂知识 +1。', history: '史实：修士毛罗在威尼斯的小岛上画了这幅大地图，还替葡萄牙国王画过一幅副本，送去了里斯本。' },
 ];
 export const PERSONAL = Object.fromEntries(PERSONALS.map((p) => [p.id, p])) as Record<PersonalId, Personal>;

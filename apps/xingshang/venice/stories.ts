@@ -100,8 +100,14 @@ const FALLEN: Story = {
   why: '苏丹想要一座活的都城，离不开买卖。他动手修大市场，也答应威尼斯人回来做生意、派驻长官，只是要照章纳税。黑海的毛皮和波斯的生丝仍然从这里过，不过海峡的钥匙，现在握在他手里。',
 };
 
+/** While Venice and the sultan are at war. */
+const AT_WAR: Story = {
+  what: '苏丹的都城一年比一年热闹。大市场开了张，各地迁来的人住满了空街，城墙一角还修起了一座七塔堡，用来看守国库。只是金角湾边威尼斯人的街区冷清了，铺面都上了锁。',
+  why: '两国在打仗，威尼斯人的旗子进不了港。热那亚人的加拉塔早已归了苏丹，佛罗伦萨人倒趁机来抢生意。生丝和毛皮还在这里堆着，敢来的人少，卖价和风险都高。',
+};
+
 /** The city on the Bosporus reads differently once it has fallen. */
-export const portStory = (p: PortId, trip: number): Story => (p !== 'K' || trip < 6 ? PORT_STORIES[p] : trip === 6 ? FALLING : FALLEN);
+export const portStory = (p: PortId, trip: number): Story => (p !== 'K' || trip < 6 ? PORT_STORIES[p] : trip === 6 ? FALLING : trip >= 14 && trip <= 18 ? AT_WAR : FALLEN);
 export const PORT_HEADS: [string, string] = ['这座城', '为什么来这里'];
 
 /** Longer read on each post: the job, and how it was done at the time. */
