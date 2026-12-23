@@ -310,12 +310,18 @@ function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; ha
       </div>
       {tabs}
       <p>
-        唐朝开元、天宝年间。你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
+        你是盛唐长安的粟特商队首领。挑 3 位伙伴，带驼队往返撒马尔罕八趟，挡住路上的灾祸，把钱赚回来。
       </p>
-      <p>
-        从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
-      </p>
-      <p className="xs-muted">事件牌上标「史实」的是真实历史，人物和具体结局是架空的。</p>
+      <details className="xs-about">
+        <summary>背景与玩法</summary>
+        <p>
+          唐朝开元、天宝年间，你是长安西市的粟特萨宝<b>康拂耽延</b>（萨宝是唐人对粟特商队首领的称呼）。
+        </p>
+        <p>
+          从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
+        </p>
+        <p>事件牌上标「史实」的是真实历史，人物和具体结局是架空的。</p>
+      </details>
       {best && (
         <p className="xs-muted">
           最好成绩：纯利 {best.net} 银钱 · {best.rating}
@@ -401,21 +407,24 @@ function PersonCard({
               <span className="xs-person__skill">{ups.map((u) => `${u.name}（${u.text.replace(/（.*）/, '')}）`).join('、')}</span>
             </span>
           )}
-          <span className="xs-person__bio">{p.bio}</span>
-          <span className="xs-person__meta">
-            {p.languages} · {p.culture} · {p.ride}
-          </span>
-          <span className="xs-person__meta">
-            特质事件：
-            {EVENTS.filter((e) => e.who?.includes(id))
-              .map((e) => e.name)
-              .join('、')}
-          </span>
         </span>
         <span className="xs-check" aria-hidden>
           {picked ? '✓' : ''}
         </span>
       </button>
+      <details className="xs-about xs-about--card">
+        <summary>生平与特质</summary>
+        <p>{p.bio}</p>
+        <p>
+          {p.languages} · {p.culture} · {p.ride}
+        </p>
+        <p>
+          路上可能遇到：
+          {EVENTS.filter((e) => e.who?.includes(id))
+            .map((e) => e.name)
+            .join('、')}
+        </p>
+      </details>
       {extra}
     </div>
   );
@@ -430,7 +439,13 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
       {guide.node}
       <h2>挑 3 位伙伴</h2>
       <SituationBox trip={1} />
-      <p className="xs-muted">卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。</p>
+      <details className="xs-about">
+        <summary>技能格和受伤的规则</summary>
+        <p>
+          卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3
+          个人挡不全，看清时局再押重点。
+        </p>
+      </details>
       <div className="xs-list">
         {PEOPLE.filter((p) => met(game, p.id)).map((p) => (
           <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
@@ -941,7 +956,10 @@ function SituationBox({ trip }: { trip: number }) {
           ))}
         </ul>
       )}
-      <div className="xs-small xs-muted">史实：{s.history}</div>
+      <details className="xs-about">
+        <summary>史实</summary>
+        <p>{s.history}</p>
+      </details>
     </div>
   );
 }
@@ -1186,9 +1204,12 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
           </button>
         )}
       </div>
-      <p className="xs-muted">
-        可以换人（换下的人保留等级和阅历）。升级时二选一；离开长安之前，可以「重置这次的升级」重新分配。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满级的人再得的阅历归公共。
-      </p>
+      <details className="xs-about">
+        <summary>换人和阅历的规则</summary>
+        <p>
+          可以换人（换下的人保留等级和阅历）。升级时二选一；离开长安之前，可以「重置这次的升级」重新分配。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满级的人再得的阅历归公共。
+        </p>
+      </details>
       <div className="xs-list">
         {PEOPLE.filter((p) => met(g, p.id)).map((p) => {
           const u = canUpgrade(g, p.id);

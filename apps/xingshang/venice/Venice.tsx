@@ -60,12 +60,18 @@ function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game:
       </div>
       {tabs}
       <p>
-        十五世纪中叶的地中海。你是威尼斯平民商人<b>马林·丰塔纳</b>，有一条自己的圆帆船。
+        你是威尼斯商人，有一条圆帆船和 {START_MONEY} 杜卡特。跑 {TRIPS} 趟，每趟自己选港口，再决定<b>谁站哪个岗位</b>。
       </p>
-      <p>
-        带着 {START_MONEY} 杜卡特跑 {TRIPS} 趟单程，每次自己选下一个港口。船上的人始终是那几个，要紧的是每趟<b>谁站哪个岗位</b>：全船的能力加在一起抗风险，站对岗位的人能力×2。
-      </p>
-      <p className="xs-muted">事件牌上标「史实」的是真实历史，船上的人和他们的故事是虚构的。</p>
+      <details className="xs-about">
+        <summary>背景与玩法</summary>
+        <p>
+          十五世纪中叶的地中海。你是威尼斯平民商人<b>马林·丰塔纳</b>，有一条自己的圆帆船。
+        </p>
+        <p>
+          带着 {START_MONEY} 杜卡特跑 {TRIPS} 趟单程，每次自己选下一个港口。船上的人始终是那几个，要紧的是每趟<b>谁站哪个岗位</b>：全船的能力加在一起抗风险，站对岗位的人能力×2。
+        </p>
+        <p>事件牌上标「史实」的是真实历史，船上的人和他们的故事是虚构的。</p>
+      </details>
       {best && (
         <p className="xs-muted">
           最好成绩：{best.money} 杜卡特 · {best.rating}
