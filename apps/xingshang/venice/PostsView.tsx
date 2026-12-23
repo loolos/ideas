@@ -8,7 +8,11 @@ import { POST_HEADS, POST_STORIES } from './stories';
 import { CrewAbout } from './CrewAbout';
 import { Face, StatLine } from './parts';
 
+const MARK = { safe: '✓', maybe: '?', lost: '✕' } as const;
 const LOOK = { safe: '稳过', maybe: '看运气', lost: '挡不住' } as const;
+
+/** Something aboard that settles this kind of trouble whatever the total. */
+const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? '有老师给的药' : f.kind === 'scr' && game.letter ? '有港务官的信' : undefined);
 
 function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
   if (f.hidden) {
@@ -22,16 +26,35 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
   }
   const look = outlook(game, f);
   const [lo, hi] = range(game, f);
-  const free = (f.kind === 'doc' && game.medicine) || (f.kind === 'scr' && game.letter);
+  const free = freePass(game, f);
   return (
     <div className={`xv-fore xv-fore--${look}`}>
       <span className="xv-fore__kind">
         {KIND_NAME[f.kind]} · {LOOK[look]}
       </span>
       <span className="xv-fore__need">
-        {free ? (f.kind === 'doc' ? '有老师给的药' : '有港务官的信') : <>{STAT_NAME[KIND_STAT[f.kind]]} <b>{total(game, f.kind)}</b> / {lo}–{hi}</>}
+        {free ?? <>{STAT_NAME[KIND_STAT[f.kind]]} <b>{total(game, f.kind)}</b> / {lo}–{hi}</>}
       </span>
     </div>
+  );
+}
+
+/** A forecast as one line right under the post that guards against it. */
+function PostRisk({ game, f }: { game: Game; f: Forecast }) {
+  const look = outlook(game, f);
+  const [lo, hi] = range(game, f);
+  const free = freePass(game, f);
+  return (
+    <span className={`xv-risk xv-risk--${look}`}>
+      <span role="img" aria-label={LOOK[look]}>
+        {MARK[look]}
+      </span>{' '}
+      {free ?? (
+        <>
+          <b>{total(game, f.kind)}</b>/{lo}–{hi}
+        </>
+      )}
+    </span>
   );
 }
 
@@ -59,7 +82,7 @@ const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
     body: (
       <>
         <li>
-          <b>先看预报</b>：上面每个格子是路上会遇到的一件事。「体力 {base} / 12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
+          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行。水手长下面的「{base}/12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
         </li>
         <li>
           <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
@@ -68,7 +91,7 @@ const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
           <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
         </li>
         <li>
-          <b>看颜色</b>：绿色稳过，黄色看运气，红色挡不住。换人时马上会变。
+          <b>看记号</b>：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 挡不住。换人时马上会变。
         </li>
         <li>
           <b>试一试</b>：卢卡体力 {game.stats.luka.body}，让他当水手长，体力合计就从 {base} 变成 {total(game, 'bos', { bos: 'luka' })}。
@@ -157,6 +180,8 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const max = maxPosted(game.trip);
   const n = Object.keys(game.posts).length;
   const list = voyageCards(game, game.to!);
+  // What no open post guards against, or nobody knows yet, stays above the ship.
+  const loose = list.filter((f) => f.hidden || !open.some((p) => p.id === f.kind));
   const draft = draftTest(game, game.to!, plan(game).used);
   const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
 
@@ -165,7 +190,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const step = guide.tour !== 'v-posts' ? 0 : placed ? 3 : sel ? 2 : 1;
   const tip = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (step) tip.current?.scrollIntoView({ block: 'center' });
+    if (step) tip.current?.scrollIntoView({ block: step === 2 ? 'end' : 'center' });
   }, [step]);
   const lit = (at: number, cls: string) => (step === at ? `${cls} xv-lit` : cls);
   const doneTour = (off = false) => {
@@ -213,16 +238,18 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           {PORTS[game.at].name} → {PORTS[game.to!].name}
         </b>
       </div>
-      <div className={lit(3, 'xv-fores')} aria-label="海况预报">
-        {list.map((f, i) => (
-          <ForecastChip key={i} game={game} f={f} />
-        ))}
-        {draft && <DraftChip d={draft} />}
-      </div>
+      {(loose.length > 0 || draft) && (
+        <div className="xv-fores" aria-label="没有岗位能防，或没探到的事">
+          {loose.map((f, i) => (
+            <ForecastChip key={i} game={game} f={f} />
+          ))}
+          {draft && <DraftChip d={draft} />}
+        </div>
+      )}
       {placed && step === 3 && (
         <div ref={tip} className="xv-tip" role="status">
           <span>
-            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，{STAT_NAME[KIND_STAT[placed]]}合计 {total(game, placed, { ...game.posts, [placed]: undefined })} → <b>{total(game, placed)}</b>。绿色稳过，黄色看运气，红色挡不住。
+            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，{STAT_NAME[KIND_STAT[placed]]}合计 {total(game, placed, { ...game.posts, [placed]: undefined })} → <b>{total(game, placed)}</b>。✓ 稳过，? 看运气，✕ 挡不住。
             {n < max && `还能再派 ${max - n} 个人。`}
           </span>
           <span className="xv-tip__row">
@@ -232,7 +259,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           </span>
         </div>
       )}
-      <div className={lit(2, 'xv-deck')}>
+      <div className={step === 3 ? 'xv-deck xv-lit xv-lit--still' : lit(2, 'xv-deck')}>
         <svg className="xv-hull" viewBox="0 0 320 170" preserveAspectRatio="none" aria-hidden>
           <path className="xv-hull__sail" d="M150,2 Q250,40 158,84 L96,84 Q140,46 150,2 Z" />
           <path className="xv-hull__mast" d="M150,0 h5 v100 h-5 Z" />
@@ -242,11 +269,15 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           {open.map((p) => {
             const c = game.posts[p.id];
             const bonus = c ? expBonus(game, c, p.id) : 0;
+            const risks = list.filter((f) => !f.hidden && f.kind === p.id);
             return (
               <div key={p.id} className="xv-berth">
-                <button type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，${c ? CREW[c].name : '空着'}`}>
+                <button type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${c ? CREW[c].name : '空着'}`}>
                   <span className="xv-slot__name">
-                    {p.name} <span className="xv-slot__guard">防{KIND_NAME[p.id]}</span>
+                    {p.name}
+                  </span>
+                  <span className="xv-slot__guard">
+                    靠<b>{STAT_NAME[p.stat]}</b>防{KIND_NAME[p.id]}
                   </span>
                   <span className="xv-slot__who">
                     {c ? (
@@ -259,6 +290,9 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                     )}
                   </span>
                 </button>
+                <div className="xv-berth__risks">
+                  {risks.length ? risks.map((f, i) => <PostRisk key={i} game={game} f={f} />) : <span className="xs-small xs-muted" aria-label="这趟没有预报">—</span>}
+                </div>
                 <button type="button" className="xv-berth__more" aria-expanded={about === p.id} aria-controls="xv-post-about" aria-label={`${p.name}的介绍`} onClick={() => setAbout(about === p.id ? null : p.id)}>
                   {about === p.id ? '收起 ▴' : '介绍 ▾'}
                 </button>
