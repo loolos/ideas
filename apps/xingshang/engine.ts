@@ -131,6 +131,7 @@ export interface Game {
   chased?: boolean;
   recovered?: boolean;
   rescued?: boolean;
+  warned?: boolean;
   phase: Phase;
   trip: number;
   dir: 'out' | 'back';
@@ -253,11 +254,12 @@ export function statsOf(g: Game, p: PersonId) {
     luck: ups.reduce((a, u) => a * (u.luck ?? 1), 1),
     halfFine: ups.some((u) => u.halfFine),
     escort: ups.some((u) => u.escort),
+    warn: ups.some((u) => u.warn),
   };
 }
 
 /** Whether anyone on the road has this ability, and who. */
-const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort') =>
+const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort' | 'warn') =>
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
@@ -628,7 +630,12 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     parts.push(paid ? `花掉 ${paid} 银钱` : '身上没钱，只挨了顿骂');
   }
   const rested: PersonId[] = [];
-  if (loss.hurt) {
+  const warner = loss.hurt && !g.warned ? onRoad(g, 'warn') : undefined;
+  if (warner) {
+    g.warned = true;
+    parts.push(`${NAME[warner]}一支响箭报警，大家及时躲开，没人受伤`);
+  }
+  if (loss.hurt && !warner) {
     const pool = active(g);
     const medic = onRoad(g, 'medic');
     const hurtWho: PersonId[] = [];
@@ -930,7 +937,7 @@ export function startTrip(g0: Game): Game {
   g.goneNow = undefined;
   // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
   g.whoSeen = [];
-  g.chased = g.recovered = g.rescued = undefined;
+  g.chased = g.recovered = g.rescued = g.warned = undefined;
   g.before = undefined;
   if (g.dir === 'out') g.charges = {};
   if (tributeLoads(g)) g.cargo = { ...g.cargo, gong: tributeLoads(g) };
