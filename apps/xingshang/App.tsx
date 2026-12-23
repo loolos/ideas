@@ -926,7 +926,7 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
       <div className="xs-roster__faces">
         <span className="xs-member">
           <Portrait id="leader" size={40} />
-          <span>{LEADER.name.slice(0, 2)}</span>
+          <b className="xs-ok">我</b>
         </span>
         {practiceOf(game.trip) && (
           <span className="xs-member">
