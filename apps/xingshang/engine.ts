@@ -31,12 +31,14 @@ import {
   type BlockCategory,
   type EventCard,
   type Peril,
+  type Situation,
   type Category,
   type GoodId,
   type MarketCard,
   type PersonId,
   type Upgrade,
 } from './data';
+import { FIRST_PRACTICE, practiceOf, PRACTICE_LOSS, PRACTICE_MONEY, PRACTICE_SHARE, PRACTICE_STOCK } from './practice';
 
 export type Phase = 'draft' | 'load' | 'travel' | 'sale' | 'camp' | 'end';
 export type Cargo = Partial<Record<GoodId, number>>;
@@ -191,15 +193,16 @@ export interface LogEntry {
 
 const ZERO = Object.fromEntries(PEOPLE.map((p) => [p.id, 0])) as Record<PersonId, number>;
 
-export function newGame(mode: Mode = 'peace'): Game {
+/** A new game; with `practice` it opens with the two trips with the master. */
+export function newGame(mode: Mode = 'peace', practice = false): Game {
   return {
     v: 2,
     mode,
-    phase: 'draft',
-    trip: 1,
+    phase: practice ? 'load' : 'draft',
+    trip: practice ? FIRST_PRACTICE : 1,
     dir: 'out',
     pos: 0,
-    money: MODES[mode].start,
+    money: practice ? PRACTICE_MONEY : MODES[mode].start,
     cargo: {},
     team: [],
     level: Object.fromEntries(PEOPLE.map((p) => [p.id, 1])) as Record<PersonId, number>,
@@ -273,7 +276,10 @@ export function foodCost(_g: Game): number {
 
 export const slots = (g: Game, p: PersonId) => statsOf(g, p).slots;
 export const chargesLeft = (g: Game, p: PersonId) => g.charges?.[p] ?? slots(g, p);
-export const situation = (g: Game) => SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
+export const situationOf = (trip: number): Situation => practiceOf(trip) ?? SITUATIONS[Math.min(trip, SITUATIONS.length) - 1];
+export const situation = (g: Game) => situationOf(g.trip);
+/** Where the caravan turns back towards Chang'an. */
+export const farCity = (g: Game) => practiceOf(g.trip)?.dest ?? CITIES.length - 1;
 
 export function season(month: number): { year: number; name: string } {
   const m = month % 12;
@@ -282,7 +288,7 @@ export function season(month: number): { year: number; name: string } {
 
 export const legOf = (g: Game) => (g.dir === 'out' ? g.pos + 1 : g.pos);
 export const nextPos = (g: Game) => (g.dir === 'out' ? g.pos + 1 : g.pos - 1);
-const endCity = (g: Game) => (g.dir === 'out' ? 6 : 0);
+const endCity = (g: Game) => (g.dir === 'out' ? farCity(g) : 0);
 
 type Rng = () => number;
 
@@ -323,8 +329,14 @@ function cardWeight(g: Game, c: EventCard): number {
 }
 
 export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
+  const lesson = practiceOf(g.trip);
+  if (lesson)
+    return (lesson[g.dir][leg] ?? []).map((id) => {
+      const c = EVENTS.find((x) => x.id === id)!;
+      return c.loss ? { ...c, loss: PRACTICE_LOSS } : c;
+    });
   const here = active(g);
-  let pool = EVENTS.filter((c) => !c.lux && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (c.onTrip === undefined || c.onTrip === g.trip) && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
+  let pool = EVENTS.filter((c) => !c.lux && !c.practice && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (c.onTrip === undefined || c.onTrip === g.trip) && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
   // Each pair gets at most one pair event per round trip; any card about particular people once per one-way journey.
   pool = pool.filter((c) => (!c.whoAll || g.pairTrip?.[pairKey(c)] !== g.trip) && (!(c.who || c.onTrip) || !g.whoSeen?.includes(c.id)));
   const n = HARD_LEGS.includes(leg) ? 2 : 1;
@@ -347,7 +359,7 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   }
   // Dangerous legs of the times: one extra card of that kind of trouble.
   for (const p of perilsOn(g, leg)) {
-    const ok = (c: EventCard) => c.cat === p.cat && !c.lux && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && !out.includes(c);
+    const ok = (c: EventCard) => c.cat === p.cat && !c.lux && !c.practice && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && !out.includes(c);
     let more = EVENTS.filter((c) => ok(c) && (!c.legs.length || c.legs.includes(leg)));
     if (!more.length) more = EVENTS.filter(ok);
     if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: p.why });
@@ -390,9 +402,9 @@ function recoverLoss(g: Game, cat: Category, had: Cargo, stats: TripStats, parts
 
 /** The dangerous-leg rules that apply on this leg now. */
 export function perilsOn(g: Game, leg: number): Peril[] {
-  const s = SITUATIONS[Math.min(g.trip, SITUATIONS.length) - 1];
+  const s = situation(g);
   if (onRoad(g, 'avoidPeril')) return [];
-  return (s?.perils ?? []).filter((p) => p.legs.includes(leg) && (!p.dir || p.dir === g.dir));
+  return (s.perils ?? []).filter((p) => p.legs.includes(leg) && (!p.dir || p.dir === g.dir));
 }
 
 const pairKey = (c: EventCard) => [...(c.who ?? [])].sort().join('+');
@@ -504,7 +516,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         };
       }
     }
-    return { card: card.id, outcome: '', tone: 'good' };
+    return { card: card.id, outcome: card.goodText ?? '', tone: 'good' };
   }
   const cat = card.cat as BlockCategory;
   if (g.convoy) {
@@ -773,14 +785,15 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
 
 function makeSale(g: Game, rng: Rng): Sale {
   const city = g.pos;
-  const cityId = CITIES[city].id;
+  const cityId = city === 0 ? 'changan' : 'samarkand';
   const pool = MARKETS.filter((m) => m.city === cityId);
-  const market: MarketCard = pool[Math.floor(rng() * pool.length)];
+  // Nothing odd happens to prices while learning the trade.
+  const market: MarketCard = practiceOf(g.trip) ? pool.find((m) => !m.sell && !m.buy)! : pool[Math.floor(rng() * pool.length)];
   const notes: string[] = [];
   const bonus = sellBonus(g);
   if (bonus) notes.push(`米娑匐讨价还价，卖价 +${Math.round(bonus * 100)}%`);
   if (g.festival) notes.push('赛祆神时谈好的买家，卖价 +10%');
-  if (city === 0) notes.push(`西市铺子这两年的进账 ${SHOP_INCOME} 银钱`);
+  if (city === 0 && shopIncome(g)) notes.push(`西市铺子这两年的进账 ${SHOP_INCOME} 银钱`);
   const carriers = carriersOn(g);
   const cxp = carrierXp(g);
   if (carriers.length && cxp) notes.push(`平安运到 ${cargoCount(g.cargo)} 驮，${carriers.map((p) => NAME[p]).join('、')}${carriers.length > 1 ? '各' : ''} +${cxp} 阅历`);
@@ -803,16 +816,25 @@ function makeSale(g: Game, rng: Rng): Sale {
     if (!count || GOOD[k].tribute) continue;
     const faith = GOOD[k].buddhist && active(g).some((p) => BUDDHISTS.includes(p)) ? 1 + GOOD[k].buddhist! : 1;
     const mult = (market.sell?.[k] ?? 1) * (0.9 + rng() * 0.2) * (1 + bonus) * (g.festival ? 1.1 : 1) * faith;
-    lines.push({ good: k, count, price: Math.round(GOOD[k].sell * mult) });
+    lines.push({ good: k, count, price: Math.round(sellGuess(g, k, city) * mult) });
   }
   const total = lines.reduce((a, l) => a + l.count * l.price, 0) + extra;
   return { city, market: market.id, lines, total, notes };
 }
 
+/** What the shop at home earned; the master keeps that of the practice trips. */
+export const shopIncome = (g: Game) => (practiceOf(g.trip) ? 0 : SHOP_INCOME);
+
+/** At the end of the last practice trip the shop is yours: your starting money, and your share of the profit. */
+export function handover(g: Game, money: number): { start: number; share: number } | undefined {
+  if (g.trip !== 0 || g.dir !== 'back') return undefined;
+  return { start: modeOf(g).start, share: Math.max(0, Math.round((money - PRACTICE_MONEY) * PRACTICE_SHARE)) };
+}
+
 /** Takes the money from the sale and moves on. */
 /** People whose skill is carrying, not blocking: they learn from every load brought in safely. */
 const carriersOn = (g: Game) => active(g).filter((p) => !PERSON[p].blocks.length && statsOf(g, p).cargo > 0);
-const carrierXp = (g: Game) => Math.floor(cargoCount(g.cargo) / CARRY_XP_LOADS);
+const carrierXp = (g: Game) => (practiceOf(g.trip) ? 0 : Math.floor(cargoCount(g.cargo) / CARRY_XP_LOADS));
 
 export function finishSale(g0: Game): Game {
   const g: Game = structuredClone(g0);
@@ -839,25 +861,46 @@ export function finishSale(g0: Game): Game {
   }
   const teach = active(g).reduce((a, p) => a + statsOf(g, p).teach, 0);
   for (const p of g.team) g.xp[p] += MEMBER_XP + (teach - statsOf(g, p).teach);
-  g.pool += POOL_PER_TRIP;
+  const lesson = practiceOf(g.trip);
+  g.pool += lesson?.pool ?? POOL_PER_TRIP;
   spillXp(g);
-  g.money += SHOP_INCOME;
+  g.money += shopIncome(g);
   const t = g.trips[g.trips.length - 1];
   if (t) t.endMoney = g.money;
+  const mine = handover(g, g.money);
+  if (mine) g.money = mine.start + mine.share;
+  const next = lesson && practiceOf(g.trip + 1);
+  if (next) return { ...g, trip: g.trip + 1, team: [...next.team], dir: 'out', phase: 'load', buyMult: {} };
   g.phase = g.trip >= TRIPS ? 'end' : 'camp';
   return g;
 }
 
 export function buyPrice(g: Game, k: GoodId): number {
   const off = active(g).reduce((a, p) => a + statsOf(g, p).discount, 0);
-  return Math.round(GOOD[k].buy * (g.buyMult[k] ?? 1) * (1 - off));
+  const lesson = g.pos === 0 ? undefined : practiceOf(g.trip);
+  // Western goods cost more the farther east they are bought.
+  const base = lesson ? GOOD[k].sell * lesson.buyAt : GOOD[k].buy;
+  return Math.round(base * (g.buyMult[k] ?? 1) * (1 - off));
 }
+
+/** The usual selling price of a good in the city where this journey ends (or in `city`). */
+export function sellGuess(g: Game, k: GoodId, city = endCity(g)): number {
+  const lesson = city === 0 ? undefined : practiceOf(g.trip);
+  return Math.round(GOOD[k].sell * (lesson?.sellAt ?? 1));
+}
+
+/** The most loads of a good to be had, where there is a limit. */
+export const stockOf = (g: Game, k: GoodId): number | undefined => (practiceOf(g.trip) ? PRACTICE_STOCK : GOOD[k].horse);
 
 /** Luxury goods reach the market from this round trip on. */
 export const LUX_FROM_TRIP = 3;
 export const luxOpen = (g: Game) => g.trip >= LUX_FROM_TRIP;
-export const goodsHere = (g: Game) =>
-  GOODS.filter((x) => x.from === CITIES[g.pos].id && !x.tribute && (!x.lux || luxOpen(g)) && (x.fromTrip ?? 0) <= g.trip);
+export const goodsHere = (g: Game) => {
+  const lesson = practiceOf(g.trip);
+  return GOODS.filter(
+    (x) => x.from === (g.pos === 0 ? 'changan' : 'samarkand') && !x.tribute && (lesson ? lesson.goods.includes(x.id) : (!x.lux || luxOpen(g)) && (x.fromTrip ?? 0) <= g.trip),
+  );
+};
 
 const snapshot = (g: Game): Game => ({ ...g, before: undefined });
 
@@ -901,7 +944,8 @@ export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   g.hurt = {};
   // Someone from the last caravan has business at home and must sit this trip out.
   const fit = g.team.filter((p) => !g.recovering!.includes(p));
-  g.away = fit.length ? fit[Math.floor(rng() * fit.length)] : undefined;
+  // After the trips with the master everyone is free.
+  g.away = fit.length && g.trip >= 1 ? fit[Math.floor(rng() * fit.length)] : undefined;
   g.team = fit.filter((p) => p !== g.away);
   return g;
 }
@@ -954,7 +998,9 @@ export function leaveCamp(g0: Game, team: PersonId[]): Game {
   const leaving = atRisk(g0).filter((p) => !team.includes(p));
   const bench = countBench(g0, team);
   for (const p of leaving) delete bench[p];
-  return { ...g0, before: snapshot(g0), team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
+  // The practice trips do not count in the final report.
+  const trips = practiceOf(g0.trip) ? [] : g0.trips;
+  return { ...g0, trips, before: snapshot(g0), team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
 }
 
 /** Old saves have no mode: they were played at the old numbers (start 600, normal odds). */

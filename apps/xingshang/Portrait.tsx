@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { PersonId } from './data';
 import type { CrewId } from './venice/data';
 
-type Who = PersonId | 'leader' | CrewId;
+type Who = PersonId | 'leader' | 'master' | CrewId;
 
 interface Look {
   skin: string;
@@ -27,6 +27,14 @@ const LOOKS: Record<Who, Look> = {
     front: <>
       {beard('#3a2a20')}{mouth(42)}
       <path d="M19 27 Q24 8 35 4 Q42 12 45 27Z" fill="#f1e3c4" /><path d="M18 24 H46 V30 Q32 26 18 30Z" fill="#a63d2f" />
+    </>,
+  },
+  // The old master: the same cap, worn dark, and a long white beard.
+  master: {
+    skin: '#d9a67c', coat: '#5a6b4a', brow: '#e8e4da',
+    front: <>
+      {beard('#efece4', 5)}{mouth(42)}
+      <path d="M19 27 Q24 8 35 4 Q42 12 45 27Z" fill="#7d6a52" /><path d="M18 24 H46 V30 Q32 26 18 30Z" fill="#4c3d2d" />
     </>,
   },
   // Fur-brimmed hat and two braids.
