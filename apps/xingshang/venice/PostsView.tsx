@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
-import { assign, draftTest, expBonus, harderKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { assign, draftTest, expBonus, harderKinds, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides, type Guide } from '../guides';
 import { POST_HEADS, POST_STORIES } from './stories';
@@ -95,7 +95,7 @@ const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
           <b>五个岗位，最多派三个人</b>：看预报，决定这趟不防什么。
         </li>
         <li>
-          <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么，下面写着多半会是哪几类。
+          <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么。岗位下写「? 可能有」的，就可能是它；写「无」的，这趟肯定没有。
         </li>
         <li>
           <b>要轮着来</b>：同一个人连着上岗两趟，下一趟必须歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。
@@ -168,6 +168,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const list = voyageCards(game, game.to!);
   // What no open post guards against, or nobody knows yet, stays above the ship.
   const hard = harderKinds(game, game.to!);
+  const unseen = hiddenKinds(game, game.to!);
   const loose = list.filter((f) => f.hidden || !open.some((p) => p.id === f.kind));
   const draft = draftTest(game, game.to!, plan(game).used);
   const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
@@ -279,7 +280,11 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                   </span>
                 </button>
                 <div className="xv-berth__risks">
-                  {risks.length ? risks.map((f, i) => <PostRisk key={i} game={game} f={f} />) : <span className="xs-small xs-muted" aria-label="这趟没有预报">—</span>}
+                  {risks.length ? (
+                    risks.map((f, i) => <PostRisk key={i} game={game} f={f} />)
+                  ) : (
+                    <span className="xv-risk xs-muted">{unseen.includes(p.id) ? '? 可能有' : '无'}</span>
+                  )}
                 </div>
                 <button type="button" className="xv-berth__more" aria-expanded={about === p.id} aria-controls="xv-post-about" aria-label={`${p.name}的介绍`} onClick={() => setAbout(about === p.id ? null : p.id)}>
                   {about === p.id ? '收起 ▴' : '介绍 ▾'}
