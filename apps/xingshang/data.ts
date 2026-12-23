@@ -60,6 +60,12 @@ export interface Upgrade {
   avoidPeril?: boolean;
   /** Good cards come this many times as often. */
   luck?: number;
+  /** On the falcon legs, once per one-way journey, the first bad card is redrawn. */
+  falcon?: boolean;
+  /** After this person blocks bandits, no bandit cards on the next two legs. */
+  awe?: boolean;
+  /** The first hard leg of each one-way journey draws one card fewer. */
+  shortcut?: boolean;
   /** Once per round trip, kinsmen answer a whistling arrow and stop a card nobody else can. */
   kin?: boolean;
   /** Luxury goods catch half as many eyes. */
@@ -217,7 +223,7 @@ export const PEOPLE: Person[] = [
       [{ id: 'guide-c', name: '走旧道', text: '时局险段不再多抽灾难牌（认得绕开乱兵的旧路）', avoidPeril: true }, slot('guide-d')],
       [
         { id: 'guide-e', name: '三翻葱岭', text: '技能格 +2', slots: 2 },
-        { id: 'guide-f', name: '不怕天气', text: '天气不丢货', weatherSafe: true },
+        { id: 'guide-f', name: '抄近路', text: '每个单程第一段难走的路（大沙碛或翻葱岭）少抽一张牌', shortcut: true },
       ],
       [
         { id: 'guide-g', name: '葱岭老马', text: '技能格 +3', slots: 3 },
@@ -267,11 +273,11 @@ export const PEOPLE: Person[] = [
       [slot('archer-c'), { id: 'archer-d', name: '追回', text: '每个单程第一次被盗匪抢走的货，他带人追回来', chase: true }],
       [
         { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
-        { id: 'archer-f', name: '猎户', text: '每走一段路得 15 银钱（打猎换钱）', perLeg: 15 },
+        { id: 'archer-f', name: '猎鹰探路', text: '在河西走廊、莫贺延碛，每个单程一次：抽到坏事时放鹰探路，换一张重抽', falcon: true },
       ],
       [
         { id: 'archer-g', name: '百步穿杨', text: '技能格 +3', slots: 3 },
-        { id: 'archer-h', name: '葛逻禄马群', text: '驮位 +2，每挡一次得 20 银钱', cargo: 2, loot: 20 },
+        { id: 'archer-h', name: '鸣镝立威', text: '他挡下一张盗匪牌后，马贼认得这支响箭，接下来两段路不再有盗匪牌', awe: true },
       ],
     ],
   },
@@ -392,6 +398,8 @@ export interface EventCard {
   lux?: boolean;
   /** Set on a copy drawn as a dangerous leg's extra card: why the leg is dangerous. */
   peril?: string;
+  /** Set on a copy drawn after the falcon scouted: the card it replaced. */
+  scouted?: string;
   /** Good card effect. */
   good?: 'convoy' | 'heal' | 'festival' | 'buyer' | 'money' | 'barter' | 'recruit' | 'xp' | 'charge' | 'feud' | 'duel';
   /** Only drawn from this round trip on. */
@@ -1474,6 +1482,8 @@ export interface Situation {
   backText?: string;
   /** Extra fine for officials this trip. */
   fine?: number;
+  /** Chance per leg of one extra bad card of any kind: the later trips are rougher everywhere. */
+  rough?: number;
   /** Dangerous legs this round trip: each draws one extra card of a kind of trouble. */
   perils?: Peril[];
 }
@@ -1530,6 +1540,7 @@ export const SITUATIONS: Situation[] = [
     text: '唐军偷袭吐蕃，和约破裂，河西又成了战场。关津层层勘验过所、加征税钱，吐蕃游骑出没祁连山口。这一年冬天又格外冷。',
     history: '737 年河西节度使崔希逸袭击吐蕃，赤岭之盟破裂；同年突骑施在吐火罗被大食击败，苏禄不久被杀。',
     weight: { tubo: 4, guosuo: 2.5, daxue: 2, chunhong: 2, dashi: 0.5 },
+    rough: 0.3,
     expect: ['official', 'bandit', 'weather'],
     fine: 30,
     perils: [{ legs: [2], cat: 'bandit', why: '吐蕃游骑出没祁连山口' }],
@@ -1540,6 +1551,7 @@ export const SITUATIONS: Situation[] = [
     text: '突骑施可汗苏禄被部将杀死，各部互相攻杀，散兵游勇满碛西都是。唐军趁乱西进。',
     history: '738 年苏禄被突骑施大首领所杀，部落分裂；739 年碛西节度使盖嘉运攻破碎叶，擒突骑施可汗吐火仙。',
     weight: { mazei: 3, tuqishi: 2, dashi: 1 },
+    rough: 0.4,
     expect: ['bandit'],
     perils: [{ legs: [5], cat: 'bandit', why: '突骑施散兵游勇满碛西都是' }],
   },
@@ -1549,6 +1561,7 @@ export const SITUATIONS: Situation[] = [
     text: '回纥联合葛逻禄、拔悉密灭了后突厥，漠北换了主人。溃散的突厥部众四处抄掠，商路上马贼骤增。天宝三载起，年也改叫「载」了。',
     history: '744 年回纥骨力裴罗自立为可汗，745 年杀后突厥最后一位可汗，后突厥汗国亡；天宝三载（744）改「年」为「载」。',
     weight: { mazei: 2.5, tuqishi: 2, jieban: 0.6 },
+    rough: 0.5,
     expect: ['bandit', 'weather'],
     perils: [{ legs: [4], cat: 'bandit', why: '溃散的突厥部众越天山南下' }],
   },
@@ -1560,6 +1573,7 @@ export const SITUATIONS: Situation[] = [
     weight: { zhengdiao: 3, guosuo: 2, tubo: 0.4, daxue: 1.5 },
     backWeight: { mazei: 3, tuqishi: 2.5, dashi: 2.5, shiguo: 2, tubo: 1, zhengdiao: 1, jieban: 0.5 },
     backText: '回程：唐军在怛罗斯大败，溃兵和马贼四出抄掠，盗匪比去程多得多。',
+    rough: 0.6,
     expect: ['official', 'weather', 'bandit'],
     fine: 40,
     perils: [{ legs: [6, 5], dir: 'back', cat: 'bandit', why: '怛罗斯溃兵四出抄掠' }],

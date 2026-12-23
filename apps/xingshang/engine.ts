@@ -47,6 +47,8 @@ export interface CardResult {
   card: string;
   /** Drawn as a dangerous leg's extra card: why the leg is dangerous. */
   peril?: string;
+  /** Drawn again after the falcon scouted: the name of the card it replaced. */
+  scouted?: string;
   /** Who stopped a bad card: a person, or the convoy. */
   blockedBy?: PersonId | 'convoy' | 'goods';
   /** Plain line of what happened to the caravan. */
@@ -131,6 +133,13 @@ export interface Game {
   chased?: boolean;
   recovered?: boolean;
   rescued?: boolean;
+  /** One-way journeys (trip + direction) in which the falcon and the shortcut were already used. */
+  falconKey?: string;
+  shortKey?: string;
+  /** Legs left without bandit cards after the archer's whistling arrow. */
+  awe?: number;
+  /** Lines about this leg's draw, picked up by runLeg. */
+  drawNotes?: string[];
   /** One-way journey (trip + direction) in which the archer's kinsmen already came. */
   kinTrip?: string;
   phase: Phase;
@@ -256,11 +265,14 @@ export function statsOf(g: Game, p: PersonId) {
     halfFine: ups.some((u) => u.halfFine),
     escort: ups.some((u) => u.escort),
     kin: ups.some((u) => u.kin),
+    falcon: ups.some((u) => u.falcon),
+    awe: ups.some((u) => u.awe),
+    shortcut: ups.some((u) => u.shortcut),
   };
 }
 
 /** Whether anyone on the road has this ability, and who. */
-const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort' | 'kin') =>
+const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort' | 'kin' | 'falcon' | 'shortcut') =>
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
@@ -341,10 +353,21 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
       return c.loss ? { ...c, loss: PRACTICE_LOSS } : c;
     });
   const here = active(g);
-  let pool = EVENTS.filter((c) => !c.lux && !c.practice && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (c.onTrip === undefined || c.onTrip === g.trip) && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
+  const key = `${g.trip}${g.dir}`;
+  const notes: string[] = (g.drawNotes = []);
+  const awed = (g.awe ?? 0) > 0;
+  if (awed) g.awe = (g.awe ?? 0) - 1;
+  const calm = (c: EventCard) => !awed || c.cat !== 'bandit';
+  let pool = EVENTS.filter((c) => calm(c) && !c.lux && !c.practice && c.good !== 'recruit' && (c.fromTrip ?? 0) <= g.trip && (c.onTrip === undefined || c.onTrip === g.trip) && (!c.legs.length || c.legs.includes(leg)) && (!c.who || (c.whoAll ? c.who.every((p) => here.includes(p)) : c.who.some((p) => here.includes(p)))) && feudOk(g, c));
   // Each pair gets at most one pair event per round trip; any card about particular people once per one-way journey.
   pool = pool.filter((c) => (!c.whoAll || g.pairTrip?.[pairKey(c)] !== g.trip) && (!(c.who || c.onTrip) || !g.whoSeen?.includes(c.id)));
-  const n = HARD_LEGS.includes(leg) ? 2 : 1;
+  let n = HARD_LEGS.includes(leg) ? 2 : 1;
+  const guide = n > 1 && g.shortKey !== key ? onRoad(g, 'shortcut') : undefined;
+  if (guide) {
+    n--;
+    g.shortKey = key;
+    notes.push(`${NAME[guide]}领着抄近路，这段难走的路少碰一件事`);
+  }
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
     const c = pickWeighted(pool, (x) => cardWeight(g, x), rng);
@@ -362,19 +385,36 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
       pool = pool.filter((x) => !x.whoAll || pairKey(x) !== k);
     }
   }
+  // The archer's falcon scouts ahead on open ground: the first bad card is drawn again.
+  const hawk = FALCON_LEGS.includes(leg) && g.falconKey !== key ? onRoad(g, 'falcon') : undefined;
+  const badAt = out.findIndex((c) => c.cat !== 'good' && c.cat !== 'trait');
+  if (hawk && badAt >= 0 && pool.length) {
+    g.falconKey = key;
+    const old = out[badAt];
+    out[badAt] = { ...pickWeighted(pool, (x) => cardWeight(g, x), rng), scouted: old.name };
+  }
+  if (awed) notes.push('马贼认得炽俟啜的响箭，这段路没人敢来');
   // Dangerous legs of the times: one extra card of that kind of trouble.
   for (const p of perilsOn(g, leg)) {
+    if (!calm({ cat: p.cat } as EventCard)) continue;
     const ok = (c: EventCard) => c.cat === p.cat && !c.lux && !c.practice && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && !out.includes(c);
     let more = EVENTS.filter((c) => ok(c) && (!c.legs.length || c.legs.includes(leg)));
     if (!more.length) more = EVENTS.filter(ok);
-    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: p.why });
+    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: `险段，${p.why}` });
+  }
+  // Rough times: a chance of one more bad card of any kind on every leg.
+  const rough = situation(g)?.rough ?? 0;
+  if (rough && rng() < rough) {
+    const ok = (c: EventCard) => calm(c) && c.cat !== 'good' && c.cat !== 'trait' && !c.lux && !c.practice && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && !out.includes(c);
+    const more = EVENTS.filter(ok);
+    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: `世道乱，${situation(g).title}` });
   }
   // A barter is decided by the player after the leg's other cards, so it always comes last.
   out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
   // Luxury goods catch eyes: half the time an extra card comes for them.
   if (rng() < luxChance(g.cargo, !!onRoad(g, 'escort'))) {
-    const lux = EVENTS.filter((c) => c.lux);
-    out.push(lux[Math.floor(rng() * lux.length)]);
+    const lux = EVENTS.filter((c) => c.lux && calm(c));
+    if (lux.length) out.push(lux[Math.floor(rng() * lux.length)]);
   }
   return out;
 }
@@ -424,6 +464,8 @@ function feudOk(g: Game, c: EventCard): boolean {
 /** Chance per leg of an extra 招眼 card: the larger the luxury share of the load, the likelier. */
 /** Legs near the Karluk pastures north of the Tianshan, where the archer can call his kinsmen. */
 export const KIN_LEGS = [4, 5];
+/** Open ground where the archer's falcon can scout: the Hexi corridor and the Moheyan desert. */
+export const FALCON_LEGS = [2, 3];
 
 /** Whether someone on the road guards the luxury goods. */
 export const escortOn = (g: Game) => !!onRoad(g, 'escort');
@@ -549,6 +591,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
   if (here && chargesLeft(g, who) > 0) {
     g.charges = { ...g.charges, [who]: chargesLeft(g, who) - 1 };
     g.lastBlock = { ...g.lastBlock, [cat]: who };
+    if (cat === 'bandit' && statsOf(g, who).awe) g.awe = 2;
     g.xp[who]++;
     stats.blocked++;
     stats.blockedBy = { ...stats.blockedBy, [who]: (stats.blockedBy?.[who] ?? 0) + 1 };
@@ -763,10 +806,12 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
   const cards = drawCards(g, leg, rng).map((c) => {
     const res = resolve(g, c, stats, rng);
     if (c.peril) res.peril = c.peril;
+    if (c.scouted) res.scouted = c.scouted;
     res.after = structuredClone({ money: g.money, cargo: g.cargo, hurt: g.hurt, resting: g.resting, charges: g.charges });
     return res;
   });
-  const notes: string[] = [];
+  const notes: string[] = [...(g.drawNotes ?? [])];
+  g.drawNotes = undefined;
   const food = foodCost(g);
   g.money -= food;
   const hunter = onRoad(g, 'perLeg');
