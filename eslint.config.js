@@ -29,7 +29,7 @@ export default tseslint.config(
   },
   {
     // Parts of this script run inside the page under test.
-    files: ['tools/check-mobile.mjs'],
+    files: ['tools/check-mobile.mjs', 'tools/playtest.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 );

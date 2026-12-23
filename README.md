@@ -74,6 +74,7 @@ npm run lint
 npm run typecheck
 npm run check:apps # every app folder has the required files and a matching id
 npm run check:mobile # with `npm run preview` running: phone-width layout check of every page
+npm run playtest -- start <app>  # play an app as a first-time player, see docs/PLAYTEST.md
 ```
 
 **Phone first:** every app must fit a phone screen (320–414px wide). See
