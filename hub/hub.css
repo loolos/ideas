@@ -5,7 +5,7 @@
 
 .hub-search {
   flex: 1;
-  min-width: 180px;
+  min-width: 90px;
   font: inherit;
   padding: 8px 14px;
   border-radius: 999px;
@@ -19,10 +19,14 @@
   outline-offset: 1px;
 }
 
+/* One line of tags that scrolls sideways, out to the screen edges. */
 .hub-tags {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  scrollbar-width: none;
 }
 
 .hub-chip {
@@ -40,7 +44,8 @@
   cursor: pointer;
   font-size: 0.9rem;
   padding: 6px 14px;
-  min-height: 36px;
+  min-height: 40px;
+  flex: none;
   touch-action: manipulation;
 }
 
@@ -61,16 +66,43 @@
 .hub-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  gap: 10px;
+  align-items: start;
 }
 
 .hub-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 12px;
+}
+
+.hub-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.hub-card__more {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin: -4px -6px 0 0;
+  color: var(--ui-muted);
+  font-size: 1.2rem;
+}
+
+.hub-card__desc--short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .hub-card__head {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 14px;
   color: inherit;

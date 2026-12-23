@@ -7,6 +7,7 @@ import { AppShell, Button, Stack } from '../shared/ui';
 import { AppCard } from './AppCard';
 import { apps } from './apps';
 import { strings } from './strings';
+import { tagName } from './tags';
 import { UpdateResult, applyHubUpdate, findHubUpdate, type CheckResult } from './updates';
 import { useInstallPrompt } from './useInstallPrompt';
 import { useOffline } from './useOffline';
@@ -60,7 +61,7 @@ export function Hub() {
     if (tag && !a.tags.includes(tag)) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    return [a.id, ...Object.values(a.name), ...Object.values(a.description), ...a.tags].some((s) =>
+    return [a.id, ...Object.values(a.name), ...Object.values(a.description), ...a.tags, ...a.tags.map((x) => tagName(x, lang))].some((s) =>
       s?.toLowerCase().includes(q),
     );
   });
@@ -149,7 +150,7 @@ export function Hub() {
                 aria-pressed={tag === name}
                 onClick={() => setTag(tag === name ? null : name)}
               >
-                {name}
+                {tagName(name, lang)}
               </button>
             ))}
           </div>

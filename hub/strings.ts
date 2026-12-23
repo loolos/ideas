@@ -2,12 +2,12 @@ import type { Localized } from '../shared/i18n';
 
 export const strings = {
   tagline: {
-    en: 'Small experimental ideas. Download any of them to use offline.',
-    zh: '各种小实验点子。每个都可以下载到本地离线使用。',
+    en: 'Small experiments that also work offline.',
+    zh: '各种小实验，下载后可离线使用。',
   },
   search: { en: 'Search', zh: '搜索' },
   allTags: { en: 'All', zh: '全部' },
-  open: { en: 'Open', zh: '打开' },
+  more: { en: 'Details and offline copy', zh: '详情和离线版' },
   download: { en: 'Download for offline', zh: '下载离线版' },
   downloading: { en: 'Downloading…', zh: '下载中…' },
   update: { en: 'Update', zh: '更新' },
