@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, RISKY_EASE, RISKY_STEP, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, roughAt, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, riskyNeed, voyageCards, roughAt, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -66,6 +66,42 @@ function Quotes({ game, good }: { game: Game; good: GoodId }) {
   );
 }
 
+/** What a risky good does to the voyage while `n` units of it are aboard. */
+function RiskyLine({ good, n, named }: { good: GoodId; n: number; named?: boolean }) {
+  const x = GOODS[good].risky;
+  if (!x) return null;
+  const need = riskyNeed(good, Math.max(1, n));
+  return (
+    <div className="xs-small">
+      {named && (
+        <b>
+          {GOODS[good].name} {n} 份：
+        </b>
+      )}
+      <span className="xs-bad">
+        多一件{KIND_NAME[x.kind]}（{need - 2}–{need + 2}），没挡住全丢。
+      </span>
+      <span className="xs-ok">
+        {KIND_NAME[x.ease]}难度 −{RISKY_EASE}
+      </span>
+    </div>
+  );
+}
+
+/** The rest of it, shown with the story of the good. */
+function RiskyMore({ good }: { good: GoodId }) {
+  const x = GOODS[good].risky;
+  if (!x) return null;
+  return (
+    <div className="xs-story">
+      <p>
+        <b>带在船上</b>
+        {x.why}每多带 1 份，这件{KIND_NAME[x.kind]}难度 +{RISKY_STEP}。
+      </p>
+    </div>
+  );
+}
+
 export function PortView({ game, storage, onChange, onNext }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onNext: () => void }) {
   const [log, setLog] = useState(false);
   const [story, setStory] = useState<GoodId | null>(null);
@@ -73,7 +109,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
   const [about, setAbout] = useState(false);
   const [yard, setYard] = useState(false);
   const job = refitHere(game);
-  const guide = useGuides(storage, portGuides(!!job, game.damage > 0 || game.weak.length > 0));
+  const guide = useGuides(storage, portGuides(!!job, game.damage > 0 || game.weak.length > 0, onSale(game).some((k) => GOODS[k].risky)));
   const port = PORTS[game.at];
   const p = plan(game);
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
@@ -135,9 +171,11 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                       {!price ? '产地不收这种货' : n < have ? <>下一份卖 <b className="xs-ok">{price}</b></> : '全卖了'}
                       {n > 0 && <span className="xs-muted"> · 已选共 {sellTotal(game, k, n)}</span>}
                     </div>
+                    {!onSale(game).includes(k) && <RiskyLine good={k} n={have - n} />}
                     <Quotes game={game} good={k} />
                   </div>
                   <Stepper label={`卖一份${GOODS[k].name}`} n={n} less={n > 0 && can('sell', -1, k)} more={price > 0 && can('sell', 1, k)} onStep={(d) => step('sell', d, k)} />
+                  {story === k && <RiskyMore good={k} />}
                   {story === k && <GoodStory story={STORIES[k]} />}
                 </div>
               );
@@ -154,13 +192,15 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
             <div key={k} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  {name(k)} {GOODS[k].rare && <span className="xs-chip xs-chip--lux xs-nowrap">珍稀 · 最多 {maxBuy(game, k)} 份</span>} <span className="xs-muted">买 {buyPrice(game, k)}</span>
+                  {name(k)} {GOODS[k].rare && <span className="xs-chip xs-chip--lux xs-nowrap">珍稀 · 最多 {maxBuy(game, k)} 份</span>} {GOODS[k].risky && <span className="xs-chip xv-chip--risky xs-nowrap">险货 · 最多 {maxBuy(game, k)} 份</span>} <span className="xs-muted">买 {buyPrice(game, k)}</span>
                   {game.deal?.good === k && <span className="xs-ok xs-small"> 熟人价</span>}
                 </div>
+                <RiskyLine good={k} n={p.cargo[k] ?? 0} />
                 <Quotes game={game} good={k} />
               </div>
               <Stepper label={`买一份${GOODS[k].name}`} n={n} less={n > 0 && can('buy', -1, k)} more={can('buy', 1, k)} onStep={(d) => step('buy', d, k)} />
-              {story === k && <GoodStory story={STORIES[k]} />}
+              {story === k && <RiskyMore good={k} />}
+                  {story === k && <GoodStory story={STORIES[k]} />}
             </div>
           );
         })}
@@ -304,11 +344,19 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
         <SeaMap still here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
       </div>
       <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。{game.trip >= NEWS_FROM && '近况的影响已经算进估价。'}</p>
+      {riskyIn(cargo).length > 0 && (
+        <div className="xs-note">
+          <b>舱里有险货，去哪里都一样：</b>
+          {riskyIn(cargo).map((k) => (
+            <RiskyLine key={k} good={k} n={cargo[k]!} named />
+          ))}
+        </div>
+      )}
       <div className="xs-list">
         {others.map((p) => {
           const why = closedReason(game, p);
           const r = ROUTES[routeKey(game.at, p)];
-          const n = game.forecast[p]?.length ?? 0;
+          const n = voyageCards(game, p).length;
           const danger = roughAt(game, p);
           return (
             <div key={p} className="xv-stop">

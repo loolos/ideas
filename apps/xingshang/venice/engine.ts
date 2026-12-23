@@ -1,11 +1,11 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_POSTED,
+  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
   MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUGH_PAY, ROUGH_UP, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
-import { GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
+import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
 
 export type Cargo = Partial<Record<GoodId, number>>;
 export type Posting = Partial<Record<Post, CrewId>>;
@@ -169,6 +169,15 @@ export function harderKinds(g: Game, to: PortId): Kind[] {
   const news = newsAt(g, to)?.risk;
   return [...new Set([...(roughAt(g, to)?.kinds ?? []), ...(news ? [news] : [])])];
 }
+/** The risky goods in a hold. */
+export const riskyIn = (cargo: Cargo) => GOOD_IDS.filter((k) => GOODS[k].risky && cargo[k]);
+/** Middle of the difficulty of the event that `n` units of a risky good bring. */
+export const riskyNeed = (good: GoodId, n: number) => GOODS[good].risky!.need + (n - 1) * RISKY_STEP;
+/** Everything that will happen on the way to this port: what the risky goods aboard bring, then the forecast. */
+export const voyageCards = (g: Game, to: PortId): Forecast[] => [
+  ...riskyIn(plan(g).cargo).map((k) => ({ card: CARGO_RISKS[k].id, kind: GOODS[k].risky!.kind, diff: riskyNeed(k, plan(g).cargo[k]!), hidden: false })),
+  ...(g.forecast[to] ?? []),
+];
 /** A voyage with many events is worth a warning before choosing it. */
 export const isBusy = (g: Game, to: PortId) => (g.forecast[to]?.length ?? 0) >= MANY_CARDS;
 
@@ -292,9 +301,9 @@ export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
 }
 
 /** Range the real difficulty will fall in. */
-export function range(g: Game, f: Forecast): [number, number] {
+export function range(g: Game, f: Forecast, cargo = plan(g).cargo): [number, number] {
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
-  const cut = f.kind === 'scr' && g.consul ? 4 : 0;
+  const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE;
   // Saves from before the difficulty was lowered may hold a higher forecast.
   const mid = Math.min(f.diff, hi + ROUGH_UP) - cut;
   return [mid - spread, mid + spread];
@@ -343,9 +352,10 @@ export const buyPrice = (g: Game, good: GoodId) => Math.round(GOODS[good].buy * 
 /** What this port has to offer now. */
 export const onSale = (g: Game): GoodId[] => {
   const rare = newsHere(g)?.rare;
-  return rare ? [rare, ...PORTS[g.at].goods] : PORTS[g.at].goods;
+  const risky = GOOD_IDS.filter((k) => GOODS[k].from === g.at && g.trip >= (GOODS[k].risky?.since ?? Infinity));
+  return [...(rare ? [rare] : []), ...risky, ...PORTS[g.at].goods];
 };
-export const maxBuy = (g: Game, good: GoodId) => (GOODS[good].rare ? MAX_RARE : MAX_BUY + (g.hold ?? 0) + (g.refit ? 1 : 0));
+export const maxBuy = (g: Game, good: GoodId) => (GOODS[good].rare ? MAX_RARE : GOODS[good].risky ? MAX_RISKY : MAX_BUY + (g.hold ?? 0) + (g.refit ? 1 : 0));
 /** The next job the yard can do on the hold in this stay, ordered or not. */
 export const refitHere = (g: Game) => {
   const job = REFITS[g.hold ?? 0];
@@ -536,7 +546,7 @@ export function sail(g0: Game): Voyage {
     return out;
   };
 
-  const forecast = g.forecast[to] ?? [];
+  const forecast = voyageCards(g0, to);
   const pair = pairFor(g, r);
   let navExtra = 0;
   let wrestle = false;
@@ -620,7 +630,7 @@ export function sail(g0: Game): Voyage {
   if (pair) runPair(pair);
   forecast.forEach((f, i) => {
     if (i === luckAt) runLuck();
-    const card = f.card === GOLDEN_HORN.id ? GOLDEN_HORN : RISKS.find((c) => c.id === f.card)!;
+    const card = RISK[f.card];
     const { spread } = DIFFICULTY(g.trip);
     const base = { type: 'risk' as const, id: card.id, title: card.name, text: card.text, history: card.history, kind: f.kind, wasHidden: f.hidden };
     if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) {
@@ -631,7 +641,8 @@ export function sail(g0: Game): Voyage {
       return push({ ...base, tone: 'ok', who: ['jacob'], outcome: med ? '老师给的药派上了用场，挡住了' : '港务官的信递上去，直接放行' });
     }
     const extra = f.kind === 'nav' ? navExtra : 0;
-    const [lo, hi] = range(g, f);
+    // What was loaded counts to the end, even if some of it is lost on the way.
+    const [lo, hi] = range(g, f, p.cargo);
     if (f.kind === 'scr') g.consul = false;
     const need = lo + int(r, 0, spread * 2) + extra;
     const t = total(g, f.kind);
@@ -669,6 +680,12 @@ export function sail(g0: Game): Voyage {
       here.all *= 0.85;
       parts.push('晚到了，下一站卖价 −15%');
       if (big) parts.push(lose(1));
+    }
+    const good = GOOD_IDS.find((k) => CARGO_RISKS[k]?.id === card.id);
+    if (good && g.cargo[good]) {
+      parts.push(`${g.cargo[good]} 份${GOODS[good].name}全没了`);
+      rec.lost += g.cargo[good]!;
+      delete g.cargo[good];
     }
     push({ ...base, ...score, tone: 'bad', outcome: `差 ${need - t}。${parts.join('，')}` });
   });
@@ -740,6 +757,7 @@ export function sail(g0: Game): Voyage {
   g.trip += 1;
   if (g.trip > TRIPS) finish(g);
   else {
+    for (const k of GOOD_IDS) if (GOODS[k].risky?.since === g.trip) g.notes.push({ tone: 'note', text: `听说${PORTS[GOODS[k].from].name}开始有人卖${GOODS[k].name}，利润高，也有风险` });
     g.personal = undefined;
     const mine = PERSONALS.filter((e) => e.port === to && g.team.includes(e.who) && g.trip >= (e.from ?? 2) && g.trip <= (e.until ?? TRIPS) && !g.donePersonal.includes(e.id));
     if (mine.length) g.personal = pickOne(r, mine).id;

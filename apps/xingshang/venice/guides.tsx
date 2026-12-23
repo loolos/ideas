@@ -1,8 +1,8 @@
 import type { Guide } from '../guides';
-import { REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUGH_UP } from './data';
+import { REFIT_ROOM, REPAIR_COST, RISKY_EASE, RISKY_STEP, ROUGH_PAY, ROUGH_UP } from './data';
 
 /** Tutorials of the port page. */
-export const portGuides = (yard: boolean, hurt: boolean): Guide[] => [
+export const portGuides = (yard: boolean, hurt: boolean, risky: boolean): Guide[] => [
   {
     id: 'v-port',
     title: '在港口买卖',
@@ -58,6 +58,27 @@ export const portGuides = (yard: boolean, hurt: boolean): Guide[] => [
         </li>
         <li>
           <b>什么时候改</b>：越早改，后面赚回来的越多。但花掉的钱这趟就不能进货了。
+        </li>
+      </>
+    ),
+  },
+  {
+    id: 'v-risky',
+    title: '险货：赚得多，也惹事',
+    when: risky,
+    body: (
+      <>
+        <li>
+          <b>多一件麻烦</b>：船上有险货，路上就多一件写明的风险，去哪里都躲不开。没挡住，这种货全没了。
+        </li>
+        <li>
+          <b>带几份</b>：每多带 1 份，那件风险难度 +{RISKY_STEP}。没有合适的人上岗，就少带一两份。
+        </li>
+        <li>
+          <b>也有用处</b>：每种险货会让另一种风险难度 −{RISKY_EASE}。去海盗多的地方，不妨带上盔甲刀剑。
+        </li>
+        <li>
+          <b>卖掉就没事</b>：带到下一站卖光，后面的路就不受影响。
         </li>
       </>
     ),

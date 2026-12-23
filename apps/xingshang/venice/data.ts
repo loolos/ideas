@@ -6,7 +6,7 @@ export type CrewId = 'luka' | 'manoli' | 'stefan' | 'jacob' | 'bene' | 'sofia' |
 export type Post = 'nav' | 'bos' | 'gun' | 'scr' | 'doc';
 /** What a card threatens. 'calm' (no wind, leaks) has no post of its own. */
 export type Kind = Post | 'calm';
-export type GoodId = 'cloth' | 'copper' | 'wine' | 'cheese' | 'pepper' | 'incense' | 'silk' | 'fur' | 'gold' | 'leather' | 'glass' | 'icon' | 'porcelain' | 'book' | 'feather';
+export type GoodId = 'cloth' | 'copper' | 'wine' | 'cheese' | 'pepper' | 'incense' | 'silk' | 'fur' | 'gold' | 'leather' | 'glass' | 'icon' | 'porcelain' | 'book' | 'feather' | 'arms' | 'ladanum' | 'gems' | 'alum' | 'horse';
 
 export const TRIPS = 20;
 export const START_MONEY = 300;
@@ -128,7 +128,23 @@ export interface Good {
   sell: Partial<Record<PortId, number>>;
   /** Only on sale when the port's news says so. */
   rare?: boolean;
+  /** Late goods with a high margin that change the voyage while any is aboard. */
+  risky?: Risky;
 }
+export interface Risky {
+  /** Always on sale at the port of origin from this trip on. */
+  since: number;
+  /** One more event on the way, of this kind. Difficulty around this for one unit, RISKY_STEP more for each further one; failing it loses all of the good. */
+  kind: Kind;
+  need: number;
+  /** What it is good for: this kind is easier by RISKY_EASE. */
+  ease: Kind;
+  why: string;
+}
+export const RISKY_EASE = 3;
+export const RISKY_STEP = 2;
+/** Risky goods come in small lots. */
+export const MAX_RISKY = 3;
 export const GOODS: Record<GoodId, Good> = {
   cloth: { id: 'cloth', name: '呢绒', from: 'V', buy: 40, sell: { C: 62, A: 70, K: 60, T: 76 } },
   copper: { id: 'copper', name: '铜锭', from: 'V', buy: 70, sell: { C: 96, A: 112, K: 110, T: 112 } },
@@ -145,6 +161,26 @@ export const GOODS: Record<GoodId, Good> = {
   porcelain: { id: 'porcelain', name: '中国瓷器', from: 'A', buy: 150, sell: { V: 265, C: 210, K: 245, T: 220 }, rare: true },
   book: { id: 'book', name: '希腊手稿', from: 'K', buy: 140, sell: { V: 270, C: 215 }, rare: true },
   feather: { id: 'feather', name: '鸵鸟羽毛', from: 'T', buy: 120, sell: { V: 220, C: 175, K: 205 }, rare: true },
+  arms: {
+    id: 'arms', name: '盔甲刀剑', from: 'V', buy: 130, sell: { C: 205, A: 240, T: 232 },
+    risky: { since: 10, kind: 'scr', need: 21, ease: 'gun', why: '教会禁止卖兵器给穆斯林，要瞒着官员。碰上海盗，水手也能披挂起来。' },
+  },
+  alum: {
+    id: 'alum', name: '明矾', from: 'K', buy: 100, sell: { V: 195, C: 168, A: 174, T: 178 },
+    risky: { since: 11, kind: 'nav', need: 21, ease: 'bos', why: '一袋袋像石头，船沉，容易碰礁。可是压得住舱，风浪里不晃。' },
+  },
+  ladanum: {
+    id: 'ladanum', name: '劳丹脂', from: 'C', buy: 75, sell: { V: 152, A: 148, K: 160, T: 145 },
+    risky: { since: 12, kind: 'calm', need: 17, ease: 'doc', why: '树脂遇热就化，会糊住水泵。烧一点熏船舱，据说能防疫病。' },
+  },
+  gems: {
+    id: 'gems', name: '珍珠宝石', from: 'A', buy: 180, sell: { V: 340, C: 295, K: 328, T: 310 },
+    risky: { since: 13, kind: 'gun', need: 22, ease: 'scr', why: '风声一走漏，海盗就跟上来。不过塞一颗珠子，官员好说话。' },
+  },
+  horse: {
+    id: 'horse', name: '北非骏马', from: 'T', buy: 160, sell: { V: 300, C: 262, A: 272, K: 288 },
+    risky: { since: 14, kind: 'doc', need: 21, ease: 'calm', why: '马和人挤在一起，容易闹病。可是能帮着绞水泵、拉缆绳。' },
+  },
 };
 export const GOOD_IDS = Object.keys(GOODS) as GoodId[];
 
@@ -264,8 +300,8 @@ export const ROUGH_PAY = 0.2;
 export const MANY_CARDS = 4;
 
 export const RATINGS = [
-  { min: 7500, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
-  { min: 5000, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
-  { min: 2500, name: '老练船长', text: '没有发大财，但船在，人也在。' },
+  { min: 9000, name: '里亚尔托的大商人', text: '桥头的人都认得你的船旗，银行家见你先摘帽子。' },
+  { min: 6000, name: '殷实船东', text: '你换了一条更大的船，还清了所有的账。' },
+  { min: 3000, name: '老练船长', text: '没有发大财，但船在，人也在。' },
   { min: 0, name: '勉强靠岸', text: '一路跑下来，钱袋和出发时差不多轻。海总是有下一次的。' },
 ];
