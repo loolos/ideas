@@ -211,6 +211,8 @@ function Portrait({ id, size = 44, dim }: { id: PersonId | 'leader' | 'master'; 
 }
 
 function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; hasGame: boolean; best: Best | null; onNew: (mode: Mode) => void; onContinue: () => void }) {
+  // 乱世 stays out of sight until one game has been played to the end, whatever the result.
+  const modes = (Object.keys(MODES) as Mode[]).filter((m) => m === 'peace' || !!best);
   return (
     <div className="xs-page xs-intro">
       <div className="xs-hero">
@@ -244,9 +246,9 @@ function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; ha
           </button>
         )}
       </div>
-      <p className="xs-small xs-muted">新开一局，选一个年景：</p>
+      <p className="xs-small xs-muted">{modes.length > 1 ? '新开一局，选一个年景：' : '新开一局：'}</p>
       <div className="xs-modes">
-        {(Object.keys(MODES) as Mode[]).map((m) => (
+        {modes.map((m) => (
           <button key={m} type="button" className="xs-btn xs-mode" onClick={() => onNew(m)}>
             <b>{MODES[m].name}</b>
             <span className="xs-small xs-muted">
@@ -1352,6 +1354,11 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}${best.mode ? ` · ${best.mode}` : ''}）。`}
       </p>
       <p className="xs-muted">评级：纯利 35000 以上萨宝之首，15000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      {(game.mode ?? 'peace') === 'peace' && (
+        <p className="xs-ok">
+          「乱世」开放了：本钱只有 {MODES.chaos.start}，路上更险。点「换个年景」去试试。
+        </p>
+      )}
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
           再走一局（{mode.name}）
