@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { ArtDefs, CoinIcon, DishArt, GuestArt, HeartIcon, StarIcon, TasteIcon, type Mood } from './art';
-import { DISHES, isPair, partnersOf, TASTES, type DishId } from './dishes';
+import { ArtDefs, CoinIcon, DishArt, GuestArt, HeartIcon, HourglassIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { DISHES, isPair, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
+  bitesFrom,
   CELLS,
   neighbours,
   newGame,
@@ -63,7 +64,7 @@ function rateCells(game: Game, tray: TrayDish[], index: number): number[] {
   return values.map((v, cell) => {
     if (v < 0) return 0;
     if (v === best) return 2;
-    return neighbours(cell).some((n) => game.guests[n]?.taste === taste) ? 1 : 0;
+    return neighbours(cell).some((n) => game.guests[n]?.wants.includes(taste)) ? 1 : 0;
   });
 }
 
@@ -79,9 +80,10 @@ const stepTime = (serving: Serving, i: number) => {
 const chainStyle = (n: number) => ({ '--n': Math.min(n, 7) }) as CSSProperties;
 
 export function App() {
-  const [game, setGame] = usePersistentState<Game>(storage, 'game-v2', newGame());
+  const [game, setGame] = usePersistentState<Game>(storage, 'game-v3', newGame());
   const [best, setBest] = usePersistentState(storage, 'best', 0);
   const [pairSeen, setPairSeen] = usePersistentState(storage, 'pair-seen', false);
+  const [listSeen, setListSeen] = usePersistentState(storage, 'list-seen', false);
   const [hints, setHints] = usePersistentState(storage, 'hints', true);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -132,6 +134,7 @@ export function App() {
 
   const startServing = () => {
     if (preview.links.length) setPairSeen(true);
+    if (game.guests.some((g) => g?.list)) setListSeen(true);
     setSelected(null);
     setLooking(null);
     setPlaying({ serving: preview, at: 0 });
@@ -225,6 +228,7 @@ export function App() {
     const steps = playing ? done : preview.steps;
     let eaten = guest.eaten;
     let hearts = guest.hearts;
+    const ticked: Taste[] = [];
     let pay: { bill: number; tip: number; chain: number } | null = null;
     for (const s of steps) {
       if (s.kind === 'eat') {
@@ -232,6 +236,7 @@ export function App() {
           if (b.cell !== cell) continue;
           eaten++;
           hearts += b.hearts;
+          if (guest.list && b.loved) ticked.push(b.taste);
         }
       } else if (s.cell === cell) pay = s;
     }
@@ -240,13 +245,19 @@ export function App() {
     const paying = current?.kind === 'pay' && current.cell === cell;
     // Guests who paid stay, with their number, until the whole chain is done; then they all leave.
     const gone = playing !== null && pay !== null && !current;
-    const loves = active !== null && DISHES[active.dish].taste === guest.taste;
+    const loves = active !== null && guest.wants.includes(DISHES[active.dish].taste);
     const last = !game.over && guest.patience === 1 && eaten < guest.need;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
         <GuestArt look={guest.look} mood={mood} />
-        <TasteIcon taste={guest.taste} />
+        <span className={guest.list ? 'tp-wants tp-wants--list' : 'tp-wants'}>
+          {guest.wants.map((t) => (
+            <span key={t} className={!ticked.includes(t) ? undefined : playing ? 'tp-want--gone' : 'tp-want--soon'}>
+              <TasteIcon taste={t} />
+            </span>
+          ))}
+        </span>
         <span className="tp-need">
           {Array.from({ length: guest.need }, (_, i) => (
             <i key={i} className={i < eaten ? 'tp-pip tp-pip--full' : 'tp-pip'} />
@@ -301,13 +312,14 @@ export function App() {
       reach && 'tp-cell--reach',
     ];
     const label = guest
-      ? `顾客，爱吃${TASTES[guest.taste]}，要吃 ${guest.need} 道，已吃 ${guest.eaten} 道`
+      ? `顾客，${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，要吃 ${guest.need} 道，已吃 ${guest.eaten} 道`
       : plate
-        ? `${DISHES[plate.dish].zh}，还剩 ${plate.left} 轮`
+        ? `${DISHES[plate.dish].zh}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`
         : mine >= 0
           ? DISHES[game.tray[mine].dish].zh
           : `空位 ${cell + 1}`;
     const shown = plate ?? (mine >= 0 ? game.tray[mine] : null);
+    const portions = shown ? shown.portions - bitesFrom(done, cell) : 0;
     const lifted = dragging !== null && mine === dragging.index;
     return (
       <button
@@ -319,6 +331,7 @@ export function App() {
         {...(mine >= 0 ? dragProps(mine) : {})}
       >
         {guestView(cell)}
+        {aura && !shown && !ghost && <span className="tp-side">配菜</span>}
         {shown && (
           <span
             key={shown.id}
@@ -329,12 +342,16 @@ export function App() {
               paired.has(cell) && 'tp-plate--paired',
               lifted && 'tp-plate--lifted',
               eating && 'tp-plate--eaten',
+              portions === 0 && 'tp-plate--empty',
             ]
               .filter(Boolean)
               .join(' ')}
           >
-            <DishArt id={shown.dish} />
-            {shown.left > 1 && <span className="tp-rounds">{shown.left}轮</span>}
+            <DishArt id={shown.dish} full={portions / DISHES[shown.dish].portions} />
+            <span className="tp-portions" key={portions}>
+              {portions}份
+            </span>
+            {shown.servings === 1 && !playing && !game.over && <HourglassIcon />}
           </span>
         )}
         {ghost && mine !== dragging!.index && mine < 0 && (
@@ -358,14 +375,19 @@ export function App() {
 
   const known = [...game.plates, ...game.tray].flatMap((p) => (p ? [p.dish] : []));
   const pairReady = known.some((a) => known.some((b) => isPair(a, b)));
+  const drinkServed = table.some((p) => p && DISHES[p.dish].taste === 'drink');
   const hint =
     !hints || playing
       ? null
       : game.round === 0 && toPlace === game.tray.length
         ? '把菜拖到顾客旁边，合口味的给小费'
-        : !pairReady || pairSeen
-          ? null
-          : '有绝配！两盘挨着放，旁边的顾客更开心';
+        : !listSeen && game.guests.some((g) => g?.list)
+          ? '有人想吃好几样，吃到就少一个泡泡'
+          : pairSeen || !pairReady
+            ? null
+            : drinkServed
+              ? '酒旁边要配菜，搭对了会一起发金光'
+              : '有绝配！两盘挨着放，旁边的顾客更开心';
 
   const info = looking && !playing ? DISHES[looking] : null;
   const dragged = dragging ? game.tray[dragging.index] : null;
@@ -447,7 +469,7 @@ export function App() {
                 <span className="tp-dish__plate">
                   <DishArt id={d.dish} />
                   <TasteIcon taste={dish.taste} />
-                  {d.left > 1 && <span className="tp-rounds">{d.left}轮</span>}
+                  <span className="tp-portions">{d.portions}份</span>
                 </span>
                 <b>{dish.zh}</b>
                 <small lang="es">{dish.es}</small>

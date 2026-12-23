@@ -225,17 +225,61 @@ body {
   height: 84%;
 }
 
-.tp-guest .tp-taste {
+.tp-wants {
   position: absolute;
   left: -4px;
   top: -4px;
   width: 42%;
-  height: 42%;
+  aspect-ratio: 1;
+  z-index: 1;
+}
+
+/* A shopping list: one bubble per taste, and each bubble pops once it is eaten. */
+.tp-wants--list {
+  width: auto;
+  aspect-ratio: auto;
+  height: 38%;
+  display: flex;
+  padding: 1px;
+  border-radius: 99px;
+  background: #fff3dc;
+  box-shadow: 0 1px 4px rgb(50 20 5 / 0.5);
+}
+
+.tp-wants--list > span {
+  height: 100%;
+  aspect-ratio: 1;
+  transition: 0.25s;
+}
+
+.tp-wants--list > span + span {
+  margin-left: -5px;
+}
+
+.tp-wants--list .tp-want--soon {
+  opacity: 0.35;
+}
+
+.tp-wants--list .tp-want--gone {
+  width: 0;
+  opacity: 0;
+  transform: scale(1.8);
+}
+
+.tp-wants--list:not(:has(> :not(.tp-want--gone))) {
+  opacity: 0;
+  transition: opacity 0.2s 0.15s;
+}
+
+.tp-wants .tp-taste {
+  width: 100%;
+  height: 100%;
   transition: transform 0.15s;
 }
 
-.tp-guest--loves .tp-taste {
-  transform: scale(1.25);
+.tp-guest--loves .tp-wants {
+  transform: scale(1.2);
+  transform-origin: 20% 20%;
 }
 
 .tp-need {
@@ -261,7 +305,7 @@ body {
 
 .tp-pay,
 .tp-last,
-.tp-rounds {
+.tp-portions {
   position: absolute;
   right: -3px;
   top: -3px;
@@ -285,10 +329,42 @@ body {
   font-size: 12px;
 }
 
-.tp-rounds {
+.tp-hourglass {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 38%;
+  height: 38%;
+  z-index: 1;
+  pointer-events: none;
+  animation: tp-turn 2.4s ease-in-out infinite;
+}
+
+.tp-portions {
   background: #1f5c8a;
   color: #fff;
-  font-size: 12px;
+}
+
+.tp-plate .tp-portions {
+  animation: tp-pop 0.25s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-plate--empty {
+  opacity: 0;
+  scale: 0.7;
+  transition: 0.3s 0.25s ease-in;
+}
+
+.tp-side {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px #3b2118, 0 0 4px #3b2118;
+  pointer-events: none;
 }
 
 .tp-guest--eats {
@@ -1006,6 +1082,16 @@ body {
   }
 }
 
+@keyframes tp-turn {
+  0%,
+  70% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 180deg;
+  }
+}
+
 @keyframes tp-flash {
   20% {
     opacity: 1;
@@ -1056,6 +1142,10 @@ body {
 
   .tp-strip {
     height: 40px;
+  }
+
+  .tp-hint {
+    font-size: 14px;
   }
 
   .tp-tray {
