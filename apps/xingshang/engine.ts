@@ -131,7 +131,8 @@ export interface Game {
   chased?: boolean;
   recovered?: boolean;
   rescued?: boolean;
-  warned?: boolean;
+  /** One-way journey (trip + direction) in which the archer's kinsmen already came. */
+  kinTrip?: string;
   phase: Phase;
   trip: number;
   dir: 'out' | 'back';
@@ -254,12 +255,12 @@ export function statsOf(g: Game, p: PersonId) {
     luck: ups.reduce((a, u) => a * (u.luck ?? 1), 1),
     halfFine: ups.some((u) => u.halfFine),
     escort: ups.some((u) => u.escort),
-    warn: ups.some((u) => u.warn),
+    kin: ups.some((u) => u.kin),
   };
 }
 
 /** Whether anyone on the road has this ability, and who. */
-const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort' | 'warn') =>
+const onRoad = (g: Game, k: 'medic' | 'weatherSafe' | 'weatherHalf' | 'recover' | 'chase' | 'rescue' | 'perLeg' | 'avoidPeril' | 'halfFine' | 'escort' | 'kin') =>
   active(g).find((p) => statsOf(g, p)[k]);
 
 export function capacity(g: Game): number {
@@ -421,6 +422,9 @@ function feudOk(g: Game, c: EventCard): boolean {
 }
 
 /** Chance per leg of an extra 招眼 card: the larger the luxury share of the load, the likelier. */
+/** Legs near the Karluk pastures north of the Tianshan, where the archer can call his kinsmen. */
+export const KIN_LEGS = [4, 5];
+
 /** Whether someone on the road guards the luxury goods. */
 export const escortOn = (g: Game) => !!onRoad(g, 'escort');
 
@@ -563,6 +567,16 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     stats.blocked++;
     return { card: card.id, blockedBy: 'goods', outcome: '师傅匀出自己的一包麝香，躲过了', tone: 'ok' };
   }
+  // Once per round trip the Karluk archer calls his kinsmen; after they turn on the Tang at Talas, nobody comes.
+  const kinKey = `${g.trip}${g.dir}`;
+  const caller = g.kinTrip !== kinKey && KIN_LEGS.includes(legOf(g)) && !(g.trip === TRIPS && g.dir === 'back') ? onRoad(g, 'kin') : undefined;
+  if (caller) {
+    g.kinTrip = kinKey;
+    stats.blocked++;
+    stats.blockedBy = { ...stats.blockedBy, [caller]: (stats.blockedBy?.[caller] ?? 0) + 1 };
+    const why = here ? `${NAME[who]}的技能格用完了，` : '';
+    return { card: card.id, blockedBy: caller, outcome: `${why}${NAME[caller]}射出一支响箭，葛逻禄族人从草原上赶来，挡住了`, tone: 'ok' };
+  }
   // Nobody could block it: spend one load of a good that serves against this kind, if any.
   const spare = (Object.keys(g.cargo) as GoodId[]).find((k) => GOOD[k].use === cat && (g.cargo[k] ?? 0) > 0);
   if (spare) {
@@ -630,12 +644,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     parts.push(paid ? `花掉 ${paid} 银钱` : '身上没钱，只挨了顿骂');
   }
   const rested: PersonId[] = [];
-  const warner = loss.hurt && !g.warned ? onRoad(g, 'warn') : undefined;
-  if (warner) {
-    g.warned = true;
-    parts.push(`${NAME[warner]}一支响箭报警，大家及时躲开，没人受伤`);
-  }
-  if (loss.hurt && !warner) {
+  if (loss.hurt) {
     const pool = active(g);
     const medic = onRoad(g, 'medic');
     const hurtWho: PersonId[] = [];
@@ -937,7 +946,7 @@ export function startTrip(g0: Game): Game {
   g.goneNow = undefined;
   // Slots are full when leaving Chang'an; on the way back they carry over from the outbound journey.
   g.whoSeen = [];
-  g.chased = g.recovered = g.rescued = g.warned = undefined;
+  g.chased = g.recovered = g.rescued = undefined;
   g.before = undefined;
   if (g.dir === 'out') g.charges = {};
   if (tributeLoads(g)) g.cargo = { ...g.cargo, gong: tributeLoads(g) };
