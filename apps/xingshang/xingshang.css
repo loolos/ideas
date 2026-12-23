@@ -870,7 +870,7 @@ button {
 .xs-labels text,
 .xs-city text {
   stroke: var(--xs-land);
-  stroke-width: calc(3px / var(--k, 1));
+  stroke-width: 3px;
   paint-order: stroke;
   text-anchor: middle;
   pointer-events: none;
@@ -899,7 +899,7 @@ button {
 }
 .xs-peak text {
   fill: #7a5530;
-  stroke-width: 3px !important;
+  stroke-width: 3px;
 }
 .xs-zoom {
   position: absolute;

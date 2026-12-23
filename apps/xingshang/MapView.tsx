@@ -58,21 +58,21 @@ const Ground = memo(function Ground() {
 
 /** Names, sized to stay readable at any zoom; more appear as you zoom in. */
 function Labels({ k, z }: { k: number; z: number }) {
-  const fs = (px: number) => px / k;
+  const at = (x: number, y: number) => `translate(${x},${y}) scale(${1 / k})`;
   const seen = new Set<string>();
   return (
     <g className="xs-labels">
       {POWERS.map((p) => {
         const [x, y] = project(...p.at);
         return (
-          <text key={p.name} x={x} y={y} className="xs-power" style={{ fontSize: fs(18) }}>
+          <text key={p.name} transform={at(x, y)} className="xs-power" style={{ fontSize: 18 }}>
             {p.name}
           </text>
         );
       })}
       {T.regions.map((r, i) =>
         r.r <= (z < 0.5 ? 2 : z < 1 ? 3 : z < 1.8 ? 4 : 9) ? (
-          <text key={i} x={r.at[0]} y={r.at[1]} className={`xs-tlabel xs-tlabel--${r.k}`} style={{ fontSize: fs(r.k === 'range' ? 12 : 13) }}>
+          <text key={i} transform={at(r.at[0], r.at[1])} className={`xs-tlabel xs-tlabel--${r.k}`} style={{ fontSize: r.k === 'range' ? 12 : 13 }}>
             {r.n}
           </text>
         ) : null,
@@ -82,7 +82,7 @@ function Labels({ k, z }: { k: number; z: number }) {
           if (!r.n || !r.at || seen.has(r.n)) return null;
           seen.add(r.n);
           return (
-            <text key={i} x={r.at[0]} y={r.at[1]} className="xs-wlabel" style={{ fontSize: fs(12) }}>
+            <text key={i} transform={at(r.at[0], r.at[1])} className="xs-wlabel" style={{ fontSize: 12 }}>
               {r.n}
             </text>
           );
@@ -90,7 +90,7 @@ function Labels({ k, z }: { k: number; z: number }) {
       {z >= 1.2 &&
         T.lakes.map((l, i) =>
           l.n && l.at ? (
-            <text key={i} x={l.at[0]} y={l.at[1]} className="xs-wlabel" style={{ fontSize: fs(12) }}>
+            <text key={i} transform={at(l.at[0], l.at[1])} className="xs-wlabel" style={{ fontSize: 12 }}>
               {l.n}
             </text>
           ) : null,
@@ -212,7 +212,7 @@ export function MapView({ at, facing, camels, activeLeg, visited }: Props) {
   return (
     <div className="xs-mapbox" ref={box}>
       <svg ref={svg} className="xs-mapsvg" width={size.w} height={size.h} role="img" aria-label="丝路地图，可拖动和缩放">
-        <g transform={`translate(${tf.x},${tf.y}) scale(${k})`} style={{ ['--k' as string]: k }}>
+        <g transform={`translate(${tf.x},${tf.y}) scale(${k})`}>
           <Ground />
           {activeLeg !== null && <polyline points={legPoints(activeLeg).map((p) => p.join(',')).join(' ')} className="xs-road xs-road--on" />}
           <Labels k={k} z={zLevel} />

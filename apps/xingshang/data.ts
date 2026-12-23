@@ -78,8 +78,10 @@ export const LEADER = {
   name: '康拂耽延',
   role: '萨宝',
   color: '#8a5a12',
-  bio: '撒马尔罕康国人，在长安西市开铺二十年。萨宝是唐人对粟特商队首领的称呼。',
+  bio: '撒马尔罕康国人，跟着师傅学做买卖，接下了他在长安西市的铺子和驼队。萨宝是唐人对粟特商队首领的称呼。',
 };
+
+export const MASTER = { name: '史伏延', color: '#6d5a7a' };
 
 export const PEOPLE: Person[] = [
   {
@@ -394,6 +396,8 @@ export interface EventCard {
   fromTrip?: number;
   /** A famous event of one round trip's era: only drawn on that round trip. */
   onTrip?: number;
+  /** Only on the two trips with the master, which name their cards. */
+  practice?: boolean;
   /** Barter cards: the road good offered. */
   offers?: GoodId;
   amount?: number;
@@ -409,6 +413,37 @@ export interface EventCard {
 }
 
 export const EVENTS: EventCard[] = [
+  // What there is to see on the two trips with the master.
+  {
+    id: 'l-kaiyuan',
+    name: '开远门外的石堠',
+    cat: 'good',
+    legs: [1],
+    practice: true,
+    text: '长安城西的开远门外立着一座石堠，写着西去安西九千九百里。师傅拍拍石头：「一万里还差一百，不算远。」',
+    goodText: '卖胡饼的老汉塞给你两张热饼，祝你头一回出门顺利',
+    history: '唐代开远门外立有里程堠，题西去安西九千九百里，意思是告诉远行的人，此去不到万里。',
+  },
+  {
+    id: 'l-weicheng',
+    name: '渭城折柳',
+    cat: 'good',
+    legs: [1],
+    practice: true,
+    text: '快到长安了，渭城的客舍外，有人折了柳枝送朋友西去。师傅看了一会儿，说自己老了，往后这条路该你带着他们走。',
+    goodText: '回到长安，师傅就把铺子和驼队交给你',
+    history: '唐人送人西行，常送到渭城，折柳赠别。王维诗：「渭城朝雨浥轻尘，客舍青青柳色新。」',
+  },
+  {
+    id: 'l-ancheng',
+    name: '安城赛祆',
+    cat: 'good',
+    legs: [2],
+    practice: true,
+    text: '沙州城东的安城里住着粟特同乡，今天正好赛祆神，鼓声响了一夜。师傅带你认了几位买家。',
+    good: 'festival',
+    history: '敦煌文书记载，沙州城东有粟特人聚居的从化乡，安城里有祆祠，赛祆时要供酒食、燃灯。',
+  },
   {
     id: 'jiuyuan',
     name: '旧怨',
