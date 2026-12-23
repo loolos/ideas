@@ -72,9 +72,12 @@ const stepTime = (serving: Serving, i: number) => {
   const step = serving.steps[i];
   if (!step) return 520;
   if (step.kind === 'pay') return 620;
-  // A dish somebody loves gets time to be enjoyed; the others pass quickly.
-  return step.bites.some((b) => b.loved) ? 680 : Math.max(220, 420 - serving.steps.length * 18);
+  // A dish somebody loves gets time to be enjoyed; the others pass a little faster.
+  return step.bites.some((b) => b.loved) ? 680 : 520;
 };
+
+/** Guests eat anything (😊) but love what they came for (😍). */
+const FACE = { likes: '😊', loves: '😍' };
 
 /** Chain labels grow and turn from gold to red as the chain gets longer. */
 const chainStyle = (n: number) => ({ '--n': Math.min(n, 7) }) as CSSProperties;
@@ -90,6 +93,8 @@ export function App() {
   const [looking, setLooking] = useState<DishId | null>(null);
   const [menu, setMenu] = useState<{ dish: DishId | null } | null>(null);
   const [playing, setPlaying] = useState<{ serving: Serving; at: number } | null>(null);
+  /** The latest dish put on the board; the guests around it react once. */
+  const [placed, setPlaced] = useState<{ cell: number; turn: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const skipClick = useRef(false);
 
@@ -137,6 +142,7 @@ export function App() {
     if (game.guests.some((g) => g?.list)) setListSeen(true);
     setSelected(null);
     setLooking(null);
+    setPlaced(null);
     setPlaying({ serving: preview, at: 0 });
   };
 
@@ -150,7 +156,10 @@ export function App() {
 
   // --- Placing dishes: drag, or tap a dish and then a cell ---
   const isFree = (cell: number) => !game.guests[cell] && !game.plates[cell];
-  const place = (index: number, cell: number | null) => setGame((g) => ({ ...g, tray: moveDish(g.tray, index, cell) }));
+  const place = (index: number, cell: number | null) => {
+    setGame((g) => ({ ...g, tray: moveDish(g.tray, index, cell) }));
+    setPlaced((p) => (cell === null ? null : { cell, turn: (p?.turn ?? 0) + 1 }));
+  };
 
   const dragProps = (index: number) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
@@ -228,6 +237,7 @@ export function App() {
     const steps = playing ? done : preview.steps;
     let eaten = guest.eaten;
     let hearts = guest.hearts;
+    let loved = false;
     const ticked: Taste[] = [];
     let pay: { bill: number; tip: number; chain: number } | null = null;
     for (const s of steps) {
@@ -236,17 +246,25 @@ export function App() {
           if (b.cell !== cell) continue;
           eaten++;
           hearts += b.hearts;
+          loved ||= b.loved;
           if (guest.list && b.loved) ticked.push(b.taste);
         }
       } else if (s.cell === cell) pay = s;
     }
-    const mood: Mood = hearts === 0 ? 'waiting' : hearts / guest.need > 1 ? 'delighted' : 'pleased';
     const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell) : undefined;
     const paying = current?.kind === 'pay' && current.cell === cell;
     // Guests who paid stay, with their number, until the whole chain is done; then they all leave.
     const gone = playing !== null && pay !== null && !current;
     const loves = active !== null && guest.wants.includes(DISHES[active.dish].taste);
     const last = !game.over && guest.patience === 1 && eaten < guest.need;
+    const mood: Mood = loved ? 'delighted' : eaten > 0 ? 'pleased' : 'waiting';
+    // While a dish is held, everybody who could eat it says how they feel about it.
+    const biteFrom = (from: number | null | undefined) =>
+      preview.steps.flatMap((s) => (s.kind === 'eat' && s.cell === from ? s.bites : [])).find((b) => b.cell === cell);
+    const over = dragging?.over;
+    const reached = over != null && biteFrom(over) !== undefined;
+    const face = active === null || (!reached && eaten >= guest.need) || (over != null && !reached) ? null : loves ? 'loves' : 'likes';
+    const reaction = !playing && !dragging && placed ? biteFrom(placed.cell) : undefined;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
@@ -272,9 +290,20 @@ export function App() {
             ))}
           </span>
         )}
-        {bite && bite.hearts > 0 && (
-          <span className={bite.loved ? 'tp-treat tp-treat--loved' : 'tp-treat'} key={`b${playing!.at}`}>
-            <HeartIcon />
+        {face && (
+          <span className={reached ? 'tp-face tp-face--reached' : 'tp-face'} aria-hidden="true">
+            {FACE[face]}
+          </span>
+        )}
+        {reaction && (
+          <span className="tp-react" key={`r${placed!.turn}`} aria-hidden="true">
+            {FACE[reaction.loved ? 'loves' : 'likes']}
+          </span>
+        )}
+        {bite && (
+          <span className="tp-treat" key={`b${playing!.at}`} aria-hidden="true">
+            {bite.loved && <HeartIcon />}
+            <span className="tp-treat__face">{FACE[bite.loved ? 'loves' : 'likes']}</span>
             {Array.from({ length: bite.hearts }, (_, i) => (
               <CoinIcon key={i} />
             ))}
@@ -380,7 +409,7 @@ export function App() {
     !hints || playing
       ? null
       : game.round === 0 && toPlace === game.tray.length
-        ? '把菜拖到顾客旁边，合口味的给小费'
+        ? '把菜拖到顾客旁边，谁都能吃，爱吃的给小费'
         : !listSeen && game.guests.some((g) => g?.list)
           ? '有人想吃好几样，吃到就少一个泡泡'
           : pairSeen || !pairReady

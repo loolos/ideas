@@ -403,15 +403,11 @@ body {
 
 /* What a guest feels the moment they eat: a heart, and the coins it adds to the tip. */
 .tp-treat {
-  --heart: 34px;
+  --heart: 78px;
   position: absolute;
   inset: 0;
   z-index: 5;
   pointer-events: none;
-}
-
-.tp-treat--loved {
-  --heart: 74px;
 }
 
 .tp-treat .tp-heart {
@@ -424,22 +420,58 @@ body {
   animation: tp-love 0.66s ease-out both;
 }
 
+.tp-treat__face,
+.tp-react,
+.tp-face {
+  position: absolute;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.tp-treat__face,
+.tp-react {
+  left: 50%;
+  top: 40%;
+  font-size: 40px;
+  translate: -50% -50%;
+  z-index: 5;
+  animation: tp-love 0.66s ease-out both;
+}
+
+.tp-react {
+  animation-duration: 1s;
+}
+
+/* Shown on every guest while a dish is held: they would all eat it. */
+.tp-face {
+  right: -2px;
+  top: 32%;
+  z-index: 2;
+  font-size: 24px;
+  transition: scale 0.15s;
+  animation: tp-pop 0.25s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-face--reached {
+  scale: 1.45;
+}
+
 .tp-treat .tp-coin {
   position: absolute;
-  left: calc(50% - 17px);
-  top: 8%;
-  width: 34px;
-  height: 34px;
+  left: calc(50% - 16px);
+  top: -2%;
+  width: 32px;
+  height: 32px;
   filter: drop-shadow(0 2px 3px rgb(40 15 5 / 0.7));
   animation: tp-coin 0.66s ease-out both;
 }
 
-.tp-treat .tp-coin:nth-child(2) {
-  --dx: 8px;
+.tp-treat .tp-coin {
+  --dx: 12px;
 }
 
-.tp-treat .tp-coin:nth-child(3) {
-  --dx: -18px;
+.tp-treat .tp-coin + .tp-coin {
+  --dx: -14px;
   animation-delay: 0.08s;
 }
 
