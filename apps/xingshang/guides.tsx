@@ -58,7 +58,7 @@ export function useGuides(storage: AppStorage, list: Guide[]) {
             以后不再显示任何教程
           </label>
         )}
-        <button type="button" className="xs-btn xs-btn--primary" onClick={() => finish(guide.id, tick)}>
+        <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => finish(guide.id, tick)}>
           知道了
         </button>
       </div>

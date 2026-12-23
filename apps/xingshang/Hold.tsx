@@ -45,15 +45,17 @@ interface Props {
   cap: number;
   goods: Aboard[];
   hint: string;
+  /** A tutorial step about the hold, which lights it up. */
+  tip?: ReactNode;
   onTake: (id: string) => void;
 }
 
 /** The ship or the caravan with everything aboard in one place. It stays on screen while the goods below scroll. */
-export function Hold({ kind, room, money, cap, goods, hint, onTake }: Props) {
+export function Hold({ kind, room, money, cap, goods, hint, tip, onTake }: Props) {
   const used = goods.reduce((a, x) => a + (x.walks ? 0 : x.n), 0);
   const each = cap <= MAX_PLACES;
   return (
-    <div className={`xs-hold xs-hold--${kind}`}>
+    <div className={tip ? 'xs-hold xs-lit' : 'xs-hold'}>
       <div className="xs-hold__head">
         <span>{room}</span>
         <span>{money}</span>
@@ -79,7 +81,7 @@ export function Hold({ kind, room, money, cap, goods, hint, onTake }: Props) {
         {!each && !goods.length && <span className="xs-units__note">还空着</span>}
       </div>
       {kind === 'ship' ? <Ship /> : <Camels />}
-      <p className="xs-hold__hint">{hint}</p>
+      {tip || <p className="xs-hold__hint">{hint}</p>}
     </div>
   );
 }

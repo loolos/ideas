@@ -2,10 +2,12 @@ import type { Guide } from '../guides';
 import { REFIT_ROOM, REPAIR_COST, ROUGH_PAY } from './data';
 
 /** Tutorials of the port page. */
-export const portGuides = (yard: boolean, hurt: boolean, risky: boolean): Guide[] => [
+export const portGuides = (yard: boolean, hurt: boolean, risky: boolean, canLoad: boolean): Guide[] => [
   {
-    id: 'v-port',
-    title: '在港口买卖',
+    id: 'v-port-tap',
+    title: '怎么买卖',
+    inPlace: true,
+    when: canLoad,
     body: (
       <>
         <li>
@@ -15,13 +17,13 @@ export const portGuides = (yard: boolean, hurt: boolean, risky: boolean): Guide[
           <b>卖多少</b>：同一种货每多卖一份，这里的价钱就低一截。不用全卖，可以留着带去下一站。
         </li>
         <li>
-          <b>装卸</b>：点「岸上」的货，买一份装船。船上的货都在上面，点一下就卖掉；刚买的点一下就退回去。空格是还剩的货舱。
+          <b>装卸</b>：点「货源」，买一份装船。船上的货都在上面，点一下就卖掉；刚买的点一下就退回去。空格是还剩的货舱。
         </li>
         <li>
           <b>还能改</b>：出航前随时可以回来调整买卖。
         </li>
         <li>
-          <b>介绍</b>：点港名或货名可以展开，看当时的故事。
+          <b>介绍</b>：点港名或货下面的「介绍」可以展开，看当时的故事。
         </li>
       </>
     ),

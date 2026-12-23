@@ -6,6 +6,7 @@ import {
 } from './engine';
 import { GoodTile } from '../GoodTile';
 import { Hold } from '../Hold';
+import { useLoadTour } from '../LoadTour';
 import { Units } from '../Units';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -164,7 +165,12 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
   const [about, setAbout] = useState(false);
   const [yard, setYard] = useState(false);
   const job = refitHere(game);
-  const guide = useGuides(storage, portGuides(!!job, game.damage > 0 || game.weak.length > 0, onSale(game).some((k) => GOODS[k].risky)));
+  const bought = GOOD_IDS.some((k) => game.buy[k]);
+  const guide = useGuides(storage, portGuides(!!job, game.damage > 0 || game.weak.length > 0, onSale(game).some((k) => GOODS[k].risky), bought || onSale(game).some((k) => adjust(game, 'buy', 1, k) !== game)));
+  const tour = useLoadTour(guide, 'v-port-tap', bought, {
+    supplies: '每点一下，就买一份装上船。',
+    aboard: '刚买的点一下就退；带来的货点一下就卖掉。虚线空格是还能装的货舱。',
+  });
   const port = PORTS[game.at];
   const p = plan(game);
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
@@ -186,7 +192,6 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
     const free = fresh ? can('buy', -1, k) : sellPrice(game, k, game.sell[k] ?? 0) > 0 && can('sell', 1, k);
     return { id: k, emoji: GOODS[k].emoji, n: p.cargo[k]!, fresh, act: `${fresh ? '退掉' : '卖掉'}一份${GOODS[k].name}`, free };
   });
-  const bought = aboard.some((x) => x.fresh);
   const sellAll = () => {
     let g = game;
     for (const k of held) for (let i = g.sell[k] ?? 0; i < (game.cargo[k] ?? 0); i++) g = adjust(g, 'sell', 1, k);
@@ -195,6 +200,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
   return (
     <div className="xs-page">
       {guide.node}
+      {tour.scrim}
       <h2>
         <GoodName emoji={portEmoji(game.at, game.trip)} name={port.name} open={about} onToggle={() => setAbout((v) => !v)} />
       </h2>
@@ -220,7 +226,8 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
         }
         cap={p.cap}
         goods={aboard}
-        hint={!aboard.length ? '点下面的货，买了装船' : [held.length > 0 && '点船上的货就卖掉', bought && '亮框是刚买的，点了就退'].filter(Boolean).join('；')}
+        hint={!aboard.length ? '点下面的货源，买了装船' : [held.length > 0 && '点船上的货就卖掉', bought && '亮框是刚买的，点了就退'].filter(Boolean).join('；')}
+        tip={tour.aboard}
         onTake={(k) => take(k as GoodId)}
       />
 
@@ -262,7 +269,8 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
       )}
 
       <h3>买货</h3>
-      <div className="xs-goods">
+      {tour.supplies}
+      <div className={`xs-goods${aboard.length ? '' : ' xs-goods--call'}${tour.step === 1 ? ' xs-lit' : ''}`}>
         {onSale(game).map((k) => {
           const n = game.buy[k] ?? 0;
           const free = room('buy', 1, k);
@@ -292,7 +300,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
               }
               more={<More game={game} good={k} n={p.cargo[k] ?? 0} />}
             >
-              <Units emoji={GOODS[k].emoji} name="岸上" n={maxBuy(game, k) - n} act={`买一份${GOODS[k].name}`} free={free} empty={n >= maxBuy(game, k) ? '买完了' : p.used >= p.cap ? '货舱满了' : '钱不够'} onMove={() => step('buy', 1, k)} />
+              <Units emoji={GOODS[k].emoji} name="货源" n={maxBuy(game, k) - n} act={`买一份${GOODS[k].name}`} free={free} empty={n >= maxBuy(game, k) ? '买完了' : p.used >= p.cap ? '货舱满了' : '钱不够'} onMove={() => step('buy', 1, k)} />
             </GoodTile>
           );
         })}
@@ -349,7 +357,10 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
           船员 {extra === 'crew' ? '▴' : '▾'}
         </button>
         <button type="button" className="xs-btn" aria-expanded={extra === 'log'} onClick={() => setExtra(extra === 'log' ? null : 'log')}>
-          航海日志 {extra === 'log' ? '▴' : '▾'}
+          日志 {extra === 'log' ? '▴' : '▾'}
+        </button>
+        <button type="button" className="xs-btn" onClick={() => guide.show('v-port-tap')}>
+          怎么买卖？
         </button>
       </div>
       {extra === 'crew' && <CrewList game={game} />}
