@@ -39,6 +39,8 @@ const TOOLS: Array<{ id: Tool; label: string; hint: string }> = [
 const LEGEND_H = 20;
 const ZOOMS = [1, 1.5, 2.2, 3];
 const START_MSG = '点地图选一格，再点下面的工具；也可以先选工具，再连续点格子。';
+/** The very first line a new player sees: one thing to do. */
+const FIRST_MSG = '保住房子，撑过雨季。先点「加高」，再点河边的格子筑堤；准备好了就过一天。';
 
 function describe(w: World, i: number): string {
   const c = w.cells[i];
@@ -85,9 +87,9 @@ export function App() {
   const [rot, setRot] = useState(0);
   const [box, setBox] = useState({ w: 340, h: 300 });
   const [sel, setSel] = useState<number | null>(null);
-  const [msg, setMsg] = useState(START_MSG);
+  const [msg, setMsg] = useState(() => (saved ? START_MSG : FIRST_MSG));
   const [running, setRunning] = useState(false);
-  const [help, setHelp] = useState(() => !storage.get('seenHelp', false));
+  const [help, setHelp] = useState(false);
   const [best, setBest] = useState(() => storage.get<Best>(BEST_KEY, {}));
   const undoRef = useRef<World[]>([]);
   const maxDepthRef = useRef<Float32Array | null>(null);
@@ -238,6 +240,7 @@ export function App() {
   const finishDay = (depth: Float32Array) => {
     const world = worldRef.current;
     endDay(world, depth);
+    storage.set('seenHelp', true);
     undoRef.current = [];
     storage.set(SAVE_KEY, world);
     setMsg(world.log[0]);
@@ -297,10 +300,7 @@ export function App() {
 
   const restart = () => startLevel(worldRef.current.level);
 
-  const closeHelp = () => {
-    storage.set('seenHelp', true);
-    setHelp(false);
-  };
+  const closeHelp = () => setHelp(false);
 
   const forecast = [0, 1, 2]
     .map((k) => w.day + k)
@@ -379,7 +379,7 @@ export function App() {
             </button>
           </div>
           <div className="fl-legend">
-            {w.sea && (seaLevel(w) ?? 0) >= 1 ? `白点处来水 · 今天海潮 ${seaLevel(w)}，橙箭头处海水倒灌` : '白点处来水 · 只能从蓝箭头那条边流出'}
+            {w.sea && (seaLevel(w) ?? 0) >= 1 ? `海潮 ${seaLevel(w)}，橙箭头处倒灌` : '白点来水，只从蓝箭头流出'} · 房子进水 {HOUSE_HP} 次就冲毁
           </div>
         </div>
         <p className="fl-msg" aria-live="polite">
@@ -499,7 +499,7 @@ export function App() {
             <p>房子被水淹过三分之一格深就进水，进水两次就冲毁。每天基本收入 3 块钱。看天气预报，暴雨前关闸蓄洪、加固堤防。</p>
             <p className="fl-muted">「俯视」视图里可以拖动手指连续加高或挖低。</p>
             <Button variant="primary" onClick={closeHelp}>
-              开始
+              知道了
             </Button>
           </div>
         </div>
