@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { ArtDefs, DishArt, GuestArt, HeartIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { ArtDefs, CoinIcon, DishArt, GuestArt, HeartIcon, StarIcon, TasteIcon, type Mood } from './art';
 import { DISHES, isPair, partnersOf, TASTES, type DishId } from './dishes';
 import {
   advance,
@@ -69,9 +69,14 @@ function rateCells(game: Game, tray: TrayDish[], index: number): number[] {
 
 const stepTime = (serving: Serving, i: number) => {
   const step = serving.steps[i];
-  if (!step) return 350;
-  return step.kind === 'pay' ? 620 : Math.max(200, 420 - serving.steps.length * 18);
+  if (!step) return 520;
+  if (step.kind === 'pay') return 620;
+  // A dish somebody loves gets time to be enjoyed; the others pass quickly.
+  return step.bites.some((b) => b.loved) ? 680 : Math.max(220, 420 - serving.steps.length * 18);
 };
+
+/** Chain labels grow and turn from gold to red as the chain gets longer. */
+const chainStyle = (n: number) => ({ '--n': Math.min(n, 7) }) as CSSProperties;
 
 export function App() {
   const [game, setGame] = usePersistentState<Game>(storage, 'game-v2', newGame());
@@ -94,6 +99,14 @@ export function App() {
   const activeIndex = playing ? null : (dragging?.index ?? selected);
   const active = activeIndex === null ? null : game.tray[activeIndex];
   const rating = active ? rateCells(game, game.tray, activeIndex!) : null;
+  // Free cells next to a drink light up in its colour. While a dish is held, only drinks that go with it do.
+  const auraOf = (cell: number) => {
+    if (playing || game.guests[cell] || table[cell]) return undefined;
+    return neighbours(cell)
+      .map((n) => table[n]?.dish)
+      .find((d) => d && d !== active?.dish && DISHES[d].taste === 'drink' && (!active || isPair(d, active.dish)));
+  };
+  const paired = new Set(preview.links.flat());
   const toPlace = game.tray.filter((d) => d.cell === null).length;
   const income = game.bills + game.tips;
 
@@ -212,7 +225,7 @@ export function App() {
     const steps = playing ? done : preview.steps;
     let eaten = guest.eaten;
     let hearts = guest.hearts;
-    let pay: { bill: number; tip: number } | null = null;
+    let pay: { bill: number; tip: number; chain: number } | null = null;
     for (const s of steps) {
       if (s.kind === 'eat') {
         for (const b of s.bites) {
@@ -225,7 +238,8 @@ export function App() {
     const mood: Mood = hearts === 0 ? 'waiting' : hearts / guest.need > 1 ? 'delighted' : 'pleased';
     const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell) : undefined;
     const paying = current?.kind === 'pay' && current.cell === cell;
-    const gone = playing !== null && pay !== null && !paying;
+    // Guests who paid stay, with their number, until the whole chain is done; then they all leave.
+    const gone = playing !== null && pay !== null && !current;
     const loves = active !== null && DISHES[active.dish].taste === guest.taste;
     const last = !game.over && guest.patience === 1 && eaten < guest.need;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
@@ -240,12 +254,25 @@ export function App() {
         </span>
         {last && !playing && <span className="tp-last">要走了</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
-        {bite && bite.hearts > 0 && (
-          <span className="tp-float" key={`b${playing!.at}`}>
-            {Array.from({ length: bite.hearts }, (_, i) => (
-              <HeartIcon key={i} />
+        {hearts > 0 && (
+          <span className="tp-tips" key={`t${hearts}`}>
+            {Array.from({ length: Math.min(hearts, 6) }, (_, i) => (
+              <CoinIcon key={i} />
             ))}
           </span>
+        )}
+        {bite && bite.hearts > 0 && (
+          <span className={bite.loved ? 'tp-treat tp-treat--loved' : 'tp-treat'} key={`b${playing!.at}`}>
+            <HeartIcon />
+            {Array.from({ length: bite.hearts }, (_, i) => (
+              <CoinIcon key={i} />
+            ))}
+          </span>
+        )}
+        {playing && pay && preview.chain > 1 && (
+          <b className="tp-nth" style={chainStyle(pay.chain)}>
+            {pay.chain}
+          </b>
         )}
         {paying && pay && (
           <span className="tp-float tp-float--pay">
@@ -262,6 +289,7 @@ export function App() {
     const plate = game.plates[cell];
     const mine = game.tray.findIndex((d) => d.cell === cell);
     const ghost = dragging && dragging.over === cell ? game.tray[dragging.index] : null;
+    const aura = auraOf(cell);
     const reach = dragging?.over != null && neighbours(dragging.over).includes(cell);
     const eating = current?.kind === 'eat' && current.cell === cell;
     const cls = [
@@ -269,6 +297,7 @@ export function App() {
       (cell + Math.floor(cell / SIZE)) % 2 && 'tp-cell--alt',
       rating && rating[cell] === 2 && 'tp-cell--best',
       rating && rating[cell] === 1 && 'tp-cell--good',
+      aura && `tp-cell--aura tp-aura--${aura}`,
       reach && 'tp-cell--reach',
     ];
     const label = guest
@@ -297,6 +326,7 @@ export function App() {
               'tp-plate',
               mine >= 0 && 'tp-plate--new',
               mine >= 0 && mine === selected && 'tp-plate--picked',
+              paired.has(cell) && 'tp-plate--paired',
               lifted && 'tp-plate--lifted',
               eating && 'tp-plate--eaten',
             ]
@@ -308,7 +338,7 @@ export function App() {
           </span>
         )}
         {ghost && mine !== dragging!.index && mine < 0 && (
-          <span className="tp-plate tp-plate--ghost">
+          <span className={paired.has(cell) ? 'tp-plate tp-plate--ghost tp-plate--paired' : 'tp-plate tp-plate--ghost'}>
             <DishArt id={ghost.dish} />
           </span>
         )}
@@ -366,17 +396,19 @@ export function App() {
         </div>
 
         <div className="tp-board" ref={boardRef}>
+          {current?.kind === 'pay' && current.chain > 1 && (
+            <span className="tp-flash" key={`f${current.chain}`} style={chainStyle(current.chain)} />
+          )}
           {cells}
           {links}
-          {current?.kind === 'pay' && current.chain > 1 && (
-            <span className="tp-chain" key={current.chain} style={{ '--n': Math.min(current.chain, 7) } as CSSProperties}>
-              连锁 ×{current.chain}
-            </span>
-          )}
         </div>
 
         <div className="tp-strip" aria-live="polite">
-          {info ? (
+          {current?.kind === 'pay' && current.chain > 1 ? (
+            <span className="tp-chain" key={current.chain} style={chainStyle(current.chain)}>
+              连锁 ×{current.chain}
+            </span>
+          ) : info ? (
             <>
               <span className="tp-strip__name">
                 <b>{info.zh}</b>

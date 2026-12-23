@@ -177,6 +177,30 @@ body {
   box-shadow: inset 0 0 0 3px #fff;
 }
 
+/* Free cells next to a drink: a dish that goes with it belongs here. */
+.tp-aura--tinto {
+  --aura: #d3164f;
+}
+
+.tp-aura--fino {
+  --aura: #ffd84d;
+}
+
+.tp-aura--albarino {
+  --aura: #b9e04a;
+}
+
+.tp-cell--aura::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 25%, var(--aura) 130%);
+  box-shadow: inset 0 0 0 2px var(--aura), inset 0 0 14px 4px var(--aura), 0 0 10px 1px var(--aura);
+  animation: tp-glow 0.9s ease-in-out infinite alternate;
+}
+
 .tp-cell:focus-visible,
 .tp-dish:focus-visible,
 .tp-serve:focus-visible,
@@ -267,6 +291,10 @@ body {
   font-size: 12px;
 }
 
+.tp-guest--eats {
+  z-index: 4;
+}
+
 .tp-guest--eats > .tp-art {
   animation: tp-chew 0.3s ease-in-out;
 }
@@ -297,9 +325,66 @@ body {
   pointer-events: none;
 }
 
-.tp-float .tp-heart {
-  width: 24px;
-  height: 24px;
+/* What a guest feels the moment they eat: a heart, and the coins it adds to the tip. */
+.tp-treat {
+  --heart: 34px;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tp-treat--loved {
+  --heart: 74px;
+}
+
+.tp-treat .tp-heart {
+  position: absolute;
+  left: calc(50% - var(--heart) / 2);
+  top: calc(42% - var(--heart) / 2);
+  width: var(--heart);
+  height: var(--heart);
+  filter: drop-shadow(0 2px 5px rgb(60 10 5 / 0.6));
+  animation: tp-love 0.66s ease-out both;
+}
+
+.tp-treat .tp-coin {
+  position: absolute;
+  left: calc(50% - 17px);
+  top: 8%;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 3px rgb(40 15 5 / 0.7));
+  animation: tp-coin 0.66s ease-out both;
+}
+
+.tp-treat .tp-coin:nth-child(2) {
+  --dx: 8px;
+}
+
+.tp-treat .tp-coin:nth-child(3) {
+  --dx: -18px;
+  animation-delay: 0.08s;
+}
+
+/* Tip collected so far, stacked at the guest's side. */
+.tp-tips {
+  position: absolute;
+  right: 0;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column-reverse;
+  pointer-events: none;
+  animation: tp-pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-tips .tp-coin {
+  width: 21px;
+  height: 21px;
+}
+
+.tp-tips .tp-coin + .tp-coin {
+  margin-bottom: -14px;
 }
 
 .tp-float--pay {
@@ -345,6 +430,25 @@ body {
   opacity: 0.25;
 }
 
+/* A pairing works: both plates shine. */
+.tp-plate--paired::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #ffe48a;
+  box-shadow: 0 0 0 4px #ffd34d, 0 0 14px 8px #ffc21f, 0 0 26px 12px rgb(255 190 40 / 0.7);
+  animation: tp-glow 0.7s ease-in-out infinite alternate;
+}
+
+.tp-plate--paired .tp-art {
+  position: relative;
+}
+
+.tp-cell:has(.tp-plate--paired) {
+  z-index: 1;
+}
+
 .tp-plate--ghost {
   opacity: 0.55;
 }
@@ -373,23 +477,50 @@ body {
   height: 100%;
 }
 
-.tp-chain {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  /* Only as wide as its text: the pop overshoots, and a full-width label would leave the screen. */
-  width: max-content;
-  translate: -50% 0;
-  z-index: 6;
-  font-size: calc(24px + var(--n) * 4px);
-  line-height: 1;
-  margin-top: -0.5em;
-  font-weight: 900;
-  color: var(--tp-gold);
-  -webkit-text-stroke: 5px #7d1f10;
-  paint-order: stroke fill;
+/* --- Chain: numbers on the guests, a flash around the board, the count below it --- */
+.tp-chain,
+.tp-nth,
+.tp-flash {
+  --chain: hsl(calc(50 - var(--n) * 7) 100% 62%);
   pointer-events: none;
+}
+
+.tp-chain {
+  /* Only as wide as its text: the pop overshoots, and a full-width label would leave the screen. */
+  margin: 0 auto;
+  white-space: nowrap;
+  font-size: calc(26px + var(--n) * 3px);
+  line-height: 1;
+  font-weight: 900;
+  color: var(--chain);
+  -webkit-text-stroke: 6px #7d1f10;
+  paint-order: stroke fill;
   animation: tp-pop 0.35s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-nth {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  z-index: 4;
+  font-size: calc(38px + var(--n) * 4px);
+  line-height: 1;
+  font-weight: 900;
+  color: var(--chain);
+  -webkit-text-stroke: 8px #7d1f10;
+  paint-order: stroke fill;
+  translate: -50% -50%;
+  animation: tp-pop 0.35s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 14px;
+  box-shadow: 0 0 calc(8px + var(--n) * 5px) calc(2px + var(--n) * 1px) var(--chain);
+  opacity: 0;
+  animation: tp-flash 0.6s ease-out;
 }
 
 /* --- Dish strip and tray --- */
@@ -823,6 +954,44 @@ body {
   }
 }
 
+@keyframes tp-love {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  45% {
+    transform: scale(0.94);
+  }
+  60%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes tp-coin {
+  from {
+    opacity: 0;
+    transform: translate(0, 24px) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(var(--dx), -20px) scale(1.15);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--dx), -10px);
+  }
+}
+
 @keyframes tp-rise {
   from {
     opacity: 0;
@@ -834,6 +1003,12 @@ body {
   }
   to {
     transform: translateY(-12px);
+  }
+}
+
+@keyframes tp-flash {
+  20% {
+    opacity: 1;
   }
 }
 

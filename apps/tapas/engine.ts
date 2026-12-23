@@ -79,6 +79,8 @@ export const neighbours = (cell: number): number[] => {
 
 export interface Bite {
   cell: number;
+  /** The guest's favourite taste. */
+  loved: boolean;
   hearts: number;
 }
 
@@ -120,7 +122,7 @@ export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving 
       const guest = guests[n];
       if (!guest) continue;
       const match = guest.taste === DISHES[plate.dish].taste;
-      bites.push({ cell: n, hearts: (match ? 1 : 0) + (paired ? 1 : 0) });
+      bites.push({ cell: n, loved: match, hearts: (match ? 1 : 0) + (paired ? 1 : 0) });
     }
     if (bites.length) out.steps.push({ kind: 'eat', cell, paired, bites });
     for (const b of bites) {
