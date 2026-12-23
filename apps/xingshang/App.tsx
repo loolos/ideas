@@ -268,6 +268,7 @@ function PersonCard({
   onToggle,
   disabled,
   extra,
+  learn,
   tag,
 }: {
   game: Game;
@@ -276,6 +277,8 @@ function PersonCard({
   onToggle: () => void;
   disabled?: boolean;
   extra?: ReactNode;
+  /** The next upgrade, inside the fold; `ready` is said on the fold itself. */
+  learn?: { ready: boolean; body: ReactNode };
   tag?: string;
 }) {
   const p = PERSON[id];
@@ -327,7 +330,11 @@ function PersonCard({
         </span>
       </button>
       <details className="xs-about xs-about--card">
-        <summary>生平与特质</summary>
+        <summary>
+          生平与特质
+          {learn?.ready && <b className="xs-ready">（可升级）</b>}
+        </summary>
+        {learn?.body}
         <p>{p.bio}</p>
         <p>
           {p.languages} · {p.culture} · {p.ride}
@@ -926,7 +933,7 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
       <div className="xs-roster__faces">
         <span className="xs-member">
           <Portrait id="leader" size={40} />
-          <span>{LEADER.name.slice(0, 2)}</span>
+          <b className="xs-ok">我</b>
         </span>
         {practiceOf(game.trip) && (
           <span className="xs-member">
@@ -1270,24 +1277,31 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               tag={game.trip < 1 && SUGGESTED.includes(p.id) ? '推荐' : undefined}
               disabled={unavailable(g).includes(p.id)}
               extra={
-                <div className="xs-up">
-                  {g.recovering?.includes(p.id) && <div className="xs-small xs-bad">养病中，这一趟不能同行（可以照样升级）</div>}
-                  {g.away === p.id && <div className="xs-small xs-bad">{AWAY[p.id].title}，这一趟不能同行（可以照样升级）</div>}
-                  {atRisk(g).includes(p.id) && <div className="xs-small xs-bad">连续 {g.bench?.[p.id]} 趟没被带上，这一趟再不带就走了</div>}
-                  <div className="xs-up__head">
-                    <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
-                    <span className="xs-small xs-muted">
-                      {u.cost ? `升 ${g.level[p.id] + 1} 级要 ${u.cost} 阅历，二选一：` : '已满级'}
-                    </span>
-                  </div>
-                  {u.options?.map((o) => (
-                    <button key={o.id} type="button" className="xs-opt" disabled={!u.ok} onClick={() => doUpgrade(p.id, o.id)}>
-                      <b>{o.name}</b>
-                      <span>{o.text}</span>
-                    </button>
-                  ))}
-                </div>
+                <>
+                  {g.recovering?.includes(p.id) && <div className="xs-person__warn xs-small xs-bad">养病中，这一趟不能同行（可以照样升级）</div>}
+                  {g.away === p.id && <div className="xs-person__warn xs-small xs-bad">{AWAY[p.id].title}，这一趟不能同行（可以照样升级）</div>}
+                  {atRisk(g).includes(p.id) && <div className="xs-person__warn xs-small xs-bad">连续 {g.bench?.[p.id]} 趟没被带上，这一趟再不带就走了</div>}
+                </>
               }
+              learn={{
+                ready: u.ok,
+                body: (
+                  <div className="xs-up">
+                    <div className="xs-up__head">
+                      <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
+                      <span className="xs-small xs-muted">
+                        {u.cost ? `升 ${g.level[p.id] + 1} 级要 ${u.cost} 阅历，二选一：` : '已满级'}
+                      </span>
+                    </div>
+                    {u.options?.map((o) => (
+                      <button key={o.id} type="button" className="xs-opt" disabled={!u.ok} onClick={() => doUpgrade(p.id, o.id)}>
+                        <b>{o.name}</b>
+                        <span>{o.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                ),
+              }}
             />
           );
         })}

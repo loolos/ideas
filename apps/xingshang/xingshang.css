@@ -1613,3 +1613,13 @@ button {
   background: var(--xs-bg);
   border-top: 1px solid var(--xs-line);
 }
+/* The next upgrade sits in the fold of a person's card. */
+.xs-ready {
+  color: var(--xs-ok);
+}
+.xs-about .xs-up {
+  padding: 0 0 10px;
+}
+.xs-person__warn {
+  padding: 0 10px 10px 64px;
+}

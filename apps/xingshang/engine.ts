@@ -659,7 +659,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       g.money -= cost;
       parts.push(`${hurtWho.map((p) => NAME[p]).join('、')}受了伤${cost ? `，药钱 ${cost}` : ''}`);
     }
-    else parts.push('康拂耽延咬牙挺过去了');
+    else parts.push('你咬牙挺过去了');
     if (lostSlot.length) parts.push(`${lostSlot.map((p) => NAME[p]).join('、')}掉了一格技能`);
     if (rested.length) parts.push(`${rested.map((p) => NAME[p]).join('、')}病倒离队，下一趟也去不了`);
   }
