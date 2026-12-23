@@ -621,6 +621,9 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
 const WALK_MS = 1100;
 const CARD_MS = 1300;
 
+/** How long the card on which goods settled the trouble is seen before the pop-up about it. */
+const GOODS_LOOK_MS = 1000;
+
 function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [leg] = useState(() => runLeg(game));
   const r: LegResult = leg.result;
@@ -633,11 +636,18 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [showLog, setShowLog] = useState(false);
   const [joined, setJoined] = useState<PersonId | null>(null);
   const now = r.cards[card];
-  // Once the card on which goods settled the trouble has been read, say what happened.
-  const last = r.cards[card - 1];
-  const saved = last?.blockedBy === 'goods' ? EVENTS.find((e) => e.id === last.card) : undefined;
+  // Goods settled the trouble: leave a moment to see the card, then say what happened on top of it.
+  const [lookedAt, setLookedAt] = useState(-1);
+  const byGoods = now?.blockedBy === 'goods';
+  useEffect(() => {
+    if (!byGoods) return;
+    const id = setTimeout(() => setLookedAt(card), GOODS_LOOK_MS);
+    return () => clearTimeout(id);
+  }, [byGoods, card]);
+  const told = byGoods && lookedAt === card ? now : r.cards[card - 1];
+  const saved = told?.blockedBy === 'goods' ? EVENTS.find((e) => e.id === told.card) : undefined;
   const [tale, setTale] = usePersistentState(storage, 'card-tale-v1', false);
-  const guide = useGuides(storage, travelGuides({ card: !!now && !now.offer && !now.recruit && game.team.length > 0, offer: !!now?.offer, recruit: !!now?.recruit, use: saved && CATEGORY_NAME[saved.cat] }));
+  const guide = useGuides(storage, travelGuides({ card: !!now && !now.offer && !now.recruit && game.team.length > 0, offer: !!now?.offer, recruit: !!now?.recruit, use: saved && CATEGORY_NAME[saved.cat], practice: game.trip < 1 }));
   const paused = showLog || guide.open;
   const done = useRef(false);
 
