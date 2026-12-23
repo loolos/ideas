@@ -28,6 +28,8 @@ export interface Guide {
   when?: boolean;
   /** Taught on the screen itself the first time (see `tour`); the pop-up is only for asking again. */
   inPlace?: boolean;
+  /** Pops up again even if it was read in an earlier game (once per visit to the screen). */
+  again?: boolean;
 }
 
 /**
@@ -39,7 +41,8 @@ export function useGuides(storage: AppStorage, list: Guide[]) {
   const [state, setState] = useState(() => read(storage));
   const [asked, setAsked] = useState<string | null>(null);
   const [tick, setTick] = useState(false);
-  const due = state.off ? undefined : list.find((g) => g.when !== false && !state.seen.includes(g.id));
+  const [shown, setShown] = useState<string[]>([]);
+  const due = state.off ? undefined : list.find((g) => g.when !== false && (!state.seen.includes(g.id) || (g.again && !shown.includes(g.id))));
   const guide = list.find((g) => g.id === asked) ?? (due?.inPlace ? undefined : due);
   const finish = (id: string, off = false) => {
     // Read again: another screen may have written since this one opened.
@@ -48,6 +51,7 @@ export function useGuides(storage: AppStorage, list: Guide[]) {
     storage.set(KEY, next);
     setState(next);
     setAsked(null);
+    setShown((x) => [...x, id]);
     setTick(false);
   };
   const node = guide && (

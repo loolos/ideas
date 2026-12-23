@@ -58,12 +58,13 @@ const teamGuide = (game: Game): Guide => ({
   ),
 });
 
-/** What the label 可抵… on a good means. Pops up right after goods first save the day, or else where the label is first seen. */
-const goodsUse = (kind: string, when: boolean): Guide => ({
+/** Goods can settle trouble too, and what the label 可抵… means. Pops up on the card where goods first save the day, or else where the label is first seen. */
+const goodsUse = (kind: string, when: boolean, again = false): Guide => ({
   id: 'goods-use',
   title: '货物也能挡灾',
   when,
-  body: `没人能挡时，会自动用掉 1 驮对口的货。货上写着「可抵${kind}」，就是能挡${kind}。`,
+  again,
+  body: `没人能挡时，有些货也能挡掉灾祸，不过要用掉 1 驮。能挡哪种，看货上的「可抵${kind}」。`,
 });
 
 export const loadGuides = (game: Game, at: { team: boolean; use?: string; lux: boolean; fresh: boolean; tribute: boolean }): Guide[] => [
@@ -104,9 +105,9 @@ export const loadGuides = (game: Game, at: { team: boolean; use?: string; lux: b
   },
 ];
 
-/** `use`: the kind of trouble that goods have just settled. */
-export const travelGuides = (at: { card: boolean; offer: boolean; recruit: boolean; use?: string }): Guide[] => [
-  goodsUse(at.use ?? '', !!at.use),
+/** `use`: the kind of trouble that goods have just settled. `practice`: tell it again in every new apprenticeship. */
+export const travelGuides = (at: { card: boolean; offer: boolean; recruit: boolean; use?: string; practice: boolean }): Guide[] => [
+  goodsUse(at.use ?? '', !!at.use, at.practice),
   {
     id: 'travel',
     title: '在路上',
