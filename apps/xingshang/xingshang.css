@@ -1563,3 +1563,21 @@ button {
     animation: none;
   }
 }
+
+/* Tutorial pop-ups: a line or two, the finer rules folded. */
+.xs-guide-body {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.xs-guide-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+/* The first upgrade ever: choices that can be taken stand out. */
+.xs-list--learn .xs-opt:not(:disabled) {
+  outline: 3px solid var(--xs-accent);
+  outline-offset: 1px;
+}

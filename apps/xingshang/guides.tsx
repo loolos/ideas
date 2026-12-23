@@ -20,7 +20,10 @@ function read(storage: AppStorage): State {
 export interface Guide {
   id: string;
   title: string;
+  /** What everyone reads: 20 to 30 characters, never more than 50 (docs/CONVENTIONS.md). */
   body: ReactNode;
+  /** List items with the finer rules, folded. */
+  more?: ReactNode;
   /** Leave out a tutorial whose subject is not on the screen yet. */
   when?: boolean;
   /** Taught on the screen itself the first time (see `tour`); the pop-up is only for asking again. */
@@ -51,7 +54,13 @@ export function useGuides(storage: AppStorage, list: Guide[]) {
     <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-guide-title">
       <div className="xs-modal__box">
         <h3 id="xs-guide-title">{guide.title}</h3>
-        <ul>{guide.body}</ul>
+        <p className="xs-guide-body">{guide.body}</p>
+        {guide.more && (
+          <details key={guide.id} className="xs-about">
+            <summary>细则</summary>
+            <ul>{guide.more}</ul>
+          </details>
+        )}
         {!state.off && (
           <label className="xs-guide-off">
             <input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} />

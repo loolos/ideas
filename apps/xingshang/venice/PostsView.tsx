@@ -3,7 +3,8 @@ import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
 import { assign, draftTest, expBonus, harderKinds, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
-import { useGuides, type Guide } from '../guides';
+import { useGuides } from '../guides';
+import { postsGuides } from './guides';
 import { POST_HEADS, POST_STORIES } from './stories';
 import { CrewAbout } from './CrewAbout';
 import { Face, StatLine } from './parts';
@@ -62,67 +63,6 @@ function DraftChip({ d, load }: { d: Draft; load: number }) {
   );
 }
 
-/** Tutorials for posting: the basics, what changes on trip 4, and the shallow-harbour test. */
-const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
-  {
-    id: 'v-posts',
-    title: '怎么派岗',
-    inPlace: true,
-    body: (
-      <>
-        <li>
-          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 过不了。换人时马上会变。标「困难」的风险，这趟比平时难挡。
-        </li>
-        <li>
-          <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
-        </li>
-        <li>
-          <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
-        </li>
-        <li>
-          <b>试一试</b>：卢卡体力 {game.stats.luka.body}，让他当水手长，体力合计就从 {base} 变成 {total(game, 'bos', { bos: 'luka' })}。
-        </li>
-      </>
-    ),
-  },
-  {
-    id: 'v-posts-more',
-    title: '派岗：从现在起要取舍',
-    when: game.trip >= 4,
-    body: (
-      <>
-        <li>
-          <b>五个岗位，最多派三个人</b>：看预报，决定这趟不防什么。
-        </li>
-        <li>
-          <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么。岗位下写「? 可能有」的，就可能是它；写「无」的，这趟肯定没有。
-        </li>
-        <li>
-          <b>要轮着来</b>：同一个人连着上岗两趟，下一趟必须歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。
-        </li>
-      </>
-    ),
-  },
-  {
-    id: 'v-draft',
-    title: '船太沉，进港要小心',
-    when: draft,
-    body: (
-      <>
-        <li>
-          <b>多一关</b>：货装到 {DEEP_LOAD} 份以上，进浅水港要过吃水这一关，预报里单独有一格。
-        </li>
-        <li>
-          <b>看两项能力</b>：两项全船合计加在一起。对应的两个岗位派上人，各自能力×2。
-        </li>
-        <li>
-          <b>不够怎么办</b>：换人上岗，或者回去少装几份，也可以去水深的港口。
-        </li>
-      </>
-    ),
-  },
-];
-
 /** What the post does in the rules, then the history behind it. */
 function PostAbout({ game, post }: { game: Game; post: Post }) {
   const p = POSTS.find((x) => x.id === post)!;
@@ -171,7 +111,11 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const unseen = hiddenKinds(game, game.to!);
   const loose = list.filter((f) => f.hidden || !open.some((p) => p.id === f.kind));
   const draft = draftTest(game, game.to!, plan(game).used);
-  const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
+  const guide = useGuides(storage, postsGuides({
+    trip: game.trip,
+    draft: !!draft,
+    example: `卢卡体力 ${game.stats.luka.body}，让他当水手长，体力合计就从 ${total(game, 'bos', {})} 变成 ${total(game, 'bos', { bos: 'luka' })}。`,
+  }));
 
   // The first time, light up one part of the screen after another: a person, a post, the forecast.
   const [placed, setPlaced] = useState<Post | null>(null);
@@ -237,8 +181,8 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       {placed && step === 3 && (
         <div ref={tip} className="xs-tip" role="status">
           <span>
-            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，遇到{KIND_NAME[placed]}，{STAT_NAME[KIND_STAT[placed]]}×2。下面写着这趟的结果：✓ 稳过，? 看运气，✕ 过不了。
-            {n < max && `还能再派 ${max - n} 个人。`}
+            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，遇到{KIND_NAME[placed]}，{STAT_NAME[KIND_STAT[placed]]}×2。下面写着能不能过。
+            {n < max && `还能再派 ${max - n} 人。`}
           </span>
           <span className="xs-tip__row">
             <button type="button" className="xs-btn xs-btn--primary" onClick={() => doneTour()}>
