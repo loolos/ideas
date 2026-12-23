@@ -490,56 +490,6 @@
 }
 
 /* First visit: everything but the lit part is dimmed and out of reach. */
-.xv-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgb(0 0 0 / 0.6);
-}
-.xv-lit,
-.xv-tip {
-  position: relative;
-  z-index: 41;
-}
-.xv-lit .xv-hand:not(.xv-hand--rest),
-.xv-lit .xv-slot {
-  border-color: var(--xs-accent);
-  animation: xv-pulse 1.4s ease-in-out infinite;
-}
-.xv-lit--still .xv-slot {
-  border-color: var(--xs-line);
-  animation: none;
-}
-.xv-lit--still .xv-slot--on {
-  border-color: var(--xs-ok);
-}
-.xv-tip {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 2px solid var(--xs-accent);
-  border-radius: 12px;
-  background: var(--xs-surface);
-  font-size: 14px;
-}
-.xv-tip__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-@keyframes xv-pulse {
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--xs-accent) 45%, transparent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .xv-lit .xv-hand,
-  .xv-lit .xv-slot {
-    animation: none;
-  }
-}
-
 /* Voyage and scenes */
 .xs-member .xs-face {
   flex: none;

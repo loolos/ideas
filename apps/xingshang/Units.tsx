@@ -23,7 +23,7 @@ export function Units({ emoji, name, n, act, free, empty, moved, onMove }: Props
   // A sixth one is drawn rather than written as "+1".
   const drawn = n > MAX_DRAWN + 1 ? MAX_DRAWN : n;
   return (
-    <button type="button" className={moved ? 'xs-units xs-units--moved' : 'xs-units'} aria-label={`${act}，${name}有 ${n}`} disabled={!free} onClick={onMove}>
+    <button type="button" className={moved ? 'xs-units xs-units--moved' : 'xs-units xs-next'} aria-label={`${act}，${name}有 ${n}`} disabled={!free} onClick={onMove}>
       <span className="xs-units__side">
         {name} <b>{n}</b>
       </span>

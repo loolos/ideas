@@ -88,7 +88,9 @@ import { along } from './path';
 import { practiceOf, tripName, PRACTICE_STOCK } from './practice';
 import { GoodTile } from './GoodTile';
 import { Hold } from './Hold';
+import { useLoadTour } from './LoadTour';
 import { Units } from './Units';
+import { useIdleHint } from './useIdleHint';
 import { GoodName, GoodStory } from './GoodStory';
 import { PortraitArt } from './Portrait';
 import { GuideSwitch, useGuides, type Guide } from './guides';
@@ -175,15 +177,16 @@ const DRAFT_GUIDES: Guide[] = [
 ];
 const loadGuides = (lux: boolean): Guide[] => [
   {
-    id: 'load',
-    title: '装货',
+    id: 'load-tap',
+    title: '怎么装货',
+    inPlace: true,
     body: (
       <>
         <li>
           <b>两头做买卖</b>：在这里买，走几段路，到对面全部卖掉。每样货都写着买价和对面大约的卖价。
         </li>
         <li>
-          <b>装卸</b>：点「地上」的货，装一驮；装好的都在上面的驼队里，点一下就拿下来。空格是还剩的驮位。路上可能丢货，别只押一样贵的。
+          <b>装卸</b>：点「货源」，装一驮；装好的都在上面的驼队里，点一下就拿下来。空格是还剩的驮位。路上可能丢货，别只押一样贵的。
         </li>
         <li>
           <b>留点银钱</b>：每段路都要花粮水钱，碰上官府还可能罚款。
@@ -192,7 +195,7 @@ const loadGuides = (lux: boolean): Guide[] => [
           <b>用途</b>：有的货路上能救急，比如没人挡官府时，用它打点。
         </li>
         <li>
-          <b>介绍</b>：点货名可以展开，看它是什么、当时为什么走俏。
+          <b>介绍</b>：点货下面的「介绍」可以展开，看它是什么、当时为什么走俏。
         </li>
       </>
     ),
@@ -261,6 +264,8 @@ function SilkRoad({ tabs, started, setStarted }: { tabs: ReactNode; started: boo
   const [game, setGame] = usePersistentState<Game | null>(storage, 'game-v2', null);
   const [best, setBest] = usePersistentState<Best | null>(storage, 'best-v1', null);
 
+  // On the trips with the master, show what to tap once the player hesitates.
+  useIdleHint(started && !!game && !!practiceOf(game.trip));
   const commit = (g: Game) => {
     if (g.phase === 'end') {
       const n = net(g);
@@ -486,10 +491,15 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
   const other = CITIES[game.pos === 0 ? farCity(game) : 0];
   const food = foodCost(game) * farCity(game);
   const add = (k: GoodId, d: number) => setCargo((c) => ({ ...c, [k]: Math.max(0, (c[k] ?? 0) + d) }));
+  const tour = useLoadTour(guide, 'load-tap', used + horses > 0, {
+    supplies: '每点一下，就买一驮装上驼队。',
+    aboard: '点一下就拿下来。虚线空格是还能装的驮位。',
+  });
   const market = MARKETS.find((m) => m.buy && Object.keys(m.buy).some((k) => game.buyMult[k as GoodId]));
   return (
     <div className="xs-page">
       {guide.node}
+      {tour.scrim}
       <h2>
         在{city.name}装货 <span className="xs-muted">{tripName(game.trip)} · {game.dir === 'out' ? '去程' : '回程'}</span>
       </h2>
@@ -543,7 +553,8 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
           ...(tribute ? [{ id: 'gong', emoji: GOOD.gong.emoji, n: tribute, act: GOOD.gong.name, free: false }] : []),
           ...goods.filter((x) => cargo[x.id]).map((x) => ({ id: x.id, emoji: x.emoji, n: cargo[x.id]!, act: `拿下一驮${x.name}`, free: true, walks: !!x.horse })),
         ]}
-        hint={used + horses ? '点驼队上的货，拿下来' : '点下面的货，装上驼队'}
+        hint={used + horses ? '点驼队上的货，拿下来' : '点下面的货源，装上驼队'}
+        tip={tour.aboard}
         onTake={(k) => add(k as GoodId, -1)}
       />
       <p className="xs-small xs-muted">到{other.name}全部卖掉。单程粮水约 {food} 银钱，记得留一点。</p>
@@ -552,7 +563,8 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
           这一驮队里贵货占 {Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}%，每段路约 {Math.round(luxChance(cargo, escortOn(game)) * 100)}% 会多来一张招眼牌{escortOn(game) ? '（张怀义押镖，已减半）' : ''}。
         </p>
       )}
-      <div className="xs-goods">
+      {tour.supplies}
+      <div className={`xs-goods${used + horses ? '' : ' xs-goods--call'}${tour.step === 1 ? ' xs-lit' : ''}`}>
         {goods.map((x) => {
           const n = cargo[x.id] ?? 0;
           const price = buyPrice(game, x.id);
@@ -596,7 +608,7 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
             >
               <Units
                 emoji={x.emoji}
-                name={x.horse ? '马市' : '地上'}
+                name="货源"
                 n={more}
                 act={`多装一驮${x.name}`}
                 free={more}
@@ -611,10 +623,13 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
       {!lesson && !luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
       {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">第 6 趟起还会有新货上市。</p>}
       {game.team.length > 0 && <TeamBrief game={game} />}
+      <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('load-tap')}>
+        怎么装货？
+      </button>
       <div className="xs-sticky">
         <button
           type="button"
-          className="xs-btn xs-btn--primary"
+          className="xs-btn xs-btn--primary xs-next"
           onClick={() => {
             const clean = Object.fromEntries(Object.entries(cargo).filter(([, v]) => v)) as Game['cargo'];
             onDone({ ...game, cargo: clean, money: left });
@@ -794,7 +809,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
           </div>
         )}
         {ev && show && !show.offer && !show.recruit && (
-          <button type="button" className={`xs-card xs-card--${show.tone}`} onClick={() => setCard((c) => c + 1)}>
+          <button type="button" className={`xs-card xs-card--${show.tone} xs-next`} onClick={() => setCard((c) => c + 1)}>
             <span className="xs-card__head">
               <span className={`xs-chip xs-chip--${ev.cat}`}>{CATEGORY_NAME[ev.cat]}</span>
               <b>{ev.name}</b>
@@ -1106,7 +1121,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
         </div>
       )}
       <div className="xs-sticky">
-        <button type="button" className="xs-btn xs-btn--primary" onClick={onDone}>
+        <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={onDone}>
           {sale.city !== 0 ? '装西货回长安' : last ? '看八趟的结果' : mine ? '接手铺子和驼队' : game.trip < 1 ? '跟师傅再走一趟' : '回铺子整顿'}
         </button>
       </div>

@@ -180,7 +180,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   useEffect(() => {
     if (step) tip.current?.scrollIntoView({ block: step === 2 ? 'end' : 'center' });
   }, [step]);
-  const lit = (at: number, cls: string) => (step === at ? `${cls} xv-lit` : cls);
+  const lit = (at: number, cls: string) => (step === at ? `${cls} xs-lit` : cls);
   const doneTour = (off = false) => {
     guide.finish('v-posts', off);
     setPlaced(null);
@@ -217,7 +217,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   return (
     <div className="xs-page xv-posts">
       {guide.node}
-      {step > 0 && <div className="xv-scrim" aria-hidden />}
+      {step > 0 && <div className="xs-scrim" aria-hidden />}
       <div className="xv-head">
         <button type="button" className="xs-btn xs-btn--small" onClick={onBack}>
           ← 换目的地
@@ -235,19 +235,19 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         </div>
       )}
       {placed && step === 3 && (
-        <div ref={tip} className="xv-tip" role="status">
+        <div ref={tip} className="xs-tip" role="status">
           <span>
             <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，遇到{KIND_NAME[placed]}，{STAT_NAME[KIND_STAT[placed]]}×2。下面写着这趟的结果：✓ 稳过，? 看运气，✕ 过不了。
             {n < max && `还能再派 ${max - n} 个人。`}
           </span>
-          <span className="xv-tip__row">
+          <span className="xs-tip__row">
             <button type="button" className="xs-btn xs-btn--primary" onClick={() => doneTour()}>
               知道了
             </button>
           </span>
         </div>
       )}
-      <div className={step === 3 ? 'xv-deck xv-lit xv-lit--still' : lit(2, 'xv-deck')}>
+      <div className={step === 3 ? 'xv-deck xs-lit xs-lit--still' : lit(2, 'xv-deck')}>
         <svg className="xv-hull" viewBox="0 0 320 170" preserveAspectRatio="none" aria-hidden>
           <path className="xv-hull__sail" d="M150,2 Q250,40 158,84 L96,84 Q140,46 150,2 Z" />
           <path className="xv-hull__mast" d="M150,0 h5 v100 h-5 Z" />
@@ -296,7 +296,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       </div>
       {about && <PostAbout game={game} post={about} />}
       {step === 1 || step === 2 ? (
-        <div ref={tip} className="xv-tip" role="status">
+        <div ref={tip} className="xs-tip" role="status">
           <span>
             {step === 1 ? (
               <>
@@ -309,7 +309,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
             )}
             {hint && <span className="xs-bad"> {hint}</span>}
           </span>
-          <span className="xv-tip__row">
+          <span className="xs-tip__row">
             <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour()}>
               跳过
             </button>
