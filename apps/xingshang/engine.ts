@@ -460,8 +460,11 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       case 'heal': {
         const any = Object.values(g.hurt).some((h) => h);
         g.hurt = {};
-        g.charges = {};
-        return { card: card.id, outcome: any ? '受伤的人都好了，技能格补满' : '大家睡了个好觉，技能格补满', tone: 'good' };
+        // Half of each person's own slots come back, rounded up; the rest waits for the end of the journey.
+        const charges: Partial<Record<PersonId, number>> = { ...g.charges };
+        for (const p of active(g)) charges[p] = Math.min(slots(g, p), chargesLeft(g, p) + Math.ceil(slots(g, p) / 2));
+        g.charges = charges;
+        return { card: card.id, outcome: any ? '受伤的人都好了，每人补一半技能格' : '大家睡了个好觉，每人补一半技能格', tone: 'good' };
       }
       case 'festival':
         g.festival = true;
