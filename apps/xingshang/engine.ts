@@ -578,6 +578,14 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
   const parts: string[] = [];
   if (here) parts.push(`${NAME[who]}的技能格用完了`);
   let cargoN = loss.cargo ?? 0;
+  // Once per one-way journey the archer's whistling arrow warns everyone: nobody is hurt and half the loads are saved.
+  const warner = (loss.hurt || cargoN) && !g.warned ? onRoad(g, 'warn') : undefined;
+  if (warner) {
+    g.warned = true;
+    const saved = cargoN - Math.floor(cargoN / 2);
+    cargoN -= saved;
+    parts.push(`${NAME[warner]}一支响箭报警，大家及时躲开${loss.hurt ? '，没人受伤' : ''}${saved ? `，少丢 ${saved} 驮` : ''}`);
+  }
   const mender = onRoad(g, 'weatherSafe') ?? onRoad(g, 'weatherHalf');
   if (cargoN && cat === 'weather' && mender) {
     const before = cargoN;
@@ -630,11 +638,6 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     parts.push(paid ? `花掉 ${paid} 银钱` : '身上没钱，只挨了顿骂');
   }
   const rested: PersonId[] = [];
-  const warner = loss.hurt && !g.warned ? onRoad(g, 'warn') : undefined;
-  if (warner) {
-    g.warned = true;
-    parts.push(`${NAME[warner]}一支响箭报警，大家及时躲开，没人受伤`);
-  }
   if (loss.hurt && !warner) {
     const pool = active(g);
     const medic = onRoad(g, 'medic');

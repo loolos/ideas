@@ -263,7 +263,7 @@ export const PEOPLE: Person[] = [
     joinTrip: 4,
     pitch: '在龟兹城外的马市上，一个葛逻禄射手拦住驼队：「路上的马贼我认得一半，草原上治病的偏方我也会几个。」',
     upgrades: [
-      [slot('archer-a'), { id: 'archer-b', name: '鸣镝示警', text: '每个单程一次：没挡住的坏事要伤人时，他一支响箭报警，大家躲开，没人受伤', warn: true }],
+      [slot('archer-a'), { id: 'archer-b', name: '鸣镝示警', text: '每个单程一次：没挡住的坏事来时，他一支响箭报警，没人受伤，丢的货减半', warn: true }],
       [slot('archer-c'), { id: 'archer-d', name: '追回', text: '每个单程第一次被盗匪抢走的货，他带人追回来', chase: true }],
       [
         { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
