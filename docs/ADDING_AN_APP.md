@@ -41,6 +41,8 @@
       screen has at most ~100 Chinese characters of explanation, the rest opens on demand;
       nothing a decision depends on is hidden (see
       [CONVENTIONS.md](CONVENTIONS.md#progressive-disclosure-default-ui-style))
+- [ ] **Tutorials and hints:** each one 20–30 Chinese characters, never over 50; one idea
+      per hint, shown when its mechanic first appears; finer rules folded
 - [ ] Usable with a keyboard on desktop too
 - [ ] Back link to the hub
 - [ ] README apps table updated, with play link

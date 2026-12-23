@@ -1,14 +1,20 @@
 import type { Guide } from '../guides';
-import { REFIT_ROOM, REPAIR_COST, ROUGH_PAY } from './data';
+import { DEEP_LOAD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, ROUGH_PAY } from './data';
+
+/*
+ * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
+ * Anything longer goes into `more`, folded.
+ */
 
 /** Tutorials of the port page. */
-export const portGuides = (yard: boolean, hurt: boolean, risky: boolean, canLoad: boolean): Guide[] => [
+export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; canLoad: boolean; skilled: boolean; broke: boolean }): Guide[] => [
   {
     id: 'v-port-tap',
     title: '怎么买卖',
     inPlace: true,
-    when: canLoad,
-    body: (
+    when: at.canLoad,
+    body: '点「货源」买货装船，点船上的货就卖掉。同一种卖得越多越便宜，可以留着下站卖。',
+    more: (
       <>
         <li>
           <b>买什么</b>：每个港口只卖自己的几样货。「运到」写的是下一趟出价最高的港口，展开能看所有港口。
@@ -28,47 +34,16 @@ export const portGuides = (yard: boolean, hurt: boolean, risky: boolean, canLoad
       </>
     ),
   },
-  {
-    id: 'v-hurt',
-    title: '船坏了，或者有人病了',
-    when: hurt,
-    body: (
-      <>
-        <li>
-          <b>船破损</b>：每处占掉 1 份货舱。在港口修一处花 {REPAIR_COST}。
-        </li>
-        <li>
-          <b>晕船、生病、受伤</b>：这个人下一趟能力减半，再下一趟就好了。
-        </li>
-        <li>
-          <b>去坎迪亚</b>：靠岸时免费修好船，伤病也全好。
-        </li>
-      </>
-    ),
-  },
-  {
-    id: 'v-yard',
-    title: '船厂可以改装货舱',
-    when: yard,
-    body: (
-      <>
-        <li>
-          <b>在哪改</b>：只有停在威尼斯时能改，就在买货下面的「船厂」。
-        </li>
-        <li>
-          <b>改了有什么用</b>：货舱 +{REFIT_ROOM}，普通货一次还能多买 1 份，以后一直有效。
-        </li>
-        <li>
-          <b>什么时候改</b>：越早改，后面赚回来的越多。但花掉的钱这趟就不能进货了。
-        </li>
-      </>
-    ),
-  },
+  { id: 'v-loan', title: '没本钱了', when: at.broke, body: `可以向行会借 ${LOAN}，结局时还 ${LOAN_BACK}。最多借 ${LOANS} 次。` },
+  { id: 'v-hurt', title: '船坏了，或有人病了', when: at.hurt, body: `船破损占货舱，修一处 ${REPAIR_COST}。伤病的人下一趟能力减半。去坎迪亚全能治好。` },
+  { id: 'v-skill', title: '有人熟练了', when: at.skilled, body: '同一岗位干满 2 趟，这个人在这里更拿手。派岗时点「详情」看进度。' },
+  { id: 'v-yard', title: '船厂可以改装货舱', when: at.yard, body: `停在威尼斯时能花钱改装，货舱 +${REFIT_ROOM}，以后一直有效。早改早赚回来。` },
   {
     id: 'v-risky',
     title: '险货：赚得多，也惹事',
-    when: risky,
-    body: (
+    when: at.risky,
+    body: '带着险货，路上会多一件麻烦，没挡住就全丢。派对了人再带，别贪多。',
+    more: (
       <>
         <li>
           <b>多一件麻烦</b>：船上有险货，路上就多一件写明的风险，去哪里都躲不开。没挡住，这种货全没了。
@@ -88,11 +63,12 @@ export const portGuides = (yard: boolean, hurt: boolean, risky: boolean, canLoad
 ];
 
 /** Tutorials of the page that picks the next port. */
-export const chooseGuides = (news: boolean, rough: boolean): Guide[] => [
+export const chooseGuides = (at: { news: boolean; rough: boolean; tunis: boolean }): Guide[] => [
   {
     id: 'v-choose',
     title: '选下一站',
-    body: (
+    body: '「整船约卖」是这船货到那里大概值多少。再看看路上多见什么风险。',
+    more: (
       <>
         <li>
           <b>整船约卖</b>：舱里的货运到那里大约能卖多少。多卖会跌价，路上也可能丢货，实际会少一些。展开能看每种货的价钱。
@@ -108,27 +84,16 @@ export const chooseGuides = (news: boolean, rough: boolean): Guide[] => [
   },
   {
     id: 'v-news',
-    title: '各城的近况',
-    when: news,
-    body: (
-      <>
-        <li>
-          <b>近况</b>：从这趟起，各城可能有事发生，比如某样货涨价、关税加重、路上更险。绿字对你有利，红字不利。
-        </li>
-        <li>
-          <b>珍稀货</b>：有的近况会带来平时买不到的货，要到那座城才能买。
-        </li>
-        <li>
-          <b>不会等你</b>：近况一两趟就过去了。
-        </li>
-      </>
-    ),
+    title: '各城有了近况',
+    when: at.news,
+    body: '各城会涨价、加税，或卖珍稀货。绿字有利，红字不利，一两趟就过去。',
   },
   {
     id: 'v-rough',
-    title: '险路和平常的路',
-    when: rough,
-    body: (
+    title: '险路更难，也更赚',
+    when: at.rough,
+    body: `险路上标「困难」的风险更难挡，而且一定会碰到，但那里卖价 +${Math.round(ROUGH_PAY * 100)}%。`,
+    more: (
       <>
         <li>
           <b>险路</b>：时局会让一两条航线变险，写着「困难」的那种风险更难挡，而且一定会碰到。敢去的船少，到那里所有卖价 +{ROUGH_PAY * 100}%。
@@ -142,13 +107,15 @@ export const chooseGuides = (news: boolean, rough: boolean): Guide[] => [
       </>
     ),
   },
+  { id: 'v-tunis', title: '突尼斯开放了', when: at.tunis, body: '多了一个能去的港口，有别处买不到的货。' },
 ];
 
 /** Tutorial at the first card of a voyage. */
 export const SEA_GUIDE: Guide = {
   id: 'v-sea',
   title: '在海上',
-  body: (
+  body: '事情会一件件发生。稳过的一定挡住，看运气的这时才见分晓。',
+  more: (
     <>
       <li>
         <b>逐张翻开</b>：预报里的事会一件件发生。稳过的一定挡得住，看运气的这时才见分晓。
@@ -165,3 +132,79 @@ export const SEA_GUIDE: Guide = {
     </>
   ),
 };
+
+export const RECRUIT_GUIDE: Guide = {
+  id: 'v-recruit',
+  title: '挑一个新船员',
+  body: '只能选一个，会一直留在船上。比一比四项能力，看谁更能补上短处。',
+};
+export const PERSONAL_GUIDE: Guide = {
+  id: 'v-personal',
+  title: '船员自己的事',
+  body: '到了特定的港口，船员会碰上自己的事，有时能力会涨，有时要你拿主意。',
+};
+
+/** Tutorials for posting. `example` is one worked case. */
+export const postsGuides = (at: { trip: number; draft: boolean; example: string }): Guide[] => [
+  {
+    id: 'v-posts',
+    title: '怎么派岗',
+    inPlace: true,
+    body: '先点人，再点岗位。遇到岗位防的风险，在岗的人能力×2，再加上全船的能力。',
+    more: (
+      <>
+        <li>
+          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 过不了。换人时马上会变。标「困难」的风险，这趟比平时难挡。
+        </li>
+        <li>
+          <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
+        </li>
+        <li>
+          <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
+        </li>
+        <li>
+          <b>试一试</b>：{at.example}
+        </li>
+      </>
+    ),
+  },
+  { id: 'v-gun', title: '多了弩手长', when: at.trip === 3, body: '弩手长靠胆识防海盗。海盗来的时候，让胆识高的人上去。' },
+  {
+    id: 'v-posts-more',
+    title: '岗位多了，人不够',
+    when: at.trip >= 4,
+    body: `五个岗位最多派 ${MAX_POSTED} 人，先防最要紧的。连着上岗两趟的人，下一趟要歇。`,
+    more: (
+      <>
+        <li>
+          <b>五个岗位，最多派三个人</b>：看预报，决定这趟不防什么。
+        </li>
+        <li>
+          <b>有一张没探到</b>：预报里标「？」的那张，出海才知道是什么。岗位下写「? 可能有」的，就可能是它；写「无」的，这趟肯定没有。
+        </li>
+        <li>
+          <b>要轮着来</b>：同一个人连着上岗两趟，下一趟必须歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。
+        </li>
+      </>
+    ),
+  },
+  {
+    id: 'v-draft',
+    title: '船太沉，进港要小心',
+    when: at.draft,
+    body: '货太多，进浅水港要多过一关，看两项能力。不够就换人，或少装几份。',
+    more: (
+      <>
+        <li>
+          <b>多一关</b>：货装到 {DEEP_LOAD} 份以上，进浅水港要过吃水这一关，预报里单独有一格。
+        </li>
+        <li>
+          <b>看两项能力</b>：两项全船合计加在一起。对应的两个岗位派上人，各自能力×2。
+        </li>
+        <li>
+          <b>不够怎么办</b>：换人上岗，或者回去少装几份，也可以去水深的港口。
+        </li>
+      </>
+    ),
+  },
+];

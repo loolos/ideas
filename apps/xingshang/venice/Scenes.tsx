@@ -1,13 +1,18 @@
 import { useState } from 'react';
+import type { AppStorage } from '../../../shared/storage';
+import { useGuides } from '../guides';
+import { PERSONAL_GUIDE, RECRUIT_GUIDE } from './guides';
 import { CREW, HOME_BONUS, KIND_NAME, PORTS, POSTS, RATINGS, RECRUITS, type CrewId, type Post } from './data';
 import { PERSONAL } from './cards';
 import { eraOf, type Game } from './engine';
 import { Face, Notes, StatLine, VoyageLog } from './parts';
 import type { Best } from './Venice';
 
-export function Recruit({ game, onPick }: { game: Game; onPick: (c: CrewId) => void }) {
+export function Recruit({ game, storage, onPick }: { game: Game; storage: AppStorage; onPick: (c: CrewId) => void }) {
+  const guide = useGuides(storage, [RECRUIT_GUIDE]);
   return (
     <div className="xs-page">
+      {guide.node}
       <h2>两个人想上船</h2>
       <Notes notes={game.notes} />
       <p>
@@ -28,16 +33,18 @@ export function Recruit({ game, onPick }: { game: Game; onPick: (c: CrewId) => v
           </button>
         ))}
       </div>
-      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了。停在威尼斯时，可以在船厂花钱改装货舱，装得更多。五个岗位最多派三个人。同一个人连着上岗两趟，下一趟就得歇，所以要轮着来。</p>
+      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了。</p>
     </div>
   );
 }
 
-export function PersonalView({ game, onDone }: { game: Game; onDone: (option: number) => void }) {
+export function PersonalView({ game, storage, onDone }: { game: Game; storage: AppStorage; onDone: (option: number) => void }) {
   const e = PERSONAL[game.personal!];
   const poor = !!e.cost && game.money < e.cost;
+  const guide = useGuides(storage, [PERSONAL_GUIDE]);
   return (
     <div className="xs-page">
+      {guide.node}
       <Notes notes={game.notes} />
       <div className="xs-situ xv-story">
         <span className="xs-recruit__head">

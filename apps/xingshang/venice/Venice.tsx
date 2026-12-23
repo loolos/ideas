@@ -33,9 +33,9 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
   if (!game || !started) return <Cover tabs={tabs} game={game} best={best} onNew={start} onContinue={() => setStarted(true)} />;
   switch (game.phase) {
     case 'recruit':
-      return <Recruit game={game} onPick={(c) => commit(recruit(game, c))} />;
+      return <Recruit game={game} storage={storage} onPick={(c) => commit(recruit(game, c))} />;
     case 'personal':
-      return <PersonalView key={game.personal} game={game} onDone={(o) => commit(settlePersonal(game, o))} />;
+      return <PersonalView key={game.personal} game={game} storage={storage} onDone={(o) => commit(settlePersonal(game, o))} />;
     case 'port':
       return <PortView game={game} storage={storage} onChange={setGame} onNext={() => commit({ ...game, phase: 'choose' })} />;
     case 'choose':

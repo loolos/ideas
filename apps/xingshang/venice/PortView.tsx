@@ -166,7 +166,17 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
   const [yard, setYard] = useState(false);
   const job = refitHere(game);
   const bought = GOOD_IDS.some((k) => game.buy[k]);
-  const guide = useGuides(storage, portGuides(!!job, game.damage > 0 || game.weak.length > 0, onSale(game).some((k) => GOODS[k].risky), bought || onSale(game).some((k) => adjust(game, 'buy', 1, k) !== game)));
+  const guide = useGuides(
+    storage,
+    portGuides({
+      yard: !!job,
+      hurt: game.damage > 0 || game.weak.length > 0,
+      risky: onSale(game).some((k) => GOODS[k].risky),
+      canLoad: bought || onSale(game).some((k) => adjust(game, 'buy', 1, k) !== game),
+      skilled: Object.values(game.exp).some((e) => Object.values(e).some((n) => skill(n).bonus > 0)),
+      broke: canBorrow(game),
+    }),
+  );
   const tour = useLoadTour(guide, 'v-port-tap', bought, {
     supplies: '每点一下，就买一份装上船。',
     aboard: '刚买的点一下就退；带来的货点一下就卖掉。虚线空格是还能装的货舱。',
@@ -436,7 +446,7 @@ function WorthList({ game, port, cargo }: { game: Game; port: PortId; cargo: Car
 
 export function Choose({ game, storage, onBack, onPick }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void }) {
   const { cargo, used } = plan(game);
-  const guide = useGuides(storage, chooseGuides(game.trip >= NEWS_FROM, openPorts(game).some((p) => roughAt(game, p))));
+  const guide = useGuides(storage, chooseGuides({ news: game.trip >= NEWS_FROM, rough: openPorts(game).some((p) => roughAt(game, p)), tunis: game.at !== 'T' && openPorts(game).includes('T') }));
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (

@@ -56,6 +56,13 @@ the page otherwise.
   explanation; the interface around it still follows this rule.
 - Guide through interaction and visual feedback (highlight the next control, show the
   effect of a choice) before writing a tutorial.
+- **Tutorials and hints are one short breath.** Each pop-up, tip or coach mark aims for
+  **20–30 Chinese characters** and never exceeds **50** (about 15–20 English words, never
+  more than 30), not counting the title and buttons. Players do not have the patience for
+  more. One hint, one idea: say what to do or what changes, not the whole rule. Finer rules
+  go into a folded section of the same hint or into the app's details.
+- **Teach each mechanic when it first appears,** not all at the start. A new mechanic in an
+  app comes with its own hint, shown once, and players can turn all hints off.
 - **Never hide what a decision depends on:** key conditions, costs, risks and other
   necessary information stay visible next to the choice.
 - **Do not over-fold.** Simple information is shown directly, without an extra tap.
