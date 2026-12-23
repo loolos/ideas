@@ -4,17 +4,10 @@ import { DISHES, DISH_IDS, isPair, type DishId, type Taste } from './dishes';
 export const SIZE = 4;
 export const CELLS = SIZE * SIZE;
 
-/** Guests seated and new dishes for each round. */
-export const ROUNDS: ReadonlyArray<{ guests: number; dishes: number }> = [
-  { guests: 3, dishes: 2 },
-  { guests: 4, dishes: 2 },
-  { guests: 4, dishes: 3 },
-  { guests: 5, dishes: 3 },
-  { guests: 5, dishes: 3 },
-  { guests: 6, dishes: 3 },
-  { guests: 6, dishes: 3 },
-  { guests: 7, dishes: 3 },
-];
+/** The most guests seated in each round; fewer come when there is not enough food for them. */
+export const ROUNDS: readonly number[] = [3, 4, 4, 5, 5, 6, 6, 7];
+/** New dishes in every round. */
+export const DISHES_PER_ROUND = 3;
 
 /** Drinks, and guests who want one, come from this round on (0-based); the first round of them always has one. */
 export const DRINKS_FROM = 3;
@@ -26,12 +19,14 @@ export const PATIENCE = 3;
 export const TABLE_LIFE = 2;
 /** Any plate or glass holds 1 to this many portions, depending on who is in the room. */
 export const MAX_PORTIONS = 3;
+/** Portions the new dishes of a round are expected to bring, when guests are invited. */
+const NEW_PORTIONS = 8;
 export const PRICE_PER_DISH = 3;
 export const TIP_PER_HEART = 3;
 /** Extra tip for the nth guest satisfied by the same serving. */
 export const CHAIN_TIP = 2;
 /** Total income for one, two and three stars. */
-export const STARS = [150, 205, 255] as const;
+export const STARS = [180, 250, 315] as const;
 
 export interface Guest {
   id: number;
@@ -245,26 +240,36 @@ function portionsFor(dish: DishId, guests: Game['guests'], open: number[]): numb
   return Math.min(MAX_PORTIONS, Math.max(1, Math.ceil(Math.max(0, ...useful))));
 }
 
-/** Seats new guests and draws the dishes of `round`. */
+const hungerOf = (guests: Game['guests']) => guests.reduce((n, g) => n + (g ? g.need - g.eaten : 0), 0);
+
+/**
+ * Seats new guests and draws the dishes of `round`. Guests and food are kept in balance: guests
+ * stop coming, or come less hungry, when the food would not reach, and plates are filled up
+ * until there is a portion for every bite wanted.
+ */
 function deal(game: Game, rng: Rng): Game {
-  const plan = ROUNDS[game.round];
   const guests = [...game.guests];
   const drinks = game.round >= DRINKS_FROM;
   const tastes = TASTE_IDS.filter((t) => drinks || t !== 'drink');
   let nextId = game.nextId;
+  const leftovers = game.plates.reduce((n, p) => n + (p?.portions ?? 0), 0);
+  const food = leftovers + NEW_PORTIONS;
+  let arrived = 0;
   for (;;) {
     const free = guests.flatMap((g, i) => (g || game.plates[i] ? [] : [i]));
     // Always leave room for the new dishes and one spare cell.
-    if (guests.filter(Boolean).length >= plan.guests || free.length <= plan.dishes + 1) break;
+    if (guests.filter(Boolean).length >= ROUNDS[game.round] || free.length <= DISHES_PER_ROUND + 1) break;
+    const spare = food - hungerOf(guests);
+    if (arrived > 0 && spare <= 0) break;
     const seats = free.filter((c) => canSit(guests, c));
     if (!seats.length) break;
-    const list = game.round >= LIST_FROM && rng() < 0.5;
-    const wants = list ? shuffled(tastes, rng).slice(0, rng() < 0.3 ? 3 : 2) : [pick(tastes, rng)];
+    const list = game.round >= LIST_FROM && spare > 1 && rng() < 0.5;
+    const wants = list ? shuffled(tastes, rng).slice(0, spare > 2 && rng() < 0.3 ? 3 : 2) : [pick(tastes, rng)];
     guests[pick(seats, rng)] = {
       id: nextId,
       wants,
       list,
-      need: list ? wants.length : game.round === 0 ? 1 : pick([1, 2, 2, 3], rng),
+      need: list ? wants.length : Math.min(pick(game.round === 0 ? [1, 2] : [1, 2, 2, 3], rng), Math.max(1, spare)),
       eaten: 0,
       tasted: [],
       hearts: 0,
@@ -272,18 +277,26 @@ function deal(game: Game, rng: Rng): Game {
       look: nextId,
     };
     nextId++;
+    arrived++;
   }
 
   const open = guests.flatMap((g, i) => (g || game.plates[i] ? [] : [i]));
   const present: Plate[] = game.plates.flatMap((p) => p ?? []);
   const tray: TrayDish[] = [];
-  while (tray.length < plan.dishes) {
+  while (tray.length < DISHES_PER_ROUND) {
     const firstDrink = game.round === DRINKS_FROM && tray.length === 0;
     const menu = DISH_IDS.filter((d) => (firstDrink ? DISHES[d].taste === 'drink' : tastes.includes(DISHES[d].taste)));
     const dish = chooseDish(menu, guests, present, rng);
     const plate = { id: nextId++, dish, portions: portionsFor(dish, guests, open), servings: TABLE_LIFE };
     present.push(plate);
     tray.push({ ...plate, cell: null });
+  }
+  // Fill up the dishes with the most fans until there is enough for everybody.
+  let short = hungerOf(guests) - leftovers - tray.reduce((n, d) => n + d.portions, 0);
+  for (const d of [...tray].sort((a, b) => lovers(guests, b.dish) - lovers(guests, a.dish))) {
+    const extra = Math.max(0, Math.min(short, MAX_PORTIONS - d.portions));
+    d.portions += extra;
+    short -= extra;
   }
   return { ...game, guests, tray, nextId };
 }
