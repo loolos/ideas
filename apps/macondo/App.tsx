@@ -18,6 +18,17 @@ const strings = {
   memory: { zh: '记忆 {a}/{b}', en: 'Memory {a}/{b}' },
   prologueStep: { zh: '序 {a}/{b}', en: 'Prologue {a}/{b}' },
   start: { zh: '开始', en: 'Start' },
+  hook: {
+    zh: '《百年孤独》里的马孔多染上了失眠症，人们正在忘掉每样东西的名字。凭特征认出它们，趁忘光之前贴上标签。',
+    en: 'Macondo, from One Hundred Years of Solitude, has caught the insomnia plague and is forgetting the name of everything. Work out what each thing is and label it before it is gone.',
+  },
+  story: { zh: '先看故事', en: 'Read the story first' },
+  skip: { zh: '跳过故事', en: 'Skip the story' },
+  coachOpen: { zh: '👆 点开一团雾，读特征，猜它是什么', en: '👆 Tap a patch of fog, read its features, guess what it is' },
+  coachMore: {
+    zh: '贴上标签的今晚不会被忘。墨水用完就结束这一天',
+    en: 'Labelled ones are safe tonight. When the ink is gone, end the day',
+  },
   continue: { zh: '继续', en: 'Continue' },
   toDay: { zh: '天亮了，去贴标签', en: 'Morning: go write labels' },
   unknownPeople: { zh: '{n} 个还没认出的人', en: '{n} unrecognised {people}' },
@@ -68,6 +79,7 @@ function useT(lang: Lang): T {
 }
 
 type Phase =
+  | { kind: 'cover' }
   | { kind: 'prologue'; page: number }
   | { kind: 'dawn'; eggs?: string[] }
   | { kind: 'day' }
@@ -90,12 +102,16 @@ function Story({
   rule,
   onNext,
   nextLabel,
+  onSkip,
+  skipLabel,
 }: {
   chapter: Chapter;
   step?: string;
   rule?: string;
   onNext: () => void;
   nextLabel: string;
+  onSkip?: () => void;
+  skipLabel?: string;
 }) {
   return (
     <div className="mc-story">
@@ -108,7 +124,24 @@ function Story({
       <Button variant="primary" className="mc-next" onClick={onNext}>
         {nextLabel}
       </Button>
+      {onSkip && (
+        <Button variant="ghost" className="mc-next" onClick={onSkip}>
+          {skipLabel}
+        </Button>
+      )}
     </div>
+  );
+}
+
+/** The full rules, folded: the cover and the first day only show what is needed next. */
+function HowTo({ chapter }: { chapter: Chapter }) {
+  return (
+    <details className="mc-howto">
+      <summary>{chapter.title}</summary>
+      {chapter.paragraphs.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+    </details>
   );
 }
 
@@ -137,7 +170,7 @@ function Dots({ memory, t }: { memory: number; t: T }) {
 }
 
 export function App() {
-  const [phase, setPhase] = useState<Phase>({ kind: 'prologue', page: 0 });
+  const [phase, setPhase] = useState<Phase>({ kind: 'cover' });
   const [board, setBoard] = useState<Board>(newBoard);
   const [day, setDay] = useState(1);
   const [ink, setInk] = useState(DAYS[0].ink);
@@ -212,14 +245,37 @@ export function App() {
   const saved = remembered(board);
   let body;
 
-  if (phase.kind === 'prologue') {
-    const last = phase.page === PROLOGUE.length - 1;
+  // The prologue's last chapter is the rules; the ones before it tell the story.
+  const howTo = PROLOGUE[PROLOGUE.length - 1];
+  const storyPages = PROLOGUE.length - 1;
+  const named = Object.values(board).some((s) => s.label !== 'none');
+
+  if (phase.kind === 'cover') {
+    body = (
+      <div className="mc-story">
+        <div className="mc-cover" aria-hidden="true">
+          🌫️ → 🏷️
+        </div>
+        <p>{t('hook')}</p>
+        <Button variant="primary" className="mc-next" onClick={() => setPhase({ kind: 'dawn' })}>
+          {t('start')}
+        </Button>
+        <Button className="mc-next" onClick={() => setPhase({ kind: 'prologue', page: 0 })}>
+          {t('story')}
+        </Button>
+        <HowTo chapter={howTo} />
+      </div>
+    );
+  } else if (phase.kind === 'prologue') {
+    const last = phase.page === storyPages - 1;
     body = (
       <Story
         chapter={PROLOGUE[phase.page]}
-        step={t('prologueStep', { a: phase.page + 1, b: PROLOGUE.length })}
+        step={t('prologueStep', { a: phase.page + 1, b: storyPages })}
         nextLabel={last ? t('start') : t('continue')}
         onNext={() => (last ? setPhase({ kind: 'dawn' }) : setPhase({ kind: 'prologue', page: phase.page + 1 }))}
+        onSkip={last ? undefined : () => setPhase({ kind: 'dawn' })}
+        skipLabel={t('skip')}
       />
     );
   } else if (phase.kind === 'dawn') {
@@ -315,6 +371,11 @@ export function App() {
           </span>
         </div>
         <p className="mc-rule">{DAYS_TEXT[day - 1].rule}</p>
+        {day === 1 && (
+          <p className="mc-coach" role="status">
+            {named ? t('coachMore') : t('coachOpen')}
+          </p>
+        )}
         <div className="mc-grid">
           {THINGS.map((x) => {
             const s = board[x.id];
@@ -338,6 +399,7 @@ export function App() {
         <Button variant="primary" className="mc-next mc-endday" onClick={endDay}>
           {ink > 0 ? t('endDay', { n: ink }) : t('endDayDark')}
         </Button>
+        <HowTo chapter={howTo} />
       </>
     );
   }
