@@ -141,7 +141,7 @@ export const campGuides = (at: { first: boolean; upgrade: boolean; peril: boolea
     id: 'camp-up',
     title: '可以升级了',
     when: at.upgrade,
-    body: '路上攒的阅历能给伙伴升级。人物下面亮着的两个选项，点一个就学会。',
+    body: '路上攒的阅历能给伙伴升级。点开标着「可升级」的人，两个选项里挑一个。',
     more: (
       <>
         <li>
@@ -154,7 +154,7 @@ export const campGuides = (at: { first: boolean; upgrade: boolean; peril: boolea
         <b>升级</b>：升 2 级要 {UPGRADE_XP[0]} 阅历，升 3 级要 {UPGRADE_XP[1]}，升 4 级要 {UPGRADE_XP[2]}，升 5 级要 {UPGRADE_XP[3]}。先花本人的，不够再从公共阅历里补。
       </li>
         <li>
-        <b>二选一</b>：每张人物卡下面列着下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，离开长安之前可以「重置这次的升级」重新分配。
+        <b>二选一</b>：点开人物卡下面的「生平与特质」，里面有下一级的两个选项，比如多挡一种灾或者技能格 +1。点一个就升级，离开长安之前可以「重置这次的升级」重新分配。
       </li>
       </>
     ),
