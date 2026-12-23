@@ -808,7 +808,8 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                 {card + 1}/{r.cards.length}
               </span>
             </span>
-            {show.peril && <span className="xs-card__why xs-bad">险段多抽的一张：{show.peril}</span>}
+            {show.peril && <span className="xs-card__why xs-bad">多抽的一张：{show.peril}</span>}
+            {show.scouted && <span className="xs-card__why">猎鹰探路，避开了「{show.scouted}」，重抽到这张</span>}
             {ev.who && ev.why && (
               <span className="xs-card__why">
                 {ev.who.filter((p) => g.team.includes(p)).map((p) => (
@@ -1028,6 +1029,7 @@ function SituationBox({ trip }: { trip: number }) {
         </div>
       )}
       {s.backText && <div className="xs-small xs-bad">{s.backText}</div>}
+      {s.rough ? <div className="xs-small xs-bad">世道乱：每段路有 {Math.round(s.rough * 10)} 成可能多一件坏事。</div> : null}
       {s.perils && (
         <ul className="xs-perils xs-small">
           {s.perils.map((p) => (
