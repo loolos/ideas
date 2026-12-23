@@ -188,6 +188,13 @@ export function mainRisks(trip: number, from: PortId, to: PortId): Kind[] {
   return ks.filter((k) => wt[k] >= wt[ks[0]] * 0.7).slice(0, 3);
 }
 
+/** The kinds the event nobody has scouted yet could be. Empty when everything on the way is known. */
+export function hiddenKinds(g: Game, to: PortId): Kind[] {
+  if (!voyageCards(g, to).some((f) => f.hidden)) return [];
+  const wt = weights(g.trip, g.at, to);
+  return KINDS.filter((k) => wt[k] > 0);
+}
+
 export const newsHere = (g: Game): News | undefined => NEWS_BY_ID[g.newsHere ?? ''];
 export const newsAt = (g: Game, p: PortId): News | undefined => NEWS_BY_ID[g.news?.[p]?.id ?? ''];
 
