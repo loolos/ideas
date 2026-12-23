@@ -9,7 +9,6 @@ export interface Person {
   name: string;
   role: string;
   /** One character drawn on the portrait. */
-  glyph: string;
   color: string;
   bio: string;
   languages: string;
@@ -78,7 +77,6 @@ export type BlockCategory = Exclude<Category, 'good' | 'trait'>;
 export const LEADER = {
   name: '康拂耽延',
   role: '萨宝',
-  glyph: '康',
   color: '#8a5a12',
   bio: '撒马尔罕康国人，在长安西市开铺二十年。萨宝是唐人对粟特商队首领的称呼。',
 };
@@ -88,7 +86,6 @@ export const PEOPLE: Person[] = [
     id: 'camel',
     name: '骨咄禄',
     role: '驼夫',
-    glyph: '骨',
     color: '#a0672c',
     bio: '伊州一带的突厥牧人，带着头驼「白额」。驼群跟他比跟谁都亲。',
     languages: '突厥语、几句粟特语',
@@ -121,7 +118,6 @@ export const PEOPLE: Person[] = [
     id: 'smith',
     name: '何十三娘',
     role: '工匠',
-    glyph: '何',
     color: '#9a4f7a',
     bio: '何国人，长安西市的银匠兼鞍匠。丈夫死在路上后，她自己接着跑商。',
     languages: '粟特语、汉语',
@@ -155,7 +151,6 @@ export const PEOPLE: Person[] = [
     id: 'guard',
     name: '张怀义',
     role: '护卫',
-    glyph: '张',
     color: '#b3412e',
     bio: '凉州人，在安西当过十年镇兵，左手少两根指头，去过碎叶。',
     languages: '汉语、军中突厥语',
@@ -180,7 +175,6 @@ export const PEOPLE: Person[] = [
     id: 'interp',
     name: '米娑匐',
     role: '译语人',
-    glyph: '米',
     color: '#3b6fb6',
     bio: '米国人，生在西州，少年时给市上牙郎跑腿，记得住每座城的税和规矩。',
     languages: '粟特语、汉语、突厥语、龟兹语',
@@ -207,7 +201,6 @@ export const PEOPLE: Person[] = [
     id: 'guide',
     name: '白苏伐',
     role: '向导',
-    glyph: '白',
     color: '#2a8a6a',
     bio: '龟兹人，白姓是龟兹王族之姓。家里供养过克孜尔的石窟，翻过三次葱岭。',
     languages: '龟兹语、汉语、粟特语',
@@ -232,7 +225,6 @@ export const PEOPLE: Person[] = [
     id: 'doctor',
     name: '安诺娑',
     role: '医者',
-    glyph: '安',
     color: '#6a55a8',
     bio: '波斯景教徒，长安波斯寺的医僧，随身带着底也伽（解毒药）。',
     languages: '叙利亚语、波斯语、汉语',
@@ -257,7 +249,6 @@ export const PEOPLE: Person[] = [
     id: 'archer',
     name: '炽俟啜',
     role: '弓手',
-    glyph: '炽',
     color: '#8a5a2a',
     bio: '葛逻禄炽俟部的射手。部落在北庭以西的草原游牧，他替过路的驼队放哨挣钱。',
     languages: '突厥语、粟特语',
@@ -284,7 +275,6 @@ export const PEOPLE: Person[] = [
     id: 'jade',
     name: '尉迟苏罗',
     role: '玉匠',
-    glyph: '尉',
     color: '#3a7a8a',
     bio: '于阗人，尉迟是于阗王族之姓。在龟兹替安西都护府的官人琢玉，想跟驼队去长安见见世面。',
     languages: '于阗语、汉语、粟特语',
@@ -1179,6 +1169,8 @@ export type GoodId = 'juan' | 'jin' | 'she' | 'pao' | 'yin' | 'boli' | 'jiao' | 
 
 export interface Good {
   id: GoodId;
+  /** Shown before the name wherever goods are listed. */
+  emoji: string;
   name: string;
   /** Where it is bought. */
   /** Where it is bought; 'road' goods are only got by barter on the way and sell at either end. */
@@ -1211,6 +1203,7 @@ export const BUDDHISTS: PersonId[] = ['guide', 'jade'];
 export const GOODS: Good[] = [
   {
     id: 'juan',
+    emoji: '🧵',
     name: '绢',
     from: 'changan',
     buy: 30,
@@ -1221,6 +1214,7 @@ export const GOODS: Good[] = [
   },
   {
     id: 'she',
+    emoji: '🦌',
     name: '麝香',
     from: 'changan',
     buy: 70,
@@ -1229,10 +1223,11 @@ export const GOODS: Good[] = [
     useText: '没人挡疾病时，用 1 驮当药，没人受伤',
     note: '轻而贵，远销波斯、大食，本身也是一味药。',
   },
-  { id: 'jin', name: '蜀锦', from: 'changan', buy: 110, sell: 230, note: '成都织的彩锦，西方贵人最爱。' },
-  { id: 'pao', name: '织成锦袍', from: 'changan', buy: 300, sell: 600, lux: true, note: '整幅织出花样的锦袍，一件抵几十匹绢，只有王公穿得起。' },
+  { id: 'jin', emoji: '🧣', name: '蜀锦', from: 'changan', buy: 110, sell: 230, note: '成都织的彩锦，西方贵人最爱。' },
+  { id: 'pao', emoji: '👘', name: '织成锦袍', from: 'changan', buy: 300, sell: 600, lux: true, note: '整幅织出花样的锦袍，一件抵几十匹绢，只有王公穿得起。' },
   {
     id: 'jiao',
+    emoji: '🧂',
     name: '胡椒',
     from: 'samarkand',
     buy: 35,
@@ -1241,9 +1236,10 @@ export const GOODS: Good[] = [
     useText: '没人挡疾病时，用 1 驮入药，没人受伤',
     note: '从天竺转来，长安贵人厨房必备，医书里也拿它治寒症。',
   },
-  { id: 'boli', name: '玻璃器', from: 'samarkand', buy: 60, sell: 135, note: '萨珊风格的玻璃碗，唐人叫琉璃。' },
+  { id: 'boli', emoji: '🥃', name: '玻璃器', from: 'samarkand', buy: 60, sell: 135, note: '萨珊风格的玻璃碗，唐人叫琉璃。' },
   {
     id: 'yin',
+    emoji: '🥄',
     name: '银器',
     from: 'samarkand',
     buy: 100,
@@ -1252,11 +1248,12 @@ export const GOODS: Good[] = [
     useText: '没人挡官府时，送 1 驮给官吏了事',
     note: '粟特银匠打的杯盘，长安贵人宴席上常见，也是送礼的硬通货。',
   },
-  { id: 'sese', name: '瑟瑟', from: 'samarkand', buy: 260, sell: 540, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
-  { id: 'yu', name: '于阗玉', from: 'road', buy: 0, sell: 220, note: '于阗河里捞出的璞玉，长安、撒马尔罕都抢着要。' },
-  { id: 'nao', name: '硇砂', from: 'road', buy: 0, sell: 110, note: '龟兹山里采的硇砂，能入药，也是银匠焊接用的药粉。' },
+  { id: 'sese', emoji: '💎', name: '瑟瑟', from: 'samarkand', buy: 260, sell: 540, lux: true, note: '青金石一类的蓝宝石，唐人叫瑟瑟，贵人拿来镶带銙和发簪。' },
+  { id: 'yu', emoji: '🟢', name: '于阗玉', from: 'road', buy: 0, sell: 220, note: '于阗河里捞出的璞玉，长安、撒马尔罕都抢着要。' },
+  { id: 'nao', emoji: '🧪', name: '硇砂', from: 'road', buy: 0, sell: 110, note: '龟兹山里采的硇砂，能入药，也是银匠焊接用的药粉。' },
   {
     id: 'ci',
+    emoji: '🥣',
     name: '邢窑白瓷',
     from: 'changan',
     buy: 360,
@@ -1269,6 +1266,7 @@ export const GOODS: Good[] = [
   },
   {
     id: 'jing',
+    emoji: '📜',
     name: '写经',
     from: 'changan',
     buy: 140,
@@ -1280,6 +1278,7 @@ export const GOODS: Good[] = [
   },
   {
     id: 'ma',
+    emoji: '🐎',
     name: '拔汗那马',
     from: 'samarkand',
     buy: 400,
@@ -1293,6 +1292,7 @@ export const GOODS: Good[] = [
   {
     // id 'di' kept so saves from the 底也伽 days still load.
     id: 'di',
+    emoji: '🪙',
     name: '拂菻金钱',
     from: 'samarkand',
     buy: 170,
@@ -1304,6 +1304,7 @@ export const GOODS: Good[] = [
   },
   {
     id: 'gong',
+    emoji: '🎁',
     name: '康国贡品',
     from: 'samarkand',
     buy: 0,

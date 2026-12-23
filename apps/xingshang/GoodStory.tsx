@@ -1,9 +1,10 @@
 import type { Story } from './stories';
 
 /** A name (good or port) as a switch for its story below. */
-export function GoodName({ name, open, onToggle }: { name: string; open: boolean; onToggle: () => void }) {
+export function GoodName({ emoji, name, open, onToggle }: { emoji?: string; name: string; open: boolean; onToggle: () => void }) {
   return (
     <button type="button" className="xs-good__toggle" aria-expanded={open} onClick={onToggle}>
+      {emoji && <i aria-hidden>{emoji}</i>}
       {name} <span aria-hidden>{open ? '收起 ▴' : '介绍 ▾'}</span>
     </button>
   );

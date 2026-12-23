@@ -81,6 +81,7 @@ import {
 import { legPoints, MapView } from './MapView';
 import { along } from './path';
 import { GoodName, GoodStory } from './GoodStory';
+import { PortraitArt } from './Portrait';
 import { GuideSwitch, useGuides, type Guide } from './guides';
 import { STORIES } from './stories';
 import './xingshang.css';
@@ -295,8 +296,8 @@ const rating = (n: number) => RATINGS.find((r) => n >= r.min)!;
 function Portrait({ id, size = 44, dim }: { id: PersonId | 'leader'; size?: number; dim?: boolean }) {
   const p = id === 'leader' ? LEADER : PERSON[id];
   return (
-    <span className={dim ? 'xs-face xs-face--dim' : 'xs-face'} style={{ width: size, height: size, background: p.color, fontSize: size * 0.45 }} aria-hidden>
-      {p.glyph}
+    <span className={dim ? 'xs-face xs-face--dim' : 'xs-face'} style={{ width: size, height: size, background: p.color }} aria-hidden>
+      <PortraitArt who={id} />
     </span>
   );
 }
@@ -497,7 +498,7 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
           </div>
           <div>{TRIBUTE.text}</div>
           <div>
-            <GoodName name={GOOD.gong.name} open={story === 'gong'} onToggle={() => setStory(story === 'gong' ? null : 'gong')} />
+            <GoodName emoji={GOOD.gong.emoji} name={GOOD.gong.name} open={story === 'gong'} onToggle={() => setStory(story === 'gong' ? null : 'gong')} />
           </div>
           {story === 'gong' && <GoodStory story={STORIES.gong} />}
           <div className="xs-small xs-muted">史实：{TRIBUTE.history}</div>
@@ -535,7 +536,7 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
             <div key={x.id} className="xs-good">
               <div className="xs-good__text">
                 <div className="xs-good__name">
-                  <GoodName name={x.name} open={story === x.id} onToggle={() => setStory(story === x.id ? null : x.id)} />{' '}
+                  <GoodName emoji={x.emoji} name={x.name} open={story === x.id} onToggle={() => setStory(story === x.id ? null : x.id)} />{' '}
                   {x.lux && <span className="xs-chip xs-chip--lux xs-nowrap">名贵·招眼</span>}{' '}
                   <span className="xs-muted xs-nowrap">买 {price}</span>{' '}
                   <span className="xs-muted xs-nowrap">· {other.name}约卖 {x.sell}</span>
@@ -1002,7 +1003,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
               <Fragment key={l.good}>
                 <tr>
                   <td>
-                    <GoodName name={GOOD[l.good].name} open={story === l.good} onToggle={() => setStory(story === l.good ? null : l.good)} />
+                    <GoodName emoji={GOOD[l.good].emoji} name={GOOD[l.good].name} open={story === l.good} onToggle={() => setStory(story === l.good ? null : l.good)} />
                   </td>
                   <td>{l.count}</td>
                   <td>{l.price}</td>

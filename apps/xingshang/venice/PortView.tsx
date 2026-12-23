@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, REFIT_ROOM, REPAIR_COST, RISKY_EASE, RISKY_STEP, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, RISKY_EASE, RISKY_STEP, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
   adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, riskyNeed, voyageCards, roughAt, type Cargo, type Game,
 } from './engine';
@@ -75,7 +75,7 @@ function RiskyLine({ good, n, named }: { good: GoodId; n: number; named?: boolea
     <div className="xs-small">
       {named && (
         <b>
-          {GOODS[good].name} {n} 份：
+          {GOODS[good].emoji} {GOODS[good].name} {n} 份：
         </b>
       )}
       <span className="xs-bad">
@@ -105,7 +105,7 @@ function RiskyMore({ good }: { good: GoodId }) {
 export function PortView({ game, storage, onChange, onNext }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onNext: () => void }) {
   const [log, setLog] = useState(false);
   const [story, setStory] = useState<GoodId | null>(null);
-  const name = (k: GoodId) => <GoodName name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
+  const name = (k: GoodId) => <GoodName emoji={GOODS[k].emoji} name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
   const [about, setAbout] = useState(false);
   const [yard, setYard] = useState(false);
   const job = refitHere(game);
@@ -124,7 +124,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
     <div className="xs-page">
       {guide.node}
       <h2>
-        <GoodName name={port.name} open={about} onToggle={() => setAbout((v) => !v)} /> <span className="xs-muted">{port.note}</span>
+        <GoodName emoji={portEmoji(game.at, game.trip)} name={port.name} open={about} onToggle={() => setAbout((v) => !v)} /> <span className="xs-muted">{port.note}</span>
       </h2>
       {about && (
         <div className="xs-good">
@@ -305,24 +305,34 @@ function CrewList({ game }: { game: Game }) {
 }
 
 /** What the whole hold would fetch at a port: units times the first-unit price. */
-function Worth({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }) {
-  const rows = GOOD_IDS.filter((k) => cargo[k]).map((k) => ({ k, n: cargo[k]!, q: quote(game, port, k) }));
+const worthRows = (game: Game, port: PortId, cargo: Cargo) => GOOD_IDS.filter((k) => cargo[k]).map((k) => ({ k, n: cargo[k]!, q: quote(game, port, k) }));
+
+function WorthSum({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }) {
+  const rows = worthRows(game, port, cargo);
   if (!rows.length) return <span className="xs-small">舱里没有货</span>;
+  const refused = rows.filter((r) => r.q === null).map((r) => GOODS[r.k].name);
   return (
-    <span className="xv-worth">
-      {rows.map(({ k, n, q }) => (
+    <span className="xv-worth__row xv-worth__sum">
+      <span>
+        整船约卖{refused.length > 0 && <span className="xs-bad xs-small"> 不收{refused.join('、')}</span>}
+      </span>
+      <b>{rows.reduce((a, { n, q }) => a + (q ?? 0) * n, 0)}</b>
+    </span>
+  );
+}
+
+function WorthList({ game, port, cargo }: { game: Game; port: PortId; cargo: Cargo }) {
+  return (
+    <div className="xv-worth">
+      {worthRows(game, port, cargo).map(({ k, n, q }) => (
         <span key={k} className="xv-worth__row">
           <span>
-            {GOODS[k].name} {q === null ? `${n} 份` : `${q} × ${n}`}
+            {GOODS[k].emoji} {GOODS[k].name} {q === null ? `${n} 份` : `${q} × ${n}`}
           </span>
           <span>{q === null ? '不收' : q * n}</span>
         </span>
       ))}
-      <span className="xv-worth__row xv-worth__sum">
-        <span>整船约卖</span>
-        <b>{rows.reduce((a, { n, q }) => a + (q ?? 0) * n, 0)}</b>
-      </span>
-    </span>
+    </div>
   );
 }
 
@@ -341,7 +351,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
         从{PORTS[game.at].name}去哪里 <span className="xs-muted">第 {game.trip} 趟</span>
       </h2>
       <div className="xv-map">
-        <SeaMap still here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
+        <SeaMap still trip={game.trip} here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
       </div>
       <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。{game.trip >= NEWS_FROM && '近况的影响已经算进估价。'}</p>
       {riskyIn(cargo).length > 0 && (
@@ -359,10 +369,12 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
           const n = voyageCards(game, p).length;
           const danger = roughAt(game, p);
           return (
-            <div key={p} className="xv-stop">
+            <div key={p} className={why ? 'xv-stop xv-stop--closed' : 'xv-stop'}>
               <button type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
                 <span className="xv-dest__head">
-                  <b>{PORTS[p].name}</b>
+                  <b>
+                    <span aria-hidden>{portEmoji(p, game.trip)}</span> {PORTS[p].name}
+                  </b>
                   <span className="xs-small xs-muted">{why ?? `${r.length} · ${n} 张事件`}</span>
                 </span>
                 {!why && (
@@ -390,13 +402,21 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                         {used >= DEEP_LOAD ? `船装了 ${used} 份，吃水太深，进港多一关` : `这里水浅，装满 ${DEEP_LOAD} 份进港要多过一关`}，看{SHOALS[p].stats.map((s) => STAT_NAME[s]).join('和')}
                       </span>
                     )}
-                    <Worth game={game} port={p} cargo={cargo} />
+                    {p === 'C' && (game.damage > 0 || game.weak.length > 0) && <span className="xs-small xs-ok">靠岸免费修船，伤病全好</span>}
+                    <WorthSum game={game} port={p} cargo={cargo} />
                   </>
                 )}
-                <span className="xs-small xs-muted">{PORTS[p].note}</span>
               </button>
-              <GoodName name="这座城" open={about === p} onToggle={() => setAbout(about === p ? null : p)} />
-              {about === p && <GoodStory story={portStory(p, game.trip)} heads={PORT_HEADS} />}
+              <button type="button" className="xv-stop__more" aria-expanded={about === p} aria-label={`${PORTS[p].name}详情`} onClick={() => setAbout(about === p ? null : p)}>
+                {about === p ? '收起 ▴' : why ? '介绍 ▾' : '各货价钱、介绍 ▾'}
+              </button>
+              {about === p && (
+                <div className="xv-stop__body">
+                  {!why && <WorthList game={game} port={p} cargo={cargo} />}
+                  <span className="xs-small xs-muted">{PORTS[p].note}</span>
+                  <GoodStory story={portStory(p, game.trip)} heads={PORT_HEADS} />
+                </div>
+              )}
             </div>
           );
         })}

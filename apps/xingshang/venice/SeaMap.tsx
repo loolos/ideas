@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
 import seaData from './geo/sea.json';
-import { PORTS, PORT_IDS, ROUTES, routeKey, type PortId } from './data';
+import { PORTS, PORT_IDS, ROUTES, portEmoji, routeKey, type PortId } from './data';
 
 // Same projection as geo/make-sea.mjs: equirectangular, squeezed for latitude ~38°N.
 const K = 24;
@@ -53,13 +53,15 @@ interface Props {
   ship?: { at: [number, number]; facing: 1 | -1 };
   /** A small fixed map that lets the page scroll under the finger. */
   still?: boolean;
+  /** Which round it is, for ports that change. */
+  trip?: number;
   closed?: PortId[];
 }
 
 /** Zoom relative to the whole-sea view at which the ship is followed. */
 const FOLLOW = 1.9;
 
-export function SeaMap({ here, lanes, active, ship, still, closed = [] }: Props) {
+export function SeaMap({ here, lanes, active, ship, still, trip = 1, closed = [] }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const zb = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
@@ -152,7 +154,7 @@ export function SeaMap({ here, lanes, active, ship, still, closed = [] }: Props)
               <g key={p} transform={`translate(${x},${y}) scale(${1 / k})`} className={`xv-port${p === here ? ' xv-port--here' : ''}${closed.includes(p) ? ' xv-port--closed' : ''}`}>
                 <circle r={5.5} />
                 <text x={side === 'start' ? 10 : side === 'end' ? -10 : 0} y={side === 'middle' ? 20 : p === 'A' ? 15 : 4} textAnchor={side}>
-                  {PORTS[p].name}
+                  {portEmoji(p, trip)} {PORTS[p].name}
                 </text>
               </g>
             );
