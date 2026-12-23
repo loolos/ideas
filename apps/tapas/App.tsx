@@ -1,0 +1,482 @@
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { createStorage, usePersistentState } from '../../shared/storage';
+import { AppShell, Button } from '../../shared/ui';
+import { ArtDefs, DishArt, GuestArt, HeartIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { DISHES, isPair, partnersOf, TASTES, type DishId } from './dishes';
+import {
+  advance,
+  CELLS,
+  neighbours,
+  newGame,
+  ROUNDS,
+  serve,
+  SIZE,
+  starsFor,
+  STARS,
+  tableOf,
+  type Game,
+  type Serving,
+  type TrayDish,
+} from './engine';
+import { MenuPanel } from './Menu';
+import './tapas.css';
+
+const storage = createStorage('tapas');
+
+/** A finger covers the plate, so on touch screens the plate floats this far above it. */
+const LIFT = 38;
+/** Movement in px that turns a tap into a drag. */
+const DRAG_START = 6;
+
+interface Drag {
+  index: number;
+  x: number;
+  y: number;
+  lift: number;
+  moved: boolean;
+  startX: number;
+  startY: number;
+  over: number | null;
+}
+
+/** Puts a new dish on a cell (or back on the tray); a dish already there swaps places with it. */
+function moveDish(tray: TrayDish[], index: number, cell: number | null): TrayDish[] {
+  const from = tray[index].cell;
+  return tray.map((d, i) => {
+    if (i === index) return { ...d, cell };
+    return cell !== null && d.cell === cell ? { ...d, cell: from } : d;
+  });
+}
+
+/** How good each free cell is for a dish: 2 = one of the best, 1 = someone there loves it. */
+function rateCells(game: Game, tray: TrayDish[], index: number): number[] {
+  const others = tray.map((d, i) => (i === index ? { ...d, cell: null } : d));
+  const taken = tableOf(game, others);
+  const values = Array.from({ length: CELLS }, (_, cell) => {
+    if (game.guests[cell] || taken[cell]) return -1;
+    const s = serve(game.guests, tableOf(game, moveDish(others, index, cell)));
+    const fed = s.steps.reduce((n, step) => n + (step.kind === 'eat' ? step.bites.length + step.bites.reduce((h, b) => h + b.hearts, 0) : 0), 0);
+    return s.bills + s.tips + fed;
+  });
+  const best = Math.max(...values);
+  const taste = DISHES[tray[index].dish].taste;
+  return values.map((v, cell) => {
+    if (v < 0) return 0;
+    if (v === best) return 2;
+    return neighbours(cell).some((n) => game.guests[n]?.taste === taste) ? 1 : 0;
+  });
+}
+
+const stepTime = (serving: Serving, i: number) => {
+  const step = serving.steps[i];
+  if (!step) return 350;
+  return step.kind === 'pay' ? 620 : Math.max(200, 420 - serving.steps.length * 18);
+};
+
+export function App() {
+  const [game, setGame] = usePersistentState<Game>(storage, 'game-v2', newGame());
+  const [best, setBest] = usePersistentState(storage, 'best', 0);
+  const [pairSeen, setPairSeen] = usePersistentState(storage, 'pair-seen', false);
+  const [hints, setHints] = usePersistentState(storage, 'hints', true);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [looking, setLooking] = useState<DishId | null>(null);
+  const [menu, setMenu] = useState<{ dish: DishId | null } | null>(null);
+  const [playing, setPlaying] = useState<{ serving: Serving; at: number } | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const skipClick = useRef(false);
+
+  // --- What is on the table right now, including the dish being dragged ---
+  const dragging = drag?.moved ? drag : null;
+  const tray = dragging && dragging.over !== null ? moveDish(game.tray, dragging.index, dragging.over) : game.tray;
+  const table = tableOf(game, tray);
+  const preview = playing?.serving ?? serve(game.guests, table);
+  const activeIndex = playing ? null : (dragging?.index ?? selected);
+  const active = activeIndex === null ? null : game.tray[activeIndex];
+  const rating = active ? rateCells(game, game.tray, activeIndex!) : null;
+  const toPlace = game.tray.filter((d) => d.cell === null).length;
+  const income = game.bills + game.tips;
+
+  // --- Serving animation: steps are shown one by one, then the round moves on ---
+  const done = playing ? playing.serving.steps.slice(0, playing.at + 1) : [];
+  const current = playing ? playing.serving.steps[playing.at] : undefined;
+  const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : 0), 0);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      if (playing.at < playing.serving.steps.length) {
+        setPlaying({ ...playing, at: playing.at + 1 });
+        return;
+      }
+      const next = advance(game, playing.serving);
+      setGame(next);
+      if (next.over) setBest((b) => Math.max(b, next.bills + next.tips));
+      setPlaying(null);
+    }, stepTime(playing.serving, playing.at));
+    return () => clearTimeout(timer);
+  }, [playing, game, setGame, setBest]);
+
+  const startServing = () => {
+    if (preview.links.length) setPairSeen(true);
+    setSelected(null);
+    setLooking(null);
+    setPlaying({ serving: preview, at: 0 });
+  };
+
+  const restart = () => {
+    setPlaying(null);
+    setSelected(null);
+    setLooking(null);
+    setMenu(null);
+    setGame(newGame());
+  };
+
+  // --- Placing dishes: drag, or tap a dish and then a cell ---
+  const isFree = (cell: number) => !game.guests[cell] && !game.plates[cell];
+  const place = (index: number, cell: number | null) => setGame((g) => ({ ...g, tray: moveDish(g.tray, index, cell) }));
+
+  const dragProps = (index: number) => ({
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (playing || !e.isPrimary || e.button !== 0) return;
+      skipClick.current = false;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const lift = e.pointerType === 'mouse' ? 0 : LIFT;
+      setDrag({ index, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, lift, moved: false, over: null });
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (!drag || drag.index !== index) return;
+      const moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_START;
+      let over: number | null = null;
+      const box = boardRef.current?.getBoundingClientRect();
+      if (moved && box) {
+        const col = Math.floor(((e.clientX - box.left) / box.width) * SIZE);
+        const row = Math.floor(((e.clientY - drag.lift - box.top) / box.height) * SIZE);
+        const cell = row * SIZE + col;
+        if (col >= 0 && col < SIZE && row >= 0 && row < SIZE && isFree(cell)) over = cell;
+      }
+      if (moved && !drag.moved) {
+        setSelected(null);
+        setLooking(null);
+      }
+      setDrag({ ...drag, x: e.clientX, y: e.clientY, moved, over });
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      if (drag?.moved) {
+        // The click that follows a drag must not also count as a tap.
+        skipClick.current = true;
+        setTimeout(() => (skipClick.current = false), 60);
+        const box = boardRef.current?.getBoundingClientRect();
+        const outside = !box || e.clientY - drag.lift > box.bottom || e.clientY - drag.lift < box.top;
+        if (drag.over !== null) place(index, drag.over);
+        else if (outside) place(index, null);
+      }
+      setDrag(null);
+    },
+    onPointerCancel: () => setDrag(null),
+  });
+
+  const tapped = () => {
+    const skip = skipClick.current;
+    skipClick.current = false;
+    return skip || playing !== null;
+  };
+
+  const tapTray = (index: number) => {
+    if (tapped()) return;
+    setSelected(index);
+    setLooking(game.tray[index].dish);
+  };
+
+  const tapCell = (cell: number) => {
+    if (tapped()) return;
+    const here = game.tray.findIndex((d) => d.cell === cell);
+    if (selected !== null && isFree(cell) && here !== selected) {
+      const after = moveDish(game.tray, selected, cell);
+      const next = after.findIndex((d) => d.cell === null);
+      place(selected, cell);
+      setSelected(next < 0 ? null : next);
+      setLooking(next < 0 ? null : after[next].dish);
+    } else if (here >= 0) {
+      tapTray(here);
+    } else {
+      setSelected(null);
+      setLooking(game.plates[cell]?.dish ?? null);
+    }
+  };
+
+  // --- Rendering ---
+  const guestView = (cell: number) => {
+    const guest = game.guests[cell];
+    if (!guest) return null;
+    const steps = playing ? done : preview.steps;
+    let eaten = guest.eaten;
+    let hearts = guest.hearts;
+    let pay: { bill: number; tip: number } | null = null;
+    for (const s of steps) {
+      if (s.kind === 'eat') {
+        for (const b of s.bites) {
+          if (b.cell !== cell) continue;
+          eaten++;
+          hearts += b.hearts;
+        }
+      } else if (s.cell === cell) pay = s;
+    }
+    const mood: Mood = hearts === 0 ? 'waiting' : hearts / guest.need > 1 ? 'delighted' : 'pleased';
+    const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell) : undefined;
+    const paying = current?.kind === 'pay' && current.cell === cell;
+    const gone = playing !== null && pay !== null && !paying;
+    const loves = active !== null && DISHES[active.dish].taste === guest.taste;
+    const last = !game.over && guest.patience === 1 && eaten < guest.need;
+    const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
+    return (
+      <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
+        <GuestArt look={guest.look} mood={mood} />
+        <TasteIcon taste={guest.taste} />
+        <span className="tp-need">
+          {Array.from({ length: guest.need }, (_, i) => (
+            <i key={i} className={i < eaten ? 'tp-pip tp-pip--full' : 'tp-pip'} />
+          ))}
+        </span>
+        {last && !playing && <span className="tp-last">要走了</span>}
+        {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
+        {bite && bite.hearts > 0 && (
+          <span className="tp-float" key={`b${playing!.at}`}>
+            {Array.from({ length: bite.hearts }, (_, i) => (
+              <HeartIcon key={i} />
+            ))}
+          </span>
+        )}
+        {paying && pay && (
+          <span className="tp-float tp-float--pay">
+            <b>€{pay.bill}</b>
+            {pay.tip > 0 && <em>小费 +{pay.tip}</em>}
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const cells = Array.from({ length: CELLS }, (_, cell) => {
+    const guest = game.guests[cell];
+    const plate = game.plates[cell];
+    const mine = game.tray.findIndex((d) => d.cell === cell);
+    const ghost = dragging && dragging.over === cell ? game.tray[dragging.index] : null;
+    const reach = dragging?.over != null && neighbours(dragging.over).includes(cell);
+    const eating = current?.kind === 'eat' && current.cell === cell;
+    const cls = [
+      'tp-cell',
+      (cell + Math.floor(cell / SIZE)) % 2 && 'tp-cell--alt',
+      rating && rating[cell] === 2 && 'tp-cell--best',
+      rating && rating[cell] === 1 && 'tp-cell--good',
+      reach && 'tp-cell--reach',
+    ];
+    const label = guest
+      ? `顾客，爱吃${TASTES[guest.taste]}，要吃 ${guest.need} 道，已吃 ${guest.eaten} 道`
+      : plate
+        ? `${DISHES[plate.dish].zh}，还剩 ${plate.left} 轮`
+        : mine >= 0
+          ? DISHES[game.tray[mine].dish].zh
+          : `空位 ${cell + 1}`;
+    const shown = plate ?? (mine >= 0 ? game.tray[mine] : null);
+    const lifted = dragging !== null && mine === dragging.index;
+    return (
+      <button
+        key={cell}
+        type="button"
+        className={cls.filter(Boolean).join(' ')}
+        aria-label={label}
+        onClick={() => tapCell(cell)}
+        {...(mine >= 0 ? dragProps(mine) : {})}
+      >
+        {guestView(cell)}
+        {shown && (
+          <span
+            key={shown.id}
+            className={[
+              'tp-plate',
+              mine >= 0 && 'tp-plate--new',
+              mine >= 0 && mine === selected && 'tp-plate--picked',
+              lifted && 'tp-plate--lifted',
+              eating && 'tp-plate--eaten',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <DishArt id={shown.dish} />
+            {shown.left > 1 && <span className="tp-rounds">{shown.left}轮</span>}
+          </span>
+        )}
+        {ghost && mine !== dragging!.index && mine < 0 && (
+          <span className="tp-plate tp-plate--ghost">
+            <DishArt id={ghost.dish} />
+          </span>
+        )}
+      </button>
+    );
+  });
+
+  const links = preview.links.map(([a, b]) => {
+    const x = ((a % SIZE) + (b % SIZE) + 1) / 2 / SIZE;
+    const y = (Math.floor(a / SIZE) + Math.floor(b / SIZE) + 1) / 2 / SIZE;
+    return (
+      <span key={`${a}-${b}`} className="tp-link" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
+        <HeartIcon />
+      </span>
+    );
+  });
+
+  const known = [...game.plates, ...game.tray].flatMap((p) => (p ? [p.dish] : []));
+  const pairReady = known.some((a) => known.some((b) => isPair(a, b)));
+  const hint =
+    !hints || playing
+      ? null
+      : game.round === 0 && toPlace === game.tray.length
+        ? '把菜拖到顾客旁边，合口味的给小费'
+        : !pairReady || pairSeen
+          ? null
+          : '有绝配！两盘挨着放，旁边的顾客更开心';
+
+  const info = looking && !playing ? DISHES[looking] : null;
+  const dragged = dragging ? game.tray[dragging.index] : null;
+  const handHint = hints && game.round === 0 && toPlace === game.tray.length && !drag && selected === null && !playing && !menu;
+
+  return (
+    <AppShell
+      title="Tapas 小酒馆"
+      actions={
+        <button type="button" className="tp-icon-btn" aria-label="菜单和规则" onClick={() => setMenu({ dish: null })}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M12 6Q8 3.5 3 4.5V18.5Q8 17.5 12 20Q16 17.5 21 18.5V4.5Q16 3.5 12 6zM12 6V20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+        </button>
+      }
+    >
+      <ArtDefs />
+      <div className="tp">
+        <div className="tp-top">
+          <span className="tp-progress" role="img" aria-label={`第 ${game.round + 1} 轮，共 ${ROUNDS.length} 轮`}>
+            {ROUNDS.map((_, i) => (
+              <i key={i} className={i < game.round ? 'tp-dot tp-dot--past' : i === game.round ? 'tp-dot tp-dot--now' : 'tp-dot'} />
+            ))}
+          </span>
+          <output className="tp-income" key={earned}>
+            €{income + earned}
+          </output>
+        </div>
+
+        <div className="tp-board" ref={boardRef}>
+          {cells}
+          {links}
+          {current?.kind === 'pay' && current.chain > 1 && (
+            <span className="tp-chain" key={current.chain} style={{ '--n': Math.min(current.chain, 7) } as CSSProperties}>
+              连锁 ×{current.chain}
+            </span>
+          )}
+        </div>
+
+        <div className="tp-strip" aria-live="polite">
+          {info ? (
+            <>
+              <span className="tp-strip__name">
+                <b>{info.zh}</b>
+                <small lang="es">{info.es}</small>
+              </span>
+              <span className="tp-strip__pairs" role="img" aria-label={`绝配：${partnersOf(looking!).map((d) => DISHES[d].zh).join('、')}`}>
+                <HeartIcon />
+                {partnersOf(looking!).map((d) => (
+                  <DishArt key={d} id={d} />
+                ))}
+              </span>
+              <button type="button" className="tp-more" onClick={() => setMenu({ dish: looking })}>
+                介绍
+              </button>
+            </>
+          ) : (
+            hint && <span className="tp-hint">{hint}</span>
+          )}
+        </div>
+
+        <div className="tp-tray">
+          {game.tray.map((d, i) => {
+            const dish = DISHES[d.dish];
+            const partner = active !== null && active !== d && isPair(active.dish, d.dish);
+            const out = d.cell !== null || (dragging !== null && dragging.index === i);
+            const cls = ['tp-dish', out && 'tp-dish--out', selected === i && 'tp-dish--picked', partner && 'tp-dish--partner'];
+            return (
+              <button
+                key={d.id}
+                type="button"
+                className={cls.filter(Boolean).join(' ')}
+                aria-pressed={selected === i}
+                onClick={() => tapTray(i)}
+                {...dragProps(i)}
+              >
+                <span className="tp-dish__plate">
+                  <DishArt id={d.dish} />
+                  <TasteIcon taste={dish.taste} />
+                  {d.left > 1 && <span className="tp-rounds">{d.left}轮</span>}
+                </span>
+                <b>{dish.zh}</b>
+                <small lang="es">{dish.es}</small>
+                {handHint && i === 0 && (
+                  <svg className="tp-hand" viewBox="0 0 32 36" aria-hidden="true">
+                    <path d="M11 20V5q0-3 2.8-3T16.500 5v10l9 2q3.500 1 3 4.500L27 30q-1 4-5 4h-6q-3 0-5-2.500L4 23q-1.500-2.500.5-4t4.500.5z" fill="#fff" stroke="#3b2118" strokeWidth="2" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <button type="button" className="tp-serve" disabled={toPlace > 0 || playing !== null || game.over} onClick={startServing}>
+          {toPlace > 0 ? `还有 ${toPlace} 道菜` : '上菜'}
+          {toPlace === 0 && preview.chain > 0 && !playing && !game.over && <b>+€{preview.bills + preview.tips}</b>}
+        </button>
+      </div>
+
+      {dragging && dragged && (
+        <span className="tp-drag" style={{ left: dragging.x, top: dragging.y - dragging.lift }}>
+          <DishArt id={dragged.dish} />
+        </span>
+      )}
+
+      {menu && (
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} onRestart={restart} onClose={() => setMenu(null)} />
+      )}
+      {game.over && !menu && <Bill game={game} best={best} onAgain={restart} />}
+    </AppShell>
+  );
+}
+
+function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () => void }) {
+  const total = game.bills + game.tips;
+  const stars = starsFor(total);
+  const next = STARS[stars];
+  return (
+    <div className="tp-veil" role="dialog" aria-modal="true" aria-label="今晚的收入">
+      <div className="tp-bill">
+        <div className="tp-stars" role="img" aria-label={`${stars} 颗星`}>
+          {STARS.map((s, i) => (
+            <StarIcon key={s} on={i < stars} />
+          ))}
+        </div>
+        <strong className="tp-total">€{total}</strong>
+        <dl>
+          <dt>餐费</dt>
+          <dd>€{game.bills}</dd>
+          <dt>小费</dt>
+          <dd>€{game.tips}</dd>
+          <dt>吃饱的顾客</dt>
+          <dd>{game.happy} 位</dd>
+          <dt>最长连锁</dt>
+          <dd>×{game.bestChain}</dd>
+        </dl>
+        <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : ''}</p>
+        <Button variant="primary" className="tp-again" autoFocus onClick={onAgain}>
+          再来一局
+        </Button>
+      </div>
+    </div>
+  );
+}

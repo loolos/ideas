@@ -1,0 +1,78 @@
+import { useEffect } from 'react';
+import { Button } from '../../shared/ui';
+import { DishArt, TasteIcon } from './art';
+import { DISH_IDS, DISHES, partnersOf, type DishId } from './dishes';
+import { CHAIN_TIP, PATIENCE, PRICE_PER_DISH, TIP_PER_HEART } from './engine';
+
+interface Props {
+  /** Dish whose story is open from the start. */
+  open: DishId | null;
+  hints: boolean;
+  onHints: (on: boolean) => void;
+  onRestart: () => void;
+  onClose: () => void;
+}
+
+export function MenuPanel({ open, hints, onHints, onRestart, onClose }: Props) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="tp-veil" role="dialog" aria-modal="true" aria-label="菜单和规则" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="tp-menu">
+        <header>
+          <h2>菜单</h2>
+          <Button variant="ghost" autoFocus onClick={onClose}>
+            关闭
+          </Button>
+        </header>
+        <div className="tp-menu__list">
+          {(open ? [open, ...DISH_IDS.filter((d) => d !== open)] : DISH_IDS).map((id) => {
+            const dish = DISHES[id];
+            return (
+              <details key={id} open={id === open}>
+                <summary>
+                  <DishArt id={id} />
+                  <span>
+                    <b>{dish.zh}</b>
+                    <small lang="es">{dish.es}</small>
+                  </span>
+                  <TasteIcon taste={dish.taste} />
+                </summary>
+                <p>{dish.note}</p>
+                <p>
+                  产地：{dish.from}
+                  <br />
+                  绝配：{partnersOf(id).map((d) => DISHES[d].zh).join('、')}
+                  <br />
+                  在桌上留 {dish.rounds} 轮
+                </p>
+              </details>
+            );
+          })}
+          <details>
+            <summary>
+              <b>计分规则</b>
+            </summary>
+            <ul>
+              <li>菜喂饱上下左右的顾客，圆点是还要吃几道。</li>
+              <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
+              <li>合口味加一颗心，挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
+              <li>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</li>
+              <li>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。</li>
+            </ul>
+          </details>
+        </div>
+        <footer>
+          <label>
+            <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 显示提示
+          </label>
+          <Button onClick={onRestart}>重新开局</Button>
+        </footer>
+      </div>
+    </div>
+  );
+}

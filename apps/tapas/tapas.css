@@ -1,0 +1,900 @@
+/* This file loads only on the tapas page. The tavern is dark and warm in both system themes. */
+:root {
+  --ui-bg: #3b2118;
+  --ui-surface: #4a2a1e;
+  --ui-text: #fff3dc;
+  --ui-muted: #e3c39a;
+  --ui-border: #6d4433;
+  --ui-accent: #ffc94d;
+  --ui-accent-text: #3b2118;
+  --tp-red: #c8371f;
+  --tp-gold: #ffc94d;
+  color-scheme: dark;
+}
+
+body {
+  background: radial-gradient(circle at 50% 30%, #57321f, #2c1710 85%) fixed;
+}
+
+.ui-shell__bar {
+  padding-block: 4px;
+  padding-top: max(4px, env(safe-area-inset-top));
+}
+
+/* A band of blue and white tiles under the title bar. */
+.ui-shell__main {
+  position: relative;
+  padding: 22px 12px 10px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.ui-shell__main::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  background: repeating-conic-gradient(#f4e6c8 0 25%, #1f5c8a 0 50%) 0 0 / 14px 14px;
+  border-bottom: 2px solid #d9a441;
+}
+
+.tp-defs {
+  position: absolute;
+}
+
+/* The board takes the width of a phone, or less when the screen is short. */
+.tp {
+  /* Height of everything except the board. */
+  --rest: 389px;
+  --board: min(100vw - 24px, 440px, max(225px, 100dvh - var(--rest)));
+  width: var(--board);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tp button {
+  font: inherit;
+  color: inherit;
+}
+
+.tp-art,
+.tp-taste,
+.tp-heart {
+  display: block;
+  pointer-events: none;
+}
+
+.tp-art {
+  width: 100%;
+  height: 100%;
+}
+
+.tp-icon-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-accent);
+  cursor: pointer;
+}
+
+.tp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tp-progress {
+  display: flex;
+  gap: 5px;
+}
+
+.tp-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6d4433;
+}
+
+.tp-dot--past {
+  background: #c98d56;
+}
+
+.tp-dot--now {
+  background: var(--tp-gold);
+  box-shadow: 0 0 0 3px rgb(255 201 77 / 0.3);
+}
+
+.tp-income {
+  font-size: 1.7rem;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--tp-gold);
+  font-variant-numeric: tabular-nums;
+  transform-origin: right;
+  animation: tp-bump 0.3s ease-out;
+}
+
+/* --- Board --- */
+.tp-board {
+  position: relative;
+  width: var(--board);
+  height: var(--board);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+.tp-cell {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #dba56e, #c68a52) padding-box;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.tp-cell--alt {
+  background: linear-gradient(160deg, #cb925b, #b67b46) padding-box;
+}
+
+.tp-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tp-cell--good::after {
+  opacity: 0.35;
+  background: #ffe9a8;
+}
+
+.tp-cell--best::after {
+  opacity: 1;
+  background: rgb(255 226 130 / 0.5);
+  box-shadow: inset 0 0 0 3px #fff1b8, 0 0 16px 3px var(--tp-gold);
+  animation: tp-glow 1s ease-in-out infinite alternate;
+}
+
+.tp-cell--reach::after {
+  opacity: 1;
+  animation: none;
+  background: rgb(255 226 130 / 0.22);
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.tp-cell:focus-visible,
+.tp-dish:focus-visible,
+.tp-serve:focus-visible,
+.tp-more:focus-visible,
+.tp-icon-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+/* --- Guests --- */
+.tp-guest {
+  position: absolute;
+  inset: 0;
+  animation: tp-arrive 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+
+.tp-guest > .tp-art {
+  position: absolute;
+  inset: 3% 8% auto;
+  width: 84%;
+  height: 84%;
+}
+
+.tp-guest .tp-taste {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 42%;
+  height: 42%;
+  transition: transform 0.15s;
+}
+
+.tp-guest--loves .tp-taste {
+  transform: scale(1.25);
+}
+
+.tp-need {
+  position: absolute;
+  inset: auto 0 1px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.tp-pip {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #fff3dc;
+  background: #5a2f1e;
+  transition: background 0.15s;
+}
+
+.tp-pip--full {
+  background: #6fc04a;
+}
+
+.tp-pay,
+.tp-last,
+.tp-rounds {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.tp-pay {
+  background: var(--tp-gold);
+  color: #3b2118;
+}
+
+.tp-last {
+  background: var(--tp-red);
+  color: #fff;
+  font-size: 12px;
+}
+
+.tp-rounds {
+  background: #1f5c8a;
+  color: #fff;
+  font-size: 12px;
+}
+
+.tp-guest--eats > .tp-art {
+  animation: tp-chew 0.3s ease-in-out;
+}
+
+.tp-guest--pays {
+  z-index: 4;
+}
+
+.tp-guest--pays > .tp-art {
+  animation: tp-jump 0.6s ease-out;
+}
+
+.tp-guest--gone {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.7);
+  transition: 0.3s ease-in;
+}
+
+.tp-float {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  translate: -50% 0;
+  animation: tp-rise 0.6s ease-out both;
+  pointer-events: none;
+}
+
+.tp-float .tp-heart {
+  width: 24px;
+  height: 24px;
+}
+
+.tp-float--pay {
+  top: -6px;
+  flex-direction: column;
+  align-items: center;
+  font-size: 19px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #3b2118, 0 0 5px #3b2118, 0 1px 2px #3b2118;
+}
+
+.tp-float--pay em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--tp-gold);
+}
+
+/* --- Plates --- */
+.tp-plate {
+  position: absolute;
+  inset: 1px;
+  filter: drop-shadow(0 3px 3px rgb(50 20 5 / 0.45));
+}
+
+.tp-plate--new {
+  touch-action: none;
+  cursor: grab;
+  animation: tp-drop 0.22s ease-out;
+}
+
+.tp-cell:has(.tp-plate--new) {
+  touch-action: none;
+}
+
+.tp-plate--picked {
+  filter: drop-shadow(0 0 7px #fff);
+}
+
+.tp-plate--lifted {
+  opacity: 0.25;
+}
+
+.tp-plate--ghost {
+  opacity: 0.55;
+}
+
+.tp-plate--eaten {
+  animation: tp-chew 0.3s ease-in-out;
+}
+
+.tp-link {
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--tp-gold);
+  border: 2px solid #fff3dc;
+  box-shadow: 0 0 12px var(--tp-gold);
+  pointer-events: none;
+  animation: tp-pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-link .tp-heart {
+  width: 100%;
+  height: 100%;
+}
+
+.tp-chain {
+  position: absolute;
+  inset: 50% 0 auto;
+  z-index: 6;
+  text-align: center;
+  font-size: calc(24px + var(--n) * 4px);
+  line-height: 1;
+  margin-top: -0.5em;
+  font-weight: 900;
+  color: var(--tp-gold);
+  -webkit-text-stroke: 5px #7d1f10;
+  paint-order: stroke fill;
+  pointer-events: none;
+  animation: tp-pop 0.35s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+/* --- Dish strip and tray --- */
+.tp-strip {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tp-hint {
+  flex: 1;
+  text-align: center;
+  font-size: 15px;
+}
+
+.tp-strip__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.tp-strip__name b,
+.tp-strip__name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-strip__name small {
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+.tp-strip__pairs {
+  display: flex;
+  align-items: center;
+}
+
+.tp-strip__pairs .tp-heart {
+  width: 18px;
+  height: 18px;
+}
+
+.tp-strip__pairs .tp-art {
+  width: 34px;
+  height: 34px;
+}
+
+.tp-strip__pairs .tp-art + .tp-art {
+  margin-left: -8px;
+}
+
+.tp .tp-more {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  cursor: pointer;
+}
+
+.tp-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-content: center;
+  height: 137px;
+  padding: 6px;
+  border-radius: 16px;
+  background: #5a3324;
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.tp-tray:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 42%));
+}
+
+.tp-dish {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 0 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  line-height: 1.2;
+  touch-action: none;
+  cursor: grab;
+}
+
+.tp-dish b {
+  max-width: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.tp-dish small {
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--ui-muted);
+  text-wrap: balance;
+}
+
+.tp-dish__plate {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 3px 3px rgb(20 8 2 / 0.5));
+  transition: transform 0.15s;
+}
+
+.tp-dish__plate .tp-taste {
+  position: absolute;
+  left: -8px;
+  top: -2px;
+  width: 28px;
+  height: 28px;
+}
+
+.tp-dish--out .tp-dish__plate {
+  opacity: 0.25;
+}
+
+.tp-dish--picked {
+  background: rgb(255 243 220 / 0.14);
+}
+
+.tp-dish--picked .tp-dish__plate {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.tp-dish--partner .tp-dish__plate {
+  filter: drop-shadow(0 0 7px var(--tp-gold)) drop-shadow(0 0 3px var(--tp-gold));
+}
+
+.tp-hand {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  width: 38px;
+  height: 42px;
+  z-index: 7;
+  pointer-events: none;
+  animation: tp-hand 2s ease-in-out infinite;
+}
+
+.tp .tp-serve {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--tp-red);
+  box-shadow: 0 4px #7d1f10;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tp-serve b {
+  color: #ffe08a;
+}
+
+.tp-serve:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px #7d1f10;
+}
+
+.tp .tp-serve:disabled {
+  background: #6d4433;
+  box-shadow: 0 4px #4a2a1e;
+  color: var(--ui-muted);
+  font-weight: 400;
+  font-size: 16px;
+  cursor: default;
+}
+
+.tp-drag {
+  position: fixed;
+  z-index: 20;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 8px rgb(20 8 2 / 0.5));
+}
+
+/* --- Panels --- */
+.tp-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  background: rgb(25 10 4 / 0.7);
+}
+
+.tp-bill,
+.tp-menu {
+  width: 100%;
+  max-width: 380px;
+  border-radius: 18px;
+  background: #fff8ea;
+  color: #3b2118;
+  border-top: 8px solid #1f5c8a;
+}
+
+.tp-bill {
+  padding: 18px 26px 22px;
+  text-align: center;
+}
+
+.tp-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tp-star {
+  width: 58px;
+  height: 58px;
+  fill: #e6d6b8;
+}
+
+.tp-star--on {
+  fill: #f0ab1c;
+  stroke: #b87410;
+  animation: tp-pop 0.5s cubic-bezier(0.3, 1.8, 0.6, 1) backwards;
+}
+
+.tp-star:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.tp-star:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.tp-total {
+  font-size: 3rem;
+  line-height: 1.2;
+  color: var(--tp-red);
+}
+
+.tp-bill dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 12px 0;
+  border-block: 2px dashed #d8c4a0;
+  text-align: left;
+}
+
+.tp-bill dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tp-bill p {
+  margin: 0 0 14px;
+}
+
+.tp-again {
+  width: 100%;
+  min-height: 48px;
+}
+
+.tp-menu {
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tp-menu header,
+.tp-menu footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.tp-menu footer {
+  border-top: 1px solid #e0cfae;
+}
+
+.tp-menu footer label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.tp-menu h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.tp-menu .ui-btn {
+  color: #3b2118;
+  background: #f3e4c4;
+  border-color: #d8c4a0;
+}
+
+.tp-menu__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px;
+}
+
+.tp-menu details {
+  border-top: 1px solid #e0cfae;
+}
+
+.tp-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tp-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.tp-menu summary::after {
+  content: '›';
+  margin-left: auto;
+  font-size: 22px;
+  color: #a98b61;
+  transition: rotate 0.15s;
+}
+
+.tp-menu details[open] summary::after {
+  rotate: 90deg;
+}
+
+.tp-menu summary .tp-art {
+  flex: none;
+  width: 50px;
+  height: 50px;
+}
+
+.tp-menu summary .tp-taste {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.tp-menu summary span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.tp-menu summary small {
+  color: #8a6a45;
+}
+
+.tp-menu p,
+.tp-menu ul {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.tp-menu ul {
+  padding-left: 1.2em;
+}
+
+@keyframes tp-bump {
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes tp-glow {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@keyframes tp-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+}
+
+@keyframes tp-drop {
+  from {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes tp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes tp-chew {
+  50% {
+    transform: scale(1.12, 0.9);
+  }
+}
+
+@keyframes tp-jump {
+  30% {
+    transform: translateY(-16px) scale(1.12);
+  }
+  60% {
+    transform: translateY(0) scale(1.08, 0.94);
+  }
+}
+
+@keyframes tp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15);
+  }
+  to {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes tp-hand {
+  0%,
+  15% {
+    transform: translateY(0);
+  }
+  65%,
+  80% {
+    opacity: 1;
+    transform: translateY(-170px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-170px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp *,
+  .tp *::after,
+  .tp-veil * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .tp-hand {
+    display: none;
+  }
+}
+
+/* Small phones: smaller plates on the tray, so that everything still fits without scrolling. */
+@media (max-height: 680px) {
+  .ui-shell__main {
+    padding-top: 18px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  .tp {
+    --rest: 342px;
+    gap: 5px;
+  }
+
+  .tp-strip {
+    height: 40px;
+  }
+
+  .tp-tray {
+    height: 118px;
+    padding: 4px;
+  }
+
+  .tp-dish__plate {
+    width: 54px;
+    height: 54px;
+  }
+
+  .tp-top .tp-income {
+    font-size: 1.4rem;
+  }
+
+  .tp .tp-serve {
+    min-height: 46px;
+  }
+}
