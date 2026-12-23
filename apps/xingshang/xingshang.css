@@ -1623,3 +1623,9 @@ button {
 .xs-person__warn {
   padding: 0 10px 10px 64px;
 }
+.xs-watch__one {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}

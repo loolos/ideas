@@ -13,6 +13,7 @@ import {
   CITIES,
   EVENTS,
   GOOD,
+  GOODS,
   LEADER,
   MASTER,
   LEG_NAME,
@@ -25,6 +26,7 @@ import {
   LEVY,
   type Mode,
   TRIPS,
+  type BlockCategory,
   type GoodId,
   type PersonId,
 } from './data';
@@ -354,19 +356,34 @@ function PersonCard({
 /** A sound first team: in a headless run of trip 1 it earned near the most and was hit least. */
 const SUGGESTED: PersonId[] = ['camel', 'guard', 'guide'];
 
-/** What to expect on the coming trip and whether the people picked so far can block it. Stays in sight while the list scrolls. */
+const TROUBLES: BlockCategory[] = ['bandit', 'official', 'weather', 'disease'];
+
+/** The good that can settle this kind of trouble when nobody blocks it, bought in Chang'an if there is one, else for the way back. */
+function remedy(c: BlockCategory, trip: number): string | undefined {
+  const fits = GOODS.filter((x) => x.use === c && (x.fromTrip ?? 0) <= trip);
+  const out = fits.find((x) => x.from === 'changan');
+  if (out) return `可带${out.name}抵`;
+  return fits.length ? `回程可带${fits[0].name}抵` : undefined;
+}
+
+/** Every kind of trouble the people picked so far cannot block, the likely ones first. Stays in sight while the list scrolls. */
 function Watch({ game, trip, team }: { game: Game; trip: number; team: PersonId[] }) {
   const { expect } = situationOf(trip);
-  if (!expect.length) return null;
+  const likely = (c: BlockCategory) => expect.includes(c);
+  const open = TROUBLES.filter((c) => !team.some((p) => statsOf(game, p).blocks.includes(c))).sort((a, b) => Number(likely(b)) - Number(likely(a)));
   return (
     <div className="xs-watch xs-small" role="status">
-      <span>这趟多见</span>
-      {expect.map((c) => (
-        <Fragment key={c}>
-          <span className={`xs-chip xs-chip--${c}`}>{CATEGORY_NAME[c]}</span>
-          {team.some((p) => statsOf(game, p).blocks.some((b) => b === c)) ? <b className="xs-ok">✓ 有人挡</b> : <span className="xs-bad">还没人挡</span>}
-        </Fragment>
-      ))}
+      {open.length ? <b>没人挡</b> : <b className="xs-ok">✓ 四种灾都有人挡</b>}
+      {open.map((c) => {
+        const good = remedy(c, trip);
+        return (
+          <span key={c} className="xs-watch__one">
+            <span className={`xs-chip xs-chip--${c}`}>{CATEGORY_NAME[c]}</span>
+            {likely(c) && <b className="xs-bad">这趟多见</b>}
+            {good && <span className="xs-muted">{good}</span>}
+          </span>
+        );
+      })}
     </div>
   );
 }
