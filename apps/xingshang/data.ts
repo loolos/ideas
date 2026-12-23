@@ -611,7 +611,7 @@ export const EVENTS: EventCard[] = [
     why: '白苏伐认得沿途的寺院',
     text: '白苏伐带驼队住进一座他熟识的佛寺，僧人给伤者敷药，又给大家备好了干粮。',
     good: 'heal',
-    goodText: '受伤的人都好了，技能格补满',
+    goodText: '受伤的人都好了，每人补一半技能格',
     history: '西域佛寺常接待往来商旅，兼有驿站的功能。',
   },
   {
@@ -852,7 +852,7 @@ export const EVENTS: EventCard[] = [
     why: '白苏伐是龟兹人，家里供养过石窟',
     text: '白苏伐带驼队住进他家供养的石窟寺，僧人煎了药汤，还帮着补好了鞍子。',
     good: 'heal',
-    goodText: '受伤的人都好了，技能格补满',
+    goodText: '受伤的人都好了，每人补一半技能格',
     history: '白（帛）是龟兹王族之姓；克孜尔等石窟多由当地贵族供养。',
   },
   {
@@ -994,7 +994,7 @@ export const EVENTS: EventCard[] = [
     legs: [1, 2],
     text: '过所齐全，驿长让驼队在馆驿歇了两天，伤者也养好了。',
     good: 'heal',
-    goodText: '受伤的人都好了，技能格补满',
+    goodText: '受伤的人都好了，每人补一半技能格',
     history: '唐代大约三十里设一驿，持公验、过所的行人可以投宿。',
   },
   {
