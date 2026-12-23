@@ -107,6 +107,17 @@
   font-size: 0.9rem;
 }
 
+.xb-about summary {
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+.xb-about > p {
+  margin-bottom: 10px;
+}
+
 .xb-menu__row {
   display: flex;
   flex-wrap: wrap;
