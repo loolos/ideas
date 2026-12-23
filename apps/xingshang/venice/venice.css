@@ -390,6 +390,34 @@
   font-weight: 700;
   font-size: 14px;
 }
+.xv-berth__risks {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px 2px;
+  background: color-mix(in srgb, var(--xs-surface) 88%, transparent);
+  text-align: center;
+}
+.xv-risk {
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.xv-risk--safe {
+  color: var(--xs-ok);
+}
+.xv-risk--maybe {
+  color: var(--xv-warn);
+}
+.xv-risk--lost {
+  color: var(--xs-bad);
+}
+.xv-slot__guard b {
+  color: var(--xs-accent);
+}
 .xv-slot__guard {
   font-size: 12px;
   font-weight: 400;
@@ -474,6 +502,13 @@
 .xv-lit .xv-slot {
   border-color: var(--xs-accent);
   animation: xv-pulse 1.4s ease-in-out infinite;
+}
+.xv-lit--still .xv-slot {
+  border-color: var(--xs-line);
+  animation: none;
+}
+.xv-lit--still .xv-slot--on {
+  border-color: var(--xs-ok);
 }
 .xv-tip {
   display: flex;
