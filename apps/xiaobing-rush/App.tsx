@@ -5,10 +5,14 @@ import { Sfx } from './audio';
 import { World } from './engine';
 import { LEVELS, type Level } from './level';
 import { Renderer } from './render';
+import { nextTip, tipText, type TipId } from './tips';
 import './rush.css';
 
 const storage = createStorage('xiaobing-rush');
 const STEP = 1 / 60;
+/** Seconds a tip stays up, and the quiet time after the opening hint about steering. */
+const TIP_TIME = 4;
+const TIP_FROM = 3;
 /** One sound player for the whole page; it survives restarts. */
 const sfx = new Sfx();
 
@@ -119,7 +123,7 @@ function Menu({ best, onPick }: { best: number[]; onPick: (i: number) => void })
         <span className="xr-gate xr-gate--good">步兵 ×2</span>
         <span className="xr-gate xr-gate--good">弓兵 +4</span>
       </div>
-      <p className="xr-lead">带着一队小兵一路往前冲：点屏幕指挥走位，挑门加人，弓兵放箭，步兵拼刀，最后打倒敌将。</p>
+      <p className="xr-lead">点屏幕指挥走位，挑门加人，一路冲到敌将面前。</p>
       {LEVELS.map((level, i) => {
         // A level opens once the one before it has been won.
         const open = i === 0 || (best[i - 1] ?? 0) > 0;
@@ -142,7 +146,6 @@ function Menu({ best, onPick }: { best: number[]; onPick: (i: number) => void })
           </button>
         );
       })}
-      <p className="xr-muted xr-small">点一关开始。更多关卡以后再加。</p>
     </div>
   );
 }
@@ -153,13 +156,27 @@ function Intro({ level, onGo }: { level: Level; onGo: () => void }) {
       <p className="xr-muted">
         {level.year} · {level.name}
       </p>
-      {level.intro.map((p, i) => (
-        <p key={i}>{p}</p>
-      ))}
+      <p>{level.story}</p>
+      <p className="xr-goal">
+        <b>目标</b>：{level.goal}
+      </p>
       <Button variant="primary" className="xr-big" onClick={onGo}>
         开战
       </Button>
+      <Rules level={level} />
     </article>
+  );
+}
+
+/** The full rules, for those who want them: folded in the briefing and on the pause card. */
+function Rules({ level }: { level: Level }) {
+  return (
+    <details className="xr-rules">
+      <summary>玩法细则</summary>
+      {level.rules.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+    </details>
   );
 }
 
@@ -179,6 +196,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
   const pausedRef = useRef(paused);
   const finishRef = useRef(onFinish);
   const [result, setResult] = useState<Result | null>(null);
+  const [tip, setTip] = useState<TipId | null>(null);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -244,6 +262,8 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
     let last = performance.now();
     let acc = 0;
     let done = false;
+    const seen = new Set(storage.get<string[]>('tips', []));
+    let tipUntil = TIP_FROM;
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (t - last) / 1000);
@@ -258,6 +278,15 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
       for (const s of world.sounds) sfx.play(s);
       world.sounds.length = 0;
       view.draw(world, t / 1000);
+      if (world.time >= tipUntil) {
+        const id = world.status === 'playing' ? nextTip(world, seen) : null;
+        setTip(id);
+        if (id) {
+          seen.add(id);
+          storage.set('tips', [...seen]);
+          tipUntil = world.time + TIP_TIME;
+        }
+      }
       if (!done && world.status !== 'playing') {
         done = true;
         const r = { won: world.status === 'won', title: world.status === 'won' ? level.winTitle : '全军覆没', stars: world.stars(), left: world.soldiers.length, peak: world.peak };
@@ -283,6 +312,9 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
   return (
     <div className="xr-field" ref={boxRef}>
       <canvas ref={canvasRef} className="xr-canvas" aria-label="战场：点击或拖动指挥队伍" tabIndex={0} />
+      <div className="xr-tip" role="status">
+        {tip && !result && <span key={tip}>{tipText(tip)}</span>}
+      </div>
       {paused && !result && (
         <div className="xr-overlay">
           <div className="xr-card">
@@ -296,6 +328,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
             <Button variant="ghost" className="xr-big" onClick={onMenu}>
               回主菜单
             </Button>
+            <Rules level={level} />
           </div>
         </div>
       )}
