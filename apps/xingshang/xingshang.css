@@ -211,12 +211,33 @@ button {
   color: var(--xs-accent);
   font-weight: 600;
 }
-.xs-person__bio {
-  font-size: 13px;
-}
-.xs-person__meta {
-  font-size: 12px;
+/* Background and full rules, folded until someone wants them. */
+.xs-about {
+  font-size: 14px;
   color: var(--xs-muted);
+}
+.xs-about summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.xs-about summary::-webkit-details-marker {
+  display: none;
+}
+.xs-about summary::after {
+  content: '▾';
+}
+.xs-about[open] summary::after {
+  content: '▴';
+}
+.xs-about p {
+  margin: 0 0 8px;
+}
+.xs-about--card {
+  padding: 0 10px 0 64px;
+  margin-top: -8px;
 }
 .xs-check {
   flex: none;
