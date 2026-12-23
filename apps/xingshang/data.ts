@@ -60,6 +60,8 @@ export interface Upgrade {
   avoidPeril?: boolean;
   /** Good cards come this many times as often. */
   luck?: number;
+  /** Once per one-way journey, an unblocked card that would hurt people hurts nobody. */
+  warn?: boolean;
   /** Luxury goods catch half as many eyes. */
   escort?: boolean;
   /** Officials' money demands are halved. */
@@ -261,7 +263,7 @@ export const PEOPLE: Person[] = [
     joinTrip: 4,
     pitch: '在龟兹城外的马市上，一个葛逻禄射手拦住驼队：「路上的马贼我认得一半，草原上治病的偏方我也会几个。」',
     upgrades: [
-      [slot('archer-a'), { id: 'archer-b', name: '鸣镝', text: '每挡一次灾，得 30 银钱', loot: 30 }],
+      [slot('archer-a'), { id: 'archer-b', name: '鸣镝示警', text: '每个单程一次：没挡住的坏事要伤人时，他一支响箭报警，大家躲开，没人受伤', warn: true }],
       [slot('archer-c'), { id: 'archer-d', name: '追回', text: '每个单程第一次被盗匪抢走的货，他带人追回来', chase: true }],
       [
         { id: 'archer-e', name: '神射', text: '技能格 +2', slots: 2 },
