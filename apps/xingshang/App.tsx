@@ -379,8 +379,13 @@ function Watch({ game, trip, team }: { game: Game; trip: number; team: PersonId[
         return (
           <span key={c} className="xs-watch__one">
             <span className={`xs-chip xs-chip--${c}`}>{CATEGORY_NAME[c]}</span>
-            {likely(c) && <b className="xs-bad">这趟多见</b>}
-            {good && <span className="xs-muted">{good}</span>}
+            {(likely(c) || good) && (
+              <span className="xs-muted">
+                （{likely(c) && <b className="xs-bad">这趟多见</b>}
+                {likely(c) && good && '，'}
+                {good}）
+              </span>
+            )}
           </span>
         );
       })}
