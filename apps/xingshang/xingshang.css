@@ -1581,3 +1581,35 @@ button {
   outline: 3px solid var(--xs-accent);
   outline-offset: 1px;
 }
+
+/* Road cards: the outcome first, the story behind a button. */
+.xs-card__row {
+  display: flex;
+  gap: 8px;
+}
+.xs-card__row .xs-btn {
+  flex: 1;
+}
+.xs-card__row .xs-btn--primary {
+  flex: 2;
+}
+/* What to expect on the coming trip, above the button that ends the picking. */
+.xs-watch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  padding-bottom: 8px;
+}
+
+/* A tutorial step with one thing to tap: only that one calls. */
+.xs-lit--one .xv-hand:not(.xs-point),
+.xs-lit--one .xv-slot:not(.xs-point) {
+  border-color: var(--xs-line);
+  animation: none;
+}
+.xs-sticky:has(.xs-watch) {
+  background: var(--xs-bg);
+  border-top: 1px solid var(--xs-line);
+}

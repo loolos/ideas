@@ -84,7 +84,7 @@ import {
 } from './engine';
 import { legPoints, MapView } from './MapView';
 import { along } from './path';
-import { practiceOf, tripName, PRACTICE_STOCK } from './practice';
+import { goodsUseKnown, practiceOf, tripName, PRACTICE_STOCK } from './practice';
 import { GoodTile } from './GoodTile';
 import { Hold } from './Hold';
 import { useLoadTour } from './LoadTour';
@@ -252,7 +252,7 @@ function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; ha
           <button key={m} type="button" className="xs-btn xs-mode" onClick={() => onNew(m)}>
             <b>{MODES[m].name}</b>
             <span className="xs-small xs-muted">
-              {MODES[m].text}本钱 {MODES[m].start}。
+              {MODES[m].text}{MODES[m].practice ? '自己上路时，' : ''}本钱 {MODES[m].start}。
             </span>
           </button>
         ))}
@@ -268,6 +268,7 @@ function PersonCard({
   onToggle,
   disabled,
   extra,
+  tag,
 }: {
   game: Game;
   id: PersonId;
@@ -275,6 +276,7 @@ function PersonCard({
   onToggle: () => void;
   disabled?: boolean;
   extra?: ReactNode;
+  tag?: string;
 }) {
   const p = PERSON[id];
   const l = game.level[id];
@@ -288,6 +290,7 @@ function PersonCard({
           <span className="xs-person__name">
             {p.name} <span className="xs-muted">{p.role}</span>
             <span className="xs-lv">{l} 级</span>
+            {tag && <span className="xs-chip xs-chip--good">{tag}</span>}
           </span>
           {st.blocks.length > 0 && (
             <span className="xs-attr">
@@ -303,7 +306,7 @@ function PersonCard({
             <span className="xs-attr">
               <span className="xs-attr__k">技能格</span>
               <Slots game={{ ...game, charges: {} }} id={id} />
-              <span className="xs-muted">{slots(game, id)} 格</span>
+              <span className="xs-muted">能挡 {slots(game, id)} 次</span>
             </span>
           )}
           {p.perk && (
@@ -341,6 +344,26 @@ function PersonCard({
   );
 }
 
+/** A sound first team: in a headless run of trip 1 it earned near the most and was hit least. */
+const SUGGESTED: PersonId[] = ['camel', 'guard', 'guide'];
+
+/** What to expect on the coming trip and whether the people picked so far can block it. Stays in sight while the list scrolls. */
+function Watch({ game, trip, team }: { game: Game; trip: number; team: PersonId[] }) {
+  const { expect } = situationOf(trip);
+  if (!expect.length) return null;
+  return (
+    <div className="xs-watch xs-small" role="status">
+      <span>这趟多见</span>
+      {expect.map((c) => (
+        <Fragment key={c}>
+          <span className={`xs-chip xs-chip--${c}`}>{CATEGORY_NAME[c]}</span>
+          {team.some((p) => statsOf(game, p).blocks.some((b) => b === c)) ? <b className="xs-ok">✓ 有人挡</b> : <span className="xs-bad">还没人挡</span>}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
 function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => void }) {
   const [team, setTeamState] = useState<PersonId[]>([]);
   const guide = useGuides(storage, DRAFT_GUIDES);
@@ -350,6 +373,9 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
       {guide.node}
       <h2>挑 3 位伙伴</h2>
       <SituationBox trip={1} />
+      <p className="xs-note">
+        拿不准就选标「推荐」的三位：挡天气、挡盗匪，还能多装货。
+      </p>
       <details className="xs-about">
         <summary>技能格和受伤的规则</summary>
         <p>
@@ -359,10 +385,11 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
       </details>
       <div className="xs-list">
         {PEOPLE.filter((p) => met(game, p.id)).map((p) => (
-          <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} />
+          <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} tag={SUGGESTED.includes(p.id) ? '推荐' : undefined} />
         ))}
       </div>
       <div className="xs-sticky">
+        <Watch game={game} trip={1} team={team} />
         <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== 3} onClick={() => onDone(team)}>
           {team.length === 3 ? '就是他们了，去装货' : `已选 ${team.length}/3`}
         </button>
@@ -374,8 +401,11 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
 function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) => void; onBack?: () => void; onSkip?: () => void }) {
   const [cargo, setCargo] = useState<Partial<Record<GoodId, number>>>({});
   const tribute = tributeLoads(game);
-  const guide = useGuides(storage, loadGuides(game, { team: game.trip < 1 && game.dir === 'out' && game.team.length > 0, lux: luxOpen(game), fresh: game.trip >= 6, tribute: tribute > 0 }));
+  const useKnown = goodsUseKnown(game);
+  const useful = useKnown ? goodsHere(game).find((x) => x.use) : undefined;
+  const guide = useGuides(storage, loadGuides(game, { use: useful?.use && CATEGORY_NAME[useful.use], team: game.trip < 1 && game.dir === 'out' && game.team.length > 0, lux: luxOpen(game), fresh: game.trip >= 6, tribute: tribute > 0 }));
   const [story, setStory] = useState<GoodId | null>(null);
+  const [skipping, setSkipping] = useState(false);
   const cap = capacity(game) - tribute;
   const goods = goodsHere(game);
   const used = loadCount(cargo);
@@ -406,9 +436,25 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
       )}
       {lesson && game.dir === 'out' && <SituationBox trip={game.trip} />}
       {onSkip && (
-        <button type="button" className="xs-btn xs-back" onClick={onSkip}>
+        <button type="button" className="xs-btn xs-back" onClick={() => setSkipping(true)}>
           跳过学艺，直接接手驼队
         </button>
+      )}
+      {skipping && onSkip && (
+        <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-skip-title">
+          <div className="xs-modal__box">
+            <h3 id="xs-skip-title">跳过学艺？</h3>
+            <p className="xs-guide-body">
+              现在的 {game.money} 银钱是师傅的，不带走。接手驼队时，你有自己的本钱 {modeOf(game).start}。
+            </p>
+            <button type="button" className="xs-btn xs-btn--primary" onClick={() => setSkipping(false)}>
+              接着学
+            </button>
+            <button type="button" className="xs-btn" onClick={onSkip}>
+              跳过
+            </button>
+          </div>
+        </div>
       )}
       {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
       {tribute > 0 && (
@@ -477,11 +523,11 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
               open={story === x.id}
               onToggle={() => setStory(story === x.id ? null : x.id)}
               chips={
-                (x.lux || x.use || x.fragile || x.buddhist || x.horse) && (
+                (x.lux || (x.use && useKnown) || x.fragile || x.buddhist || x.horse) && (
                   <>
                     {x.lux && <span className="xs-chip xs-chip--lux">招眼</span>}
                     {x.fragile && <span className="xs-chip xs-chip--lux">易碎</span>}
-                    {x.use && <span className={`xs-chip xs-chip--${x.use}`}>可抵{CATEGORY_NAME[x.use]}</span>}
+                    {x.use && useKnown && <span className={`xs-chip xs-chip--${x.use}`}>可抵{CATEGORY_NAME[x.use]}</span>}
                     {x.buddhist && <span className="xs-chip xs-chip--good">佛教徒加价</span>}
                     {x.horse && <span className="xs-chip xs-chip--good">不占驮位</span>}
                   </>
@@ -494,10 +540,10 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
               }
               more={
                 <>
-                  <div className="xs-muted xs-small">{x.note}</div>
-                  {x.use && <div className="xs-small xs-ok">用途：{x.useText}</div>}
+                  {x.use && useKnown && <div className="xs-ok">用途：{x.useText}</div>}
                   {x.special && <div className="xs-small xs-ok">特点：{x.special}</div>}
                   {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
+                  <div className="xs-muted xs-small">{x.note}</div>
                   <GoodStory story={STORIES[x.id]} />
                 </>
               }
@@ -530,13 +576,13 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
       <div className="xs-sticky">
         <button
           type="button"
-          className="xs-btn xs-btn--primary xs-next"
+          className={used || horses ? 'xs-btn xs-btn--primary xs-next' : 'xs-btn'}
           onClick={() => {
             const clean = Object.fromEntries(Object.entries(cargo).filter(([, v]) => v)) as Game['cargo'];
-            onDone({ ...game, cargo: clean, money: left });
+            onDone({ ...game, cargo: clean, money: left, purse: game.money });
           }}
         >
-          {used || horses ? `装 ${used} 驮${horses ? `、带 ${horses} 匹马` : ''}出发` : '空驮出发'}
+          {used || horses ? `装 ${used} 驮${horses ? `、带 ${horses} 匹马` : ''}出发` : '不带货，空驮出发'}
         </button>
       </div>
     </div>
@@ -558,7 +604,11 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   const [showLog, setShowLog] = useState(false);
   const [joined, setJoined] = useState<PersonId | null>(null);
   const now = r.cards[card];
-  const guide = useGuides(storage, travelGuides({ card: !!now && !now.offer && !now.recruit && game.team.length > 0, offer: !!now?.offer, recruit: !!now?.recruit }));
+  // Once the card on which goods settled the trouble has been read, say what happened.
+  const last = r.cards[card - 1];
+  const saved = last?.blockedBy === 'goods' ? EVENTS.find((e) => e.id === last.card) : undefined;
+  const [tale, setTale] = usePersistentState(storage, 'card-tale-v1', false);
+  const guide = useGuides(storage, travelGuides({ card: !!now && !now.offer && !now.recruit && game.team.length > 0, offer: !!now?.offer, recruit: !!now?.recruit, use: saved && CATEGORY_NAME[saved.cat] }));
   const paused = showLog || guide.open;
   const done = useRef(false);
 
@@ -711,7 +761,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
           </div>
         )}
         {ev && show && !show.offer && !show.recruit && (
-          <button type="button" className={`xs-card xs-card--${show.tone} xs-next`} onClick={() => setCard((c) => c + 1)}>
+          <div className={`xs-card xs-card--${show.tone}`}>
             <span className="xs-card__head">
               <span className={`xs-chip xs-chip--${ev.cat}`}>{CATEGORY_NAME[ev.cat]}</span>
               <b>{ev.name}</b>
@@ -728,14 +778,25 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                 <span>{ev.why}</span>
               </span>
             )}
-            <span className="xs-card__text">{ev.text}</span>
             <span className="xs-card__result">
               {show.blockedBy && show.blockedBy !== 'convoy' && show.blockedBy !== 'goods' && <Portrait id={show.blockedBy} size={28} />}
               <span>{show.outcome}</span>
             </span>
-            <span className="xs-card__hist">史实：{ev.history}</span>
-            {!auto && <span className="xs-card__next">点一下继续 ▸</span>}
-          </button>
+            {tale && (
+              <>
+                <span className="xs-card__text">{ev.text}</span>
+                <span className="xs-card__hist">史实：{ev.history}</span>
+              </>
+            )}
+            <span className="xs-card__row">
+              <button type="button" className="xs-btn" aria-expanded={tale} onClick={() => setTale((v) => !v)}>
+                {tale ? '收起故事 ▴' : '故事 ▾'}
+              </button>
+              <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => setCard((c) => c + 1)}>
+                继续 ▸
+              </button>
+            </span>
+          </div>
         )}
         {showLog && (
           <div className="xs-logsheet" role="dialog" aria-label="路上日志">
@@ -762,8 +823,8 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
   );
 }
 
-function TripLog({ entries }: { entries: LogEntry[] }) {
-  if (!entries.length) return <p className="xs-muted xs-small">还没有遇到什么事。</p>;
+function TripLog({ entries, done }: { entries: LogEntry[]; done?: boolean }) {
+  if (!entries.length) return <p className="xs-muted xs-small">{done ? '一路平安，什么事也没有。' : '还没有遇到什么事。'}</p>;
   const groups: { key: string; title: string; items: LogEntry[] }[] = [];
   for (const e of entries) {
     const key = `${e.from}-${e.to}`;
@@ -834,7 +895,7 @@ function TeamBrief({ game }: { game: Game }) {
   const out = game.dir === 'out';
   return (
     <div className="xs-brief">
-      <span className="xs-small xs-muted">{out ? '队伍状态 · 技能格全满' : '队伍状态 · 伤已养好，技能格补回一格'}</span>
+      <span className="xs-small xs-muted">{out ? '队伍 · 都歇好了' : '队伍 · 伤已养好，各多挡 1 次'}</span>
       <div className="xs-brief__row">
         {game.team.map((p) => {
           const sick = !act.includes(p);
@@ -844,7 +905,11 @@ function TeamBrief({ game }: { game: Game }) {
               <span className="xs-small">
                 {PERSON[p].name}
                 <br />
-                {sick ? <span className="xs-bad">病倒离队</span> : slots(game, p) ? <Slots game={game} id={p} full={out} /> : <span className="xs-muted">驮位 +{statsOf(game, p).cargo}</span>}
+                {sick ? <span className="xs-bad">病倒离队</span> : slots(game, p) ? (
+                  <>
+                    <Slots game={game} id={p} full={out} /> <span className="xs-muted">还能挡 {out ? slots(game, p) : chargesLeft(game, p)} 次</span>
+                  </>
+                ) : <span className="xs-muted">驮位 +{statsOf(game, p).cargo}</span>}
               </span>
             </span>
           );
@@ -913,12 +978,13 @@ function SituationBox({ trip }: { trip: number }) {
       <div>{s.text}</div>
       {s.expect.length > 0 && (
         <div className="xs-situ__expect">
-          {lesson ? '会碰上：' : '这一趟多见：'}
+          {lesson ? '会碰上：' : '多见：'}
           {s.expect.map((c) => (
             <span key={c} className={`xs-chip xs-chip--${c}`}>
               {CATEGORY_NAME[c]}
             </span>
           ))}
+          {!lesson && <span className="xs-small xs-muted">别的灾也会来</span>}
           {s.fine ? <span className="xs-small">官府罚钱每次多 {s.fine}</span> : null}
         </div>
       )}
@@ -950,6 +1016,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   const last = sale.city === 0 && game.trip >= TRIPS;
   const purse = game.money + sale.total + (sale.city === 0 ? shopIncome(game) : 0);
   const mine = handover(game, purse);
+  const gain = game.purse === undefined ? undefined : game.money + sale.total - game.purse;
   return (
     <div className="xs-page">
       {guide.node}
@@ -959,7 +1026,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
       <p className="xs-muted">{city.note}</p>
       <details className="xs-logbox" open>
         <summary>这一程的路上（{(game.log ?? []).filter((e) => e.card).length} 件事）</summary>
-        <TripLog entries={game.log ?? []} />
+        <TripLog entries={game.log ?? []} done />
       </details>
       <div className="xs-market">
         <b>行情：{market.name}</b>
@@ -1010,6 +1077,11 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
         <span>
           卖得 <b>{sale.total}</b>
         </span>
+        {gain !== undefined && (
+          <span className={gain >= 0 ? 'xs-ok' : 'xs-bad'}>
+            这一程{gain >= 0 ? '净赚' : '净亏'} <b>{Math.abs(gain)}</b>
+          </span>
+        )}
         <span>
           现有银钱 <b>{purse}</b>
         </span>
@@ -1195,6 +1267,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               id={p.id}
               picked={team.includes(p.id)}
               onToggle={() => toggle(p.id)}
+              tag={game.trip < 1 && SUGGESTED.includes(p.id) ? '推荐' : undefined}
               disabled={unavailable(g).includes(p.id)}
               extra={
                 <div className="xs-up">
@@ -1220,6 +1293,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
         })}
       </div>
       <div className="xs-sticky">
+        <Watch game={g} trip={game.trip + 1} team={team} />
         <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== size || (needLevy && !g.levy)} onClick={() => onDone(g, team)}>
           {needLevy && !g.levy ? '先回应安西的征调' : team.length === size ? `第 ${game.trip + 1} 趟，去装货` : team.length > size ? `多了 ${team.length - size} 人，只能带 ${size} 个` : `已选 ${team.length}/${size}`}
         </button>

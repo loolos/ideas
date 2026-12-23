@@ -137,6 +137,8 @@ export interface Game {
   /** City index 0..6 where the caravan stands. */
   pos: number;
   money: number;
+  /** Money before buying the goods of this one-way journey, to tell its profit. */
+  purse?: number;
   cargo: Cargo;
   team: PersonId[];
   level: Record<PersonId, number>;
@@ -549,7 +551,12 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       stats.lootBy = { ...stats.lootBy, [who]: (stats.lootBy?.[who] ?? 0) + loot };
     }
     const lootText = loot ? `，缴获 ${loot} 银钱` : '';
-    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了${lootText}（技能格还剩 ${left} 格）`, tone: 'ok' };
+    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了${lootText}（${left ? `还能挡 ${left} 次` : '技能格用完了'}）`, tone: 'ok' };
+  }
+  // On the way with the master the lesson about goods never fails: he has some himself.
+  if (cat === 'disease' && practiceOf(g.trip) && !(Object.keys(g.cargo) as GoodId[]).some((k) => GOOD[k].use === cat && (g.cargo[k] ?? 0) > 0)) {
+    stats.blocked++;
+    return { card: card.id, blockedBy: 'goods', outcome: '师傅匀出自己的一包麝香，躲过了', tone: 'ok' };
   }
   // Nobody could block it: spend one load of a good that serves against this kind, if any.
   const spare = (Object.keys(g.cargo) as GoodId[]).find((k) => GOOD[k].use === cat && (g.cargo[k] ?? 0) > 0);

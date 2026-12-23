@@ -11,7 +11,7 @@ import { PortraitArt } from './Portrait';
 const DRAFT: Guide = {
   id: 'draft',
   title: '挑伙伴',
-  body: '每个人能挡的灾不同，挡一次用掉一格技能。看看上面的时局，挑对得上的人。',
+  body: '每个人能挡的灾不同，挡一次用掉一格技能。看看这趟多见什么灾，挑对得上的人。',
   more: (
     <>
         <li>
@@ -47,7 +47,7 @@ const teamGuide = (game: Game): Guide => ({
               </span>
               <span>
                 {PERSON[p].name}：
-                <b className="xs-ok">{s.blocks.length ? `挡${s.blocks.map((b) => CATEGORY_NAME[b]).join('、')} ${slots(game, p)} 次` : `多装 ${s.cargo} 驮货`}</b>
+                <b className="xs-ok">{s.blocks.length ? `挡${s.blocks.map((b) => CATEGORY_NAME[b]).join('、')} ${slots(game, p)} 次${PERSON[p].perk ? `，${PERSON[p].perk}` : ''}` : `多装 ${s.cargo} 驮货`}</b>
               </span>
             </span>
           );
@@ -58,7 +58,15 @@ const teamGuide = (game: Game): Guide => ({
   ),
 });
 
-export const loadGuides = (game: Game, at: { team: boolean; lux: boolean; fresh: boolean; tribute: boolean }): Guide[] => [
+/** What the label 可抵… on a good means. Pops up right after goods first save the day, or else where the label is first seen. */
+const goodsUse = (kind: string, when: boolean): Guide => ({
+  id: 'goods-use',
+  title: '货物也能挡灾',
+  when,
+  body: `没人能挡时，会自动用掉 1 驮对口的货。货上写着「可抵${kind}」，就是能挡${kind}。`,
+});
+
+export const loadGuides = (game: Game, at: { team: boolean; use?: string; lux: boolean; fresh: boolean; tribute: boolean }): Guide[] => [
   { ...teamGuide(game), when: at.team },
   {
     id: 'load-tap',
@@ -85,6 +93,7 @@ export const loadGuides = (game: Game, at: { team: boolean; lux: boolean; fresh:
       </>
     ),
   },
+  goodsUse(at.use ?? '', !!at.use),
   { id: 'load-lux', title: '名贵货上市了', when: at.lux, body: '名贵货赚得多，但带得越多，越容易招来盗匪和官府。混在普通货里少带些。' },
   { id: 'load-new', title: '又有新货上市', when: at.fresh, body: '新货各有脾气：瓷器易碎，马不占驮位但怕天气。先点「介绍」看看。' },
   {
@@ -95,7 +104,9 @@ export const loadGuides = (game: Game, at: { team: boolean; lux: boolean; fresh:
   },
 ];
 
-export const travelGuides = (at: { card: boolean; offer: boolean; recruit: boolean }): Guide[] => [
+/** `use`: the kind of trouble that goods have just settled. */
+export const travelGuides = (at: { card: boolean; offer: boolean; recruit: boolean; use?: string }): Guide[] => [
+  goodsUse(at.use ?? '', !!at.use),
   {
     id: 'travel',
     title: '在路上',
