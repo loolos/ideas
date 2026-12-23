@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
 import { assign, draftTest, expBonus, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
@@ -55,6 +55,7 @@ const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
   {
     id: 'v-posts',
     title: '怎么派岗',
+    inPlace: true,
     body: (
       <>
         <li>
@@ -159,6 +160,19 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const draft = draftTest(game, game.to!, plan(game).used);
   const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
 
+  // The first time, light up one part of the screen after another: a person, a post, the forecast.
+  const [placed, setPlaced] = useState<Post | null>(null);
+  const step = guide.tour !== 'v-posts' ? 0 : placed ? 3 : sel ? 2 : 1;
+  const tip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (step) tip.current?.scrollIntoView({ block: 'center' });
+  }, [step]);
+  const lit = (at: number, cls: string) => (step === at ? `${cls} xv-lit` : cls);
+  const doneTour = (off = false) => {
+    guide.finish('v-posts', off);
+    setPlaced(null);
+  };
+
   const tapHand = (c: CrewId) => {
     if (mustRest(game, c)) {
       setSel(null);
@@ -174,6 +188,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       if (!posts) return setHint(`最多派 ${max} 个人上岗，先撤下一个。`);
       onChange({ ...game, posts });
       setSel(null);
+      if (step) setPlaced(p);
       return setHint('');
     }
     if (holder) {
@@ -189,6 +204,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   return (
     <div className="xs-page xv-posts">
       {guide.node}
+      {step > 0 && <div className="xv-scrim" aria-hidden />}
       <div className="xv-head">
         <button type="button" className="xs-btn xs-btn--small" onClick={onBack}>
           ← 换目的地
@@ -197,13 +213,26 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           {PORTS[game.at].name} → {PORTS[game.to!].name}
         </b>
       </div>
-      <div className="xv-fores" aria-label="海况预报">
+      <div className={lit(3, 'xv-fores')} aria-label="海况预报">
         {list.map((f, i) => (
           <ForecastChip key={i} game={game} f={f} />
         ))}
         {draft && <DraftChip d={draft} />}
       </div>
-      <div className="xv-deck">
+      {placed && step === 3 && (
+        <div ref={tip} className="xv-tip" role="status">
+          <span>
+            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，{STAT_NAME[KIND_STAT[placed]]}合计 {total(game, placed, { ...game.posts, [placed]: undefined })} → <b>{total(game, placed)}</b>。绿色稳过，黄色看运气，红色挡不住。
+            {n < max && `还能再派 ${max - n} 个人。`}
+          </span>
+          <span className="xv-tip__row">
+            <button type="button" className="xs-btn xs-btn--primary" onClick={() => doneTour()}>
+              知道了
+            </button>
+          </span>
+        </div>
+      )}
+      <div className={lit(2, 'xv-deck')}>
         <svg className="xv-hull" viewBox="0 0 320 170" preserveAspectRatio="none" aria-hidden>
           <path className="xv-hull__sail" d="M150,2 Q250,40 158,84 L96,84 Q140,46 150,2 Z" />
           <path className="xv-hull__mast" d="M150,0 h5 v100 h-5 Z" />
@@ -239,10 +268,35 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         </div>
       </div>
       {about && <PostAbout game={game} post={about} />}
-      <p className="xv-hint xs-small" role="status">
-        {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : '全船能力相加。遇到岗位防的风险，在岗的人能力×2。')}
-      </p>
-      <div className="xv-crew">
+      {step === 1 || step === 2 ? (
+        <div ref={tip} className="xv-tip" role="status">
+          <span>
+            {step === 1 ? (
+              <>
+                <b>① 先点一个人</b> ▾ {open.map((p) => `${KIND_NAME[p.id]}看${STAT_NAME[p.stat]}`).join('，')}。
+              </>
+            ) : (
+              <>
+                <b>② 再点一个岗位</b> ▴ 遇到这个岗位防的风险，{CREW[sel!].name}的能力×2。
+              </>
+            )}
+            {hint && <span className="xs-bad"> {hint}</span>}
+          </span>
+          <span className="xv-tip__row">
+            <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour()}>
+              跳过
+            </button>
+            <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour(true)}>
+              不再显示任何教程
+            </button>
+          </span>
+        </div>
+      ) : (
+        <p className="xv-hint xs-small" role="status">
+          {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : '全船能力相加。遇到岗位防的风险，在岗的人能力×2。')}
+        </p>
+      )}
+      <div className={lit(1, 'xv-crew')}>
         {game.team.map((c, i) => {
           const post = postOf(game.posts, c);
           const weak = game.weak.includes(c);

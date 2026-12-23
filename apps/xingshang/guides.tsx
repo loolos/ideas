@@ -23,21 +23,25 @@ export interface Guide {
   body: ReactNode;
   /** Leave out a tutorial whose subject is not on the screen yet. */
   when?: boolean;
+  /** Taught on the screen itself the first time (see `tour`); the pop-up is only for asking again. */
+  inPlace?: boolean;
 }
 
 /**
  * Tutorials of one screen. Each pops up once, the first time its subject is there, one after another.
  * Render `node`, and hold any clock on the screen while `open`.
+ * `tour` is the id of an `inPlace` tutorial that is due: the screen walks through it and calls `finish`.
  */
 export function useGuides(storage: AppStorage, list: Guide[]) {
   const [state, setState] = useState(() => read(storage));
   const [asked, setAsked] = useState<string | null>(null);
   const [tick, setTick] = useState(false);
-  const guide = list.find((g) => g.id === asked) ?? (state.off ? undefined : list.find((g) => g.when !== false && !state.seen.includes(g.id)));
-  const close = () => {
+  const due = state.off ? undefined : list.find((g) => g.when !== false && !state.seen.includes(g.id));
+  const guide = list.find((g) => g.id === asked) ?? (due?.inPlace ? undefined : due);
+  const finish = (id: string, off = false) => {
     // Read again: another screen may have written since this one opened.
     const now = read(storage);
-    const next = { off: now.off || tick, seen: [...new Set([...now.seen, guide!.id])] };
+    const next = { off: now.off || off, seen: [...new Set([...now.seen, id])] };
     storage.set(KEY, next);
     setState(next);
     setAsked(null);
@@ -54,13 +58,13 @@ export function useGuides(storage: AppStorage, list: Guide[]) {
             以后不再显示任何教程
           </label>
         )}
-        <button type="button" className="xs-btn xs-btn--primary" onClick={close}>
+        <button type="button" className="xs-btn xs-btn--primary" onClick={() => finish(guide.id, tick)}>
           知道了
         </button>
       </div>
     </div>
   );
-  return { open: !!guide, node, show: setAsked };
+  return { open: !!guide, node, show: setAsked, tour: !guide && due?.inPlace ? due.id : null, finish };
 }
 
 /** On the cover: turn the tutorials off, or back on from the start. */
