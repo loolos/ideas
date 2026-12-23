@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
-import { assign, draftTest, expBonus, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { assign, draftTest, expBonus, harderKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides, type Guide } from '../guides';
 import { POST_HEADS, POST_STORIES } from './stories';
@@ -9,7 +9,7 @@ import { CrewAbout } from './CrewAbout';
 import { Face, StatLine } from './parts';
 
 const MARK = { safe: '✓', maybe: '?', lost: '✕' } as const;
-const LOOK = { safe: '稳过', maybe: '看运气', lost: '挡不住' } as const;
+const LOOK = { safe: '稳过', maybe: '看运气', lost: '过不了' } as const;
 
 /** Something aboard that settles this kind of trouble whatever the total. */
 const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? '有老师给的药' : f.kind === 'scr' && game.letter ? '有港务官的信' : undefined);
@@ -25,15 +25,14 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
     );
   }
   const look = outlook(game, f);
-  const [lo, hi] = range(game, f);
-  const free = freePass(game, f);
   return (
     <div className={`xv-fore xv-fore--${look}`}>
       <span className="xv-fore__kind">
         {KIND_NAME[f.kind]} · {LOOK[look]}
+        {harderKinds(game, game.to!).includes(f.kind) && <span className="xv-hard">困难</span>}
       </span>
       <span className="xv-fore__need">
-        {free ?? <>{STAT_NAME[KIND_STAT[f.kind]]} <b>{total(game, f.kind)}</b> / {lo}–{hi}</>}
+        {freePass(game, f) ?? `看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能加倍`}
       </span>
     </div>
   );
@@ -42,32 +41,22 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
 /** A forecast as one line right under the post that guards against it. */
 function PostRisk({ game, f }: { game: Game; f: Forecast }) {
   const look = outlook(game, f);
-  const [lo, hi] = range(game, f);
-  const free = freePass(game, f);
   return (
     <span className={`xv-risk xv-risk--${look}`}>
-      <span role="img" aria-label={LOOK[look]}>
-        {MARK[look]}
-      </span>{' '}
-      {free ?? (
-        <>
-          <b>{total(game, f.kind)}</b>/{lo}–{hi}
-        </>
-      )}
+      <span aria-hidden>{MARK[look]}</span> {LOOK[look]}
     </span>
   );
 }
 
 /** The shallow-harbour test a heavy ship faces at the end of the trip. */
-function DraftChip({ d }: { d: Draft }) {
+function DraftChip({ d, load }: { d: Draft; load: number }) {
+  // Below DEEP_LOAD there is no test at all.
+  const less = Math.min(Math.ceil((d.range[1] - d.total) / DEEP_STEP), load - DEEP_LOAD + 1);
   return (
     <div className={`xv-fore xv-fore--wide xv-fore--${d.look}`}>
       <span className="xv-fore__kind">进港吃水 · {LOOK[d.look]}</span>
       <span className="xv-fore__need">
-        {d.shoal.stats.map((s) => STAT_NAME[s]).join('+')} <b>{d.total}</b> / {d.range[0]}–{d.range[1]}
-      </span>
-      <span className="xv-fore__need">
-        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${STAT_NAME[s]}×2`).join('，')}。少装 1 份，难度 −{DEEP_STEP}
+        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${STAT_NAME[s]}×2`).join('，')}。{d.look !== 'safe' && `少装 ${less} 份就稳过。`}
       </span>
     </div>
   );
@@ -82,16 +71,13 @@ const postsGuides = (game: Game, base: number, draft: boolean): Guide[] => [
     body: (
       <>
         <li>
-          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行。水手长下面的「{base}/12–14」是说，全船体力合计 {base}，难度在 12 到 14 之间。合计够了就挡住。
+          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 过不了。换人时马上会变。标「困难」的风险，这趟比平时难挡。
         </li>
         <li>
           <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
         </li>
         <li>
           <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
-        </li>
-        <li>
-          <b>看记号</b>：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 挡不住。换人时马上会变。
         </li>
         <li>
           <b>试一试</b>：卢卡体力 {game.stats.luka.body}，让他当水手长，体力合计就从 {base} 变成 {total(game, 'bos', { bos: 'luka' })}。
@@ -181,6 +167,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const n = Object.keys(game.posts).length;
   const list = voyageCards(game, game.to!);
   // What no open post guards against, or nobody knows yet, stays above the ship.
+  const hard = harderKinds(game, game.to!);
   const loose = list.filter((f) => f.hidden || !open.some((p) => p.id === f.kind));
   const draft = draftTest(game, game.to!, plan(game).used);
   const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
@@ -243,13 +230,13 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           {loose.map((f, i) => (
             <ForecastChip key={i} game={game} f={f} />
           ))}
-          {draft && <DraftChip d={draft} />}
+          {draft && <DraftChip d={draft} load={plan(game).used} />}
         </div>
       )}
       {placed && step === 3 && (
         <div ref={tip} className="xv-tip" role="status">
           <span>
-            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，{STAT_NAME[KIND_STAT[placed]]}合计 {total(game, placed, { ...game.posts, [placed]: undefined })} → <b>{total(game, placed)}</b>。✓ 稳过，? 看运气，✕ 挡不住。
+            <b>{CREW[game.posts[placed]!].name}</b>当{POSTS.find((p) => p.id === placed)!.name}，遇到{KIND_NAME[placed]}，{STAT_NAME[KIND_STAT[placed]]}×2。下面写着这趟的结果：✓ 稳过，? 看运气，✕ 过不了。
             {n < max && `还能再派 ${max - n} 个人。`}
           </span>
           <span className="xv-tip__row">
@@ -272,12 +259,13 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
             const risks = list.filter((f) => !f.hidden && f.kind === p.id);
             return (
               <div key={p.id} className="xv-berth">
-                <button type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${c ? CREW[c].name : '空着'}`}>
+                <button type="button" className={c ? 'xv-slot xv-slot--on' : sel ? 'xv-slot xv-slot--ready' : 'xv-slot'} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${hard.includes(p.id) ? '这趟困难，' : ''}${c ? CREW[c].name : '空着'}`}>
                   <span className="xv-slot__name">
                     {p.name}
                   </span>
                   <span className="xv-slot__guard">
                     靠<b>{STAT_NAME[p.stat]}</b>防{KIND_NAME[p.id]}
+                    {hard.includes(p.id) && <span className="xv-hard">困难</span>}
                   </span>
                   <span className="xv-slot__who">
                     {c ? (

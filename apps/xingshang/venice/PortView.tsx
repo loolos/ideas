@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, RISKY_EASE, RISKY_STEP, ROUGH_PAY, ROUGH_UP, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, riskyNeed, voyageCards, roughAt, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, type Cargo, type Game,
 } from './engine';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -27,7 +27,7 @@ export function EraBox({ game }: { game: Game }) {
       <div className="xs-ok">{e.tip}</div>
       {rough.length > 0 && (
         <div className="xs-bad">
-          险路：{rough.map((p) => `去${PORTS[p].name}，${roughAt(game, p)!.kinds.map((k) => KIND_NAME[k]).join('、')}难度 +${ROUGH_UP}`).join('；')}。那里卖价 +{ROUGH_PAY * 100}%
+          险路：{rough.map((p) => `去${PORTS[p].name}，${roughAt(game, p)!.kinds.map((k) => KIND_NAME[k]).join('、')}困难`).join('；')}。那里卖价 +{ROUGH_PAY * 100}%
         </div>
       )}
       <div className="xs-small xs-muted">史实：{e.history}</div>
@@ -70,7 +70,6 @@ function Quotes({ game, good }: { game: Game; good: GoodId }) {
 function RiskyLine({ good, n, named }: { good: GoodId; n: number; named?: boolean }) {
   const x = GOODS[good].risky;
   if (!x) return null;
-  const need = riskyNeed(good, Math.max(1, n));
   return (
     <div className="xs-small">
       {named && (
@@ -79,11 +78,9 @@ function RiskyLine({ good, n, named }: { good: GoodId; n: number; named?: boolea
         </b>
       )}
       <span className="xs-bad">
-        多一件{KIND_NAME[x.kind]}（{need - 2}–{need + 2}），没挡住全丢。
+        多一件{KIND_NAME[x.kind]}，带得越多越难挡，没挡住全丢。
       </span>
-      <span className="xs-ok">
-        {KIND_NAME[x.ease]}难度 −{RISKY_EASE}
-      </span>
+      <span className="xs-ok">{KIND_NAME[x.ease]}容易些</span>
     </div>
   );
 }
@@ -96,7 +93,7 @@ function RiskyMore({ good }: { good: GoodId }) {
     <div className="xs-story">
       <p>
         <b>带在船上</b>
-        {x.why}每多带 1 份，这件{KIND_NAME[x.kind]}难度 +{RISKY_STEP}。
+        {x.why}
       </p>
     </div>
   );
@@ -384,7 +381,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                         <span>
                           <b>险路</b> {danger.why}
                         </span>
-                        <span className="xs-bad">{danger.kinds.map((k) => KIND_NAME[k]).join('、')}难度 +{ROUGH_UP}，其他照常</span>
+                        <span className="xs-bad">{danger.kinds.map((k) => KIND_NAME[k]).join('、')}困难，其他照常</span>
                         <span className="xs-ok">到那里所有卖价 +{ROUGH_PAY * 100}%</span>
                       </span>
                     )}

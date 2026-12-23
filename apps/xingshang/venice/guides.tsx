@@ -1,5 +1,5 @@
 import type { Guide } from '../guides';
-import { REFIT_ROOM, REPAIR_COST, RISKY_EASE, RISKY_STEP, ROUGH_PAY, ROUGH_UP } from './data';
+import { REFIT_ROOM, REPAIR_COST, ROUGH_PAY } from './data';
 
 /** Tutorials of the port page. */
 export const portGuides = (yard: boolean, hurt: boolean, risky: boolean): Guide[] => [
@@ -72,10 +72,10 @@ export const portGuides = (yard: boolean, hurt: boolean, risky: boolean): Guide[
           <b>多一件麻烦</b>：船上有险货，路上就多一件写明的风险，去哪里都躲不开。没挡住，这种货全没了。
         </li>
         <li>
-          <b>带几份</b>：每多带 1 份，那件风险难度 +{RISKY_STEP}。没有合适的人上岗，就少带一两份。
+          <b>带几份</b>：带得越多，那件风险越难挡。没有合适的人上岗，就少带一两份。
         </li>
         <li>
-          <b>也有用处</b>：每种险货会让另一种风险难度 −{RISKY_EASE}。去海盗多的地方，不妨带上盔甲刀剑。
+          <b>也有用处</b>：每种险货会让另一种风险容易些。去海盗多的地方，不妨带上盔甲刀剑。
         </li>
         <li>
           <b>卖掉就没事</b>：带到下一站卖光，后面的路就不受影响。
@@ -129,7 +129,7 @@ export const chooseGuides = (news: boolean, rough: boolean): Guide[] => [
     body: (
       <>
         <li>
-          <b>险路</b>：时局会让一两条航线变险，写明的那种风险难度 +{ROUGH_UP}，而且一定会碰到。敢去的船少，到那里所有卖价 +{ROUGH_PAY * 100}%。
+          <b>险路</b>：时局会让一两条航线变险，写着「困难」的那种风险更难挡，而且一定会碰到。敢去的船少，到那里所有卖价 +{ROUGH_PAY * 100}%。
         </li>
         <li>
           <b>怎么选</b>：对应岗位有合适的人，走险路更赚。那个人病了或要歇，就走平常的路。
@@ -149,7 +149,7 @@ export const SEA_GUIDE: Guide = {
   body: (
     <>
       <li>
-        <b>逐张翻开</b>：预报里的事会一件件发生。这时才知道实际难度，合计够了就挡住。
+        <b>逐张翻开</b>：预报里的事会一件件发生。稳过的一定挡得住，看运气的这时才见分晓。
       </li>
       <li>
         <b>没挡住</b>：不同的风险后果不同，可能丢货、罚钱、船破损，或者有人病倒。

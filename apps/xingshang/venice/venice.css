@@ -415,6 +415,20 @@
 .xv-risk--lost {
   color: var(--xs-bad);
 }
+.xv-hard {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #a3452c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.xv-slot__guard .xv-hard {
+  display: table;
+  margin: 1px auto 0;
+}
 .xv-slot__guard b {
   color: var(--xs-accent);
 }
