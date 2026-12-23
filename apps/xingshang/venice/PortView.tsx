@@ -4,6 +4,7 @@ import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, 
 import {
   adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, type Cargo, type Game,
 } from './engine';
+import { Units } from '../Units';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { chooseGuides, portGuides } from './guides';
@@ -31,20 +32,6 @@ export function EraBox({ game }: { game: Game }) {
         </div>
       )}
       <div className="xs-small xs-muted">史实：{e.history}</div>
-    </div>
-  );
-}
-
-function Stepper({ label, n, less, more, onStep }: { label: string; n: number; less: boolean; more: boolean; onStep: (d: number) => void }) {
-  return (
-    <div className="xs-stepper">
-      <button type="button" aria-label={`少${label}`} disabled={!less} onClick={() => onStep(-1)}>
-        −
-      </button>
-      <span>{n}</span>
-      <button type="button" aria-label={`多${label}`} disabled={!more} onClick={() => onStep(1)}>
-        +
-      </button>
     </div>
   );
 }
@@ -112,6 +99,15 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
   const held = GOOD_IDS.filter((k) => game.cargo[k]);
   const step = (what: 'sell' | 'buy' | 'repair' | 'refit', d: number, good?: GoodId) => onChange(adjust(game, what, d, good));
   const can = (what: 'sell' | 'buy' | 'repair' | 'refit', d: number, good?: GoodId) => adjust(game, what, d, good) !== game;
+  /** How many more steps in this direction the stock, purse and hold allow. */
+  const room = (what: 'sell' | 'buy' | 'repair', d: 1 | -1, good?: GoodId) => {
+    let g = game;
+    for (let i = 0; ; i++) {
+      const next = adjust(g, what, d, good);
+      if (next === g) return i;
+      g = next;
+    }
+  };
   const sellAll = () => {
     let g = game;
     for (const k of held) for (let i = g.sell[k] ?? 0; i < (game.cargo[k] ?? 0); i++) g = adjust(g, 'sell', 1, k);
@@ -154,7 +150,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
           </div>
           <p className="xs-small xs-muted">每多卖一份，这种货在这里就便宜一截。不卖的留在舱里，带去别处。</p>
           <div className="xs-list">
-            {held.map((k) => {
+            {held.map((k, i) => {
               const n = game.sell[k] ?? 0;
               const have = game.cargo[k] ?? 0;
               const price = sellPrice(game, k, n);
@@ -162,7 +158,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                 <div key={k} className="xs-good">
                   <div className="xs-good__text">
                     <div className="xs-good__name">
-                      {name(k)} <span className="xs-muted">舱里 {have} 份</span>
+                      {name(k)}
                     </div>
                     <div className="xs-small">
                       {!price ? '产地不收这种货' : n < have ? <>下一份卖 <b className="xs-ok">{price}</b></> : '全卖了'}
@@ -171,7 +167,12 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                     {!onSale(game).includes(k) && <RiskyLine good={k} n={have - n} />}
                     <Quotes game={game} good={k} />
                   </div>
-                  <Stepper label={`卖一份${GOODS[k].name}`} n={n} less={n > 0 && can('sell', -1, k)} more={price > 0 && can('sell', 1, k)} onStep={(d) => step('sell', d, k)} />
+                  <Units
+                    emoji={GOODS[k].emoji}
+                    from={{ name: '船上', n: have - n, act: `卖一份${GOODS[k].name}`, free: price > 0 ? room('sell', 1, k) : 0 }}
+                    to={{ name: '卖掉', n, act: `留下一份${GOODS[k].name}`, free: room('sell', -1, k), empty: !price ? '这里不收' : !i ? '点上面的货，卖一份' : undefined }}
+                    onMove={(d) => step('sell', d, k)}
+                  />
                   {story === k && <RiskyMore good={k} />}
                   {story === k && <GoodStory story={STORIES[k]} />}
                 </div>
@@ -183,7 +184,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
 
       <h3>买货</h3>
       <div className="xs-list">
-        {onSale(game).map((k) => {
+        {onSale(game).map((k, i) => {
           const n = game.buy[k] ?? 0;
           return (
             <div key={k} className="xs-good">
@@ -195,7 +196,12 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                 <RiskyLine good={k} n={p.cargo[k] ?? 0} />
                 <Quotes game={game} good={k} />
               </div>
-              <Stepper label={`买一份${GOODS[k].name}`} n={n} less={n > 0 && can('buy', -1, k)} more={can('buy', 1, k)} onStep={(d) => step('buy', d, k)} />
+              <Units
+                emoji={GOODS[k].emoji}
+                from={{ name: '岸上', n: maxBuy(game, k) - n, act: `买一份${GOODS[k].name}`, free: room('buy', 1, k), empty: '买完了' }}
+                to={{ name: '装船', n, act: `退掉一份${GOODS[k].name}`, free: room('buy', -1, k), empty: room('buy', 1, k) ? (!i ? '点上面的货，装一份' : undefined) : p.used >= p.cap ? '货舱满了' : '钱不够' }}
+                onMove={(d) => step('buy', d, k)}
+              />
               {story === k && <RiskyMore good={k} />}
                   {story === k && <GoodStory story={STORIES[k]} />}
             </div>
@@ -212,7 +218,12 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
             </div>
             <div className="xs-small">每处占 1 份货舱，修一处 {REPAIR_COST}。坎迪亚免费修。</div>
           </div>
-          <Stepper label="修一处" n={game.repair} less={can('repair', -1)} more={can('repair', 1)} onStep={(d) => step('repair', d)} />
+          <Units
+            emoji="🔨"
+            from={{ name: '破损', n: game.damage - game.repair, act: '修一处', free: room('repair', 1) }}
+            to={{ name: '修好', n: game.repair, act: '少修一处', free: room('repair', -1), empty: room('repair', 1) ? '点上面，修一处' : '钱不够' }}
+            onMove={(d) => step('repair', d)}
+          />
         </div>
       )}
       {job && (
