@@ -58,9 +58,9 @@ export function MenuPanel({ open, hints, onHints, onRestart, onClose }: Props) {
               <b>计分规则</b>
             </summary>
             <ul>
-              <li>菜喂饱上下左右的顾客，圆点是还要吃几道。</li>
+              <li>菜喂饱上下左右的顾客，叉子是要吃几口才饱，吃一口亮一个。</li>
               <li>每人每轮从一盘里最多吃一份，吃饱就停。先吃爱吃的和绝配的。</li>
-              <li>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。</li>
+              <li>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。新顾客喜欢坐在没人吃的菜旁边。</li>
               <li>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</li>
               <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
               <li>合口味加一颗心，挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>

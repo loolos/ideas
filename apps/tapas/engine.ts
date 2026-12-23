@@ -16,6 +16,8 @@ export const ROUNDS: ReadonlyArray<{ guests: number; dishes: number }> = [
   { guests: 7, dishes: 3 },
 ];
 
+/** Share of new guests who sit next to an unattended plate when there is one. */
+export const NEAR_FOOD = 0.8;
 /** From this round on (0-based), some guests want several different tastes. */
 export const LIST_FROM = 4;
 /** Rounds a guest waits before leaving hungry (without paying). */
@@ -27,7 +29,7 @@ export const TIP_PER_HEART = 3;
 /** Extra tip for the nth guest satisfied by the same serving. */
 export const CHAIN_TIP = 2;
 /** Total income for one, two and three stars. */
-export const STARS = [140, 210, 270] as const;
+export const STARS = [150, 225, 290] as const;
 
 export interface Guest {
   id: number;
@@ -188,6 +190,7 @@ function canSit(guests: Game['guests'], cell: number): boolean {
 function deal(game: Game, rng: Rng): Game {
   const plan = ROUNDS[game.round];
   const guests = [...game.guests];
+  const idle = (cell: number) => game.plates[cell] && !neighbours(cell).some((n) => guests[n]);
   let nextId = game.nextId;
   for (;;) {
     const free = guests.flatMap((g, i) => (g || game.plates[i] ? [] : [i]));
@@ -197,7 +200,9 @@ function deal(game: Game, rng: Rng): Game {
     if (!seats.length) break;
     const list = game.round >= LIST_FROM && rng() < 0.5;
     const wants = list ? shuffled(TASTE_IDS, rng).slice(0, rng() < 0.3 ? 3 : 2) : [pick(TASTE_IDS, rng)];
-    guests[pick(seats, rng)] = {
+    // New guests like to sit next to food nobody is eating, so leftovers find a taker.
+    const nearFood = seats.filter((c) => neighbours(c).some((n) => idle(n)));
+    guests[pick(nearFood.length && rng() < NEAR_FOOD ? nearFood : seats, rng)] = {
       id: nextId,
       wants,
       list,
