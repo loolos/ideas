@@ -585,7 +585,7 @@ export function sail(g0: Game): Voyage {
       case 'africa':
         navExtra = 2;
         g.later.push({ who: 'joao', stat: 'mind' });
-        return push({ ...base, outcome: '这趟暗礁难度 +2。吵完和好，到港后若昂知识 +1' });
+        return push({ ...base, outcome: '这趟暗礁更难。吵完和好，到港后若昂知识 +1' });
       case 'herbs':
         ill.forEach((c) => down.delete(c));
         ill.clear();
