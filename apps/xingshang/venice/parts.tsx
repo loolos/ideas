@@ -1,3 +1,4 @@
+import { PortraitArt } from '../Portrait';
 import { CREW, GOODS, KIND_NAME, PORTS, ROUGH_UP, STATS, STAT_NAME, type CrewId, type Kind, type Stat } from './data';
 import type { Game, Note } from './engine';
 import type { News } from './news';
@@ -6,8 +7,8 @@ export function Face({ id, size = 40, badge }: { id: CrewId; size?: number; badg
   const p = CREW[id];
   return (
     <span className="xs-member__face">
-      <span className="xs-face" style={{ width: size, height: size, background: p.color, fontSize: size * 0.45 }} aria-hidden>
-        {p.glyph}
+      <span className="xs-face" style={{ width: size, height: size, background: p.color }} aria-hidden>
+        <PortraitArt who={id} />
       </span>
       {badge && <span className="xs-badge xs-badge--hurt">{badge}</span>}
     </span>
@@ -20,10 +21,10 @@ export const KindChip = ({ kind }: { kind: Kind }) => <span className={`xs-chip 
 export function NewsBox({ news }: { news: News }) {
   const pc = (m: number) => `${m > 1 ? '+' : '−'}${Math.abs(Math.round((m - 1) * 100))}%`;
   const fx: { text: string; good: boolean }[] = [];
-  if (news.sell) fx.push({ text: `${GOODS[news.sell[0]].name}卖价 ${pc(news.sell[1])}`, good: news.sell[1] > 1 });
-  if (news.buy) fx.push({ text: `${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, good: news.buy[1] < 1 });
+  if (news.sell) fx.push({ text: `${GOODS[news.sell[0]].emoji} ${GOODS[news.sell[0]].name}卖价 ${pc(news.sell[1])}`, good: news.sell[1] > 1 });
+  if (news.buy) fx.push({ text: `${GOODS[news.buy[0]].emoji} ${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, good: news.buy[1] < 1 });
   if (news.all) fx.push({ text: news.all > 1 ? `所有卖价 ${pc(news.all)}` : `关税加重，所有卖价 ${pc(news.all)}`, good: news.all > 1 });
-  if (news.rare) fx.push({ text: `珍稀货：${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, good: true });
+  if (news.rare) fx.push({ text: `珍稀货：${GOODS[news.rare].emoji} ${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, good: true });
   if (news.risk) fx.push({ text: `去的路上多一张${KIND_NAME[news.risk]}，难度 +${ROUGH_UP}`, good: false });
   return (
     <span className="xv-news">

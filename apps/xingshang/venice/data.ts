@@ -105,6 +105,7 @@ export const KINDS: Kind[] = ['nav', 'bos', 'gun', 'scr', 'doc', 'calm'];
 
 export interface Port {
   id: PortId;
+  emoji: string;
   name: string;
   lon: number;
   lat: number;
@@ -112,16 +113,20 @@ export interface Port {
   note: string;
 }
 export const PORTS: Record<PortId, Port> = {
-  V: { id: 'V', name: '威尼斯', lon: 12.35, lat: 45.43, goods: ['cloth', 'copper'], note: '母港，香料和生丝的大买家' },
-  C: { id: 'C', name: '坎迪亚', lon: 25.13, lat: 35.33, goods: ['wine', 'cheese'], note: '克里特岛上的威尼斯属地，靠岸免费修船，伤病全好' },
-  A: { id: 'A', name: '亚历山大港', lon: 29.9, lat: 31.18, goods: ['pepper', 'incense'], note: '香料最便宜，海关也最难缠' },
-  K: { id: 'K', name: '君士坦丁堡', lon: 28.98, lat: 41.03, goods: ['silk', 'fur'], note: '丝和毛皮的集散地，沿途海盗多' },
-  T: { id: 'T', name: '突尼斯', lon: 10.2, lat: 36.8, goods: ['gold', 'leather'], note: '沙漠商队把金砂带到这里' },
+  V: { id: 'V', emoji: '🛶', name: '威尼斯', lon: 12.35, lat: 45.43, goods: ['cloth', 'copper'], note: '母港，香料和生丝的大买家' },
+  C: { id: 'C', emoji: '🏰', name: '坎迪亚', lon: 25.13, lat: 35.33, goods: ['wine', 'cheese'], note: '克里特岛上的威尼斯属地，靠岸免费修船，伤病全好' },
+  A: { id: 'A', emoji: '🌴', name: '亚历山大港', lon: 29.9, lat: 31.18, goods: ['pepper', 'incense'], note: '香料最便宜，海关也最难缠' },
+  K: { id: 'K', emoji: '⛪', name: '君士坦丁堡', lon: 28.98, lat: 41.03, goods: ['silk', 'fur'], note: '丝和毛皮的集散地，沿途海盗多' },
+  T: { id: 'T', emoji: '🐪', name: '突尼斯', lon: 10.2, lat: 36.8, goods: ['gold', 'leather'], note: '沙漠商队把金砂带到这里' },
 };
+/** The great church of Constantinople becomes a mosque after the city falls. */
+export const portEmoji = (p: PortId, trip: number) => (p === 'K' && trip > 6 ? '🕌' : PORTS[p].emoji);
 export const PORT_IDS: PortId[] = ['V', 'C', 'A', 'K', 'T'];
 
 export interface Good {
   id: GoodId;
+  /** Shown before the name wherever goods are listed. */
+  emoji: string;
   name: string;
   from: PortId;
   buy: number;
@@ -146,39 +151,39 @@ export const RISKY_STEP = 2;
 /** Risky goods come in small lots. */
 export const MAX_RISKY = 3;
 export const GOODS: Record<GoodId, Good> = {
-  cloth: { id: 'cloth', name: '呢绒', from: 'V', buy: 40, sell: { C: 62, A: 70, K: 60, T: 76 } },
-  copper: { id: 'copper', name: '铜锭', from: 'V', buy: 70, sell: { C: 96, A: 112, K: 110, T: 112 } },
-  wine: { id: 'wine', name: '甜酒', from: 'C', buy: 30, sell: { V: 62, A: 56, K: 72, T: 60 } },
-  cheese: { id: 'cheese', name: '奶酪', from: 'C', buy: 15, sell: { V: 30, A: 44, K: 36, T: 36 } },
-  pepper: { id: 'pepper', name: '胡椒', from: 'A', buy: 80, sell: { V: 130, C: 110, K: 116, T: 132 } },
-  incense: { id: 'incense', name: '乳香', from: 'A', buy: 35, sell: { V: 60, C: 50, K: 50, T: 54 } },
-  silk: { id: 'silk', name: '生丝', from: 'K', buy: 90, sell: { V: 132, C: 120, A: 130, T: 140 } },
-  fur: { id: 'fur', name: '毛皮', from: 'K', buy: 35, sell: { V: 56, C: 50, A: 62, T: 50 } },
-  gold: { id: 'gold', name: '金砂', from: 'T', buy: 100, sell: { V: 146, C: 132, A: 150, K: 140 } },
-  leather: { id: 'leather', name: '皮革', from: 'T', buy: 45, sell: { V: 62, C: 60, A: 84, K: 74 } },
-  glass: { id: 'glass', name: '水晶玻璃', from: 'V', buy: 130, sell: { C: 195, A: 235, K: 225, T: 230 }, rare: true },
-  icon: { id: 'icon', name: '圣像画', from: 'C', buy: 110, sell: { V: 200, K: 180 }, rare: true },
-  porcelain: { id: 'porcelain', name: '中国瓷器', from: 'A', buy: 150, sell: { V: 265, C: 210, K: 245, T: 220 }, rare: true },
-  book: { id: 'book', name: '希腊手稿', from: 'K', buy: 140, sell: { V: 270, C: 215 }, rare: true },
-  feather: { id: 'feather', name: '鸵鸟羽毛', from: 'T', buy: 120, sell: { V: 220, C: 175, K: 205 }, rare: true },
+  cloth: { id: 'cloth', emoji: '🧶', name: '呢绒', from: 'V', buy: 40, sell: { C: 62, A: 70, K: 60, T: 76 } },
+  copper: { id: 'copper', emoji: '🟧', name: '铜锭', from: 'V', buy: 70, sell: { C: 96, A: 112, K: 110, T: 112 } },
+  wine: { id: 'wine', emoji: '🍷', name: '甜酒', from: 'C', buy: 30, sell: { V: 62, A: 56, K: 72, T: 60 } },
+  cheese: { id: 'cheese', emoji: '🧀', name: '奶酪', from: 'C', buy: 15, sell: { V: 30, A: 44, K: 36, T: 36 } },
+  pepper: { id: 'pepper', emoji: '🧂', name: '胡椒', from: 'A', buy: 80, sell: { V: 130, C: 110, K: 116, T: 132 } },
+  incense: { id: 'incense', emoji: '🕯️', name: '乳香', from: 'A', buy: 35, sell: { V: 60, C: 50, K: 50, T: 54 } },
+  silk: { id: 'silk', emoji: '🧵', name: '生丝', from: 'K', buy: 90, sell: { V: 132, C: 120, A: 130, T: 140 } },
+  fur: { id: 'fur', emoji: '🦊', name: '毛皮', from: 'K', buy: 35, sell: { V: 56, C: 50, A: 62, T: 50 } },
+  gold: { id: 'gold', emoji: '✨', name: '金砂', from: 'T', buy: 100, sell: { V: 146, C: 132, A: 150, K: 140 } },
+  leather: { id: 'leather', emoji: '👢', name: '皮革', from: 'T', buy: 45, sell: { V: 62, C: 60, A: 84, K: 74 } },
+  glass: { id: 'glass', emoji: '🔮', name: '水晶玻璃', from: 'V', buy: 130, sell: { C: 195, A: 235, K: 225, T: 230 }, rare: true },
+  icon: { id: 'icon', emoji: '🖼️', name: '圣像画', from: 'C', buy: 110, sell: { V: 200, K: 180 }, rare: true },
+  porcelain: { id: 'porcelain', emoji: '🥣', name: '中国瓷器', from: 'A', buy: 150, sell: { V: 265, C: 210, K: 245, T: 220 }, rare: true },
+  book: { id: 'book', emoji: '📖', name: '希腊手稿', from: 'K', buy: 140, sell: { V: 270, C: 215 }, rare: true },
+  feather: { id: 'feather', emoji: '🪶', name: '鸵鸟羽毛', from: 'T', buy: 120, sell: { V: 220, C: 175, K: 205 }, rare: true },
   arms: {
-    id: 'arms', name: '盔甲刀剑', from: 'V', buy: 130, sell: { C: 205, A: 240, T: 232 },
+    id: 'arms', emoji: '⚔️', name: '盔甲刀剑', from: 'V', buy: 130, sell: { C: 205, A: 240, T: 232 },
     risky: { since: 10, kind: 'scr', need: 21, ease: 'gun', why: '教会禁止卖兵器给穆斯林，要瞒着官员。碰上海盗，水手也能披挂起来。' },
   },
   alum: {
-    id: 'alum', name: '明矾', from: 'K', buy: 100, sell: { V: 195, C: 168, A: 174, T: 178 },
+    id: 'alum', emoji: '🧊', name: '明矾', from: 'K', buy: 100, sell: { V: 195, C: 168, A: 174, T: 178 },
     risky: { since: 11, kind: 'nav', need: 21, ease: 'bos', why: '一袋袋像石头，船沉，容易碰礁。可是压得住舱，风浪里不晃。' },
   },
   ladanum: {
-    id: 'ladanum', name: '劳丹脂', from: 'C', buy: 75, sell: { V: 152, A: 148, K: 160, T: 145 },
+    id: 'ladanum', emoji: '🌿', name: '劳丹脂', from: 'C', buy: 75, sell: { V: 152, A: 148, K: 160, T: 145 },
     risky: { since: 12, kind: 'calm', need: 17, ease: 'doc', why: '树脂遇热就化，会糊住水泵。烧一点熏船舱，据说能防疫病。' },
   },
   gems: {
-    id: 'gems', name: '珍珠宝石', from: 'A', buy: 180, sell: { V: 340, C: 295, K: 328, T: 310 },
+    id: 'gems', emoji: '💎', name: '珍珠宝石', from: 'A', buy: 180, sell: { V: 340, C: 295, K: 328, T: 310 },
     risky: { since: 13, kind: 'gun', need: 22, ease: 'scr', why: '风声一走漏，海盗就跟上来。不过塞一颗珠子，官员好说话。' },
   },
   horse: {
-    id: 'horse', name: '北非骏马', from: 'T', buy: 160, sell: { V: 300, C: 262, A: 272, K: 288 },
+    id: 'horse', emoji: '🐎', name: '北非骏马', from: 'T', buy: 160, sell: { V: 300, C: 262, A: 272, K: 288 },
     risky: { since: 14, kind: 'doc', need: 21, ease: 'calm', why: '马和人挤在一起，容易闹病。可是能帮着绞水泵、拉缆绳。' },
   },
 };
@@ -220,7 +225,6 @@ export interface Person {
   id: CrewId;
   name: string;
   role: string;
-  glyph: string;
   color: string;
   stats: Record<Stat, number>;
   bio: string;
@@ -228,15 +232,15 @@ export interface Person {
 }
 const s = (body: number, mind: number, nerve: number, tongue: number) => ({ body, mind, nerve, tongue });
 export const CREW: Record<CrewId, Person> = {
-  luka: { id: 'luka', name: '卢卡', role: '老水手', glyph: '卢', color: '#2f6f8f', stats: s(5, 1, 3, 1), bio: '扎达尔渔民的儿子，十四岁上船。弟弟和他同船，在一场风暴里落了海，从此每逢起风他都第一个上甲板。挣的钱大半寄给母亲。' },
-  manoli: { id: 'manoli', name: '马诺利', role: '希腊领航员', glyph: '马', color: '#4b7a4a', stats: s(2, 4, 2, 3), bio: '坎迪亚人，妻子和女儿守着城外一小片葡萄园。他认得爱琴海每一处浅滩，却常说自己认不得女儿又长高了多少。' },
-  stefan: { id: 'stefan', name: '斯特凡', role: '山民弩手', glyph: '斯', color: '#a0432f', stats: s(3, 1, 5, 1), bio: '家乡在阿尔巴尼亚的克鲁亚附近，奥斯曼大军围城那年，他的村子烧了。他随难民到了威尼斯的属地，靠一手好弩法找到差事。' },
-  jacob: { id: 'jacob', name: '雅各布', role: '犹太医生', glyph: '雅', color: '#6a55a8', stats: s(1, 4, 1, 4), bio: '坎迪亚犹太区的医生，年轻时在亚历山大港跟一位埃及医生学过几年，阿拉伯语就是那时学的。上船是为了攒钱，把老师的医书译出来。' },
-  bene: { id: 'bene', name: '贝内代托', role: '破落贵族', glyph: '贝', color: '#a87818', stats: s(2, 2, 3, 3), bio: '贵族家的小儿子，在赌桌上输掉了自己那份家产。家里替他还了一次债，条件是他出海，别再回来丢人。' },
-  sofia: { id: 'sofia', name: '索菲亚', role: '学者之女', glyph: '索', color: '#a34a78', stats: s(2, 5, 2, 4), bio: '父亲是君士坦丁堡的抄书人兼学者。父亲把最值钱的一箱抄本交给她，让她先走，自己留在了城里。', pitch: `能领航、看病、当书记。坎迪亚和君士坦丁堡有她父亲的熟人，那里卖价 +${KIN_PAY * 100}%。` },
-  joao: { id: 'joao', name: '若昂', role: '葡萄牙水手', glyph: '若', color: '#2f7d6e', stats: s(5, 2, 4, 2), bio: '跟船去过西非海岸。他总说海岸一直往南延伸，没人见过尽头，别人都当他吹牛。', pitch: '能顶水手长或弩手长，货舱还能多装 1 份。' },
+  luka: { id: 'luka', name: '卢卡', role: '老水手', color: '#2f6f8f', stats: s(5, 1, 3, 1), bio: '扎达尔渔民的儿子，十四岁上船。弟弟和他同船，在一场风暴里落了海，从此每逢起风他都第一个上甲板。挣的钱大半寄给母亲。' },
+  manoli: { id: 'manoli', name: '马诺利', role: '希腊领航员', color: '#4b7a4a', stats: s(2, 4, 2, 3), bio: '坎迪亚人，妻子和女儿守着城外一小片葡萄园。他认得爱琴海每一处浅滩，却常说自己认不得女儿又长高了多少。' },
+  stefan: { id: 'stefan', name: '斯特凡', role: '山民弩手', color: '#a0432f', stats: s(3, 1, 5, 1), bio: '家乡在阿尔巴尼亚的克鲁亚附近，奥斯曼大军围城那年，他的村子烧了。他随难民到了威尼斯的属地，靠一手好弩法找到差事。' },
+  jacob: { id: 'jacob', name: '雅各布', role: '犹太医生', color: '#6a55a8', stats: s(1, 4, 1, 4), bio: '坎迪亚犹太区的医生，年轻时在亚历山大港跟一位埃及医生学过几年，阿拉伯语就是那时学的。上船是为了攒钱，把老师的医书译出来。' },
+  bene: { id: 'bene', name: '贝内代托', role: '破落贵族', color: '#a87818', stats: s(2, 2, 3, 3), bio: '贵族家的小儿子，在赌桌上输掉了自己那份家产。家里替他还了一次债，条件是他出海，别再回来丢人。' },
+  sofia: { id: 'sofia', name: '索菲亚', role: '学者之女', color: '#a34a78', stats: s(2, 5, 2, 4), bio: '父亲是君士坦丁堡的抄书人兼学者。父亲把最值钱的一箱抄本交给她，让她先走，自己留在了城里。', pitch: `能领航、看病、当书记。坎迪亚和君士坦丁堡有她父亲的熟人，那里卖价 +${KIN_PAY * 100}%。` },
+  joao: { id: 'joao', name: '若昂', role: '葡萄牙水手', color: '#2f7d6e', stats: s(5, 2, 4, 2), bio: '跟船去过西非海岸。他总说海岸一直往南延伸，没人见过尽头，别人都当他吹牛。', pitch: '能顶水手长或弩手长，货舱还能多装 1 份。' },
 };
-export const LEADER = { name: '马林·丰塔纳', glyph: '马', color: '#7a2f2a' };
+export const LEADER = { name: '马林·丰塔纳', color: '#7a2f2a' };
 export const STARTERS: CrewId[] = ['luka', 'manoli', 'stefan', 'jacob', 'bene'];
 export const RECRUITS: CrewId[] = ['sofia', 'joao'];
 

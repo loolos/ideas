@@ -74,7 +74,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
     <div className="xs-travel">
       {guide.node}
       <div className="xs-map xv-seabox">
-        <SeaMap lanes={[]} active={[game.at, game.to!]} ship={{ at: pos.at, facing: pos.dx >= 0 ? 1 : -1 }} />
+        <SeaMap trip={game.trip} lanes={[]} active={[game.at, game.to!]} ship={{ at: pos.at, facing: pos.dx >= 0 ? 1 : -1 }} />
         <div className="xs-map__leg">
           {PORTS[game.at].name} → {PORTS[game.to!].name}
         </div>
