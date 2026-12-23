@@ -7,6 +7,7 @@ import {
   advance,
   bitesFrom,
   CELLS,
+  MAX_PORTIONS,
   neighbours,
   newGame,
   ROUNDS,
@@ -430,7 +431,7 @@ export function App() {
               .filter(Boolean)
               .join(' ')}
           >
-            <DishArt id={shown.dish} full={portions / DISHES[shown.dish].portions} />
+            <DishArt id={shown.dish} full={portions / MAX_PORTIONS} />
             <GoesWith dish={shown.dish} />
             <span className="tp-portions" key={portions}>
               {portions}份
@@ -440,7 +441,7 @@ export function App() {
         )}
         {ghost && mine !== dragging!.index && mine < 0 && (
           <span className={paired.has(cell) ? 'tp-plate tp-plate--ghost tp-plate--paired' : 'tp-plate tp-plate--ghost'}>
-            <DishArt id={ghost.dish} />
+            <DishArt id={ghost.dish} full={ghost.portions / MAX_PORTIONS} />
           </span>
         )}
       </button>
@@ -491,7 +492,7 @@ export function App() {
         : !listSeen && game.guests.some((g) => g?.list)
           ? '有人想吃好几样，吃到就少一个泡泡'
           : !bridgeSeen && drinkAround
-            ? '酒挨着配对的菜，隔着一盘也能吃到爱吃的'
+            ? '酒挨着配对的菜，隔着一盘也能吃到'
             : pairSeen || !pairReady
               ? null
               : drinkServed
@@ -577,7 +578,7 @@ export function App() {
                 {...dragProps(i)}
               >
                 <span className="tp-dish__plate">
-                  <DishArt id={d.dish} />
+                  <DishArt id={d.dish} full={d.portions / MAX_PORTIONS} />
                   <TasteIcon taste={dish.taste} />
                   <GoesWith dish={d.dish} />
                   <span className="tp-portions">{d.portions}份</span>
@@ -602,7 +603,7 @@ export function App() {
 
       {dragging && dragged && (
         <span className="tp-drag" style={{ left: dragging.x, top: dragging.y - dragging.lift }}>
-          <DishArt id={dragged.dish} />
+          <DishArt id={dragged.dish} full={dragged.portions / MAX_PORTIONS} />
         </span>
       )}
 

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Button } from '../../shared/ui';
 import { DishArt, TasteIcon } from './art';
 import { DISH_IDS, DISHES, partnersOf, type DishId } from './dishes';
-import { CHAIN_TIP, LIST_FROM, PATIENCE, PRICE_PER_DISH, TABLE_LIFE, TIP_PER_HEART } from './engine';
+import { CHAIN_TIP, LIST_FROM, MAX_PORTIONS, PATIENCE, PRICE_PER_DISH, TABLE_LIFE, TIP_PER_HEART } from './engine';
 
 interface Props {
   /** Dish whose story is open from the start. */
@@ -47,8 +47,6 @@ export function MenuPanel({ open, hints, onHints, onRestart, onClose }: Props) {
                   产地：{dish.from}
                   <br />
                   绝配：{partnersOf(id).map((d) => DISHES[d].zh).join('、')}
-                  <br />
-                  一盘 {dish.portions} 份
                 </p>
               </details>
             );
@@ -60,8 +58,9 @@ export function MenuPanel({ open, hints, onHints, onRestart, onClose }: Props) {
             <ul>
               <li>菜喂饱上下左右的顾客，叉子是要吃几口才饱，吃一口亮一个。</li>
               <li>同一道菜，一位顾客只吃一口，吃饱就停。先吃爱吃的和绝配的。</li>
+              <li>发什么菜、给几份（1–{MAX_PORTIONS} 份）看场上顾客的口味，酒也一样。</li>
               <li>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。</li>
-              <li>红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到爱吃的菜，也能隔着菜喝到爱喝的酒。</li>
+              <li>红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到菜，也能隔着菜喝到酒。份数不够时，先给爱吃的人。</li>
               <li>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</li>
               <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
               <li>合口味加一颗心，挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
