@@ -1,6 +1,6 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
-import { BOSS_REACH, CAV_RANGE, DEPOT_R, GATE_HALF, GRANARY_R, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
+import { BOSS_REACH, CAV_RANGE, RAIN_WARN, DEPOT_R, GATE_HALF, GRANARY_R, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, FIRE, FIRE_FRAMES, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
@@ -233,7 +233,7 @@ export class Renderer {
     for (const rn of w.rains) {
       const sy = Y(rn.y);
       if (rn.t > 0) {
-        const p = 1 - rn.t / 0.75;
+        const p = 1 - rn.t / RAIN_WARN;
         ctx.fillStyle = `rgba(220,30,20,${0.12 + 0.18 * p})`;
         ctx.strokeStyle = 'rgba(255,60,40,0.9)';
         ctx.lineWidth = 2;

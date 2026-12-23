@@ -16,7 +16,7 @@ export const CAV_RANGE = 150;
 /** Enemy archers: how close you must be, how often they shoot, and the warning before arrows land. */
 const BOW_RANGE = 330;
 const BOW_EVERY = 2.6;
-const RAIN_WARN = 0.75;
+export const RAIN_WARN = 1.4;
 /** Arrow rain and burning ground kill any soldier they catch (spearmen have 2 HP). */
 const RAIN_DAMAGE = 2;
 const FIRE_TICK = 1.8;
