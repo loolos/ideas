@@ -351,28 +351,82 @@ button {
   font-weight: 400;
   font-size: 13px;
 }
-.xs-stepper {
+.xs-units {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xs-units__row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: none;
-}
-.xs-stepper button {
-  width: 40px;
-  height: 40px;
+  min-height: 42px;
   border-radius: 10px;
+}
+.xs-units__row--to {
+  background: color-mix(in srgb, var(--xs-accent) 16%, transparent);
+}
+.xs-units__side {
+  flex: none;
+  width: 30px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--xs-muted);
+}
+.xs-units__side b {
+  display: block;
+  font-size: 14px;
+  color: var(--xs-text);
+}
+.xs-units__all {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.xs-units__note {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--xs-muted);
+}
+/* The target is 40px wide; the visible tile inside is a little smaller, so tiles need no gap. */
+.xs-unit {
+  width: 40px;
+  height: 42px;
+  padding: 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.xs-unit span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 9px;
   border: 1px solid var(--xs-line);
   background: var(--xs-bg);
   font-size: 20px;
-  cursor: pointer;
+  animation: xs-unit-in 0.18s ease-out;
 }
-.xs-stepper button:disabled {
-  opacity: 0.4;
+.xs-units__row--to .xs-unit span {
+  border-color: var(--xs-accent);
 }
-.xs-stepper span {
-  min-width: 24px;
-  text-align: center;
-  font-weight: 700;
+.xs-unit:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@keyframes xs-unit-in {
+  from {
+    transform: scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xs-unit span {
+    animation: none;
+  }
 }
 
 .xs-market {

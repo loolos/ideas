@@ -80,6 +80,7 @@ import {
 } from './engine';
 import { legPoints, MapView } from './MapView';
 import { along } from './path';
+import { Units } from './Units';
 import { GoodName, GoodStory } from './GoodStory';
 import { PortraitArt } from './Portrait';
 import { GuideSwitch, useGuides, type Guide } from './guides';
@@ -174,7 +175,7 @@ const loadGuides = (lux: boolean): Guide[] => [
           <b>两头做买卖</b>：在这里买，走六段路，到对面全部卖掉。每样货都写着买价和对面大约的卖价。
         </li>
         <li>
-          <b>驮位</b>：货装多少看驮位，驼夫和工匠能让它变多。路上可能丢货，别只押一样贵的。
+          <b>装卸</b>：点「地上」的货，装一驮；点「驼上」的货，拿下来。能装多少看驮位。路上可能丢货，别只押一样贵的。
         </li>
         <li>
           <b>留点银钱</b>：每段路都要花粮水钱，碰上官府还可能罚款。
@@ -529,9 +530,12 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
       {!luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
       {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">第 6 趟起还会有新货上市。</p>}
       <div className="xs-list">
-        {goods.map((x) => {
+        {goods.map((x, i) => {
           const n = cargo[x.id] ?? 0;
           const price = buyPrice(game, x.id);
+          const space = x.horse ? x.horse - n : cap - used;
+          const full = space <= 0;
+          const more = Math.max(0, Math.min(space, Math.floor(left / price)));
           return (
             <div key={x.id} className="xs-good">
               <div className="xs-good__text">
@@ -546,15 +550,12 @@ function Load({ game, onDone, onBack }: { game: Game; onDone: (g: Game) => void;
                 {x.special && <div className="xs-small xs-ok">特点：{x.special}</div>}
                 {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
               </div>
-              <div className="xs-stepper">
-                <button type="button" aria-label={`少装一驮${x.name}`} disabled={!n} onClick={() => add(x.id, -1)}>
-                  −
-                </button>
-                <span>{n}</span>
-                <button type="button" aria-label={`多装一驮${x.name}`} disabled={(x.horse ? n >= x.horse : used >= cap) || left < price} onClick={() => add(x.id, 1)}>
-                  +
-                </button>
-              </div>
+              <Units
+                emoji={x.emoji}
+                from={{ name: x.horse ? '马市' : '地上', n: more, act: `多装一驮${x.name}`, free: more, empty: full ? (x.horse ? '最多带这些' : '驮位满了') : '钱不够' }}
+                to={{ name: x.horse ? '牵走' : '驼上', n, act: `拿下一驮${x.name}`, free: n, empty: more && !i ? '点上面的货，装一驮' : undefined }}
+                onMove={(d) => add(x.id, d)}
+              />
               {story === x.id && <GoodStory story={STORIES[x.id]} />}
             </div>
           );
