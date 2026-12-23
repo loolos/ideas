@@ -47,7 +47,15 @@ export const GOLDEN_HORN: RiskCard = {
   id: 'golden', kind: 'gun', name: '冲出金角湾', text: '城破了。你砍断缆绳，跟着几条威尼斯船往港口外的铁链冲去。',
   history: '史实：城破那天，威尼斯船长带人砍开港口的拦海铁链，几条船趁乱逃了出去。',
 };
-export const RISK = Object.fromEntries([...RISKS, GOLDEN_HORN].map((c) => [c.id, c])) as Record<string, RiskCard>;
+/** Events that come only with a risky good aboard, one for each. */
+export const CARGO_RISKS: Record<string, RiskCard> = {
+  arms: { id: 'x-arms', kind: 'scr', name: '舱底的铁箱', text: '官员用铁钎往货堆里一捅，碰到了硬东西，回头盯着你。', history: '史实：教皇多次下令，不许基督徒把兵器、铁和造船木料卖给穆斯林，违者会被逐出教会。' },
+  alum: { id: 'x-alum', kind: 'nav', name: '船头压得太沉', text: '明矾袋子滑到了前舱，船头往下扎，舵怎么扳都慢半拍，前面就是礁石。', history: '虚构：这次险情是编的。明矾是当时海运里又重又占地方的大宗货，热那亚人还专门用大船来运。' },
+  ladanum: { id: 'x-ladanum', kind: 'calm', name: '香脂化了', text: '太阳晒了几天，树脂在舱里化开，黏住了水泵和半堆绳子，大家只能一点点刮。', history: '虚构：这次麻烦是编的。劳丹脂确实一热就软，手一捂就能捏成团。' },
+  gems: { id: 'x-gems', kind: 'gun', name: '有人走漏了风声', text: '出港没多久，后面就多了一条船。你快它也快，你慢它也慢。', history: '虚构：这次跟踪是编的。珠宝商常把货缝在衣服里，就是怕被人知道。' },
+  horse: { id: 'x-horse', kind: 'doc', name: '底舱的马病了', text: '一匹马先卧下不肯起来，接着照看它的水手也发起烧来。', history: '史实：中世纪用船运马，要用吊带兜住马腹防止摔倒，底舱又闷又脏，路上常有马病死。' },
+};
+export const RISK = Object.fromEntries([...RISKS, GOLDEN_HORN, ...Object.values(CARGO_RISKS)].map((c) => [c.id, c])) as Record<string, RiskCard>;
 
 export type LuckId = 'wind' | 'friend' | 'short' | 'elmo' | 'letters' | 'drift';
 export const LUCK: Record<LuckId, { name: string; text: string; history: string }> = {

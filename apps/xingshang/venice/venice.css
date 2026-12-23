@@ -203,6 +203,9 @@
   gap: 6px;
 }
 
+.xv-chip--risky {
+  background: #a3452c;
+}
 .xv-chip--nav {
   background: #2a6f8a;
 }

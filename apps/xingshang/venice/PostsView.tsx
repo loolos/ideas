@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Post } from './data';
-import { assign, draftTest, expBonus, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, type Draft, type Forecast, type Game } from './engine';
+import { assign, draftTest, expBonus, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides, type Guide } from '../guides';
 import { POST_HEADS, POST_STORIES } from './stories';
@@ -155,7 +155,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const open = postsOpen(game.trip);
   const max = maxPosted(game.trip);
   const n = Object.keys(game.posts).length;
-  const list = game.forecast[game.to!] ?? [];
+  const list = voyageCards(game, game.to!);
   const draft = draftTest(game, game.to!, plan(game).used);
   const guide = useGuides(storage, postsGuides(game, total(game, 'bos', {}), !!draft));
 
