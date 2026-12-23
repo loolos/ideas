@@ -24,7 +24,7 @@ import './tapas.css';
 const storage = createStorage('tapas');
 
 /** A finger covers the plate, so on touch screens the plate floats this far above it. */
-const LIFT = 46;
+const LIFT = 38;
 /** Movement in px that turns a tap into a drag. */
 const DRAG_START = 6;
 
@@ -184,8 +184,8 @@ export function App() {
 
   const tapTray = (index: number) => {
     if (tapped()) return;
-    setSelected(selected === index ? null : index);
-    setLooking(selected === index ? null : game.tray[index].dish);
+    setSelected(index);
+    setLooking(game.tray[index].dish);
   };
 
   const tapCell = (cell: number) => {
@@ -227,7 +227,7 @@ export function App() {
     const paying = current?.kind === 'pay' && current.cell === cell;
     const gone = playing !== null && pay !== null && !paying;
     const loves = active !== null && DISHES[active.dish].taste === guest.taste;
-    const last = guest.patience === 1 && eaten < guest.need;
+    const last = !game.over && guest.patience === 1 && eaten < guest.need;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
@@ -431,7 +431,7 @@ export function App() {
 
         <button type="button" className="tp-serve" disabled={toPlace > 0 || playing !== null || game.over} onClick={startServing}>
           {toPlace > 0 ? `还有 ${toPlace} 道菜` : '上菜'}
-          {toPlace === 0 && preview.chain > 0 && !playing && <b>+€{preview.bills + preview.tips}</b>}
+          {toPlace === 0 && preview.chain > 0 && !playing && !game.over && <b>+€{preview.bills + preview.tips}</b>}
         </button>
       </div>
 

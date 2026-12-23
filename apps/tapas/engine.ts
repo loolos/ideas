@@ -146,6 +146,12 @@ export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving 
 const TASTE_IDS: Taste[] = ['sea', 'meat', 'veg', 'drink'];
 const pick = <T,>(list: readonly T[], rng: Rng): T => list[Math.floor(rng() * list.length)];
 
+/** Every guest needs at least one neighbouring cell without a guest, or nobody could feed them. */
+function canSit(guests: Game['guests'], cell: number): boolean {
+  const reachable = (c: number) => neighbours(c).some((n) => n !== cell && !guests[n]);
+  return reachable(cell) && neighbours(cell).every((n) => !guests[n] || reachable(n));
+}
+
 /** Seats new guests and draws the dishes of `round`. */
 function deal(game: Game, rng: Rng): Game {
   const plan = ROUNDS[game.round];
@@ -155,15 +161,17 @@ function deal(game: Game, rng: Rng): Game {
     const free = guests.flatMap((g, i) => (g || game.plates[i] ? [] : [i]));
     // Always leave room for the new dishes and one spare cell.
     if (guests.filter(Boolean).length >= plan.guests || free.length <= plan.dishes + 1) break;
+    const seats = free.filter((c) => canSit(guests, c));
+    if (!seats.length) break;
     const need = game.round === 0 ? 1 : pick([1, 2, 2, 3], rng);
-    guests[pick(free, rng)] = {
+    guests[pick(seats, rng)] = {
       id: nextId,
       taste: pick(TASTE_IDS, rng),
       need,
       eaten: 0,
       hearts: 0,
       patience: PATIENCE,
-      look: nextId % 6,
+      look: nextId,
     };
     nextId++;
   }

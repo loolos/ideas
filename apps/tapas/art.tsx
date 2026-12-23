@@ -325,24 +325,21 @@ export type Mood = 'waiting' | 'pleased' | 'delighted';
 interface Look {
   skin: string;
   hair: string;
-  top: string;
   back?: ReactNode;
   front: ReactNode;
 }
 
 const LOOKS: Look[] = [
-  { skin: '#f0c39a', hair: '#3f2519', top: '#7d8f3c', front: <path d="M-20-8Q-22-32 2-32Q23-31 20-7Q15-19 5-20Q-8-17-20-8z" /> },
+  { skin: '#f0c39a', hair: '#3f2519', front: <path d="M-20-8Q-22-32 2-32Q23-31 20-7Q15-19 5-20Q-8-17-20-8z" /> },
   {
     skin: '#e2a878',
     hair: '#231611',
-    top: '#c44536',
     back: <circle cy="-35" r="9" />,
     front: <path d="M-20-6Q-22-31 0-31Q22-31 20-6Q15-21 0-22Q-15-21-20-6z" />,
   },
   {
     skin: '#f4cda9',
     hair: '#8a8580',
-    top: '#2d6a7a',
     front: (
       <>
         <path d="M-20-12Q-23-22-15-24Q-19-14-17-6zM20-12Q23-22 15-24Q19-14 17-6z" />
@@ -353,14 +350,12 @@ const LOOKS: Look[] = [
   {
     skin: '#f3c49f',
     hair: '#a8562a',
-    top: '#e0a030',
     back: <path d="M-22-10Q-24-33 0-33Q24-33 22-10Q26 8 20 16H-20Q-26 8-22-10z" />,
     front: <path d="M-19-8Q-20-30-2-30Q-4-18-19-8zM19-8Q20-30-2-30Q4-18 19-8z" />,
   },
   {
     skin: '#a9683f',
     hair: '#1c1310',
-    top: '#6d4a8c',
     back: (
       <>
         <circle cx="-17" cy="-20" r="10" />
@@ -373,7 +368,6 @@ const LOOKS: Look[] = [
   {
     skin: '#ecb98c',
     hair: '#4a2c1c',
-    top: '#4b6a45',
     front: (
       <>
         <path d="M-27-17Q0-27 27-17Q26-13 0-16Q-26-13-27-17z" fill="#6b3b22" />
@@ -384,6 +378,9 @@ const LOOKS: Look[] = [
   },
 ];
 
+/** Changes at another pace than the faces, so that a returning face is dressed differently. */
+const TOPS = ['#7d8f3c', '#c44536', '#2d6a7a', '#e0a030', '#6d4a8c', '#4b6a45', '#b05a7a'];
+
 const heart = 'M0 4C-6-1-5-6-2.4-6Q0-6 0-3.4Q0-6 2.4-6C5-6 6-1 0 4z';
 
 export const GuestArt = memo(function GuestArt({ look, mood }: { look: number; mood: Mood }) {
@@ -391,7 +388,7 @@ export const GuestArt = memo(function GuestArt({ look, mood }: { look: number; m
   return (
     <svg className="tp-art" viewBox="-42 -46 84 84" aria-hidden="true">
       <g fill={l.hair}>{l.back}</g>
-      <path d="M-31 38Q-31 13 0 12Q31 13 31 38z" fill={l.top} />
+      <path d="M-31 38Q-31 13 0 12Q31 13 31 38z" fill={TOPS[look % TOPS.length]} />
       <path d="M-7 8h14v7q-7 6-14 0z" fill={l.skin} />
       <circle cy="-8" r="20" fill={l.skin} />
       <g fill={l.hair}>{l.front}</g>

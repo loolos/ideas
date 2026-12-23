@@ -44,8 +44,8 @@ body {
 /* The board takes the width of a phone, or less when the screen is short. */
 .tp {
   /* Height of everything except the board. */
-  --rest: 374px;
-  --board: min(100vw - 24px, 440px, max(236px, 100dvh - var(--rest)));
+  --rest: 389px;
+  --board: min(100vw - 24px, 440px, max(225px, 100dvh - var(--rest)));
   width: var(--board);
   margin: 0 auto;
   display: flex;
@@ -455,7 +455,7 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   justify-content: center;
-  height: 122px;
+  height: 137px;
   padding: 6px;
   border-radius: 16px;
   background: #5a3324;
@@ -491,9 +491,7 @@ body {
   max-width: 100%;
   font-size: 12px;
   color: var(--ui-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .tp-dish__plate {
@@ -874,7 +872,7 @@ body {
   }
 
   .tp {
-    --rest: 324px;
+    --rest: 342px;
     gap: 5px;
   }
 
@@ -883,7 +881,7 @@ body {
   }
 
   .tp-tray {
-    height: 100px;
+    height: 118px;
     padding: 4px;
   }
 
