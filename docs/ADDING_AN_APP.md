@@ -37,6 +37,7 @@
 - [ ] Works offline after download (tested with `npm run preview`)
 - [ ] **Phone first:** no sideways scroll at 320/375/414px in any state, touch targets
       ≥ 40px, text ≥ 12px, safe areas respected, `npm run check:mobile` passes
+- [ ] Played once as a first-time player ([PLAYTEST.md](PLAYTEST.md)); every severity 3 note fixed
 - [ ] **Progressive disclosure:** purpose clear in 3 seconds, next step found in 5; first
       screen has at most ~100 Chinese characters of explanation, the rest opens on demand;
       nothing a decision depends on is hidden (see

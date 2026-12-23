@@ -39,3 +39,6 @@ and `npm run check:mobile` in a second terminal. Then open the hub,
 open the app, download it for offline, switch DevTools to offline, reload, and check the
 console, at phone width first. The dev server has no service worker, so offline must be tested on the preview
 build. A headless Playwright script doing the same is a good substitute.
+
+For a new app or a changed tutorial, also play it as a first-time player with
+`npm run playtest`; the method is in [docs/PLAYTEST.md](docs/PLAYTEST.md).
