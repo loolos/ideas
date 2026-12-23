@@ -35,6 +35,31 @@ ideas on a phone, so design for about 375px wide first and let the layout grow f
   (`tools/changed-pages.mjs`), and every page when it touches shared code, config or
   dependencies. It cannot judge everything: also look at the app on a phone-sized screen yourself.
 
+## Progressive disclosure (default UI style)
+
+Every page, the hub and every app, is light to read, easy to scan and easy to start. The
+goal: within **3 seconds** people understand what the page is for, within **5 seconds** they
+find the next step. They should read because they are curious, not because they cannot use
+the page otherwise.
+
+- **Simple by default, more on demand.** The first screen shows only the core information,
+  the key numbers and the actions needed now.
+- **Cut the required reading, not the information.** Long explanations, background, complex
+  rules and advanced options go into a collapsible section or a detail page.
+- **Details must really work.** A clear way to open and to close them, the full content
+  kept, usable on a phone.
+- Prefer pictures, icons, numbers, charts and short labels to paragraphs.
+- No redundant titles or subtitles, welcome lines, or instructions for what is obvious.
+- On an ordinary functional page, keep explanatory text on the first screen within about
+  **100 Chinese characters** (roughly 60 English words). Labels, numbers and button names
+  do not count. In story or reading apps the text the user came for is content, not
+  explanation; the interface around it still follows this rule.
+- Guide through interaction and visual feedback (highlight the next control, show the
+  effect of a choice) before writing a tutorial.
+- **Never hide what a decision depends on:** key conditions, costs, risks and other
+  necessary information stay visible next to the choice.
+- **Do not over-fold.** Simple information is shown directly, without an extra tap.
+
 ## Code
 
 - React 19 function components and hooks. TypeScript `strict`, no `any` unless commented why.
