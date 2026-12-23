@@ -18,6 +18,9 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
   numbers and the next action only, at most ~100 Chinese characters of explanation; details
   open on demand. Never hide costs, risks or conditions a decision depends on. Details in
   docs/CONVENTIONS.md.
+- **Every tutorial pop-up or hint is short:** 20–30 Chinese characters, never over 50, one
+  idea each, shown when its mechanic first appears. Finer rules go in a folded section.
+  Details in docs/CONVENTIONS.md.
 - An app is a folder `apps/<id>/` (example: `apps/tally`) with `index.html`, `main.tsx`, `App.tsx`, `meta.ts`,
   `icon.svg`. The folder is the registration; there is no registry file.
 - `meta.ts` ships in the hub bundle: keep it tiny, no heavy imports.
