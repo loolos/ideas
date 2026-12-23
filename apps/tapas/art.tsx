@@ -1,5 +1,5 @@
 // All pictures are drawn in code. To swap a dish for a photo later, change DishArt only.
-import { memo, type ReactNode } from 'react';
+import { memo, useId, type ReactNode } from 'react';
 import type { DishId, Taste } from './dishes';
 
 /** Gradients shared by every picture; rendered once at the top of the page. */
@@ -82,36 +82,56 @@ const at = (spots: Spot[], draw: (i: number) => ReactNode) =>
     </g>
   ));
 
+/** The pieces still on a plate: `full` is the share left; the last pieces in the list go first. */
+const rest = (spots: Spot[], full: number) => spots.slice(0, Math.ceil(spots.length * full));
+
 const parsley = (spots: Spot[]) =>
   at(spots, () => <path d="M-3 0q0-3 3-3q3 0 3 3q-1 3-3 2q-3 1-3-2z" fill="#4f8a2f" />);
 
-const Glass = ({ wine, bowl, level, rim }: { wine: string; bowl: string; level: string; rim: number }) => (
-  <>
-    <circle r="47" fill="#1f5c8a" />
-    <circle r="42" fill="#fff8ea" />
-    <g fill="#e2a93b">
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-        <path key={a} transform={`rotate(${a})`} d="M0-40l5 9l-5 7l-5-7z" />
-      ))}
-    </g>
-    <circle r="25" fill="#f3e4c4" />
-    <ellipse cy="33" rx="15" ry="4" fill="#dfe9ee" stroke="#8fa6b2" strokeWidth="1.2" />
-    <path d="M-1.8 10h3.6v22h-3.6z" fill="#c9d8df" stroke="#8fa6b2" strokeWidth="0.8" />
-    <path d={bowl} fill="#fff" fillOpacity="0.85" stroke="#8fa6b2" strokeWidth="1.5" />
-    <path d={level} fill={`url(#${wine})`} />
-    <ellipse cy="-36" rx={rim} ry="3" fill="none" stroke="#8fa6b2" strokeWidth="1.3" />
-    <path d={`M${-rim + 4}-27q-2 13 3 22`} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity="0.75" />
-  </>
-);
+interface GlassProps {
+  wine: string;
+  bowl: string;
+  level: string;
+  /** Top of the wine when the glass is full. */
+  top: number;
+  rim: number;
+  full: number;
+}
 
-const DISH_ART: Record<DishId, () => ReactNode> = {
-  gambas: () => (
+const Glass = ({ wine, bowl, level, top, rim, full }: GlassProps) => {
+  const clip = useId();
+  return (
+    <>
+      <clipPath id={clip}>
+        <rect x="-30" y={top + (1 - full) * (8 - top)} width="60" height="60" />
+      </clipPath>
+      <circle r="47" fill="#1f5c8a" />
+      <circle r="42" fill="#fff8ea" />
+      <g fill="#e2a93b">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+          <path key={a} transform={`rotate(${a})`} d="M0-40l5 9l-5 7l-5-7z" />
+        ))}
+      </g>
+      <circle r="25" fill="#f3e4c4" />
+      <ellipse cy="33" rx="15" ry="4" fill="#dfe9ee" stroke="#8fa6b2" strokeWidth="1.2" />
+      <path d="M-1.8 10h3.6v22h-3.6z" fill="#c9d8df" stroke="#8fa6b2" strokeWidth="0.8" />
+      <path d={bowl} fill="#fff" fillOpacity="0.85" stroke="#8fa6b2" strokeWidth="1.5" />
+      <path d={level} fill={`url(#${wine})`} clipPath={`url(#${clip})`} />
+      <ellipse cy="-36" rx={rim} ry="3" fill="none" stroke="#8fa6b2" strokeWidth="1.3" />
+      <path d={`M${-rim + 4}-27q-2 13 3 22`} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity="0.75" />
+    </>
+  );
+};
+
+/** `full` runs from 1 (untouched) down to 0 (eaten up). */
+const DISH_ART: Record<DishId, (full: number) => ReactNode> = {
+  gambas: (full) => (
     <>
       <Cazuela sauce="tp-oil" />
       <g fill="#ffd77e" opacity="0.7">
         {at([[-26, -8], [24, 16], [4, -28], [-10, 27], [28, -10]], () => <circle r="2.4" />)}
       </g>
-      {at([[-15, -12, -20], [13, -15, 60], [18, 11, 150], [-5, 18, 215], [-20, 9, 280]], () => (
+      {at(rest([[-15, -12, -20], [13, -15, 60], [18, 11, 150], [-5, 18, 215], [-20, 9, 280]], full), () => (
         <>
           <path d="M-8 6A10 10 0 1 1 7 7" fill="none" stroke="#d9552f" strokeWidth="9.5" strokeLinecap="round" />
           <path d="M-8 6A10 10 0 1 1 7 7" fill="none" stroke="#ff9d73" strokeWidth="6.5" strokeLinecap="round" />
@@ -126,10 +146,10 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       {parsley([[-8, -26], [28, 5], [-14, 27], [2, 2]])}
     </>
   ),
-  pulpo: () => (
+  pulpo: (full) => (
     <>
       <Board />
-      {at([[-21, -17], [2, -25], [23, -13], [-28, 5], [-4, -3], [19, 9], [-15, 24], [9, 28], [33, 5]], (i) => (
+      {at(rest([[-21, -17], [2, -25], [23, -13], [-28, 5], [-4, -3], [19, 9], [-15, 24], [9, 28], [33, 5]], full), (i) => (
         <g transform={`scale(${1 - (i % 3) * 0.1})`}>
           <circle r="11.5" fill="#7d2b45" />
           <circle r="9" fill="#ffeee6" />
@@ -146,11 +166,11 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       </g>
     </>
   ),
-  boquerones: () => (
+  boquerones: (full) => (
     <>
       <China />
       <ellipse rx="33" ry="29" fill="#eee9b8" opacity="0.7" />
-      {at([[-17, -4, 78], [-6, -3, 86], [5, -3, 94], [16, -4, 102]], () => (
+      {at(rest([[-17, -4, 78], [-6, -3, 86], [5, -3, 94], [16, -4, 102]], full), () => (
         <>
           <path d="M-27 0q8-7 24-6q18 1 29 6q-11 6-29 6q-16 1-24-6z" fill="url(#tp-fish)" stroke="#8ba0ae" strokeWidth="0.9" />
           <path d="M-22 0h44" stroke="#b7c5cd" strokeWidth="1" />
@@ -162,22 +182,22 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       {parsley([[-20, -8], [8, -10], [-8, -4], [3, 14], [18, 12], [-12, 22]])}
     </>
   ),
-  jamon: () => (
+  jamon: (full) => (
     <>
       <China />
-      {at([[0, -17, 0], [16, -7, 62], [13, 13, 128], [-6, 18, 190], [-18, 4, 250], [-14, -13, 312]], () => (
+      {at(rest([[0, -17, 0], [16, -7, 62], [13, 13, 128], [-6, 18, 190], [-18, 4, 250], [-14, -13, 312]], full), () => (
         <>
           <path d="M-15 5Q-14-10 2-11Q17-9 16 4Q8 0 1 5Q-7 10-15 5z" fill="#a51f2f" stroke="#ffe3d0" strokeWidth="2.8" strokeLinejoin="round" />
           <path d="M-9 1q8-9 19-4M-5 5q7-5 13-5" fill="none" stroke="#f3b9a6" strokeWidth="1.1" />
         </>
       ))}
-      <path d="M-8 2Q-8-8 1-8Q9-7 8 1Q2-2-1 4Q-5 6-8 2z" fill="#bb2a3a" stroke="#ffe3d0" strokeWidth="2" />
+      {full === 1 && <path d="M-8 2Q-8-8 1-8Q9-7 8 1Q2-2-1 4Q-5 6-8 2z" fill="#bb2a3a" stroke="#ffe3d0" strokeWidth="2" />}
     </>
   ),
-  chorizo: () => (
+  chorizo: (full) => (
     <>
       <Cazuela sauce="tp-wine" />
-      {at([[-19, -13, 10], [3, -21, 50], [22, -7, 90], [-22, 11, 140], [0, 2, 200], [17, 17, 250], [-5, 25, 300]], () => (
+      {at(rest([[-19, -13, 10], [3, -21, 50], [22, -7, 90], [-22, 11, 140], [0, 2, 200], [17, 17, 250], [-5, 25, 300]], full), () => (
         <>
           <ellipse cy="2.5" rx="11.5" ry="10.5" fill="#6b150c" />
           <circle r="11" fill="#b8331a" stroke="#7d1b0d" strokeWidth="1.6" />
@@ -193,10 +213,10 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       {at([[-31, 0, 40], [12, -31, 80]], () => <path d="M-7 0q7-6 14 0q-7 5-14 0z" fill="#5f8a3a" />)}
     </>
   ),
-  albondigas: () => (
+  albondigas: (full) => (
     <>
       <Cazuela sauce="tp-tomato" />
-      {at([[-14, -14], [14, -15], [-20, 11], [3, 7], [22, 9], [-2, 26]], () => (
+      {at(rest([[-14, -14], [14, -15], [-20, 11], [3, 7], [22, 9], [-2, 26]], full), () => (
         <>
           <circle cy="2.5" r="11.5" fill="#7c1d10" opacity="0.7" />
           <circle r="11.5" fill="url(#tp-ball)" />
@@ -208,10 +228,10 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       {parsley([[-12, -26], [10, -4], [-13, 22]])}
     </>
   ),
-  pan: () => (
+  pan: (full) => (
     <>
       <China />
-      {at([[-13, -2, -18], [14, 3, -18]], () => (
+      {at(rest([[-13, -2, -18], [14, 3, -18]], full), () => (
         <>
           <path d="M-12-22Q0-31 12-22Q15-18 13-12V20Q12 25 7 25H-7Q-12 25-13 20V-12Q-15-18-12-22z" fill="#9c5f26" />
           <path d="M-9.5-20Q0-27 9.5-20Q12-16 10.5-11V18Q10 22 6 22H-6Q-10 22-10.5 18V-11Q-12-16-9.5-20z" fill="url(#tp-toast)" />
@@ -229,10 +249,10 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       <path d="M-30 25q5 4 9 0" fill="none" stroke="#d6a93b" strokeWidth="3" strokeLinecap="round" />
     </>
   ),
-  padron: () => (
+  padron: (full) => (
     <>
       <China />
-      {at([[-18, -13, 30], [6, -21, -15], [21, -5, 60], [-19, 10, -30], [3, 2, 15], [16, 18, -40], [-7, 24, 5]], () => (
+      {at(rest([[-18, -13, 30], [6, -21, -15], [21, -5, 60], [-19, 10, -30], [3, 2, 15], [16, 18, -40], [-7, 24, 5]], full), () => (
         <>
           <path d="M-13 1Q-14-8-3-8Q9-8 15 1Q9 8-2 8Q-12 9-13 1z" fill="url(#tp-pepper)" stroke="#274f17" strokeWidth="1" />
           <path d="M-8-2q8-4 16 1M-6 4q6-2 11 0" fill="none" stroke="#c5e59a" strokeWidth="1.3" strokeLinecap="round" />
@@ -247,40 +267,42 @@ const DISH_ART: Record<DishId, () => ReactNode> = {
       </g>
     </>
   ),
-  bravas: () => (
+  bravas: (full) => (
     <>
       <China />
-      {at([[-19, -10, 12], [0, -20, -20], [19, -11, 30], [-21, 11, -12], [-1, 0, 8], [20, 9, -25], [-4, 20, 35], [13, 24, 5]], () => (
+      {at(rest([[-1, 0, 8], [-19, -10, 12], [0, -20, -20], [-21, 11, -12], [19, -11, 30], [-4, 20, 35], [20, 9, -25], [13, 24, 5]], full), () => (
         <>
           <path d="M-9-6L2-10L10-4V6L-1 11L-9 5z" fill="#b87420" />
           <path d="M-9-6L2-10L10-4L-1 1z" fill="#ffe9a6" />
           <path d="M-9-6L-1 1V11L-9 5z" fill="url(#tp-potato)" />
         </>
       ))}
+      <g transform={full < 1 ? `translate(${-9 * (1 - full)} ${-6 * (1 - full)}) scale(${0.35 + 0.65 * full})` : undefined}>
       <path d="M-26-8Q-14-24 2-18Q22-22 25-6Q17 0 14 8Q6 18-4 10Q-14 14-17 4Q-28 2-26-8z" fill="#cf3216" opacity="0.92" />
       <path d="M-18-11q9-7 17-3" fill="none" stroke="#ff8b63" strokeWidth="2.4" strokeLinecap="round" />
       <path d="M-20 3L-9-13L-2 6L8-14L14 5L22-9" fill="none" stroke="#fff6dc" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
       {parsley([[-22, 16], [6, 16], [24, 0], [-6, -14]])}
     </>
   ),
-  tinto: () => (
-    <Glass wine="tp-red" rim={13} bowl="M-13-36Q-22-8-11 5Q0 15 11 5Q22-8 13-36z" level="M-16.5-15Q-17-3-10 4Q0 12 10 4Q17-3 16.5-15Q0-11-16.5-15z" />
+  tinto: (full) => (
+    <Glass full={full} top={-15} wine="tp-red" rim={13} bowl="M-13-36Q-22-8-11 5Q0 15 11 5Q22-8 13-36z" level="M-16.5-15Q-17-3-10 4Q0 12 10 4Q17-3 16.5-15Q0-11-16.5-15z" />
   ),
-  fino: () => (
-    <Glass wine="tp-gold" rim={9} bowl="M-9-36Q-14-10-8 4Q0 14 8 4Q14-10 9-36z" level="M-11-18Q-11-4-7 3Q0 10 7 3Q11-4 11-18Q0-15-11-18z" />
+  fino: (full) => (
+    <Glass full={full} top={-18} wine="tp-gold" rim={9} bowl="M-9-36Q-14-10-8 4Q0 14 8 4Q14-10 9-36z" level="M-11-18Q-11-4-7 3Q0 10 7 3Q11-4 11-18Q0-15-11-18z" />
   ),
-  albarino: () => (
+  albarino: (full) => (
     <>
-      <Glass wine="tp-white" rim={12} bowl="M-12-36Q-18-9-10 4Q0 14 10 4Q18-9 12-36z" level="M-14.5-17Q-15-4-9 3Q0 11 9 3Q15-4 14.5-17Q0-13-14.5-17z" />
-      <g fill="#fff" opacity="0.9">{at([[6, -6], [10, -12], [3, 3], [-6, -2]], () => <circle r="1.3" />)}</g>
+      <Glass full={full} top={-17} wine="tp-white" rim={12} bowl="M-12-36Q-18-9-10 4Q0 14 10 4Q18-9 12-36z" level="M-14.5-17Q-15-4-9 3Q0 11 9 3Q15-4 14.5-17Q0-13-14.5-17z" />
+      <g fill="#fff" opacity={full < 1 ? 0 : 0.9}>{at([[6, -6], [10, -12], [3, 3], [-6, -2]], () => <circle r="1.3" />)}</g>
     </>
   ),
 };
 
-export const DishArt = memo(function DishArt({ id }: { id: DishId }) {
+export const DishArt = memo(function DishArt({ id, full = 1 }: { id: DishId; full?: number }) {
   return (
     <svg className="tp-art" viewBox="-52 -52 104 104" aria-hidden="true">
-      {DISH_ART[id]()}
+      {DISH_ART[id](full)}
     </svg>
   );
 });
@@ -434,6 +456,18 @@ export function CoinIcon() {
       <circle r="9.6" fill="#ffc94d" />
       <circle r="7.6" fill="none" stroke="#e29a1f" strokeWidth="1" />
       <path d="M4-4.200A5 5 0 1 0 4 4.200M-6.500-1.500H1.500M-6.500 1.500H1" fill="none" stroke="#7a4406" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Last serving for this plate: whatever is not eaten now is cleared away. */
+export function HourglassIcon() {
+  return (
+    <svg className="tp-hourglass" viewBox="-16 -16 32 32" aria-hidden="true">
+      <circle r="15" fill="#c8371f" stroke="#fff3dc" strokeWidth="2" />
+      <path d="M-6-8H6Q6-3 1.500 0Q6 3 6 8H-6Q-6 3-1.500 0Q-6-3-6-8z" fill="#fff3dc" />
+      <path d="M-3.500-4.500H3.500L0-.5zM-4.500 7.200Q-3 4 0 3.500Q3 4 4.500 7.200z" fill="#e29a1f" />
+      <path d="M-7.500-9H7.500M-7.500 9H7.500" stroke="#fff3dc" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   );
 }
