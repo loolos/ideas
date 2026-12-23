@@ -236,7 +236,7 @@ export const PEOPLE: Person[] = [
     slots: 2,
     upgrades: [
       [slot('doctor-a'), { id: 'doctor-b', name: '包扎', text: '队里受伤不掉技能格、不花药钱', medic: true }],
-      [{ id: 'doctor-c', name: '诊金', text: '每挡一次疾病，得 30 银钱（路上的病人付的诊金）', loot: 30 }, slot('doctor-d')],
+      [{ id: 'doctor-c', name: '观天候', text: '能挡天气（医书里有看云气、辨风候的法子，提前避开风雪）', blocks: 'weather' }, slot('doctor-d')],
       [
         { id: 'doctor-e', name: '名医', text: '技能格 +2', slots: 2 },
         { id: 'doctor-f', name: '妙手回春', text: '每个单程一次：有人本该病倒离队，救回来只算受伤；卖价 +5%', rescue: true, sell: 0.05 },
