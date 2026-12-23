@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { ArtDefs, CoinIcon, DishArt, GuestArt, HeartIcon, HourglassIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, StarIcon, TasteIcon, type Mood } from './art';
 import { DISHES, isPair, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
@@ -278,7 +278,7 @@ export function App() {
         </span>
         <span className="tp-need">
           {Array.from({ length: guest.need }, (_, i) => (
-            <i key={i} className={i < eaten ? 'tp-pip tp-pip--full' : 'tp-pip'} />
+            <ForkIcon key={i} state={i >= eaten ? 'empty' : playing || i < guest.eaten ? 'eaten' : 'soon'} />
           ))}
         </span>
         {last && !playing && <span className="tp-last">要走了</span>}

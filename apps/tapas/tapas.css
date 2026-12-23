@@ -284,23 +284,36 @@ body {
 
 .tp-need {
   position: absolute;
-  inset: auto 0 1px;
+  left: 50%;
+  bottom: -1px;
+  translate: -50% 0;
   display: flex;
-  justify-content: center;
   gap: 3px;
+  padding: 2px 6px;
+  border-radius: 9px;
+  background: #fff3dc;
+  box-shadow: 0 1px 3px rgb(50 20 5 / 0.5);
 }
 
-.tp-pip {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 2px solid #fff3dc;
-  background: #5a2f1e;
-  transition: background 0.15s;
+.tp-fork {
+  display: block;
+  width: 12px;
+  height: 19px;
+  fill: #c4a57c;
+  pointer-events: none;
 }
 
-.tp-pip--full {
-  background: #6fc04a;
+.tp-fork--eaten,
+.tp-fork--soon {
+  fill: #2f9a1f;
+}
+
+.tp-fork--eaten {
+  animation: tp-pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-fork--soon {
+  animation: tp-blink 0.6s ease-in-out infinite alternate;
 }
 
 .tp-pay,
@@ -1121,6 +1134,12 @@ body {
   }
   100% {
     rotate: 180deg;
+  }
+}
+
+@keyframes tp-blink {
+  to {
+    opacity: 0.35;
   }
 }
 

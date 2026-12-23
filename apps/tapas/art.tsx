@@ -472,6 +472,15 @@ export function HourglassIcon() {
   );
 }
 
+/** One bite a guest needs: dark until eaten, blinking while it is only a preview. */
+export function ForkIcon({ state }: { state: 'empty' | 'soon' | 'eaten' }) {
+  return (
+    <svg className={`tp-fork tp-fork--${state}`} viewBox="0 0 12 20" aria-hidden="true">
+      <path d="M1.500 1V6Q1.500 9.500 4.600 10V17.500Q4.600 19.500 6 19.500Q7.400 19.500 7.400 17.500V10Q10.500 9.500 10.500 6V1H8.700V5.500H6.900V1H5.100V5.500H3.300V1z" />
+    </svg>
+  );
+}
+
 export function StarIcon({ on }: { on: boolean }) {
   return (
     <svg className={on ? 'tp-star tp-star--on' : 'tp-star'} viewBox="-12 -12 24 24" aria-hidden="true">
