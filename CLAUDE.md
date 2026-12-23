@@ -14,6 +14,10 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
 - **Phone first is a hard rule.** Every page must fit a 320–414px wide phone screen in
   every state: no sideways scroll, touch targets ≥ 40px, text ≥ 12px, safe areas, `100dvh`.
   `npm run check:mobile` must pass (CI runs it). Details in docs/CONVENTIONS.md.
+- **Progressive disclosure is the default UI style.** First screen: core information, key
+  numbers and the next action only, at most ~100 Chinese characters of explanation; details
+  open on demand. Never hide costs, risks or conditions a decision depends on. Details in
+  docs/CONVENTIONS.md.
 - An app is a folder `apps/<id>/` (example: `apps/tally`) with `index.html`, `main.tsx`, `App.tsx`, `meta.ts`,
   `icon.svg`. The folder is the registration; there is no registry file.
 - `meta.ts` ships in the hub bundle: keep it tiny, no heavy imports.
