@@ -39,6 +39,11 @@ const strings = {
     zh: '你叫阿牛，曹营里一名无名小兵。黄巾、董卓、吕布、官渡、乌桓、赤壁、潼关，三国的大事你都在场，可你碰上的全是小事。你当过步兵，也当过弓兵和骑兵。',
     en: 'You are Ah Niu, a nameless soldier in Cao Cao’s army. The Yellow Turbans, Dong Zhuo, Lü Bu, Guandu, the Wuhuan, Red Cliffs, Tong Pass: you were there for every big event of the Three Kingdoms, but only ever ran into the small things. You served as a spearman, an archer and a rider.',
   },
+  hook: {
+    zh: '你是曹营小兵阿牛。每回合做一件事：移动、攻击或用本事，然后轮到敌人。',
+    en: 'You are Ah Niu, a footsoldier. Do one thing per turn (move, attack or use a skill), then the enemies act.',
+  },
+  storyAndRules: { zh: '故事与玩法', en: 'Story and rules' },
   leadSmall: {
     zh: '点格子移动，靠近敌人按「攻击」。你动一下，敌人动一下：每个敌人会移动或攻击一次。',
     en: 'Tap a cell to move and press Attack next to an enemy. You act once, then every enemy moves or attacks once.',
@@ -231,13 +236,7 @@ function Menu({ t, save, onNew, onContinue }: { t: T; save: Save | null; onNew: 
       <div className="xb-menu__hero">
         <UnitArt kind="spear" side="blue" pose="idle" facing="down" weak={false} />
       </div>
-      <p className="xb-lead">{t('lead')}</p>
-      <p className="xb-lead xb-lead--small">{t('leadSmall')}</p>
-      <ul className="xb-rules">
-        <li>{t('rule1')}</li>
-        <li>{t('rule2')}</li>
-        <li>{t('rule3', { n: stagesFor('zh').length })}</li>
-      </ul>
+      <p className="xb-lead">{t('hook')}</p>
       <div className="xb-menu__row">
         {save && save.stage > 0 && (
           <Button variant="primary" onClick={onContinue}>
@@ -248,6 +247,16 @@ function Menu({ t, save, onNew, onContinue }: { t: T; save: Save | null; onNew: 
           {save && save.stage > 0 ? t('restart') : t('start')}
         </Button>
       </div>
+      <details className="xb-about">
+        <summary>{t('storyAndRules')}</summary>
+        <p className="xb-lead">{t('lead')}</p>
+        <p className="xb-lead xb-lead--small">{t('leadSmall')}</p>
+        <ul className="xb-rules">
+          <li>{t('rule1')}</li>
+          <li>{t('rule2')}</li>
+          <li>{t('rule3', { n: stagesFor('zh').length })}</li>
+        </ul>
+      </details>
     </div>
   );
 }
