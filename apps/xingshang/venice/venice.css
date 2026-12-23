@@ -13,7 +13,7 @@
 }
 
 .xs-page h3 {
-  margin: 6px 0 0;
+  margin: 0;
 }
 
 .xv-head {
@@ -123,17 +123,6 @@
 .xv-sticky {
   background: var(--xs-bg);
   border-top: 1px solid var(--xs-line);
-}
-.xv-purse {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 4px 6px;
-}
-.xv-purse b {
-  color: var(--xs-accent);
-}
-.xv-purse b.xs-bad {
-  color: var(--xs-bad);
 }
 .xv-bio {
   display: flex;

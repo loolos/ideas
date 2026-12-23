@@ -4,6 +4,8 @@ import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, 
 import {
   adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, type Cargo, type Game,
 } from './engine';
+import { GoodTile } from '../GoodTile';
+import { Hold } from '../Hold';
 import { Units } from '../Units';
 import { GoodName, GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -13,25 +15,77 @@ import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
 import { KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
 
-export function EraBox({ game }: { game: Game }) {
+/** The times and what they do to prices here, folded; which routes are rough stays in sight. */
+function EraBox({ game }: { game: Game }) {
   const e = eraOf(game.trip);
   const rough = openPorts(game).filter((p) => roughAt(game, p));
+  const news = newsHere(game);
+  const { all, good } = game.here;
   return (
     <div className="xs-situ">
-      <div className="xs-situ__head">
-        <span className="xs-muted xs-small">
-          第 {game.trip}/{TRIPS} 趟
-        </span>
-        <b>{e.title}</b>
-      </div>
-      <div>{e.text}</div>
-      <div className="xs-ok">{e.tip}</div>
+      <details className="xs-fold">
+        <summary>
+          <span className="xs-muted xs-small xs-nowrap">
+            第 {game.trip}/{TRIPS} 趟
+          </span>
+          <b>{e.title}</b>
+        </summary>
+        <div className="xs-fold__body">
+          <div>{e.text}</div>
+          <div className="xs-ok">{e.tip}</div>
+          <div className="xs-small xs-muted">史实：{e.history}</div>
+          {news && <NewsBox news={news} />}
+          {game.roughHere && <div className="xs-small xs-ok">你走险路来的，这里缺货，所有卖价 +{ROUGH_PAY * 100}%。</div>}
+          {hasKin(game, game.at) && <div className="xs-small xs-ok">索菲亚父亲的熟人帮着介绍买家，所有卖价 +{KIN_PAY * 100}%。</div>}
+          {all !== 1 && (
+            <div className="xs-small">
+              这次到得{all > 1 ? '早' : '晚'}，这里的卖价整体{all > 1 ? '高' : '低'} {Math.abs(Math.round((all - 1) * 100))}%。
+            </div>
+          )}
+          {good && <div className="xs-small xs-ok">这里正缺{GOODS[good].name}，卖价高 25%。</div>}
+        </div>
+      </details>
       {rough.length > 0 && (
-        <div className="xs-bad">
+        <div className="xs-small xs-bad">
           险路：{rough.map((p) => `去${PORTS[p].name}，${roughAt(game, p)!.kinds.map((k) => KIND_NAME[k]).join('、')}困难`).join('；')}。那里卖价 +{ROUGH_PAY * 100}%
         </div>
       )}
-      <div className="xs-small xs-muted">史实：{e.history}</div>
+    </div>
+  );
+}
+
+/** What happened on arrival: the first thing in sight, the rest folded. */
+function Arrival({ game }: { game: Game }) {
+  const [first, ...rest] = game.notes;
+  if (!first) return null;
+  return (
+    <>
+      <Notes notes={[first]} />
+      {rest.length > 0 && (
+        <details className="xs-fold">
+          <summary className="xs-small">到港还有 {rest.length} 件事</summary>
+          <div className="xs-fold__body">
+            <Notes notes={rest} />
+          </div>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** The port that should pay most for a good on the next arrival. */
+function Best({ game, good }: { game: Game; good: GoodId }) {
+  const list = openPorts(game).map((p) => ({ p, q: quote(game, p, good) ?? 0 }));
+  const top = list.reduce((a, x) => (x.q > a.q ? x : a), { p: game.at, q: 0 });
+  return (
+    <div>
+      {top.q ? (
+        <>
+          运到{PORTS[top.p].name} <b className="xs-ok">{top.q}</b>
+        </>
+      ) : (
+        <span className="xs-muted">下一趟没处卖</span>
+      )}
     </div>
   );
 }
@@ -72,6 +126,24 @@ function RiskyLine({ good, n, named }: { good: GoodId; n: number; named?: boolea
   );
 }
 
+function RiskyChip({ good }: { good: GoodId }) {
+  const x = GOODS[good].risky;
+  return x ? <span className="xs-chip xv-chip--risky">险货 · 多一件{KIND_NAME[x.kind]}</span> : null;
+}
+
+/** All there is to say about a good, for an opened tile. */
+function More({ game, good, n }: { game: Game; good: GoodId; n: number }) {
+  return (
+    <>
+      <div className="xs-small xs-muted">各港下一趟的卖价：</div>
+      <Quotes game={game} good={good} />
+      <RiskyLine good={good} n={n} />
+      <RiskyMore good={good} />
+      <GoodStory story={STORIES[good]} />
+    </>
+  );
+}
+
 /** The rest of it, shown with the story of the good. */
 function RiskyMore({ good }: { good: GoodId }) {
   const x = GOODS[good].risky;
@@ -87,9 +159,8 @@ function RiskyMore({ good }: { good: GoodId }) {
 }
 
 export function PortView({ game, storage, onChange, onNext }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onNext: () => void }) {
-  const [log, setLog] = useState(false);
+  const [extra, setExtra] = useState<'crew' | 'log' | null>(null);
   const [story, setStory] = useState<GoodId | null>(null);
-  const name = (k: GoodId) => <GoodName emoji={GOODS[k].emoji} name={GOODS[k].name} open={story === k} onToggle={() => setStory(story === k ? null : k)} />;
   const [about, setAbout] = useState(false);
   const [yard, setYard] = useState(false);
   const job = refitHere(game);
@@ -108,6 +179,14 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
       g = next;
     }
   };
+  // A tap on a unit aboard gives back one just bought, or else sells one.
+  const take = (k: GoodId) => step(game.buy[k] ? 'buy' : 'sell', game.buy[k] ? -1 : 1, k);
+  const aboard = GOOD_IDS.filter((k) => p.cargo[k]).map((k) => {
+    const fresh = game.buy[k] ?? 0;
+    const free = fresh ? can('buy', -1, k) : sellPrice(game, k, game.sell[k] ?? 0) > 0 && can('sell', 1, k);
+    return { id: k, emoji: GOODS[k].emoji, n: p.cargo[k]!, fresh, act: `${fresh ? '退掉' : '卖掉'}一份${GOODS[k].name}`, free };
+  });
+  const bought = aboard.some((x) => x.fresh);
   const sellAll = () => {
     let g = game;
     for (const k of held) for (let i = g.sell[k] ?? 0; i < (game.cargo[k] ?? 0); i++) g = adjust(g, 'sell', 1, k);
@@ -117,28 +196,33 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
     <div className="xs-page">
       {guide.node}
       <h2>
-        <GoodName emoji={portEmoji(game.at, game.trip)} name={port.name} open={about} onToggle={() => setAbout((v) => !v)} /> <span className="xs-muted">{port.note}</span>
+        <GoodName emoji={portEmoji(game.at, game.trip)} name={port.name} open={about} onToggle={() => setAbout((v) => !v)} />
       </h2>
       {about && (
         <div className="xs-good">
+          <span className="xs-small xs-muted">{port.note}</span>
           <GoodStory story={portStory(game.at, game.trip)} heads={PORT_HEADS} />
         </div>
       )}
-      <Notes notes={game.notes} />
+      <Arrival game={game} />
       <EraBox game={game} />
-      {newsHere(game) && (
-        <div className="xs-note">
-          <NewsBox news={newsHere(game)!} />
-        </div>
-      )}
-      {game.roughHere && <p className="xs-small xs-ok">你走险路来的，这里缺货，所有卖价 +{ROUGH_PAY * 100}%。</p>}
-      {hasKin(game, game.at) && <p className="xs-small xs-ok">索菲亚父亲的熟人帮着介绍买家，所有卖价 +{KIN_PAY * 100}%。</p>}
-      {(game.here.all !== 1 || game.here.good) && (
-        <p className="xs-note">
-          {game.here.all !== 1 && `这次到得${game.here.all > 1 ? '早' : '晚'}，这里的卖价整体${game.here.all > 1 ? '高' : '低'} ${Math.abs(Math.round((game.here.all - 1) * 100))}%。`}
-          {game.here.good && `这里正缺${GOODS[game.here.good].name}，卖价高 25%。`}
-        </p>
-      )}
+      <Hold
+        kind="ship"
+        room={
+          <>
+            货舱 <b className={p.used > p.cap ? 'xs-bad' : ''}>{p.used}</b>/{p.cap}
+          </>
+        }
+        money={
+          <>
+            杜卡特 <b>{p.money}</b>
+          </>
+        }
+        cap={p.cap}
+        goods={aboard}
+        hint={!aboard.length ? '点下面的货，买了装船' : [held.length > 0 && '点船上的货就卖掉', bought && '亮框是刚买的，点了就退'].filter(Boolean).join('；')}
+        onTake={(k) => take(k as GoodId)}
+      />
 
       {held.length > 0 && (
         <>
@@ -148,34 +232,29 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
               全部卖掉
             </button>
           </div>
-          <p className="xs-small xs-muted">每多卖一份，这种货在这里就便宜一截。不卖的留在舱里，带去别处。</p>
-          <div className="xs-list">
-            {held.map((k, i) => {
+          <div className="xs-goods">
+            {held.map((k) => {
               const n = game.sell[k] ?? 0;
               const have = game.cargo[k] ?? 0;
               const price = sellPrice(game, k, n);
               return (
-                <div key={k} className="xs-good">
-                  <div className="xs-good__text">
-                    <div className="xs-good__name">
-                      {name(k)}
-                    </div>
-                    <div className="xs-small">
-                      {!price ? '产地不收这种货' : n < have ? <>下一份卖 <b className="xs-ok">{price}</b></> : '全卖了'}
-                      {n > 0 && <span className="xs-muted"> · 已选共 {sellTotal(game, k, n)}</span>}
-                    </div>
-                    {!onSale(game).includes(k) && <RiskyLine good={k} n={have - n} />}
-                    <Quotes game={game} good={k} />
-                  </div>
-                  <Units
-                    emoji={GOODS[k].emoji}
-                    from={{ name: '船上', n: have - n, act: `卖一份${GOODS[k].name}`, free: price > 0 ? room('sell', 1, k) : 0 }}
-                    to={{ name: '卖掉', n, act: `留下一份${GOODS[k].name}`, free: room('sell', -1, k), empty: !price ? '这里不收' : !i ? '点上面的货，卖一份' : undefined }}
-                    onMove={(d) => step('sell', d, k)}
-                  />
-                  {story === k && <RiskyMore good={k} />}
-                  {story === k && <GoodStory story={STORIES[k]} />}
-                </div>
+                <GoodTile
+                  key={k}
+                  emoji={GOODS[k].emoji}
+                  name={GOODS[k].name}
+                  open={story === k}
+                  onToggle={() => setStory(story === k ? null : k)}
+                  chips={!onSale(game).includes(k) && <RiskyChip good={k} />}
+                  price={
+                    <>
+                      <div>{!price ? <span className="xs-muted">这里不收</span> : n < have ? <>这里 <b className="xs-ok">{price}</b></> : <span className="xs-muted">全卖了</span>}</div>
+                      {n < have && <Best game={game} good={k} />}
+                    </>
+                  }
+                  more={<More game={game} good={k} n={have - n} />}
+                >
+                  {n > 0 && <Units moved emoji={GOODS[k].emoji} name={`卖得 ${sellTotal(game, k, n)} · 卖掉`} n={n} act={`留下一份${GOODS[k].name}`} free={room('sell', -1, k)} onMove={() => step('sell', -1, k)} />}
+                </GoodTile>
               );
             })}
           </div>
@@ -183,32 +262,41 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
       )}
 
       <h3>买货</h3>
-      <div className="xs-list">
-        {onSale(game).map((k, i) => {
+      <div className="xs-goods">
+        {onSale(game).map((k) => {
           const n = game.buy[k] ?? 0;
+          const free = room('buy', 1, k);
           return (
-            <div key={k} className="xs-good">
-              <div className="xs-good__text">
-                <div className="xs-good__name">
-                  {name(k)} {GOODS[k].rare && <span className="xs-chip xs-chip--lux xs-nowrap">珍稀 · 最多 {maxBuy(game, k)} 份</span>} {GOODS[k].risky && <span className="xs-chip xv-chip--risky xs-nowrap">险货 · 最多 {maxBuy(game, k)} 份</span>} <span className="xs-muted">买 {buyPrice(game, k)}</span>
-                  {game.deal?.good === k && <span className="xs-ok xs-small"> 熟人价</span>}
-                </div>
-                <RiskyLine good={k} n={p.cargo[k] ?? 0} />
-                <Quotes game={game} good={k} />
-              </div>
-              <Units
-                emoji={GOODS[k].emoji}
-                from={{ name: '岸上', n: maxBuy(game, k) - n, act: `买一份${GOODS[k].name}`, free: room('buy', 1, k), empty: '买完了' }}
-                to={{ name: '装船', n, act: `退掉一份${GOODS[k].name}`, free: room('buy', -1, k), empty: room('buy', 1, k) ? (!i ? '点上面的货，装一份' : undefined) : p.used >= p.cap ? '货舱满了' : '钱不够' }}
-                onMove={(d) => step('buy', d, k)}
-              />
-              {story === k && <RiskyMore good={k} />}
-                  {story === k && <GoodStory story={STORIES[k]} />}
-            </div>
+            <GoodTile
+              key={k}
+              emoji={GOODS[k].emoji}
+              name={GOODS[k].name}
+              open={story === k}
+              onToggle={() => setStory(story === k ? null : k)}
+              chips={
+                (GOODS[k].rare || GOODS[k].risky) && (
+                  <>
+                    {GOODS[k].rare && <span className="xs-chip xs-chip--lux">珍稀</span>}
+                    <RiskyChip good={k} />
+                  </>
+                )
+              }
+              price={
+                <>
+                  <div>
+                    买 <b>{buyPrice(game, k)}</b>
+                    {game.deal?.good === k && <span className="xs-ok"> 熟人价</span>}
+                  </div>
+                  <Best game={game} good={k} />
+                </>
+              }
+              more={<More game={game} good={k} n={p.cargo[k] ?? 0} />}
+            >
+              <Units emoji={GOODS[k].emoji} name="岸上" n={maxBuy(game, k) - n} act={`买一份${GOODS[k].name}`} free={free} empty={n >= maxBuy(game, k) ? '买完了' : p.used >= p.cap ? '货舱满了' : '钱不够'} onMove={() => step('buy', 1, k)} />
+            </GoodTile>
           );
         })}
       </div>
-      <p className="xs-small xs-muted">小字是各港下一趟的行情，绿色最高。普通货一次最多买 {maxBuy(game, port.goods[0])} 份。</p>
 
       {game.damage > 0 && (
         <div className="xs-good">
@@ -218,12 +306,9 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
             </div>
             <div className="xs-small">每处占 1 份货舱，修一处 {REPAIR_COST}。坎迪亚免费修。</div>
           </div>
-          <Units
-            emoji="🔨"
-            from={{ name: '破损', n: game.damage - game.repair, act: '修一处', free: room('repair', 1) }}
-            to={{ name: '修好', n: game.repair, act: '少修一处', free: room('repair', -1), empty: room('repair', 1) ? '点上面，修一处' : '钱不够' }}
-            onMove={(d) => step('repair', d)}
-          />
+          <Units emoji="🔨" name="破损" n={game.damage - game.repair} act="修一处" free={room('repair', 1)} empty="都修好" onMove={() => step('repair', 1)} />
+          {game.repair > 0 && <Units moved emoji="🔨" name="修好" n={game.repair} act="少修一处" free={room('repair', -1)} onMove={() => step('repair', -1)} />}
+          {game.repair < game.damage && !can('repair', 1) && <div className="xs-small xs-muted">钱不够</div>}
         </div>
       )}
       {job && (
@@ -235,7 +320,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                 <GoodName name={job.name} open={yard} onToggle={() => setYard((v) => !v)} /> <span className="xs-muted xs-nowrap">花 {job.cost}</span>
               </div>
               <div className="xs-small">
-                货舱 +{REFIT_ROOM}，普通货一次能多买 1 份。马上能用，以后一直有效。
+                货舱 +{REFIT_ROOM}，普通货多买 1 份，一直有效。
                 {(game.hold ?? 0) + 1 >= DEEP_HOLD && ` 装到 ${DEEP_LOAD} 份以上，进${PORT_IDS.filter((x) => SHOALS[x]).map((x) => PORTS[x].name).join('、')}要多过一关吃水。`}
                 {game.refit && !can('refit', -1) && ' 要取消，先少买一点。'}
               </div>
@@ -259,24 +344,18 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
         </button>
       )}
 
-      <details className="xs-logbox">
-        <summary>船员</summary>
-        <CrewList game={game} />
-      </details>
-      <button type="button" className="xs-btn" onClick={() => setLog((v) => !v)} aria-expanded={log}>
-        {log ? '收起航海日志' : '航海日志'}
-      </button>
-      {log && <VoyageLog log={game.log} />}
+      <div className="xs-pair">
+        <button type="button" className="xs-btn" aria-expanded={extra === 'crew'} onClick={() => setExtra(extra === 'crew' ? null : 'crew')}>
+          船员 {extra === 'crew' ? '▴' : '▾'}
+        </button>
+        <button type="button" className="xs-btn" aria-expanded={extra === 'log'} onClick={() => setExtra(extra === 'log' ? null : 'log')}>
+          航海日志 {extra === 'log' ? '▴' : '▾'}
+        </button>
+      </div>
+      {extra === 'crew' && <CrewList game={game} />}
+      {extra === 'log' && <VoyageLog log={game.log} />}
 
       <div className="xs-sticky xv-sticky">
-        <div className="xv-purse">
-          <span>
-            货舱 <b className={p.used > p.cap ? 'xs-bad' : ''}>{p.used}</b>/{p.cap}
-          </span>
-          <span>
-            杜卡特 <b>{p.money}</b>
-          </span>
-        </div>
         <button type="button" className="xs-btn xs-btn--primary" disabled={!planOk(game)} onClick={onNext}>
           {p.used > p.cap ? '超载了，卖掉一些或修船' : '选下一站'}
         </button>

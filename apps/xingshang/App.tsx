@@ -86,6 +86,8 @@ import {
 import { legPoints, MapView } from './MapView';
 import { along } from './path';
 import { practiceOf, tripName, PRACTICE_STOCK } from './practice';
+import { GoodTile } from './GoodTile';
+import { Hold } from './Hold';
 import { Units } from './Units';
 import { GoodName, GoodStory } from './GoodStory';
 import { PortraitArt } from './Portrait';
@@ -181,7 +183,7 @@ const loadGuides = (lux: boolean): Guide[] => [
           <b>两头做买卖</b>：在这里买，走几段路，到对面全部卖掉。每样货都写着买价和对面大约的卖价。
         </li>
         <li>
-          <b>装卸</b>：点「地上」的货，装一驮；点「驼上」的货，拿下来。能装多少看驮位。路上可能丢货，别只押一样贵的。
+          <b>装卸</b>：点「地上」的货，装一驮；装好的都在上面的驼队里，点一下就拿下来。空格是还剩的驮位。路上可能丢货，别只押一样贵的。
         </li>
         <li>
           <b>留点银钱</b>：每段路都要花粮水钱，碰上官府还可能罚款。
@@ -503,7 +505,6 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
         </button>
       )}
       {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
-      {game.dir === 'back' && game.team.length > 0 && <TeamBrief game={game} />}
       {tribute > 0 && (
         <div className="xs-situ">
           <div className="xs-situ__head">
@@ -524,27 +525,35 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
           {game.goneNow.map((p) => PERSON[p].name).join('、')}等了几趟都没轮上，另投别家驼队去了。
         </p>
       )}
-      <div className="xs-stats">
-        <span>
-          银钱 <b>{left}</b>
-        </span>
-        <span>
-          驮位 <b>{used}</b>/{cap}
-        </span>
-      </div>
-      <p className="xs-muted">
-        到{other.name}全部卖掉。路上粮水每段 {foodCost(game)} 银钱，单程约 {food}，记得留一点。
-      </p>
+      <Hold
+        kind="camels"
+        room={
+          <>
+            驮位 <b>{used + tribute}</b>/{cap + tribute}
+            {horses > 0 && ` · 马 ${horses} 匹`}
+          </>
+        }
+        money={
+          <>
+            银钱 <b>{left}</b>
+          </>
+        }
+        cap={cap + tribute}
+        goods={[
+          ...(tribute ? [{ id: 'gong', emoji: GOOD.gong.emoji, n: tribute, act: GOOD.gong.name, free: false }] : []),
+          ...goods.filter((x) => cargo[x.id]).map((x) => ({ id: x.id, emoji: x.emoji, n: cargo[x.id]!, act: `拿下一驮${x.name}`, free: true, walks: !!x.horse })),
+        ]}
+        hint={used + horses ? '点驼队上的货，拿下来' : '点下面的货，装上驼队'}
+        onTake={(k) => add(k as GoodId, -1)}
+      />
+      <p className="xs-small xs-muted">到{other.name}全部卖掉。单程粮水约 {food} 银钱，记得留一点。</p>
       {luxChance(cargo) > 0 && (
         <p className="xs-small xs-bad">
           这一驮队里贵货占 {Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}%，每段路约 {Math.round(luxChance(cargo, escortOn(game)) * 100)}% 会多来一张招眼牌{escortOn(game) ? '（张怀义押镖，已减半）' : ''}。
         </p>
       )}
-      {lesson && <p className="xs-small xs-muted">学艺时每样货最多 {PRACTICE_STOCK} 驮。</p>}
-      {!lesson && !luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
-      {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">第 6 趟起还会有新货上市。</p>}
-      <div className="xs-list">
-        {goods.map((x, i) => {
+      <div className="xs-goods">
+        {goods.map((x) => {
           const n = cargo[x.id] ?? 0;
           const price = buyPrice(game, x.id);
           const stock = stockOf(game, x.id);
@@ -553,31 +562,55 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
           const full = space <= 0;
           const more = Math.max(0, Math.min(space, Math.floor(left / price)));
           return (
-            <div key={x.id} className="xs-good">
-              <div className="xs-good__text">
-                <div className="xs-good__name">
-                  <GoodName emoji={x.emoji} name={x.name} open={story === x.id} onToggle={() => setStory(story === x.id ? null : x.id)} />{' '}
-                  {x.lux && <span className="xs-chip xs-chip--lux xs-nowrap">名贵·招眼</span>}{' '}
-                  <span className="xs-muted xs-nowrap">买 {price}</span>{' '}
-                  <span className="xs-muted xs-nowrap">· {other.name}约卖 {sellGuess(game, x.id)}</span>
-                </div>
-                <div className="xs-muted xs-small">{x.note}</div>
-                {x.use && <div className="xs-small xs-ok">用途：{x.useText}</div>}
-                {x.special && <div className="xs-small xs-ok">特点：{x.special}</div>}
-                {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
-              </div>
+            <GoodTile
+              key={x.id}
+              emoji={x.emoji}
+              name={x.name}
+              open={story === x.id}
+              onToggle={() => setStory(story === x.id ? null : x.id)}
+              chips={
+                (x.lux || x.use || x.fragile || x.buddhist || x.horse) && (
+                  <>
+                    {x.lux && <span className="xs-chip xs-chip--lux">招眼</span>}
+                    {x.fragile && <span className="xs-chip xs-chip--lux">易碎</span>}
+                    {x.use && <span className={`xs-chip xs-chip--${x.use}`}>可抵{CATEGORY_NAME[x.use]}</span>}
+                    {x.buddhist && <span className="xs-chip xs-chip--good">佛教徒加价</span>}
+                    {x.horse && <span className="xs-chip xs-chip--good">不占驮位</span>}
+                  </>
+                )
+              }
+              price={
+                <>
+                  买 {price} · {other.name}约 <b className="xs-ok">{sellGuess(game, x.id)}</b>
+                </>
+              }
+              more={
+                <>
+                  <div className="xs-muted xs-small">{x.note}</div>
+                  {x.use && <div className="xs-small xs-ok">用途：{x.useText}</div>}
+                  {x.special && <div className="xs-small xs-ok">特点：{x.special}</div>}
+                  {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
+                  <GoodStory story={STORIES[x.id]} />
+                </>
+              }
+            >
               <Units
                 emoji={x.emoji}
-                from={{ name: x.horse ? '马市' : '地上', n: more, act: `多装一驮${x.name}`, free: more, empty: sold ? '最多带这些' : full ? '驮位满了' : '钱不够' }}
-                to={{ name: x.horse ? '牵走' : '驼上', n, act: `拿下一驮${x.name}`, free: n, empty: more && !i ? '点上面的货，装一驮' : undefined }}
-                onMove={(d) => add(x.id, d)}
+                name={x.horse ? '马市' : '地上'}
+                n={more}
+                act={`多装一驮${x.name}`}
+                free={more}
+                empty={sold ? '最多带这些' : full ? '驮位满了' : '钱不够'}
+                onMove={() => add(x.id, 1)}
               />
-              {story === x.id && <GoodStory story={STORIES[x.id]} />}
-            </div>
+            </GoodTile>
           );
         })}
       </div>
-      {game.dir === 'out' && game.team.length > 0 && <TeamBrief game={game} />}
+      {lesson && <p className="xs-small xs-muted">学艺时每样货最多 {PRACTICE_STOCK} 驮。</p>}
+      {!lesson && !luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
+      {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">第 6 趟起还会有新货上市。</p>}
+      {game.team.length > 0 && <TeamBrief game={game} />}
       <div className="xs-sticky">
         <button
           type="button"
