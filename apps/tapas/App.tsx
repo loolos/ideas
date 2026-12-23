@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, StarIcon, TasteIcon, type Mood } from './art';
-import { DISHES, isPair, partnersOf, TASTES, type DishId, type Taste } from './dishes';
+import { DISHES, DRINK_FOR, isPair, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
   bitesFrom,
@@ -15,8 +15,10 @@ import {
   starsFor,
   STARS,
   tableOf,
+  type Bite,
   type Game,
   type Serving,
+  type Step,
   type TrayDish,
 } from './engine';
 import { MenuPanel } from './Menu';
@@ -30,6 +32,7 @@ const LIFT = 38;
 const DRAG_START = 6;
 
 interface Drag {
+  pointer: number;
   index: number;
   x: number;
   y: number;
@@ -68,8 +71,24 @@ function rateCells(game: Game, tray: TrayDish[], index: number): number[] {
   });
 }
 
-const stepTime = (serving: Serving, i: number) => {
-  const step = serving.steps[i];
+/** Serving animation: the step on screen, and whether food sent across a plate has arrived. */
+interface Playing {
+  serving: Serving;
+  at: number;
+  landed: boolean;
+}
+
+const startStep = (serving: Serving, at: number): Playing => {
+  const step = serving.steps[at];
+  return { serving, at, landed: !(step?.kind === 'eat' && step.bites.some((b) => b.via !== undefined)) };
+};
+
+/** Time food needs to travel across a plate; the same as the tp-fly animation. */
+const FLY_TIME = 850;
+
+const stepTime = ({ serving, at, landed }: Playing) => {
+  const step = serving.steps[at];
+  if (!landed) return FLY_TIME;
   if (!step) return 520;
   if (step.kind === 'pay') return 620;
   // A dish somebody loves gets time to be enjoyed; the others pass a little faster.
@@ -83,16 +102,17 @@ const FACE = { likes: '😊', loves: '😍' };
 const chainStyle = (n: number) => ({ '--n': Math.min(n, 7) }) as CSSProperties;
 
 export function App() {
-  const [game, setGame] = usePersistentState<Game>(storage, 'game-v3', newGame());
+  const [game, setGame] = usePersistentState<Game>(storage, 'game-v4', newGame());
   const [best, setBest] = usePersistentState(storage, 'best', 0);
   const [pairSeen, setPairSeen] = usePersistentState(storage, 'pair-seen', false);
   const [listSeen, setListSeen] = usePersistentState(storage, 'list-seen', false);
+  const [bridgeSeen, setBridgeSeen] = usePersistentState(storage, 'bridge-seen', false);
   const [hints, setHints] = usePersistentState(storage, 'hints', true);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [looking, setLooking] = useState<DishId | null>(null);
   const [menu, setMenu] = useState<{ dish: DishId | null } | null>(null);
-  const [playing, setPlaying] = useState<{ serving: Serving; at: number } | null>(null);
+  const [playing, setPlaying] = useState<Playing | null>(null);
   /** The latest dish put on the board; the guests around it react once. */
   const [placed, setPlaced] = useState<{ cell: number; turn: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -114,36 +134,47 @@ export function App() {
       .find((d) => d && d !== active?.dish && DISHES[d].taste === 'drink' && (!active || isPair(d, active.dish)));
   };
   const paired = new Set(preview.links.flat());
+  // Food that reaches a guest across another plate, as [plate, plate in between, guest].
+  const bridges = preview.steps.flatMap((s) =>
+    s.kind === 'eat' ? s.bites.flatMap((b) => (b.via === undefined ? [] : [{ step: s, dish: table[s.cell]!.dish, path: [s.cell, b.via, b.cell] }])) : [],
+  );
   const toPlace = game.tray.filter((d) => d.cell === null).length;
   const income = game.bills + game.tips;
 
   // --- Serving animation: steps are shown one by one, then the round moves on ---
   const done = playing ? playing.serving.steps.slice(0, playing.at + 1) : [];
   const current = playing ? playing.serving.steps[playing.at] : undefined;
+  /** Food still on its way across a plate has not been eaten yet. */
+  const flying = (step: Step, bite: Bite) => playing !== null && !playing.landed && step === current && bite.via !== undefined;
   const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : 0), 0);
 
   useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(() => {
+      if (!playing.landed) {
+        setPlaying({ ...playing, landed: true });
+        return;
+      }
       if (playing.at < playing.serving.steps.length) {
-        setPlaying({ ...playing, at: playing.at + 1 });
+        setPlaying(startStep(playing.serving, playing.at + 1));
         return;
       }
       const next = advance(game, playing.serving);
       setGame(next);
       if (next.over) setBest((b) => Math.max(b, next.bills + next.tips));
       setPlaying(null);
-    }, stepTime(playing.serving, playing.at));
+    }, stepTime(playing));
     return () => clearTimeout(timer);
   }, [playing, game, setGame, setBest]);
 
   const startServing = () => {
     if (preview.links.length) setPairSeen(true);
     if (game.guests.some((g) => g?.list)) setListSeen(true);
+    if (bridges.length) setBridgeSeen(true);
     setSelected(null);
     setLooking(null);
     setPlaced(null);
-    setPlaying({ serving: preview, at: 0 });
+    setPlaying(startStep(preview, 0));
   };
 
   const restart = () => {
@@ -167,10 +198,10 @@ export function App() {
       skipClick.current = false;
       e.currentTarget.setPointerCapture(e.pointerId);
       const lift = e.pointerType === 'mouse' ? 0 : LIFT;
-      setDrag({ index, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, lift, moved: false, over: null });
+      setDrag({ pointer: e.pointerId, index, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, lift, moved: false, over: null });
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
-      if (!drag || drag.index !== index) return;
+      if (!drag || drag.pointer !== e.pointerId) return;
       const moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_START;
       let over: number | null = null;
       const box = boardRef.current?.getBoundingClientRect();
@@ -186,19 +217,32 @@ export function App() {
       }
       setDrag({ ...drag, x: e.clientX, y: e.clientY, moved, over });
     },
-    onPointerUp: (e: PointerEvent<HTMLElement>) => {
-      if (drag?.moved) {
-        // The click that follows a drag must not also count as a tap.
-        skipClick.current = true;
-        setTimeout(() => (skipClick.current = false), 60);
-        const box = boardRef.current?.getBoundingClientRect();
-        const outside = !box || e.clientY - drag.lift > box.bottom || e.clientY - drag.lift < box.top;
-        if (drag.over !== null) place(index, drag.over);
-        else if (outside) place(index, null);
-      }
-      setDrag(null);
-    },
-    onPointerCancel: () => setDrag(null),
+  });
+
+  const drop = () => {
+    if (drag?.moved) {
+      // The click that follows a drag must not also count as a tap.
+      skipClick.current = true;
+      setTimeout(() => (skipClick.current = false), 60);
+      const box = boardRef.current?.getBoundingClientRect();
+      const outside = !box || drag.y - drag.lift > box.bottom || drag.y - drag.lift < box.top;
+      if (drag.over !== null) place(drag.index, drag.over);
+      else if (outside) place(drag.index, null);
+    }
+    setDrag(null);
+  };
+
+  // The end of a drag is watched on the window, in several ways: phones sometimes never tell the
+  // dish itself that the finger is gone, and the plate would hang in the air.
+  useEffect(() => {
+    if (!drag) return;
+    const stop = new AbortController();
+    const on = (type: string, run: (e: Event) => void) => window.addEventListener(type, run, { capture: true, signal: stop.signal });
+    on('pointerup', (e) => (e as globalThis.PointerEvent).pointerId === drag.pointer && drop());
+    on('touchend', (e) => (e as TouchEvent).touches.length === 0 && drop());
+    for (const type of ['pointercancel', 'touchcancel', 'blur', 'pagehide']) on(type, () => setDrag(null));
+    on('pointerdown', (e) => (e as globalThis.PointerEvent).isPrimary && setDrag(null));
+    return () => stop.abort();
   });
 
   const tapped = () => {
@@ -243,7 +287,7 @@ export function App() {
     for (const s of steps) {
       if (s.kind === 'eat') {
         for (const b of s.bites) {
-          if (b.cell !== cell) continue;
+          if (b.cell !== cell || flying(s, b)) continue;
           eaten++;
           hearts += b.hearts;
           loved ||= b.loved;
@@ -251,19 +295,24 @@ export function App() {
         }
       } else if (s.cell === cell) pay = s;
     }
-    const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell) : undefined;
+    const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell && !flying(current, b)) : undefined;
     const paying = current?.kind === 'pay' && current.cell === cell;
     // Guests who paid stay, with their number, until the whole chain is done; then they all leave.
     const gone = playing !== null && pay !== null && !current;
-    const loves = active !== null && guest.wants.includes(DISHES[active.dish].taste);
+    const hadIt = active !== null && guest.tasted.includes(active.dish);
+    const loves = active !== null && !hadIt && guest.wants.includes(DISHES[active.dish].taste);
     const last = !game.over && guest.patience === 1 && eaten < guest.need;
     const mood: Mood = loved ? 'delighted' : eaten > 0 ? 'pleased' : 'waiting';
     // While a dish is held, everybody who could eat it says how they feel about it.
-    const biteFrom = (from: number | null | undefined) =>
-      preview.steps.flatMap((s) => (s.kind === 'eat' && s.cell === from ? s.bites : [])).find((b) => b.cell === cell);
+    const biteFrom = (from: number | null | undefined) => {
+      const mine = preview.steps.flatMap((s) => (s.kind === 'eat' ? s.bites.filter((b) => b.cell === cell && (s.cell === from || b.via === from)) : []));
+      return mine.find((b) => b.loved) ?? mine[0];
+    };
     const over = dragging?.over;
-    const reached = over != null && biteFrom(over) !== undefined;
-    const face = active === null || (!reached && eaten >= guest.need) || (over != null && !reached) ? null : loves ? 'loves' : 'likes';
+    const taking = over != null ? biteFrom(over) : undefined;
+    const reached = taking !== undefined;
+    const idle = active === null || over != null || eaten >= guest.need || hadIt;
+    const face = taking ? (taking.loved ? 'loves' : 'likes') : idle ? null : loves ? 'loves' : 'likes';
     const reaction = !playing && !dragging && placed ? biteFrom(placed.cell) : undefined;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
     return (
@@ -330,7 +379,7 @@ export function App() {
     const mine = game.tray.findIndex((d) => d.cell === cell);
     const ghost = dragging && dragging.over === cell ? game.tray[dragging.index] : null;
     const aura = auraOf(cell);
-    const reach = dragging?.over != null && neighbours(dragging.over).includes(cell);
+    const reach = dragging?.over != null && (neighbours(dragging.over).includes(cell) || bridges.some(({ path }) => path.includes(dragging.over!) && path[2] === cell));
     const eating = current?.kind === 'eat' && current.cell === cell;
     const cls = [
       'tp-cell',
@@ -360,7 +409,12 @@ export function App() {
         {...(mine >= 0 ? dragProps(mine) : {})}
       >
         {guestView(cell)}
-        {aura && !shown && !ghost && <span className="tp-side">配菜</span>}
+        {aura && !shown && !ghost && (
+          <span className="tp-side">
+            <TasteIcon taste={DRINK_FOR[aura]!} />
+            配菜
+          </span>
+        )}
         {shown && (
           <span
             key={shown.id}
@@ -377,6 +431,7 @@ export function App() {
               .join(' ')}
           >
             <DishArt id={shown.dish} full={portions / DISHES[shown.dish].portions} />
+            <GoesWith dish={shown.dish} />
             <span className="tp-portions" key={portions}>
               {portions}份
             </span>
@@ -402,9 +457,32 @@ export function App() {
     );
   });
 
+  // Before serving, a dashed line shows who reaches what; while serving, the food travels along it.
+  const at = (cell: number) => [(cell % SIZE) + 0.5, Math.floor(cell / SIZE) + 0.5];
+  const shownBridges = playing ? bridges.filter((b) => b.step === current && !playing.landed) : bridges;
+  const bridgeViews = shownBridges.map(({ dish, path }) => {
+    const [[x0, y0], [x1, y1], [x2, y2]] = path.map(at);
+    const d = `M${x0} ${y0}L${x1} ${y1}L${x2} ${y2}`;
+    const spots = Object.fromEntries([x0, y0, x1, y1, x2, y2].map((v, i) => [`--p${i}`, `${(v / SIZE) * 100}%`]));
+    return (
+      <Fragment key={path.join('-')}>
+        <svg className={playing ? 'tp-bridge tp-bridge--on' : 'tp-bridge'} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+          <path d={d} />
+          <path d={d} />
+        </svg>
+        {playing && (
+          <span className="tp-fly" style={spots as CSSProperties}>
+            <DishArt id={dish} />
+          </span>
+        )}
+      </Fragment>
+    );
+  });
+
   const known = [...game.plates, ...game.tray].flatMap((p) => (p ? [p.dish] : []));
   const pairReady = known.some((a) => known.some((b) => isPair(a, b)));
   const drinkServed = table.some((p) => p && DISHES[p.dish].taste === 'drink');
+  const drinkAround = known.some((d) => DISHES[d].taste === 'drink');
   const hint =
     !hints || playing
       ? null
@@ -412,11 +490,13 @@ export function App() {
         ? '把菜拖到顾客旁边，谁都能吃，爱吃的给小费'
         : !listSeen && game.guests.some((g) => g?.list)
           ? '有人想吃好几样，吃到就少一个泡泡'
-          : pairSeen || !pairReady
-            ? null
-            : drinkServed
-              ? '酒旁边要配菜，搭对了会一起发金光'
-              : '有绝配！两盘挨着放，旁边的顾客更开心';
+          : !bridgeSeen && drinkAround
+            ? '酒挨着配对的菜，隔着一盘也能吃到爱吃的'
+            : pairSeen || !pairReady
+              ? null
+              : drinkServed
+                ? '看酒杯旁的图标配菜，搭对了会发金光'
+                : '有绝配！两盘挨着放，旁边的顾客更开心';
 
   const info = looking && !playing ? DISHES[looking] : null;
   const dragged = dragging ? game.tray[dragging.index] : null;
@@ -452,6 +532,7 @@ export function App() {
           )}
           {cells}
           {links}
+          {bridgeViews}
         </div>
 
         <div className="tp-strip" aria-live="polite">
@@ -498,6 +579,7 @@ export function App() {
                 <span className="tp-dish__plate">
                   <DishArt id={d.dish} />
                   <TasteIcon taste={dish.taste} />
+                  <GoesWith dish={d.dish} />
                   <span className="tp-portions">{d.portions}份</span>
                 </span>
                 <b>{dish.zh}</b>
@@ -530,6 +612,17 @@ export function App() {
       {game.over && !menu && <Bill game={game} best={best} onAgain={restart} />}
     </AppShell>
   );
+}
+
+/** The kind of food a drink wants next to it. */
+function GoesWith({ dish }: { dish: DishId }) {
+  const taste = DRINK_FOR[dish];
+  return taste ? (
+    <span className="tp-goes" role="img" aria-label={`配${TASTES[taste]}`}>
+      <HeartIcon />
+      <TasteIcon taste={taste} />
+    </span>
+  ) : null;
 }
 
 function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () => void }) {

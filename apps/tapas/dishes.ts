@@ -104,23 +104,23 @@ export const DISHES: Record<DishId, Dish> = {
     zh: '红酒',
     es: 'Vino tinto',
     taste: 'drink',
-    portions: 3,
+    portions: 1,
     from: '里奥哈、杜罗河岸等产区',
-    note: '最常见的葡萄是丹魄（Tempranillo）。年轻的红酒果味足，适合配肉和辣味小菜。',
+    note: '最常见的葡萄是丹魄（Tempranillo）。年轻的红酒果味足，适合配肉。',
   },
   fino: {
     zh: '雪莉酒',
     es: 'Fino',
     taste: 'drink',
-    portions: 2,
+    portions: 1,
     from: '安达卢西亚的赫雷斯',
-    note: '颜色很浅、完全不甜的雪莉。酿造时酒面长着一层酵母，隔开空气。冰镇后配火腿和鳀鱼。',
+    note: '颜色很浅、完全不甜的雪莉。酿造时酒面长着一层酵母，隔开空气。冰镇后喝，芦笋、朝鲜蓟这些难配酒的蔬菜也合得来。',
   },
   albarino: {
     zh: '阿尔巴利诺',
     es: 'Albariño',
     taste: 'drink',
-    portions: 2,
+    portions: 1,
     from: '加利西亚的下海湾',
     note: '清爽、酸度高的白葡萄酒，产在大西洋边，和当地的章鱼、海鲜是老搭档。',
   },
@@ -128,18 +128,14 @@ export const DISHES: Record<DishId, Dish> = {
 
 export const DISH_IDS = Object.keys(DISHES) as DishId[];
 
-/** Classic pairings. Neighbouring plates that pair please every guest they reach. */
+/** Each drink goes with one kind of food. */
+export const DRINK_FOR: Partial<Record<DishId, Taste>> = { tinto: 'meat', albarino: 'sea', fino: 'veg' };
+
+/** Pairings: every drink with its kind of food, and a few classics. Neighbouring plates that pair please every guest they reach. */
 export const PAIRS: ReadonlyArray<readonly [DishId, DishId]> = [
-  ['jamon', 'tinto'],
-  ['jamon', 'fino'],
+  ...DISH_IDS.flatMap((drink) => DISH_IDS.filter((d) => DISHES[d].taste === DRINK_FOR[drink]).map((d) => [d, drink] as const)),
   ['jamon', 'pan'],
   ['gambas', 'pan'],
-  ['boquerones', 'fino'],
-  ['pulpo', 'albarino'],
-  ['padron', 'albarino'],
-  ['chorizo', 'tinto'],
-  ['albondigas', 'tinto'],
-  ['bravas', 'tinto'],
 ];
 
 export const partnersOf = (id: DishId): DishId[] =>

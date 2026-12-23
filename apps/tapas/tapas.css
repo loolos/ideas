@@ -371,13 +371,49 @@ body {
 .tp-side {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1.3;
   font-weight: 700;
   color: #fff;
   text-shadow: 0 1px 3px #3b2118, 0 0 4px #3b2118;
   pointer-events: none;
+}
+
+.tp-side .tp-taste {
+  width: 42%;
+  height: 42%;
+}
+
+/* On a drink: a heart and the kind of food it goes with. */
+.tp-plate .tp-goes,
+.tp-dish .tp-goes {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 1px 1px 1px 3px;
+  border-radius: 99px;
+  background: #fff3dc;
+  box-shadow: 0 1px 3px rgb(50 20 5 / 0.5);
+  pointer-events: none;
+}
+
+.tp-goes .tp-heart {
+  width: 12px;
+  height: 12px;
+}
+
+.tp-goes .tp-taste,
+.tp-dish .tp-goes .tp-taste {
+  position: static;
+  width: 22px;
+  height: 22px;
 }
 
 .tp-guest--eats {
@@ -596,6 +632,58 @@ body {
 .tp-link .tp-heart {
   width: 100%;
   height: 100%;
+}
+
+/* Food reaching a guest across a neighbouring plate: a line, and the dish that travels along it. */
+.tp-bridge {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tp-bridge path {
+  fill: none;
+  stroke: #7d1f10;
+  stroke-width: 0.13;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tp-bridge path + path {
+  stroke: #fff1b8;
+  stroke-width: 0.07;
+  stroke-dasharray: 0.02 0.18;
+  animation: tp-flow 0.5s linear infinite;
+}
+
+.tp-bridge path:first-child {
+  opacity: 0.55;
+}
+
+.tp-bridge--on {
+  z-index: 5;
+  filter: drop-shadow(0 0 6px var(--tp-gold));
+}
+
+.tp-bridge--on path:first-child {
+  opacity: 1;
+  stroke: var(--tp-gold);
+  stroke-dasharray: 2;
+  animation: tp-draw 0.6s ease-out both;
+}
+
+.tp-fly {
+  position: absolute;
+  z-index: 6;
+  width: 20%;
+  height: 20%;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 7px var(--tp-gold)) drop-shadow(0 5px 4px rgb(40 15 5 / 0.6));
+  animation: tp-fly 0.85s ease-in-out both;
 }
 
 /* --- Chain: numbers on the guests, a flash around the board, the count below it --- */
@@ -1146,6 +1234,46 @@ body {
 @keyframes tp-flash {
   20% {
     opacity: 1;
+  }
+}
+
+@keyframes tp-flow {
+  to {
+    stroke-dashoffset: -0.2;
+  }
+}
+
+@keyframes tp-draw {
+  from {
+    stroke-dashoffset: 2;
+  }
+}
+
+@keyframes tp-fly {
+  0% {
+    left: var(--p0);
+    top: var(--p1);
+    transform: scale(0.5);
+  }
+  15% {
+    left: var(--p0);
+    top: var(--p1);
+    transform: scale(1.1);
+  }
+  50% {
+    left: var(--p2);
+    top: var(--p3);
+    transform: scale(1.3);
+  }
+  88% {
+    left: var(--p4);
+    top: var(--p5);
+    transform: scale(1);
+  }
+  100% {
+    left: var(--p4);
+    top: var(--p5);
+    transform: scale(0.3);
   }
 }
 
