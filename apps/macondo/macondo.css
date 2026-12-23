@@ -19,6 +19,12 @@
 .mc-next { min-height: 48px; margin-top: 8px; font-size: 16px; }
 .mc-score { font-size: 40px; font-weight: 700; }
 
+.mc-cover { padding: 28px 0 12px; font-size: 44px; text-align: center; }
+.mc-coach { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ui-accent); }
+.mc-howto { margin-top: 8px; font-size: 15px; line-height: 1.7; }
+.mc-howto summary { min-height: 44px; line-height: 44px; color: var(--ui-muted); cursor: pointer; }
+.mc-howto p { margin: 0 0 10px; }
+
 .mc-status {
   display: flex;
   justify-content: space-between;
