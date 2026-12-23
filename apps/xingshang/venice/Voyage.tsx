@@ -91,14 +91,9 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
             <span className="xs-card__text">
               {card.type === 'pair' && card.who?.map((c) => <Face key={c} id={c} size={24} />)} {card.text}
             </span>
-            {card.need !== undefined && (card.kind || card.stats) && (
+            {card.tone === 'bad' && card.need !== undefined && card.total !== undefined && card.total < card.need && (card.kind || card.stats) && (
               <span className="xv-score">
-                {card.stats ? card.stats.map((s) => STAT_NAME[s]).join('+') : STAT_NAME[KIND_STAT[card.kind!]]}合计 <b>{card.total}</b>，实际难度 <b>{card.need}</b>
-                {card.range && (
-                  <span className="xs-muted">
-                    （{card.wasHidden ? '范围' : '预报'} {card.range[0]}–{card.range[1]}）
-                  </span>
-                )}
+                {card.stats ? card.stats.map((s) => STAT_NAME[s]).join('+') : STAT_NAME[KIND_STAT[card.kind!]]}合计 <b>{card.total}</b>，要 <b>{card.need}</b> 才挡得住
               </span>
             )}
             {waiting ? (

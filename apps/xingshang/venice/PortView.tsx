@@ -82,7 +82,7 @@ function Best({ game, good }: { game: Game; good: GoodId }) {
     <div>
       {top.q ? (
         <>
-          运到{PORTS[top.p].name} <b className="xs-ok">{top.q}</b>
+          最高 <b className="xs-ok">{top.q}</b>（{PORTS[top.p].name}）
         </>
       ) : (
         <span className="xs-muted">下一趟没处卖</span>
@@ -279,6 +279,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
       )}
 
       <h3>买货</h3>
+      {game.trip <= 2 && <p className="xs-small xs-muted">绿字是下一站能卖的最高价，括号里是哪个港口。去哪站，买完再选。</p>}
       {tour.supplies}
       <div className={`xs-goods${aboard.length ? '' : ' xs-goods--call'}${tour.step === 1 ? ' xs-lit' : ''}`}>
         {onSale(game).map((k) => {
@@ -483,7 +484,7 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                   <b>
                     <span aria-hidden>{portEmoji(p, game.trip)}</span> {PORTS[p].name}
                   </b>
-                  <span className="xs-small xs-muted">{why ?? `${r.length} · ${n} 张事件`}</span>
+                  <span className="xs-small xs-muted">{why ?? `${r.length} · ${n} 道风险`}</span>
                 </span>
                 {!why && (
                   <>
@@ -511,6 +512,9 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
                       </span>
                     )}
                     {p === 'C' && (game.damage > 0 || game.weak.length > 0) && <span className="xs-small xs-ok">靠岸免费修船，伤病全好</span>}
+                    <span className="xs-small xs-muted">
+                      那里能买：{PORTS[p].goods.map((k) => `${GOODS[k].emoji} ${GOODS[k].name}`).join('、')}
+                    </span>
                     <WorthSum game={game} port={p} cargo={cargo} />
                   </>
                 )}

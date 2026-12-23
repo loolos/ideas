@@ -591,3 +591,17 @@
   border-color: var(--xs-ok);
   background: var(--xs-ok);
 }
+
+/* What no trouble on this trip asks for steps back. */
+.xv-stat--on {
+  color: var(--xs-text);
+  font-weight: 600;
+}
+.xv-stat--idle,
+.xv-stat--idle b {
+  color: var(--xs-muted);
+  font-weight: 400;
+}
+.xv-stat--idle {
+  opacity: 0.7;
+}

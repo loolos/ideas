@@ -40,12 +40,12 @@ export function NewsBox({ news }: { news: News }) {
   );
 }
 
-/** Four stats in one line; `focus` marks the one that matters right now, `base` shows what has grown since the start. */
-export function StatLine({ stats, weak, focus, base }: { stats: Record<Stat, number>; weak?: boolean; focus?: Stat; base?: Record<Stat, number> }) {
+/** Four stats in one line; `use` dims those that no trouble ahead asks for, `base` shows what has grown since the start. */
+export function StatLine({ stats, weak, use, base }: { stats: Record<Stat, number>; weak?: boolean; use?: Stat[]; base?: Record<Stat, number> }) {
   return (
     <span className={weak ? 'xv-stats xv-stats--weak' : 'xv-stats'}>
       {STATS.map((s) => (
-        <span key={s} className={`xv-stat${focus === s ? ' xv-stat--on' : ''}${base && stats[s] > base[s] ? ' xv-stat--up' : ''}`}>
+        <span key={s} className={`xv-stat${use ? (use.includes(s) ? ' xv-stat--on' : ' xv-stat--idle') : ''}${base && stats[s] > base[s] ? ' xv-stat--up' : ''}`}>
           {STAT_NAME[s]} <b>{stats[s]}</b>
           {base && stats[s] > base[s] && <span className="xv-stat__up" aria-label={`涨了 ${stats[s] - base[s]}`}>↑{stats[s] - base[s] > 1 ? stats[s] - base[s] : ''}</span>}
         </span>
