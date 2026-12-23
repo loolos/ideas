@@ -5,7 +5,7 @@ export const SIZE = 4;
 export const CELLS = SIZE * SIZE;
 
 /** The most guests seated in each round; fewer come when there is not enough food for them. */
-export const ROUNDS: readonly number[] = [3, 4, 4, 5, 5, 6, 6, 7];
+export const ROUNDS: readonly number[] = [3, 4, 4, 5, 5, 6, 6, 7, 7, 7];
 /** New dishes in every round. */
 export const DISHES_PER_ROUND = 3;
 
@@ -26,7 +26,7 @@ export const TIP_PER_HEART = 3;
 /** Extra tip for the nth guest satisfied by the same serving. */
 export const CHAIN_TIP = 2;
 /** Total income for one, two and three stars. */
-export const STARS = [180, 250, 315] as const;
+export const STARS = [240, 340, 420] as const;
 
 export interface Guest {
   id: number;
