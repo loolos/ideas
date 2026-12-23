@@ -275,7 +275,7 @@ function SilkRoad({ tabs, started, setStarted }: { tabs: ReactNode; started: boo
         hasGame={!!game && game.phase !== 'end'}
         best={best}
         onNew={(mode) => {
-          setGame(newGame(mode, true));
+          setGame(newGame(mode, MODES[mode].practice));
           setStarted(true);
         }}
         onContinue={() => setStarted(true)}
@@ -318,7 +318,7 @@ function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; ha
       </div>
       {tabs}
       <p>
-        先跟师傅走两趟短路，学会买卖和挡灾；再接手驼队，挑 3 位伙伴，往返撒马尔罕八趟，把钱赚回来。
+        接手师傅的驼队，挑 3 位伙伴，往返撒马尔罕八趟，把钱赚回来。
       </p>
       <details className="xs-about">
         <summary>背景与玩法</summary>

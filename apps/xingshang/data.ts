@@ -1404,9 +1404,9 @@ export const START_MONEY = 600;
 
 export type Mode = 'peace' | 'chaos';
 /** Difficulty, picked when a game starts. `bad` multiplies how often bad cards come. */
-export const MODES: Record<Mode, { name: string; text: string; start: number; bad: number }> = {
-  peace: { name: '太平年景', text: '开元盛世，路上太平些，本钱也宽裕。', start: 900, bad: 0.75 },
-  chaos: { name: '乱世', text: '马贼、风沙、官吏一个比一个狠，本钱也少。', start: 500, bad: 1.3 },
+export const MODES: Record<Mode, { name: string; text: string; start: number; bad: number; /** Starts with the two trips with the master. */ practice: boolean }> = {
+  peace: { name: '太平年景', text: '开元盛世，路上太平些，本钱也宽裕。先跟师傅学两趟，可以跳过。', start: 900, bad: 0.75, practice: true },
+  chaos: { name: '乱世', text: '马贼、风沙、官吏一个比一个狠，本钱也少。没有学艺，直接上路。', start: 500, bad: 1.3, practice: false },
 };
 /** Earned by the shop in Chang'an's West Market while the caravan is away. */
 export const SHOP_INCOME = 200;
