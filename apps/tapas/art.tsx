@@ -426,6 +426,18 @@ export function HeartIcon() {
   );
 }
 
+/** A tip: gold coin with a euro sign. */
+export function CoinIcon() {
+  return (
+    <svg className="tp-coin" viewBox="-12 -12 24 24" aria-hidden="true">
+      <circle r="11" fill="#b87410" />
+      <circle r="9.6" fill="#ffc94d" />
+      <circle r="7.6" fill="none" stroke="#e29a1f" strokeWidth="1" />
+      <path d="M4-4.200A5 5 0 1 0 4 4.200M-6.500-1.500H1.500M-6.500 1.500H1" fill="none" stroke="#7a4406" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function StarIcon({ on }: { on: boolean }) {
   return (
     <svg className={on ? 'tp-star tp-star--on' : 'tp-star'} viewBox="-12 -12 24 24" aria-hidden="true">
