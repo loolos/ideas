@@ -44,9 +44,9 @@ body {
 /* The board takes the width of a phone, or less when the screen is short. */
 .tp {
   /* Height of everything except the board. */
-  --rest: 389px;
-  --board: min(100vw - 24px, 440px, max(225px, 100dvh - var(--rest)));
-  width: var(--board);
+  --rest: 409px;
+  --board: min(100vw - 24px, 440px, max(206px, 100dvh - var(--rest)));
+  width: min(100vw - 24px, 440px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -97,17 +97,34 @@ body {
 .tp-top {
   display: flex;
   align-items: center;
+  gap: 12px;
+}
+
+.tp-way {
+  flex: 1;
+  min-width: 0;
+}
+
+.tp-way__line {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  height: 16px;
+  margin-bottom: 2px;
+  color: var(--tp-gold);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .tp-progress {
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 
 .tp-dot {
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #6d4433;
 }
@@ -118,7 +135,7 @@ body {
 
 .tp-dot--now {
   background: var(--tp-gold);
-  box-shadow: 0 0 0 3px rgb(255 201 77 / 0.3);
+  box-shadow: 0 0 0 2px rgb(255 201 77 / 0.3);
 }
 
 .tp-income {
@@ -131,11 +148,87 @@ body {
   animation: tp-bump 0.3s ease-out;
 }
 
+/* --- Stars to reach --- */
+.tp-goals {
+  position: relative;
+  height: 36px;
+}
+
+.tp-goals__bar {
+  position: relative;
+  top: 6px;
+  height: 10px;
+  border-radius: 5px;
+  background: #6d4433;
+  overflow: hidden;
+}
+
+.tp-goals__bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--tp-gold);
+  transition: width 0.35s ease-out;
+}
+
+/* What this serving would add. */
+.tp-goals__bar > .tp-goals__soon {
+  background: #a9793f;
+}
+
+.tp-goal {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% 0;
+  color: #dcb894;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.tp-goal:last-child {
+  translate: -100% 0;
+  align-items: flex-end;
+}
+
+.tp-goal .tp-star,
+.tp-goal > b {
+  width: 22px;
+  height: 22px;
+  animation-delay: 0s;
+}
+
+.tp-goal .tp-star {
+  fill: #8d614a;
+  stroke: #3b2118;
+}
+
+.tp-goal--done .tp-star {
+  fill: var(--tp-gold);
+}
+
+.tp-goal > b {
+  border-radius: 50%;
+  background: #8d614a;
+  color: #3b2118;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.tp-goal--done > b {
+  background: var(--tp-red);
+  color: #fff;
+}
+
 /* --- Board --- */
 .tp-board {
   position: relative;
   width: var(--board);
   height: var(--board);
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(0, 1fr));
@@ -575,6 +668,37 @@ body {
   color: var(--tp-gold);
 }
 
+/* A guest who got nothing storms out. */
+.tp-guest--storms {
+  z-index: 4;
+}
+
+.tp-guest--storms > .tp-art {
+  animation: tp-shake 0.12s 6 alternate ease-in-out;
+}
+
+.tp-anger {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  z-index: 5;
+  font-size: 46px;
+  line-height: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: tp-pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-float--fine {
+  top: -14px;
+  color: #ff8a75;
+  animation-duration: 0.85s;
+}
+
+.tp-bill .tp-loss {
+  color: var(--tp-red);
+}
+
 /* --- Plates --- */
 .tp-plate {
   position: absolute;
@@ -971,6 +1095,22 @@ body {
   gap: 6px;
 }
 
+/* A stamp across the bill, for the best games only. */
+.tp-perfect {
+  display: block;
+  width: max-content;
+  margin: 8px auto 4px;
+  padding: 2px 16px 4px;
+  border: 4px double currentColor;
+  border-radius: 10px;
+  color: #c8321f;
+  font-size: 30px;
+  font-style: italic;
+  line-height: 1.15;
+  rotate: -5deg;
+  animation: tp-stamp 0.45s 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+}
+
 .tp-star {
   width: 58px;
   height: 58px;
@@ -1155,6 +1295,22 @@ body {
 @keyframes tp-bump {
   40% {
     transform: scale(1.25);
+  }
+}
+
+@keyframes tp-shake {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes tp-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
   }
 }
 
@@ -1351,7 +1507,7 @@ body {
   }
 
   .tp {
-    --rest: 342px;
+    --rest: 362px;
     gap: 5px;
   }
 

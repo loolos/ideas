@@ -8,9 +8,11 @@ import {
   bitesFrom,
   CELLS,
   DISHES_PER_ROUND,
+  incomeOf,
   MAX_PORTIONS,
   neighbours,
   newGame,
+  PERFECT,
   ROUNDS,
   serve,
   SIZE,
@@ -66,13 +68,13 @@ function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
   const free = table.flatMap((plate, cell) => (plate || game.guests[cell] ? [] : [cell]));
   const worth = () => {
     const s = serve(game.guests, table);
-    let sum = s.bills + s.tips;
+    let sum = s.bills + s.tips - s.fines;
     for (const step of s.steps) if (step.kind === 'eat') for (const b of step.bites) sum += 1 + b.hearts;
     return sum;
   };
   const bestFrom = (k: number): number => {
     if (k === rest.length) return worth();
-    let best = 0;
+    let best = -Infinity;
     for (const cell of free) {
       if (table[cell]) continue;
       table[cell] = rest[k];
@@ -81,14 +83,14 @@ function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
     }
     return best;
   };
-  const values = Array.from({ length: CELLS }, () => -1);
+  const values = Array.from({ length: CELLS }, () => -Infinity);
   for (const cell of free) {
     table[cell] = placed[index];
     values[cell] = bestFrom(0) * 1000 + worth();
     table[cell] = null;
   }
   const best = Math.max(...values);
-  return values.map((v) => v >= 0 && v === best);
+  return values.map((v) => v > -Infinity && v === best);
 }
 
 /** Serving animation: the step on screen, and whether food sent across a plate has arrived. */
@@ -111,6 +113,7 @@ const stepTime = ({ serving, at, landed }: Playing) => {
   if (!landed) return FLY_TIME;
   if (!step) return 520;
   if (step.kind === 'pay') return 620;
+  if (step.kind === 'leave') return 900;
   // A dish somebody loves gets time to be enjoyed; the others pass a little faster.
   return step.bites.some((b) => b.loved) ? 680 : 520;
 };
@@ -162,20 +165,22 @@ export function App() {
       .map((n) => table[n]?.dish)
       .find((d) => d && d !== active?.dish && DISHES[d].taste === 'drink' && (!active || isPair(d, active.dish)));
   };
+  const gain = preview.bills + preview.tips - preview.fines;
   const paired = new Set(preview.links.flat());
   // Food that reaches a guest across another plate, as [plate, plate in between, guest].
   const bridges = preview.steps.flatMap((s) =>
     s.kind === 'eat' ? s.bites.flatMap((b) => (b.via === undefined ? [] : [{ step: s, dish: table[s.cell]!.dish, path: [s.cell, b.via, b.cell] }])) : [],
   );
   const toPlace = game.tray.filter((d) => d.cell === null).length;
-  const income = game.bills + game.tips;
 
   // --- Serving animation: steps are shown one by one, then the round moves on ---
   const done = playing ? playing.serving.steps.slice(0, playing.at + 1) : [];
   const current = playing ? playing.serving.steps[playing.at] : undefined;
   /** Food still on its way across a plate has not been eaten yet. */
   const flying = (step: Step, bite: Bite) => playing !== null && !playing.landed && step === current && bite.via !== undefined;
-  const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : 0), 0);
+  const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : s.kind === 'leave' ? -s.fine : 0), 0);
+  const income = Math.max(0, game.bills + game.tips - (game.fines ?? 0) + earned);
+  const nextGoal = GOALS.find((goal) => income < goal);
 
   useEffect(() => {
     if (!playing) return;
@@ -191,8 +196,9 @@ export function App() {
       const next = advance(game, playing.serving);
       setGame(next);
       if (next.over) {
-        setBest((b) => Math.max(b, next.bills + next.tips));
-        playSound('end', starsFor(next.bills + next.tips));
+        const total = incomeOf(next);
+        setBest((b) => Math.max(b, total));
+        playSound('end', starsFor(total) + (total >= PERFECT ? 1 : 0));
       }
       setPlaying(null);
     }, stepTime(playing));
@@ -219,6 +225,7 @@ export function App() {
     if (!step) return;
     if (!playing.landed) playSound('fly');
     else if (step.kind === 'pay') playSound('coin', step.chain);
+    else if (step.kind === 'leave') playSound('angry');
     else playSound(step.bites.some((b) => b.loved) ? 'love' : 'eat');
   }, [playing]);
 
@@ -353,6 +360,7 @@ export function App() {
     let loved = false;
     const ticked: Taste[] = [];
     let pay: { bill: number; tip: number; chain: number } | null = null;
+    let fine = 0;
     for (const s of steps) {
       if (s.kind === 'eat') {
         for (const b of s.bites) {
@@ -362,16 +370,19 @@ export function App() {
           loved ||= b.loved;
           if (guest.list && b.loved) ticked.push(b.taste);
         }
-      } else if (s.cell === cell) pay = s;
+      } else if (s.cell !== cell) continue;
+      else if (s.kind === 'pay') pay = s;
+      else fine = s.fine;
     }
     const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell && !flying(current, b)) : undefined;
     const paying = current?.kind === 'pay' && current.cell === cell;
+    const storming = current?.kind === 'leave' && current.cell === cell;
     // Guests who paid stay, with their number, until the whole chain is done; then they all leave.
-    const gone = playing !== null && pay !== null && !current;
+    const gone = playing !== null && (pay !== null || fine > 0) && !current;
     const hadIt = active !== null && guest.tasted.includes(active.dish);
     const loves = active !== null && !hadIt && guest.wants.includes(DISHES[active.dish].taste);
     const last = !game.over && guest.patience === 1 && eaten < guest.need;
-    const mood: Mood = loved ? 'delighted' : eaten > 0 ? 'pleased' : 'waiting';
+    const mood: Mood = fine > 0 ? 'angry' : loved ? 'delighted' : eaten > 0 ? 'pleased' : 'waiting';
     // While a dish is held, everybody who could eat it says how they feel about it.
     const biteFrom = (from: number | null | undefined) => {
       const mine = preview.steps.flatMap((s) => (s.kind === 'eat' ? s.bites.filter((b) => b.cell === cell && (s.cell === from || b.via === from)) : []));
@@ -383,7 +394,7 @@ export function App() {
     const idle = active === null || over != null || eaten >= guest.need || hadIt;
     const face = taking ? (taking.loved ? 'loves' : 'likes') : idle ? null : loves ? 'loves' : 'likes';
     const reaction = !playing && !dragging && placed ? biteFrom(placed.cell) : undefined;
-    const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
+    const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', storming && 'tp-guest--storms', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
         <GuestArt look={guest.look} mood={mood} />
@@ -399,7 +410,7 @@ export function App() {
             <ForkIcon key={i} state={i >= eaten ? 'empty' : playing || i < guest.eaten ? 'eaten' : 'soon'} />
           ))}
         </span>
-        {last && !playing && <span className="tp-last">要走了</span>}
+        {last && !playing && <span className="tp-last">{fine > 0 ? `−€${fine}` : '要走了'}</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
         {hearts > 0 && (
           <span className="tp-tips" key={`t${hearts}`}>
@@ -431,6 +442,16 @@ export function App() {
           <b className="tp-nth" style={chainStyle(pay.chain)}>
             {pay.chain}
           </b>
+        )}
+        {storming && (
+          <>
+            <span className="tp-anger" aria-hidden="true">
+              😡
+            </span>
+            <span className="tp-float tp-float--pay tp-float--fine">
+              <b>−€{fine}</b>
+            </span>
+          </>
         )}
         {paying && pay && (
           <span className="tp-float tp-float--pay">
@@ -604,13 +625,19 @@ export function App() {
       <ArtDefs />
       <div className="tp">
         <div className="tp-top">
-          <span className="tp-progress" role="img" aria-label={`第 ${game.round + 1} 轮，共 ${ROUNDS.length} 轮`}>
-            {ROUNDS.map((_, i) => (
-              <i key={i} className={i < game.round ? 'tp-dot tp-dot--past' : i === game.round ? 'tp-dot tp-dot--now' : 'tp-dot'} />
-            ))}
-          </span>
+          <div className="tp-way">
+            <div className="tp-way__line">
+              <span className="tp-progress" role="img" aria-label={`第 ${game.round + 1} 轮，共 ${ROUNDS.length} 轮`}>
+                {ROUNDS.map((_, i) => (
+                  <i key={i} className={i < game.round ? 'tp-dot tp-dot--past' : i === game.round ? 'tp-dot tp-dot--now' : 'tp-dot'} />
+                ))}
+              </span>
+              {nextGoal && <span>还差 €{nextGoal - income}</span>}
+            </div>
+            <Goals income={income} expected={playing || game.over ? 0 : gain} />
+          </div>
           <output className="tp-income" key={earned}>
-            €{income + earned}
+            €{income}
           </output>
         </div>
 
@@ -684,7 +711,7 @@ export function App() {
 
         <button type="button" className="tp-serve" disabled={toPlace > 0 || playing !== null || game.over} onClick={startServing}>
           {toPlace > 0 ? `还有 ${toPlace} 道菜` : '上菜'}
-          {toPlace === 0 && preview.chain > 0 && !playing && !game.over && <b>+€{preview.bills + preview.tips}</b>}
+          {toPlace === 0 && !playing && !game.over && gain !== 0 && <b>{gain > 0 ? `+€${gain}` : `−€${-gain}`}</b>}
         </button>
       </div>
 
@@ -726,10 +753,41 @@ function GoesWith({ dish }: { dish: DishId }) {
   ) : null;
 }
 
+const GOALS = [...STARS, PERFECT];
+
+/** The way to the stars: each quarter of the bar leads to the next one, and the last to a perfect game. */
+function Goals({ income, expected }: { income: number; expected: number }) {
+  const at = (sum: number) => {
+    const i = GOALS.findIndex((g) => sum < g);
+    if (i < 0) return 100;
+    const from = i ? GOALS[i - 1] : 0;
+    return ((i + Math.max(0, sum - from) / (GOALS[i] - from)) * 100) / GOALS.length;
+  };
+  return (
+    <div
+      className="tp-goals"
+      role="img"
+      aria-label={`收入 €${income}。${STARS.map((s, i) => `${i + 1} 颗星 €${s}`).join('，')}，Perfect €${PERFECT}`}
+    >
+      <div className="tp-goals__bar">
+        <i className="tp-goals__soon" style={{ width: `${at(income + expected)}%` }} />
+        <i style={{ width: `${at(income)}%` }} />
+      </div>
+      {GOALS.map((goal, i) => (
+        <span key={goal} className={income >= goal ? 'tp-goal tp-goal--done' : 'tp-goal'} style={{ left: `${((i + 1) * 100) / GOALS.length}%` }}>
+          {i < STARS.length ? <StarIcon on={income >= goal} /> : <b>P</b>}
+          €{goal}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () => void }) {
-  const total = game.bills + game.tips;
+  const total = incomeOf(game);
   const stars = starsFor(total);
   const next = STARS[stars];
+  const perfect = total >= PERFECT;
   return (
     <div className="tp-veil" role="dialog" aria-modal="true" aria-label="今晚的收入">
       <div className="tp-bill">
@@ -738,12 +796,19 @@ function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () =
             <StarIcon key={s} on={i < stars} />
           ))}
         </div>
+        {perfect && <strong className="tp-perfect">Perfect!</strong>}
         <strong className="tp-total">€{total}</strong>
         <dl>
           <dt>餐费</dt>
           <dd>€{game.bills}</dd>
           <dt>小费</dt>
           <dd>€{game.tips}</dd>
+          {!!game.fines && (
+            <>
+              <dt>饿着走的顾客</dt>
+              <dd className="tp-loss">−€{game.fines}</dd>
+            </>
+          )}
           <dt>吃饱的顾客</dt>
           <dd>{game.happy} 位</dd>
           <dt>最长连锁</dt>
@@ -757,7 +822,7 @@ function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () =
             </>
           )}
         </dl>
-        <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : ''}</p>
+        <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : perfect ? '' : ` Perfect 要 €${PERFECT}`}</p>
         <Button variant="primary" className="tp-again" autoFocus onClick={onAgain}>
           再来一局
         </Button>

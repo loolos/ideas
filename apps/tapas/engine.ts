@@ -25,8 +25,12 @@ export const PRICE_PER_DISH = 3;
 export const TIP_PER_HEART = 3;
 /** Extra tip for the nth guest satisfied by the same serving. */
 export const CHAIN_TIP = 2;
+/** What a guest costs who waits until the end and leaves without a single bite. */
+export const HUNGRY_FINE = 5;
 /** Total income for one, two and three stars. */
-export const STARS = [200, 290, 330] as const;
+export const STARS = [180, 250, 300] as const;
+/** Total income for a perfect evening: about one game in twenty when every dish follows the light. */
+export const PERFECT = 500;
 
 export interface Guest {
   id: number;
@@ -69,6 +73,8 @@ export interface Game {
   happy: number;
   left: number;
   bestChain: number;
+  /** Lost to guests who left without a bite; missing in older saved games. */
+  fines?: number;
   /** Dishes served from a cell that was lit when they were put there; missing in older saved games. */
   followed?: number;
   nextId: number;
@@ -102,7 +108,8 @@ export interface Bite {
 
 export type Step =
   | { kind: 'eat'; cell: number; paired: boolean; bites: Bite[] }
-  | { kind: 'pay'; cell: number; chain: number; bill: number; tip: number };
+  | { kind: 'pay'; cell: number; chain: number; bill: number; tip: number }
+  | { kind: 'leave'; cell: number; fine: number };
 
 export interface Serving {
   steps: Step[];
@@ -110,6 +117,7 @@ export interface Serving {
   links: [number, number][];
   bills: number;
   tips: number;
+  fines: number;
   chain: number;
 }
 
@@ -132,7 +140,7 @@ export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving 
   const eaten = guests.map((g) => g?.eaten ?? 0);
   const hearts = guests.map((g) => g?.hearts ?? 0);
   const portions = table.map((p) => p?.portions ?? 0);
-  const out: Serving = { steps: [], links: [], bills: 0, tips: 0, chain: 0 };
+  const out: Serving = { steps: [], links: [], bills: 0, tips: 0, fines: 0, chain: 0 };
 
   const paired = table.map((plate, cell) => {
     if (!plate) return false;
@@ -197,6 +205,12 @@ export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving 
     out.bills += bill;
     out.tips += tip;
     out.steps.push({ kind: 'pay', cell, chain: out.chain, bill, tip });
+  });
+  // Whoever got nothing at all in their last round storms out.
+  guests.forEach((guest, cell) => {
+    if (!guest || eaten[cell] || guest.patience > 1) return;
+    out.fines += HUNGRY_FINE;
+    out.steps.push({ kind: 'leave', cell, fine: HUNGRY_FINE });
   });
   return out;
 }
@@ -317,6 +331,7 @@ export function newGame(rng: Rng = Math.random): Game {
       left: 0,
       bestChain: 0,
       followed: 0,
+      fines: 0,
       nextId: 1,
       guests: none(),
       plates: none(),
@@ -358,6 +373,7 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
     ...game,
     bills: game.bills + serving.bills,
     tips: game.tips + serving.tips,
+    fines: (game.fines ?? 0) + serving.fines,
     happy: game.happy + serving.chain,
     left: game.left + left,
     bestChain: Math.max(game.bestChain, serving.chain),
@@ -369,5 +385,8 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
   if (game.round === ROUNDS.length - 1) return { ...next, over: true };
   return deal({ ...next, round: game.round + 1 }, rng);
 }
+
+/** What the evening has brought in so far; never less than nothing. */
+export const incomeOf = (game: Game) => Math.max(0, game.bills + game.tips - (game.fines ?? 0));
 
 export const starsFor = (total: number) => STARS.filter((s) => total >= s).length;

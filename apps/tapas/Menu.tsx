@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Button } from '../../shared/ui';
 import { DishArt, TasteIcon } from './art';
 import { DISH_IDS, DISHES, partnersOf, type DishId } from './dishes';
-import { CHAIN_TIP, DRINKS_FROM, LIST_FROM, MAX_PORTIONS, PATIENCE, PRICE_PER_DISH, TABLE_LIFE, TIP_PER_HEART } from './engine';
+import { CHAIN_TIP, DRINKS_FROM, HUNGRY_FINE, LIST_FROM, MAX_PORTIONS, PATIENCE, PRICE_PER_DISH, TABLE_LIFE, TIP_PER_HEART } from './engine';
 
 interface Props {
   /** Dish whose story is open from the start. */
@@ -65,7 +65,7 @@ export function MenuPanel({ open, hints, onHints, onClose }: Props) {
               <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
               <li>合口味加一颗心，挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
               <li>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</li>
-              <li>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。</li>
+              <li>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</li>
             </ul>
           </details>
         </div>
