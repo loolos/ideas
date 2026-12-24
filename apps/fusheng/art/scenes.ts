@@ -1,4 +1,6 @@
 import * as alley from './alley';
+import * as empire from './empire';
+import * as nile from './nile';
 import * as song from './song';
 
 /** Picture ids used by the lives; ids starting with "e-" belong to endings. */
@@ -33,6 +35,36 @@ export const SCENES = {
   'e-wand': alley.Wand,
   'e-court': alley.Court,
   'e-harbour': alley.Harbour,
+  levy: nile.Levy,
+  bakery: nile.Bakery,
+  sledge: nile.Sledge,
+  accident: nile.Accident,
+  graffiti: nile.Graffiti,
+  beer: nile.Beer,
+  crack: nile.Crack,
+  barge: nile.BargeRun,
+  funeral: nile.Funeral,
+  newsite: nile.NewSite,
+  'e-gold': nile.GoldRoom,
+  'e-overseer': nile.Overseer,
+  'e-name': nile.NameFound,
+  'e-tomb': nile.SmallTomb,
+  'e-river': nile.RiverField,
+  cairo: empire.Cairo,
+  jaffa: empire.Jaffa,
+  brumaire: empire.Brumaire,
+  register: empire.Register,
+  austerlitz: empire.Austerlitz,
+  eylau: empire.Eylau,
+  madrid: empire.Madrid,
+  berezina: empire.Berezina,
+  laffrey: empire.Laffrey,
+  waterloo: empire.Waterloo,
+  'e-ride': empire.RideEnd,
+  'e-memoir': empire.Memoir,
+  'e-exile': empire.Exile,
+  'e-baron': empire.Baron,
+  'e-halfpay': empire.HalfPay,
 };
 
 export type SceneId = keyof typeof SCENES;
