@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Picture } from './art/Picture';
-import { echoText, endingOf, isOver, tally, turningPoints } from './engine';
+import { echoText, endingOf, isOver, newEndingOptions, tally, turningPoints } from './engine';
 import type { Life, Run } from './types';
 
 interface PlayProps {
@@ -22,6 +22,12 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
     if (run.reading) next.current?.scrollIntoView({ block: 'nearest' });
     else window.scrollTo(0, 0);
   }, [step, run.reading]);
+
+  const marked = useMemo(() => {
+    if (run.reading) return null;
+    const seenIds = life.endings.map((e) => e.id).filter((id) => seen.includes(`${life.id}:${id}`));
+    return newEndingOptions(life, run.choices, seenIds);
+  }, [life, run, seen]);
 
   if (over) return <EndingPage life={life} run={run} seen={seen} onRestart={onRestart} onHome={onHome} />;
 
@@ -58,15 +64,19 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
           </button>
         </div>
       ) : (
-        <ol className="fs-options">
-          {q.options.map((o, i) => (
-            <li key={o.label}>
-              <button type="button" className="fs-option" onClick={() => onChange({ choices: [...run.choices, i], reading: true })}>
-                {o.label}
-              </button>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="fs-options">
+            {q.options.map((o, i) => (
+              <li key={o.label}>
+                <button type="button" className="fs-option" onClick={() => onChange({ choices: [...run.choices, i], reading: true })}>
+                  {o.label}
+                  {marked?.includes(i) && <span className="fs-new">✦ 通向新结局</span>}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {marked?.length === 0 && <p className="fs-note fs-note--after">这条路走不到没见过的结局了。</p>}
+        </>
       )}
     </div>
   );
