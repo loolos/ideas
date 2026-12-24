@@ -1,7 +1,10 @@
 import * as alley from './alley';
 import * as deterrence from './deterrence';
 import * as empire from './empire';
+import * as macondo from './macondo';
+import * as mansion from './mansion';
 import * as nile from './nile';
+import * as pirate from './pirate';
 import * as song from './song';
 
 /** Picture ids used by the lives; ids starting with "e-" belong to endings. */
@@ -82,6 +85,51 @@ export const SCENES = {
   'e-painting': deterrence.LastPainting,
   'e-jupiter': deterrence.JupiterCity,
   'e-garden': deterrence.Garden,
+  ice: macondo.Ice,
+  labels: macondo.Labels,
+  bluehouse: macondo.BlueHouse,
+  ballots: macondo.Ballots,
+  arcadio: macondo.ArcadioYard,
+  treaty: macondo.Treaty,
+  train: macondo.YellowTrain,
+  banana: macondo.Banana,
+  square: macondo.Square,
+  rain: macondo.LongRain,
+  'e-witness': macondo.Witness,
+  'e-sea': macondo.SeaSide,
+  'e-inn': macondo.EmptyInn,
+  'e-friday': macondo.PostFriday,
+  'e-wind': macondo.GreatWind,
+  rollcall: mansion.RollCall,
+  lantern: mansion.LanternNight,
+  well: mansion.Well,
+  granny: mansion.Granny,
+  'garden-lease': mansion.GardenLease,
+  rosebottle: mansion.RoseBottle,
+  search: mansion.SearchNight,
+  sickbed: mansion.SickBed,
+  raid: mansion.Raid,
+  cart: mansion.BackDoor,
+  'e-country': mansion.MelonField,
+  'e-shop': mansion.OwnShop,
+  'e-sisters': mansion.CandleEnd,
+  'e-steward': mansion.Steward,
+  'e-another': mansion.AnotherGate,
+  scaffold: pirate.Scaffold,
+  setsail: pirate.SetSail,
+  reverse: pirate.ReverseMountain,
+  fruit: pirate.DevilFruit,
+  auction: pirate.AuctionHall,
+  newworld: pirate.NewWorld,
+  war: pirate.WarScreen,
+  island: pirate.FlaglessIsland,
+  captain: pirate.CaptainPan,
+  broadcast: pirate.SkyVoice,
+  'e-prison': pirate.SeaPrison,
+  'e-vassal': pirate.OtherFlag,
+  'e-tavern': pirate.Tavern,
+  'e-legend': pirate.PanCaptain,
+  'e-sail': pirate.StillAtSea,
 };
 
 export type SceneId = keyof typeof SCENES;
