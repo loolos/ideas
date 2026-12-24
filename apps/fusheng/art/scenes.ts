@@ -1,6 +1,7 @@
 import * as alley from './alley';
 import * as deterrence from './deterrence';
 import * as empire from './empire';
+import * as levant from './levant';
 import * as macondo from './macondo';
 import * as mansion from './mansion';
 import * as nile from './nile';
@@ -162,6 +163,21 @@ export const SCENES = {
   'e-rome': wall.FrogFountain,
   'e-round': wall.LastRound,
   'e-stamp': wall.OldStamps,
+  customs: levant.CustomsBench,
+  ransom: levant.RansomGate,
+  tyregate: levant.TyreGate,
+  twotents: levant.TwoCamps,
+  deadline: levant.LastDays,
+  marriage: levant.RoyalWedding,
+  'treaty-jaffa': levant.SickKing,
+  pilgrims: levant.PilgrimLine,
+  friar: levant.BarefootFriar,
+  silence: levant.SilentDawn,
+  'e-key': levant.AnnasKey,
+  'e-exact': levant.ExactWord,
+  'e-soft': levant.TwoCups,
+  'e-road': levant.RoadsideInn,
+  'e-wordlist': levant.WordList,
 };
 
 export type SceneId = keyof typeof SCENES;
