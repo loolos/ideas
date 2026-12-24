@@ -42,8 +42,6 @@ export interface Guest {
   id: number;
   /** Favourite tastes still wanted. Each is wanted once: more of the same only fills the guest. */
   wants: Taste[];
-  /** The favourite a guest without a list has already had. */
-  had?: Taste;
   /** True for a guest with a shopping list of several tastes. */
   list: boolean;
   /** Dishes needed to be full, and eaten so far. Any dish next to the guest counts. */
@@ -381,10 +379,7 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
         g.eaten++;
         g.hearts += b.hearts;
         g.tasted = [...g.tasted, table[step.cell]!.dish];
-        if (b.loved) {
-          g.wants = g.wants.filter((t) => t !== b.taste);
-          if (!g.list) g.had = b.taste;
-        }
+        if (b.loved) g.wants = g.wants.filter((t) => t !== b.taste);
       }
     }
   }

@@ -349,19 +349,21 @@ body {
 .tp-wants--list > span {
   height: 100%;
   aspect-ratio: 1;
-  transition: 0.25s;
 }
 
 .tp-wants--list > span + span {
   margin-left: -5px;
 }
 
-/* The favourite is had: more of it brings no more tips. */
-.tp-want--had {
+/* A favourite pays once, so its icon goes away when it is eaten. */
+.tp-wants > span {
   display: block;
-  filter: grayscale(1) brightness(0.85);
-  opacity: 0.75;
-  transition: 0.3s;
+  transition: 0.25s;
+}
+
+.tp-wants > .tp-want--gone {
+  opacity: 0;
+  transform: scale(1.8);
 }
 
 .tp-wants--list .tp-want--soon {
@@ -370,8 +372,6 @@ body {
 
 .tp-wants--list .tp-want--gone {
   width: 0;
-  opacity: 0;
-  transform: scale(1.8);
 }
 
 .tp-wants--list:not(:has(> :not(.tp-want--gone))) {
