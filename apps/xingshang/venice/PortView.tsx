@@ -236,7 +236,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
         }
         cap={p.cap}
         goods={aboard}
-        hint={!aboard.length ? '点下面的货源，买了装船' : [held.length > 0 && '点船上的货就卖掉', bought && '亮框是刚买的，点了就退'].filter(Boolean).join('；')}
+        hint={!aboard.length ? '点下面的货源，买了装船' : [held.length > 0 && '点船上或下面的货，就卖掉一份', bought && '亮框是刚买的，点了就退'].filter(Boolean).join('；')}
         tip={tour.aboard}
         onTake={(k) => take(k as GoodId)}
       />
@@ -261,10 +261,12 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                   name={GOODS[k].name}
                   open={story === k}
                   onToggle={() => setStory(story === k ? null : k)}
+                  gone={n >= have}
+                  tap={{ act: `卖掉一份${GOODS[k].name}，还有 ${have - n}`, free: price > 0 && can('sell', 1, k), onTap: () => step('sell', 1, k) }}
                   chips={!onSale(game).includes(k) && <RiskyChip good={k} />}
                   price={
                     <>
-                      <div>{!price ? <span className="xs-muted">这里不收</span> : n < have ? <>这里 <b className="xs-ok">{price}</b></> : <span className="xs-muted">全卖了</span>}</div>
+                      <div>{!price ? <span className="xs-muted">这里不收</span> : n < have ? <>这里 <b className="xs-ok">{price}</b> · 船上 {have - n}</> : <span className="xs-muted">全卖了</span>}</div>
                       {n < have && <Best game={game} good={k} />}
                     </>
                   }

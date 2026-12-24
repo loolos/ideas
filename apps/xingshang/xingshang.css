@@ -365,6 +365,29 @@ button {
   background: var(--xs-surface);
   border: 1px solid var(--xs-line);
 }
+/* Takes the spare height, so tiles side by side line up at the bottom. */
+.xs-tile__head {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+/* Covers the head up to the edges of the tile. */
+.xs-tile__tap {
+  position: absolute;
+  inset: -8px -8px 0;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  cursor: pointer;
+}
+.xs-tile__tap:active:not(:disabled) {
+  background: color-mix(in srgb, var(--xs-accent) 18%, transparent);
+}
+.xs-tile__tap:disabled {
+  cursor: default;
+}
 .xs-tile__toggle {
   min-height: 40px;
   margin: 0 -8px;
@@ -386,8 +409,6 @@ button {
 .xs-tile__price {
   font-size: 13px;
   line-height: 1.4;
-  /* Tiles side by side line up at the bottom, where they are tapped. */
-  margin-bottom: auto;
 }
 .xs-tile__more {
   display: flex;
