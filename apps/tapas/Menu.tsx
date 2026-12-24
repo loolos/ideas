@@ -9,10 +9,12 @@ interface Props {
   open: DishId | null;
   hints: boolean;
   onHints: (on: boolean) => void;
+  sound: boolean;
+  onSound: (on: boolean) => void;
   onClose: () => void;
 }
 
-export function MenuPanel({ open, hints, onHints, onClose }: Props) {
+export function MenuPanel({ open, hints, onHints, sound, onSound, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -72,6 +74,9 @@ export function MenuPanel({ open, hints, onHints, onClose }: Props) {
         <footer>
           <label>
             <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 显示提示
+          </label>
+          <label>
+            <input type="checkbox" checked={sound} onChange={(e) => onSound(e.target.checked)} /> 音效
           </label>
         </footer>
       </div>
