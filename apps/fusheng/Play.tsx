@@ -34,8 +34,9 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
     <div className="fs-page">
       <p className="fs-progress">
         <span>第 {index + 1} / 10 问</span>
-        <span>
+        <span className="fs-when">
           {q.year} · {q.age} 岁
+          {q.place && <span className="fs-place">{q.place}</span>}
         </span>
       </p>
       <Picture id={q.scene} />

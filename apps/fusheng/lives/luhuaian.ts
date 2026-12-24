@@ -18,6 +18,7 @@ export const luhuaian: Life = {
     {
       title: '殿试',
       year: '1070 年',
+      place: '汴京（今开封）',
       age: 23,
       scene: 'exam',
       text: '集英殿上，考题发下来，不考诗赋，只问治国之策。人人都知道，皇帝正用王安石变法。你提起笔。',
@@ -46,6 +47,7 @@ export const luhuaian: Life = {
     {
       title: '青苗钱',
       year: '1071 年春',
+      place: '京郊小县',
       age: 24,
       scene: 'notice',
       text: '你到京郊小县做主簿。官府春天放贷，收成后加息二分收回，上司催你把钱都放出去。可百姓不太敢借。',
@@ -73,6 +75,7 @@ export const luhuaian: Life = {
     {
       title: '进京的人',
       year: '1071 年夏',
+      place: '京郊小县',
       age: 24,
       scene: 'march',
       text: '几百个邻县农民路过你的县，要进京告状：官府把穷户划成富户，好多收免役钱，就是出钱代替当差。有人求你帮忙。',
@@ -99,6 +102,7 @@ export const luhuaian: Life = {
     {
       title: '表兄的茶',
       year: '1072 年',
+      place: '汴京（今开封）',
       age: 25,
       scene: 'market',
       text: '京城新设市易务，官府赊货给商人，收息二分。表兄贩茶，想请你引荐，又怕还不上。',
@@ -126,6 +130,7 @@ export const luhuaian: Life = {
     {
       title: '城门下的人',
       year: '1074 年春',
+      place: '汴京（今开封）',
       age: 27,
       scene: 'gate',
       text: '久旱无雨，灾民涌到京城安上门外。守门小官郑侠画了一幅图，想绕过上司直送宫里。他问你敢不敢帮忙。',

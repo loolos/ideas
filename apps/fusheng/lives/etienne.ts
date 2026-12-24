@@ -18,6 +18,7 @@ export const etienne: Life = {
     {
       title: '开罗的抉择',
       year: '1798 年',
+      place: '埃及·开罗',
       age: 20,
       scene: 'cairo',
       text: '波拿巴将军占领了开罗。他带来的不只是军队，还有一百多位学者。参谋部、骑兵队和学者们都缺人手。',
@@ -44,6 +45,7 @@ export const etienne: Life = {
     {
       title: '雅法的俘虏',
       year: '1799 年 3 月',
+      place: '奥斯曼帝国·雅法（今以色列）',
       age: 21,
       scene: 'jaffa',
       text: '雅法城破，两千多人已经投降。粮食不够，将军下令全部处决。命令要你誊写，再送到海边。',
@@ -70,6 +72,7 @@ export const etienne: Life = {
     {
       title: '圣克卢的窗户',
       year: '1799 年 11 月',
+      place: '法国·圣克卢（巴黎近郊）',
       age: 21,
       scene: 'brumaire',
       text: '你随将军回了国。议会里，议员们大喊「打倒独裁者」。鼓声响了，掷弹兵要进去清场。',
@@ -95,6 +98,7 @@ export const etienne: Life = {
     {
       title: '签名簿',
       year: '1804 年',
+      place: '法国·巴黎',
       age: 26,
       scene: 'register',
       text: '波拿巴要当皇帝，全国投票。没有票箱，只有两本簿子，赞成或反对，都要签上名字。上司在旁边看着。',
@@ -121,6 +125,7 @@ export const etienne: Life = {
     {
       title: '两万个淹死的人',
       year: '1805 年 12 月',
+      place: '奥地利·奥斯特里茨（今捷克）',
       age: 27,
       scene: 'austerlitz',
       text: '奥斯特里茨大胜。公报要写：两万敌军淹死在冰湖里。你刚从湖边回来，只看见几具尸体。',
@@ -147,6 +152,7 @@ export const etienne: Life = {
     {
       title: '大雪',
       year: '1807 年 2 月',
+      place: '普鲁士·埃劳（今俄罗斯）',
       age: 29,
       scene: 'eylau',
       text: '埃劳的雪大得看不见马头。奥热罗元帅的军团走偏了，正撞向俄军的大炮。你带着命令，也迷了路。',
@@ -173,6 +179,7 @@ export const etienne: Life = {
     {
       title: '一把剪刀',
       year: '1808 年 5 月',
+      place: '西班牙·马德里',
       age: 30,
       scene: 'madrid',
       text: '马德里起义被镇压了。命令说，带武器的一律枪决。你核对名单：有个裁缝学徒，他的「武器」是一把剪刀。',
@@ -198,6 +205,7 @@ export const etienne: Life = {
     {
       title: '烧桥的时刻',
       year: '1812 年 11 月',
+      place: '俄国·别列津纳（今白俄罗斯）',
       age: 34,
       scene: 'berezina',
       text: '从莫斯科撤退，到了别列津纳河。俄军快到了，命令八点半烧桥。对岸还有几千人，冻得不肯动。',
@@ -224,6 +232,7 @@ export const etienne: Life = {
     {
       title: '他又回来了',
       year: '1815 年 3 月',
+      place: '法国·巴黎',
       age: 37,
       scene: 'laffrey',
       text: '皇帝退位后，国王只给你半份薪水。如今皇帝逃出小岛，正朝巴黎走来。你向国王宣过誓。',
@@ -250,6 +259,7 @@ export const etienne: Life = {
     {
       title: '最后一道命令',
       year: '1815 年 6 月 18 日',
+      place: '尼德兰·滑铁卢（今比利时）',
       age: 37,
       scene: 'waterloo',
       text: '滑铁卢。参谋长已换成苏尔特。皇帝要格鲁希的三万人赶回来，命令在你手里。路很远，敌人的骑兵在游荡。',
