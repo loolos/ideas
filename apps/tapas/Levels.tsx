@@ -1,6 +1,6 @@
 import { Button } from '../../shared/ui';
 import { CoinIcon, DishArt, GuestArt, HeartIcon, PassIcon, StarIcon, TasteIcon } from './art';
-import { DRINK_FOR, DISH_IDS, type DishId } from './dishes';
+import { DISH_IDS, DISHES, DRINK_FOR, type DishId } from './dishes';
 import { LEVELS, starsFor, type LevelId } from './engine';
 
 export const LEVEL_IDS: LevelId[] = [1, 2, 3];
@@ -10,64 +10,97 @@ const LEVEL_ICON: Record<LevelId, DishId> = { 1: 'gambas', 2: 'tinto', 3: 'jamon
 
 const DRINKS = DISH_IDS.filter((d) => DRINK_FOR[d]);
 
-/**
- * Shows what is new in a level without a word, the way it looks on the board.
- * Level 2: food reaches a guest across the drink. Level 3: two dishes that go together earn more.
- */
-export function LevelPicture({ level, onClose }: { level: LevelId; onClose: () => void }) {
-  const pairs = LEVELS[level].pairs;
-  const label = pairs
-    ? '绝配的两盘挨着放，旁边的顾客多给小费'
-    : '酒挨着配对的菜，顾客隔着酒也能吃到';
+const PICTURE_LABEL: Record<LevelId, string> = {
+  1: '顾客吃到爱吃的会给小费，别的菜也吃，只是开心',
+  2: '酒挨着配对的菜，顾客隔着酒也能吃到',
+  3: '绝配的两盘挨着放，旁边的顾客多给小费',
+};
+
+/** A guest who loves meat, and what they think of the dish that flies to them. */
+function SceneGuest({ loves, coins }: { loves: boolean; coins: number }) {
   return (
-    <div className="tp-veil" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="tp-bill tp-picture">
-        <div className={pairs ? 'tp-scene tp-scene--pair' : 'tp-scene'} role="img" aria-label={label}>
-          <span className="tp-scene__cell">
-            <DishArt id={pairs ? 'pan' : 'jamon'} />
+    <span className="tp-scene__cell">
+      <GuestArt look={1} mood={loves ? 'delighted' : 'pleased'} />
+      <span className="tp-scene__want">
+        <TasteIcon taste="meat" />
+      </span>
+      <span className="tp-scene__face">{loves ? '😍' : '😊'}</span>
+      <span className="tp-scene__coins">
+        {Array.from({ length: coins }, (_, i) => (
+          <CoinIcon key={i} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** Level 1: the favourite earns a tip, any other dish is eaten too but earns none. */
+function TasteScenes() {
+  return (['jamon', 'padron'] as const).map((dish) => {
+    const loves = DISHES[dish].taste === 'meat';
+    return (
+      <div key={dish} className="tp-scene tp-scene--two">
+        <span className="tp-scene__cell">
+          <DishArt id={dish} />
+          <span className="tp-scene__want">
+            <TasteIcon taste={DISHES[dish].taste} />
           </span>
-          <span className="tp-scene__cell">
-            <DishArt id={pairs ? 'jamon' : 'tinto'} />
-          </span>
-          <span className="tp-scene__cell">
-            <GuestArt look={1} mood="delighted" />
-            <span className="tp-scene__want">
-              <TasteIcon taste="meat" />
-            </span>
-            <span className="tp-scene__face">😍</span>
-            <span className="tp-scene__coins">
-              <CoinIcon />
-              {pairs && <CoinIcon />}
-            </span>
-          </span>
-          <span className="tp-scene__link">{pairs ? <HeartIcon /> : <PassIcon />}</span>
-          {!pairs && <i className="tp-scene__line" />}
-          <span className={pairs ? 'tp-scene__fly tp-scene__fly--near' : 'tp-scene__fly'}>
-            <DishArt id="jamon" />
-          </span>
-        </div>
-        <div className="tp-matches" aria-hidden="true">
-          {pairs && (
-            <>
-              <span>
-                <DishArt id="pan" />
-                <HeartIcon />
-                <DishArt id="jamon" />
-              </span>
-              <span>
-                <DishArt id="pan" />
-                <HeartIcon />
-                <DishArt id="gambas" />
-              </span>
-            </>
-          )}
-          {DRINKS.map((d) => (
+        </span>
+        <SceneGuest loves={loves} coins={loves ? 1 : 0} />
+        <span className="tp-scene__fly">
+          <DishArt id={dish} />
+        </span>
+      </div>
+    );
+  });
+}
+
+/** Level 2: food reaches a guest across the drink. Level 3: two dishes that go together earn more. */
+function PairScene({ pairs }: { pairs: boolean }) {
+  return (
+    <>
+      <div className={pairs ? 'tp-scene tp-scene--pair' : 'tp-scene'}>
+        <span className="tp-scene__cell">
+          <DishArt id={pairs ? 'pan' : 'jamon'} />
+        </span>
+        <span className="tp-scene__cell">
+          <DishArt id={pairs ? 'jamon' : 'tinto'} />
+        </span>
+        <SceneGuest loves coins={pairs ? 2 : 1} />
+        <span className="tp-scene__link">{pairs ? <HeartIcon /> : <PassIcon />}</span>
+        {!pairs && <i className="tp-scene__line" />}
+        <span className={pairs ? 'tp-scene__fly tp-scene__fly--near' : 'tp-scene__fly'}>
+          <DishArt id="jamon" />
+        </span>
+      </div>
+      <div className="tp-matches">
+        {pairs &&
+          (['jamon', 'gambas'] as const).map((d) => (
             <span key={d}>
+              <DishArt id="pan" />
+              <HeartIcon />
               <DishArt id={d} />
-              {pairs ? <HeartIcon /> : <PassIcon />}
-              <TasteIcon taste={DRINK_FOR[d]!} />
             </span>
           ))}
+        {DRINKS.map((d) => (
+          <span key={d}>
+            <DishArt id={d} />
+            {pairs ? <HeartIcon /> : <PassIcon />}
+            <TasteIcon taste={DRINK_FOR[d]!} />
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Shows what is new in a level without a word, the way it looks on the board. */
+export function LevelPicture({ level, onClose }: { level: LevelId; onClose: () => void }) {
+  return (
+    <div className="tp-veil" role="dialog" aria-modal="true" aria-label={PICTURE_LABEL[level]} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="tp-bill tp-picture">
+        <div role="img" aria-label={PICTURE_LABEL[level]}>
+          {level === 1 ? <TasteScenes /> : <PairScene pairs={LEVELS[level].pairs} />}
         </div>
         <Button variant="primary" className="tp-again" autoFocus aria-label="开始" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
