@@ -158,7 +158,7 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
           </div>
         )}
         {game.team.includes('sofia') && <div>索菲亚那箱抄本留在了威尼斯。后来有人照着它们排版，印成了书。</div>}
-        <div className="xs-small xs-muted">史实：达·伽马的船队绕过好望角到达印度。船员的结局是虚构的。</div>
+        <div className="xs-small xs-muted">史实：达·伽马的船队绕过好望角到达印度。</div>
       </div>
       <button type="button" className="xs-btn" onClick={() => setLog((v) => !v)} aria-expanded={log}>
         {log ? '收起航海日志' : '航海日志'}
