@@ -1,5 +1,6 @@
 /* 浮生十问. Colours follow the person: paper by default and for the Song dynasty, night blue for the alley,
-   sand and river green for Egypt, bone white and Prussian blue for the Empire, jade for the Deterrence Era. */
+   sand and river green for Egypt, bone white and Prussian blue for the Empire, jade for the Deterrence Era,
+   mango and leaf green for Macondo, rouge for the mansion, sea blue for the pirates. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -77,6 +78,42 @@
   --fs-on-accent: #15211f;
   --fs-fact: #253835;
   color-scheme: dark;
+}
+
+:root[data-theme='macondo'] {
+  --fs-paper: #fbf1d3;
+  --fs-card: #fffaea;
+  --fs-ink: #33291a;
+  --fs-soft: #6a5733;
+  --fs-line: #d8bd78;
+  --fs-accent: #3f6b40;
+  --fs-on-accent: #fffaea;
+  --fs-fact: #f3e2ab;
+  color-scheme: light;
+}
+
+:root[data-theme='mansion'] {
+  --fs-paper: #f8ece6;
+  --fs-card: #fffaf6;
+  --fs-ink: #35242a;
+  --fs-soft: #6f525a;
+  --fs-line: #dcb9b3;
+  --fs-accent: #9c3b45;
+  --fs-on-accent: #fffaf6;
+  --fs-fact: #f1dcd5;
+  color-scheme: light;
+}
+
+:root[data-theme='pirate'] {
+  --fs-paper: #e6f3f7;
+  --fs-card: #fbfeff;
+  --fs-ink: #1c2a36;
+  --fs-soft: #48606f;
+  --fs-line: #a9cbd8;
+  --fs-accent: #1f6484;
+  --fs-on-accent: #fbfeff;
+  --fs-fact: #d2e8f0;
+  color-scheme: light;
 }
 
 body {

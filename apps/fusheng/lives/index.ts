@@ -3,6 +3,9 @@ import { etienne } from './etienne';
 import { ipi } from './ipi';
 import { luhuaian } from './luhuaian';
 import { shenhe } from './shenhe';
+import { corbin } from './corbin';
+import { suier } from './suier';
+import { tadeo } from './tadeo';
 import { tilda } from './tilda';
 
-export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe];
+export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin];

@@ -11,7 +11,7 @@ interface PersonProps {
   /** 1 is about 40 units tall. */
   s?: number;
   c: string;
-  hat?: 'straw' | 'official' | 'wizard' | 'bun';
+  hat?: 'straw' | 'official' | 'wizard' | 'bun' | 'brim';
   lean?: number;
   pack?: boolean;
   stick?: boolean;
@@ -31,6 +31,7 @@ export function Person({ x, y, s = 1, c, hat, lean = 0, pack, stick, pole, arm, 
         {hat === 'straw' && <path d="M-10-36 0-44 10-36z" />}
         {hat === 'official' && <path d="M-5-37v-5h10v5zM-17-38h34v2h-34z" />}
         {hat === 'wizard' && <path d="M-11-36h22l-7-3-3-13-6 13z" />}
+        {hat === 'brim' && <path d="M-12-36.5q12 3 24 0v-2.5H7L6-47Q0-50-6-47L-7-39h-5z" />}
         {hat === 'bun' && <circle cy={-40} r={3} />}
         {arm && <path d="M3-26 17-34" stroke={c} strokeWidth={4} strokeLinecap="round" />}
       </g>
