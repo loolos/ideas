@@ -35,7 +35,7 @@ export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; c
     ),
   },
   { id: 'v-loan', title: '没本钱了', when: at.broke, body: `可以向行会借 ${LOAN}，结局时还 ${LOAN_BACK}。最多借 ${LOANS} 次。` },
-  { id: 'v-hurt', title: '船坏了，或有人病了', when: at.hurt, body: `船破损占货舱，修一处 ${REPAIR_COST}。伤病的人下一趟能力减半。去坎迪亚全能治好。` },
+  { id: 'v-hurt', title: '船坏了，或有人病了', when: at.hurt, body: `船破损占货舱，修一处 ${REPAIR_COST}。伤病的人下趟不能上岗，能力各 −1。去坎迪亚全能治好。` },
   { id: 'v-skill', title: '有人熟练了', when: at.skilled, body: '同一岗位干满 2 趟，这个人在这里更拿手。派岗时点「详情」看进度。' },
   { id: 'v-yard', title: '船厂可以改装货舱', when: at.yard, body: `停在威尼斯时能花钱改装，货舱 +${REFIT_ROOM}，以后一直有效。早改早赚回来。` },
   {

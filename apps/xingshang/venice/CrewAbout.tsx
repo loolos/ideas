@@ -38,7 +38,7 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
               船上有她，{KIN_PORTS.map((k) => PORTS[k].name).join('和')}的卖价 +{KIN_PAY * 100}%，那里有她父亲的熟人。
             </div>
           )}
-          {game.weak.includes(id) && <div className="xs-bad">还没恢复，这趟能力减半。</div>}
+          {game.weak.includes(id) && <div className="xs-bad">还没养好，这趟不能上岗，能力各 −1。</div>}
         </div>
         <div>
           <b>岗位熟练</b>

@@ -127,8 +127,9 @@ export function newGame(seed: number): Game {
   return g;
 }
 
-/** Bring a saved game up to the current rules: 索菲亚 used to start with one 体力 less. */
-export function refresh(g: Game): Game {
+/** Bring a saved game up to the current rules: 索菲亚 used to start with one 体力 less, and the hurt could take posts. */
+export function refresh(g0: Game): Game {
+  const g = g0.phase === 'posts' && Object.values(g0.posts).some((c) => g0.weak.includes(c)) ? { ...g0, posts: defaultPosts(g0) } : g0;
   const { sofia } = g.stats;
   const least = CREW.sofia.stats.body;
   return sofia.body >= least ? g : { ...g, stats: { ...g.stats, sofia: { ...sofia, body: least } } };
@@ -294,17 +295,22 @@ export const expBonus = (g: Game, c: CrewId, p: Post) => {
 /** Worn out by two trips in a row on duty: still sails as a sailor, but takes no post this trip. */
 export const mustRest = (g: Game, c: CrewId) => (g.streak?.[c] ?? 0) >= REST_AFTER;
 
+/** Hurt, ill or upset: takes no post this trip, and every stat counts one less. */
+export const canPost = (g: Game, c: CrewId) => !mustRest(g, c) && !g.weak.includes(c);
+/** A stat as it counts this trip. */
+export const statNow = (g: Game, c: CrewId, stat: Stat) => Math.max(0, g.stats[c][stat] - (g.weak.includes(c) ? 1 : 0));
+
 /** What the whole ship can muster against a kind of trouble. */
 export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
   const stat = KIND_STAT[kind];
   const holder = kind === 'calm' ? undefined : posts[kind];
   let sum = 0;
-  for (const c of g.team) sum += (g.stats[c][stat] * (c === holder ? 2 : 1)) / (g.weak.includes(c) ? 2 : 1);
+  for (const c of g.team) sum += statNow(g, c, stat) * (c === holder ? 2 : 1);
   if (holder) sum += expBonus(g, holder, kind as Post);
   if (stat === 'mind') sum += g.wisdom;
   if (g.mates && (kind === 'nav' || kind === 'bos') && posts.nav === 'manoli' && posts.bos === 'luka') sum += 1;
   if (g.recipe && kind === 'doc') sum += 2;
-  return Math.floor(sum);
+  return sum;
 }
 
 /** Range the real difficulty will fall in. */
@@ -340,13 +346,13 @@ export function draftTest(g: Game, to: PortId, load: number, posts: Posting = g.
   return { shoal, total: sum, range: [lo, hi], look: sum >= hi ? 'safe' : sum >= lo ? 'maybe' : 'lost' };
 }
 
-/** Last trip's posts, without anyone who has to rest. */
+/** Last trip's posts, without anyone who cannot take one now. */
 export function defaultPosts(g: Game): Posting {
   const open = postsOpen(g.trip).map((p) => p.id);
   const out: Posting = {};
   for (const p of open) {
     const c = g.posts[p];
-    if (c && !mustRest(g, c)) out[p] = c;
+    if (c && canPost(g, c)) out[p] = c;
   }
   return out;
 }
@@ -572,7 +578,7 @@ export function sail(g0: Game): Voyage {
         return push({ ...base, outcome: '贝内代托体力 +1' });
       case 'wrestle':
         wrestle = true;
-        return push({ ...base, outcome: '', ask: ['劝开。没有变化', '让他们打一架。两人下一趟能力减半，之后体力各 +1'] });
+        return push({ ...base, outcome: '', ask: ['劝开。没有变化', '让他们打一架。两人下一趟不能上岗，能力各 −1，之后体力各 +1'] });
       case 'speech':
         raise('bene', 'tongue');
         return push({ ...base, outcome: '贝内代托口才 +1' });
@@ -749,7 +755,7 @@ export function sail(g0: Game): Voyage {
     down.clear();
   }
   g.weak = [...down];
-  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟能力减半` });
+  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟不能上岗，能力各 −1` });
   g.here = here;
   g.roughHere = !!roughAt(g, to);
   g.deal = undefined;
@@ -789,7 +795,7 @@ export function letThemFight(g: Game): Game {
     weak: [...new Set<CrewId>([...g.weak, 'stefan', 'luka'])],
     later: [...g.later, { who: 'stefan', stat: 'body' }, { who: 'luka', stat: 'body' }],
     log: g.log.map((l, i) => (i < g.log.length - 1 ? l : { ...l, items: l.items.map((n) => (n.text.startsWith(PAIRS.wrestle.name) ? { ...n, text: `${PAIRS.wrestle.name}：两人打了一架` } : n)) })),
-    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: '斯特凡和卢卡鼻青脸肿，下一趟能力减半，之后体力各 +1' }],
+    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: '斯特凡和卢卡鼻青脸肿，下一趟不能上岗，能力各 −1，之后体力各 +1' }],
   };
 }
 
@@ -976,9 +982,9 @@ export function rest(g0: Game): Game {
 
 export const chooseNext = (g: Game, to: PortId): Game => ({ ...g, to, posts: defaultPosts(g), phase: 'posts' });
 
-/** Put someone on a post, moving or swapping as needed; null when they must rest or all places are taken. */
+/** Put someone on a post, moving or swapping as needed; null when they cannot take one or all places are taken. */
 export function assign(g: Game, post: Post, c: CrewId): Posting | null {
-  if (mustRest(g, c)) return null;
+  if (!canPost(g, c)) return null;
   const posts = { ...g.posts };
   const old = postOf(posts, c);
   if (old) delete posts[old];

@@ -68,7 +68,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   const pos = along(line, t);
   const seen = steps.slice(0, open ? i + 1 : i);
   const now = seen.length ? seen[seen.length - 1].now : { money: start.money, cargo: start.used, damage: game.damage - game.repair, down: [] };
-  const outcome = card?.ask && fight !== null ? (fight ? '两人打了一架，下一趟能力减半，之后体力各 +1' : '你把两个人拉开了，没有变化') : card?.outcome;
+  const outcome = card?.ask && fight !== null ? (fight ? '两人打了一架，下一趟不能上岗，能力各 −1，之后体力各 +1' : '你把两个人拉开了，没有变化') : card?.outcome;
 
   return (
     <div className="xs-travel">
@@ -138,7 +138,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
             const ill = now.down.includes(c);
             return (
               <span key={c} className="xs-member">
-                <Face id={c} size={34} badge={ill ? '病' : game.weak.includes(c) ? '半' : undefined} />
+                <Face id={c} size={34} badge={ill ? '病' : game.weak.includes(c) ? '伤' : undefined} />
                 <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : '水手'}</span>
               </span>
             );

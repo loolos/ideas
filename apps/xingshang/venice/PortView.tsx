@@ -393,7 +393,7 @@ function CrewList({ game }: { game: Game }) {
     <div className="xs-list">
       {game.team.map((c) => (
         <div key={c} className="xv-bio">
-          <Face id={c} badge={game.weak.includes(c) ? '半' : undefined} />
+          <Face id={c} badge={game.weak.includes(c) ? '伤' : undefined} />
           <span>
             <b>{CREW[c].name}</b> <span className="xs-muted xs-small">{CREW[c].role}</span>
             <StatLine stats={game.stats[c]} weak={game.weak.includes(c)} base={CREW[c].stats} />
