@@ -26,7 +26,7 @@ export const TIP_PER_HEART = 3;
 /** Extra tip for the nth guest satisfied by the same serving. */
 export const CHAIN_TIP = 2;
 /** Total income for one, two and three stars. */
-export const STARS = [240, 340, 420] as const;
+export const STARS = [240, 325, 360] as const;
 
 export interface Guest {
   id: number;
