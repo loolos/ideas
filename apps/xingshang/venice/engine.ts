@@ -3,6 +3,7 @@ import {
   CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
   HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
   type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
+  POST_TIMES,
 } from './data';
 import { DRIFTS, NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
 import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RESTS, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
@@ -296,7 +297,7 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
     const wt = weights(g.trip, g.at, to);
     const list: Forecast[] = [];
     const used = new Set<string>();
-    if (g.trip === 6 && g.at === 'K') list.push({ card: GOLDEN_HORN.id, kind: 'gun', diff: 18, hidden: false });
+    if (g.trip === 6 && g.at === 'K') list.push({ card: GOLDEN_HORN.id, kind: 'gun', diff: 22, hidden: false });
     while (list.length < n) {
       let kind: Kind = 'nav';
       if (sure.length) {
@@ -359,7 +360,7 @@ export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
   const stat = KIND_STAT[kind];
   const holder = kind === 'calm' ? undefined : posts[kind];
   let sum = 0;
-  for (const c of g.team) sum += statNow(g, c, stat) * (c === holder ? 2 : 1);
+  for (const c of g.team) sum += statNow(g, c, stat) * (c === holder ? POST_TIMES : 1);
   if (holder) sum += expBonus(g, holder, kind as Post);
   if (stat === 'mind') sum += g.wisdom;
   if (g.mates && (kind === 'nav' || kind === 'bos') && posts.nav === 'manoli' && posts.bos === 'luka') sum += 1;
@@ -375,11 +376,17 @@ export function range(g: Game, f: Forecast, cargo = plan(g).cargo): [number, num
   const mid = Math.min(f.diff, hi + HARD[2].up) - cut;
   return [mid - spread, mid + spread];
 }
-export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' | 'maybe' | 'lost' {
+/** How likely a trouble is to be warded off, from sure to impossible. */
+export type Look = 'safe' | 'likely' | 'even' | 'risky' | 'lost';
+/** The real difficulty is equally likely to be any number from `lo` to `hi`. */
+function lookAt(sum: number, lo: number, hi: number): Look {
+  const p = (sum - lo + 1) / (hi - lo + 1);
+  return p >= 1 ? 'safe' : p >= 0.6 ? 'likely' : p >= 0.4 ? 'even' : p > 0 ? 'risky' : 'lost';
+}
+export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): Look {
   if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) return 'safe';
   const [lo, hi] = range(g, f);
-  const t = total(g, f.kind, posts);
-  return t >= hi ? 'safe' : t >= lo ? 'maybe' : 'lost';
+  return lookAt(total(g, f.kind, posts), lo, hi);
 }
 
 /** One kind that chance makes a little harder or easier on a route for one trip. */
@@ -392,7 +399,7 @@ export interface Draft {
   shoal: Shoal;
   total: number;
   range: [number, number];
-  look: 'safe' | 'maybe' | 'lost';
+  look: Look;
 }
 /** Whether the ship is big enough by now for a full load to be a problem in shallow harbours. */
 export const sitsDeep = (g: Game) => (g.hold ?? 0) + (g.refit ? 1 : 0) >= DEEP_HOLD;
@@ -403,7 +410,7 @@ export function draftTest(g: Game, to: PortId, load: number, posts: Posting = g.
   const mid = shoal.need + (load - DEEP_LOAD) * DEEP_STEP;
   const sum = shoal.stats.reduce((a, s) => a + total(g, STAT_POST[s], posts), 0);
   const [lo, hi] = [mid - DEEP_SPREAD, mid + DEEP_SPREAD];
-  return { shoal, total: sum, range: [lo, hi], look: sum >= hi ? 'safe' : sum >= lo ? 'maybe' : 'lost' };
+  return { shoal, total: sum, range: [lo, hi], look: lookAt(sum, lo, hi) };
 }
 
 /** Last trip's posts, without anyone who cannot take one now. */
@@ -728,7 +735,7 @@ export function sail(g0: Game): Voyage {
       return push({ ...base, ...score, tone: 'ok', outcome: `挡住了。${line}` });
     }
     rec.hit += 1;
-    const big = need - t >= 4;
+    const big = need - t >= 5;
     const parts: string[] = [];
     if (f.kind === 'nav') {
       const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);

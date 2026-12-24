@@ -1,5 +1,5 @@
 import type { Guide } from '../guides';
-import { DEEP_LOAD, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST } from './data';
+import { DEEP_LOAD, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES } from './data';
 
 /*
  * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
@@ -121,11 +121,11 @@ export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean;
 export const SEA_GUIDE: Guide = {
   id: 'v-sea',
   title: '在海上',
-  body: '事情会一件件发生。稳过的一定挡住，看运气的这时才见分晓。',
+  body: '事情会一件件发生。稳过的一定挡住，别的这时才见分晓。',
   more: (
     <>
       <li>
-        <b>逐张翻开</b>：预报里的事会一件件发生。稳过的一定挡得住，看运气的这时才见分晓。
+        <b>逐张翻开</b>：预报里的事会一件件发生。稳过的一定挡得住，过不了的一定挡不住，中间三档看运气。
       </li>
       <li>
         <b>没挡住</b>：不同的风险后果不同，可能丢货、罚钱、船破损，或者有人病倒。
@@ -157,14 +157,14 @@ export const postsGuides = (at: { trip: number; draft: boolean; example: string 
     id: 'v-posts',
     title: '怎么派岗',
     inPlace: true,
-    body: '先点人，再点岗位。遇到岗位防的风险，在岗的人能力×2，再加上全船的能力。',
+    body: `先点人，再点岗位。遇到岗位防的风险，在岗的人能力×${POST_TIMES}，再加上全船的能力。`,
     more: (
       <>
         <li>
-          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 过不了。颜色淡的能力，这趟用不上。换人时马上会变。标「{HARD[1].name}」「{HARD[2].name}」的风险，这趟比平时难挡。
+          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：从好到坏是 ✓ 稳过、○ 较稳、? 看运气、△ 很悬、✕ 过不了。颜色淡的能力，这趟用不上。换人时马上会变。标「{HARD[1].name}」「{HARD[2].name}」的风险，这趟比平时难挡。
         </li>
         <li>
-          <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。
+          <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×{POST_TIMES}，比如水手长遇到风暴，体力×{POST_TIMES}。点岗位下面的「介绍」看说明。
         </li>
         <li>
           <b>怎么派</b>：先点下面的一个人，再点船上的岗位。点已经有人的岗位，就把人撤下来。
@@ -206,7 +206,7 @@ export const postsGuides = (at: { trip: number; draft: boolean; example: string 
           <b>多一关</b>：货装到 {DEEP_LOAD} 份以上，进浅水港要过吃水这一关，预报里单独有一格。
         </li>
         <li>
-          <b>看两项能力</b>：两项全船合计加在一起。对应的两个岗位派上人，各自能力×2。
+          <b>看两项能力</b>：两项全船合计加在一起。对应的两个岗位派上人，各自能力×{POST_TIMES}。
         </li>
         <li>
           <b>不够怎么办</b>：换人上岗，或者回去少装几份，也可以去水深的港口。
