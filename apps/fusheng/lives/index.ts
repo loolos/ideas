@@ -1,0 +1,5 @@
+import type { Life } from '../types';
+import { luhuaian } from './luhuaian';
+import { tilda } from './tilda';
+
+export const LIVES: Life[] = [luhuaian, tilda];

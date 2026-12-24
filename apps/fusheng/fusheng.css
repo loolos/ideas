@@ -1,0 +1,271 @@
+/* 浮生十问. Colours follow the person: paper by default and for the Song dynasty, night blue for the alley. */
+:root {
+  --fs-paper: #f7efdc;
+  --fs-card: #fffaf0;
+  --fs-ink: #2e261d;
+  --fs-soft: #6a5b47;
+  --fs-line: #c9ae7e;
+  --fs-accent: #a33c25;
+  --fs-on-accent: #fffaf0;
+  --fs-fact: #efe2c4;
+  --fs-serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', serif;
+  --ui-bg: var(--fs-paper);
+  --ui-surface: var(--fs-paper);
+  --ui-text: var(--fs-ink);
+  --ui-muted: var(--fs-soft);
+  --ui-border: var(--fs-line);
+  --ui-accent: var(--fs-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fs-paper: #1e1a15;
+    --fs-card: #2a241c;
+    --fs-ink: #f1e8d6;
+    --fs-soft: #c0b199;
+    --fs-line: #57482f;
+    --fs-accent: #e58a6c;
+    --fs-on-accent: #1e1a15;
+    --fs-fact: #332b20;
+  }
+}
+
+:root[data-theme='alley'] {
+  --fs-paper: #1b2136;
+  --fs-card: #242b45;
+  --fs-ink: #ebe6d6;
+  --fs-soft: #b3b7c9;
+  --fs-line: #48517a;
+  --fs-accent: #e4b852;
+  --fs-on-accent: #1b2136;
+  --fs-fact: #2a3250;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--fs-paper);
+  color: var(--fs-ink);
+}
+
+.fs-page {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.fs-picture {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.fs-lead {
+  margin: 0 0 14px;
+  color: var(--fs-soft);
+}
+
+.fs-lives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.fs-life {
+  width: 100%;
+  padding: 0 0 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fs-line);
+  border-radius: 14px;
+  background: var(--fs-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fs-life .fs-picture {
+  border-radius: 0;
+}
+.fs-life > span {
+  padding: 0 14px;
+}
+.fs-life__name {
+  margin-top: 10px;
+  font: 700 1.3rem var(--fs-serif);
+}
+.fs-life__role {
+  margin-top: 2px;
+}
+.fs-life__meta {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--fs-soft);
+  font-size: 0.85rem;
+}
+
+.fs-back {
+  min-width: 44px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.fs-progress {
+  margin: 0 2px 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--fs-soft);
+  font-size: 0.88rem;
+}
+.fs-title {
+  margin: 14px 2px 6px;
+  font: 700 1.4rem/1.3 var(--fs-serif);
+}
+.fs-title--ending {
+  color: var(--fs-accent);
+  font-size: 1.7rem;
+}
+.fs-text {
+  margin: 0 2px 14px;
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+.fs-era {
+  margin: 12px 2px 4px;
+  color: var(--fs-soft);
+  font-size: 0.9rem;
+}
+
+.fs-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.fs-option,
+.fs-btn {
+  width: 100%;
+  min-height: 50px;
+  padding: 11px 14px;
+  border: 1px solid var(--fs-line);
+  border-radius: 10px;
+  background: var(--fs-card);
+  color: inherit;
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.fs-option {
+  text-align: left;
+}
+.fs-option:hover,
+.fs-option:focus-visible,
+.fs-btn:focus-visible,
+.fs-life:focus-visible {
+  border-color: var(--fs-accent);
+}
+.fs-btn--primary {
+  border-color: var(--fs-accent);
+  background: var(--fs-accent);
+  color: var(--fs-on-accent);
+}
+
+.fs-chosen {
+  margin: 0 2px 6px;
+  color: var(--fs-accent);
+}
+.fs-fact {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--fs-fact);
+  font-size: 0.93rem;
+  line-height: 1.65;
+}
+.fs-fact strong {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.fs-actions {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+
+.fs-turns {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--fs-fact);
+}
+.fs-turns h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.fs-turns ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.fs-turns li {
+  display: grid;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.fs-subhead {
+  margin: 0 2px 8px;
+  font-size: 1rem;
+}
+.fs-endings {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.fs-endings li {
+  border: 1px solid var(--fs-line);
+  border-radius: 10px;
+  background: var(--fs-card);
+  overflow: hidden;
+}
+.fs-endings summary {
+  min-height: 44px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.fs-endings details .fs-picture {
+  border-radius: 0;
+}
+.fs-endings details .fs-text {
+  margin: 10px 14px 14px;
+  font-size: 1rem;
+}
+.fs-endings .is-unseen {
+  padding: 10px 14px;
+  background: none;
+  border-style: dashed;
+  color: var(--fs-soft);
+  font-size: 0.92rem;
+}
+.fs-note {
+  margin: 0 2px;
+  color: var(--fs-soft);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
