@@ -140,6 +140,10 @@
   border-color: var(--xs-line);
   background: var(--xs-surface);
 }
+.xv-stop--rest {
+  border-style: dashed;
+  background: var(--xs-surface);
+}
 .xv-stop .xv-dest {
   border: 0;
   border-radius: 0;

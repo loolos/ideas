@@ -1,11 +1,11 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
-  CREW, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
+  CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
   MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUGH_PAY, ROUGH_UP, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
   type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
-import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
+import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RESTS, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
 
 export type Cargo = Partial<Record<GoodId, number>>;
 export type Posting = Partial<Record<Post, CrewId>>;
@@ -912,7 +912,65 @@ export function settlePersonal(g0: Game, option = 0): Game {
     case 'joao-T':
       g.deal = { good: 'gold', mult: 0.85 };
       break;
+    case 'luka-R':
+      if (g.damage) g.damage -= 1;
+      else raise('body');
+      break;
+    case 'manoli-R':
+      raise('mind');
+      break;
+    case 'stefan-R':
+      raise('nerve');
+      break;
+    case 'jacob-R':
+      g.medicine = true;
+      break;
+    case 'bene-R':
+      if (paid) raise('tongue');
+      else tire();
+      break;
+    case 'sofia-R':
+      if (option === 0) g.money += 60;
+      else raise('mind');
+      break;
+    case 'joao-R':
+      g.wisdom += 1;
+      break;
   }
+  return g;
+}
+
+/** Chance that a stay spent resting brings one of the crew's rest stories. */
+export const REST_STORY = 0.5;
+/** Whether the ship can stay in port for a trip: not on the last one, which would end the game ashore. */
+export const canRest = (g: Game) => g.phase === 'choose' && g.trip < TRIPS;
+/**
+ * Spend the coming trip resting in port: everyone who is ill or hurt gets well, delayed raises land, nobody is
+ * worn out any more. Nothing is traded and no trip is recorded, so the other ports do not count it as time away.
+ */
+export function rest(g0: Game): Game {
+  if (!canRest(g0)) return g0;
+  const holder = { seed: g0.seed };
+  const r = rng(holder);
+  const g: Game = { ...g0, stats: structuredClone(g0.stats), later: [], streak: {}, weak: [], notes: [], to: undefined, personal: undefined };
+  g.notes.push({ tone: 'good', text: g0.weak.length ? `在${PORTS[g.at].name}休整了一趟，${names(g0.weak)}${g0.weak.length > 1 ? '都' : ''}养好了` : `在${PORTS[g.at].name}休整了一趟，大家都歇足了` });
+  for (const l of g0.later) {
+    const raised = l.stat === 'all' ? null : l.stat;
+    if (raised) {
+      g.stats[l.who][raised] += 1;
+      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，${STAT_NAME[raised]} +1` });
+    } else {
+      g.wisdom += 1;
+      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，还带着大家读那包旧纸。全船知识合计 +1` });
+    }
+  }
+  g.money += SHOP_INCOME;
+  g.trip += 1;
+  const stories = RESTS.filter((e) => g.team.includes(e.who) && !g.donePersonal.includes(e.id));
+  if (stories.length && r() < REST_STORY) g.personal = pickOne(r, stories).id;
+  g.forecast = makeForecasts(g, r);
+  g.seed = holder.seed;
+  g.phase = g.trip === 4 && g.team.length === STARTERS.length ? 'recruit' : g.personal ? 'personal' : 'port';
   return g;
 }
 

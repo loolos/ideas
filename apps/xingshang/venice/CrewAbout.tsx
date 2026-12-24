@@ -1,5 +1,5 @@
 import { CREW, KIND_NAME, KIN_PAY, KIN_PORTS, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
-import { PAIRS, PERSONALS, type PairId } from './cards';
+import { PAIRS, PERSONALS, RESTS, type PairId } from './cards';
 import { mustRest, skill, type Game } from './engine';
 
 /** Everything about one of the crew: background, how they have grown, practice at each post, and their stories. */
@@ -8,8 +8,8 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
   const now = game.stats[id];
   const streak = game.streak?.[id] ?? 0;
   const mine = PERSONALS.filter((e) => e.who === id);
-  const lived = mine.filter((e) => game.donePersonal.includes(e.id));
-  const ahead = [...new Set(mine.filter((e) => !game.donePersonal.includes(e.id) && game.trip <= (e.until ?? TRIPS)).map((e) => PORTS[e.port].name))];
+  const lived = [...mine, ...RESTS.filter((e) => e.who === id)].filter((e) => game.donePersonal.includes(e.id));
+  const ahead = [...new Set(mine.filter((e) => !game.donePersonal.includes(e.id) && game.trip <= (e.until ?? TRIPS)).map((e) => PORTS[e.port!].name))];
   const pairs = (Object.keys(PAIRS) as PairId[]).filter((k) => PAIRS[k].who.includes(id));
   const other = (k: PairId) => PAIRS[k].who.find((c) => c !== id)!;
   const met = pairs.filter((k) => game.donePairs.includes(k));
@@ -71,7 +71,7 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
           <b>经历</b>
           {lived.map((e) => (
             <div key={e.id}>
-              {PORTS[e.port].name}：{e.name}
+              {e.port ? PORTS[e.port].name : '休整'}：{e.name}
             </div>
           ))}
           {met.map((k) => (

@@ -84,11 +84,13 @@ export const PAIRS: Record<PairId, { who: [CrewId, CrewId]; name: string; text: 
 export type PersonalId =
   | 'luka-V' | 'luka-C' | 'manoli-C' | 'manoli-K' | 'stefan-V' | 'stefan-K' | 'jacob-A'
   | 'jacob-T' | 'bene-V' | 'bene-A' | 'sofia-C' | 'sofia-K' | 'joao-T' | 'joao-A'
-  | 'luka-T' | 'manoli-V' | 'stefan-C' | 'jacob-V' | 'bene-C' | 'sofia-V' | 'joao-V';
+  | 'luka-T' | 'manoli-V' | 'stefan-C' | 'jacob-V' | 'bene-C' | 'sofia-V' | 'joao-V'
+  | 'luka-R' | 'manoli-R' | 'stefan-R' | 'jacob-R' | 'bene-R' | 'sofia-R' | 'joao-R';
 export interface Personal {
   id: PersonalId;
   who: CrewId;
-  port: PortId;
+  /** Where it happens on arrival; missing for the stories of a stay spent resting in port. */
+  port?: PortId;
   from?: number;
   until?: number;
   name: string;
@@ -123,4 +125,14 @@ export const PERSONALS: Personal[] = [
   { id: 'sofia-V', who: 'sofia', port: 'V', from: 16, name: '主教的书箱', text: '枢机主教把一箱箱希腊抄本送给了威尼斯。索菲亚在清单上找到了父亲抄的那一卷。', effect: '她天天去读，回来讲给大家听。全船知识合计 +1。', history: '史实：贝萨里翁把藏书赠给威尼斯，七百多卷里大半是希腊文。' },
   { id: 'joao-V', who: 'joao', port: 'V', from: 11, name: '修士画的世界', text: '小岛修道院里挂着一幅圆圆的世界地图，上面的非洲四面是海。若昂看了整整一下午。', effect: '若昂知识 +1。', history: '史实：修士毛罗在威尼斯的小岛上画了这幅大地图，还替葡萄牙国王画过一幅副本，送去了里斯本。' },
 ];
-export const PERSONAL = Object.fromEntries(PERSONALS.map((p) => [p.id, p])) as Record<PersonalId, Personal>;
+/** Stories of a stay spent resting in port (架空), at most one per rest, one per person per game. */
+export const RESTS: Personal[] = [
+  { id: 'luka-R', who: 'luka', name: '换帆', text: '闲着没事，卢卡带人把旧帆拆下来，一针一针缝补了好几天。', effect: '船上破损修好一处；船好好的，他就体力 +1。' },
+  { id: 'manoli-R', who: 'manoli', name: '码头讲古', text: '马诺利在码头上讲他年轻时碰见的风暴，听的人越围越多。一位老船长听完，拉他去喝了一杯。', effect: '马诺利知识 +1。' },
+  { id: 'stefan-R', who: 'stefan', name: '码头练弩', text: '斯特凡把弩手拉到码头尽头，对着木桶练了一整个月。', effect: '斯特凡胆识 +1。' },
+  { id: 'jacob-R', who: 'jacob', name: '码头义诊', text: '雅各布在码头上给穷苦的水手看病，不收钱。有人送来一包晒干的草药。', effect: '下一次疫病自动挡住。' },
+  { id: 'bene-R', who: 'bene', name: '牌桌边的消息', text: '贝内代托说只是去酒馆坐坐。回来时钱袋空了，脑子里倒装满了各港的行情。', options: ['替他付掉 40 杜卡特酒钱。他口才 +1', '扣他的工钱。下一趟他能力减半'], cost: 40 },
+  { id: 'sofia-R', who: 'sofia', name: '替人抄书', text: '有位书商听说船上有人懂希腊文，抱着一摞书来找索菲亚。', options: ['接下这份活，得 60 杜卡特', '只借来读。她知识 +1'] },
+  { id: 'joao-R', who: 'joao', name: '画航线', text: '若昂把走过的航线一条条画在羊皮上，标出了每处暗礁和水深。', effect: '他把图挂在舱里。全船知识合计 +1。' },
+];
+export const PERSONAL = Object.fromEntries([...PERSONALS, ...RESTS].map((p) => [p.id, p])) as Record<PersonalId, Personal>;
