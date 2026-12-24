@@ -55,6 +55,7 @@ export function MenuPanel({ open, hints, onHints, onClose }: Props) {
               <b>计分规则</b>
             </summary>
             <ul>
+              <li>放错了，点一下刚放的菜就收回。</li>
               <li>菜喂饱上下左右的顾客，叉子是要吃几口才饱，吃一口亮一个。</li>
               <li>同一道菜，一位顾客只吃一口，吃饱就停。先吃爱吃的和绝配的。</li>
               <li>发什么菜、给几份（1–{MAX_PORTIONS} 份）看场上顾客的口味，酒也一样。来多少顾客、有多饿，也看桌上够不够吃。</li>
