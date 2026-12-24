@@ -451,6 +451,15 @@ export function HeartIcon() {
   );
 }
 
+/** A drink and its food pass each other on: two arrows, there and back. */
+export function PassIcon() {
+  return (
+    <svg className="tp-pass" viewBox="-8 -8 16 16" aria-hidden="true">
+      <path d="M-6-3H5M2-6.200L5.500-3L2 .2M6 3H-5M-2-.2L-5.500 3L-2 6.200" fill="none" stroke="#1c5f92" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** A tip: gold coin with a euro sign. */
 export function CoinIcon() {
   return (

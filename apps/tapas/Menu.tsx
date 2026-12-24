@@ -9,10 +9,12 @@ interface Props {
   open: DishId | null;
   hints: boolean;
   onHints: (on: boolean) => void;
+  glow: boolean;
+  onGlow: (on: boolean) => void;
   onClose: () => void;
 }
 
-export function MenuPanel({ open, hints, onHints, onClose }: Props) {
+export function MenuPanel({ open, hints, onHints, glow, onGlow, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -61,6 +63,7 @@ export function MenuPanel({ open, hints, onHints, onClose }: Props) {
               <li>发什么菜、给几份（1–{MAX_PORTIONS} 份）看场上顾客的口味，酒也一样。来多少顾客、有多饿，也看桌上够不够吃。</li>
               <li>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。</li>
               <li>第 {DRINKS_FROM + 1} 轮起有酒。红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到菜，也能隔着菜喝到酒。份数不够时，先给爱吃的人。</li>
+              <li>两盘之间的爱心是绝配，多给小费。双箭头是有人正隔着这一盘吃到。</li>
               <li>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</li>
               <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
               <li>吃到爱吃的加一颗心，每种口味只算一次，之后图标变灰。挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
@@ -71,7 +74,10 @@ export function MenuPanel({ open, hints, onHints, onClose }: Props) {
         </div>
         <footer>
           <label>
-            <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 显示提示
+            <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 文字提示
+          </label>
+          <label>
+            <input type="checkbox" checked={glow} onChange={(e) => onGlow(e.target.checked)} /> 金光提示
           </label>
         </footer>
       </div>
