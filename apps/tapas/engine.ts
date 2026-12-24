@@ -9,8 +9,6 @@ export const ROUNDS: readonly number[] = [3, 4, 4, 5, 5, 6, 6, 7, 7, 7];
 /** New dishes in every round. */
 export const DISHES_PER_ROUND = 3;
 
-/** Drinks, and guests who want one, come from this round on (0-based); the first round of them always has one. */
-export const DRINKS_FROM = 3;
 /** From this round on (0-based), some guests want several different tastes. */
 export const LIST_FROM = 4;
 /** Rounds a guest waits before leaving hungry (without paying). */
@@ -27,10 +25,18 @@ export const TIP_PER_HEART = 3;
 export const CHAIN_TIP = 2;
 /** What a guest costs who waits until the end and leaves without a single bite. */
 export const HUNGRY_FINE = 5;
-/** Total income for one, two and three stars. */
-export const STARS = [180, 250, 300] as const;
-/** Total income for a perfect evening: about one game in twenty when every dish follows the light. */
-export const PERFECT = 485;
+export type LevelId = 1 | 2 | 3;
+
+/**
+ * Every level adds one thing: the first is a short menu of food, the second brings drinks, which pass
+ * food on, and the third pays tips for dishes that go together, with the rest of the menu. `stars` is the total income for one, two and
+ * three stars, and `perfect` is about the best game in twenty when every dish follows the light.
+ */
+export const LEVELS: Record<LevelId, { drinks: boolean; pairs: boolean; stars: readonly [number, number, number]; perfect: number }> = {
+  1: { drinks: false, pairs: false, stars: [130, 180, 215], perfect: 355 },
+  2: { drinks: true, pairs: false, stars: [150, 205, 250], perfect: 400 },
+  3: { drinks: true, pairs: true, stars: [180, 250, 300], perfect: 515 },
+};
 
 export interface Guest {
   id: number;
@@ -69,6 +75,8 @@ export interface TrayDish extends Plate {
 
 export interface Game {
   v: 4;
+  /** Missing in games saved when there was only one level; that one had everything. */
+  level?: LevelId;
   round: number;
   bills: number;
   tips: number;
@@ -115,13 +123,25 @@ export type Step =
 
 export interface Serving {
   steps: Step[];
-  /** Pairs of neighbouring cells whose dishes go together. */
+  /** Pairs of neighbouring cells whose dishes do something for each other. */
   links: [number, number][];
   bills: number;
   tips: number;
   fines: number;
   chain: number;
 }
+
+export const levelOf = (game: Game): LevelId => game.level ?? 3;
+
+/** Dishes that only the last level serves; the others make do with two of each kind. */
+const LATE_DISHES: DishId[] = ['boquerones', 'albondigas', 'pan'];
+
+export const menuOf = (level: LevelId): DishId[] =>
+  DISH_IDS.filter((d) => (LEVELS[level].drinks || DISHES[d].taste !== 'drink') && (LEVELS[level].pairs || !LATE_DISHES.includes(d)));
+
+/** Do these two do anything for each other in this level? Before the third, only a drink and its food do. */
+export const matches = (level: LevelId, a: DishId, b: DishId) =>
+  isPair(a, b) && (LEVELS[level].pairs || (LEVELS[level].drinks && (DISHES[a].taste === 'drink') !== (DISHES[b].taste === 'drink')));
 
 /** All plates on the table: the ones left from before plus the newly placed ones. */
 export function tableOf(game: Game, tray: TrayDish[] = game.tray): (Plate | null)[] {
@@ -138,7 +158,9 @@ export function tableOf(game: Game, tray: TrayDish[] = game.tray): (Plate | null
  * Favourite and paired dishes are eaten first; when a plate runs short, the guest who is
  * closest to being full goes first.
  */
-export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving {
+export function serve(game: Game, table: (Plate | null)[]): Serving {
+  const { guests } = game;
+  const level = levelOf(game);
   const eaten = guests.map((g) => g?.eaten ?? 0);
   const hearts = guests.map((g) => g?.hearts ?? 0);
   const portions = table.map((p) => p?.portions ?? 0);
@@ -146,9 +168,9 @@ export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving 
 
   const paired = table.map((plate, cell) => {
     if (!plate) return false;
-    const partners = neighbours(cell).filter((n) => table[n] && isPair(plate.dish, table[n].dish));
+    const partners = neighbours(cell).filter((n) => table[n] && matches(level, plate.dish, table[n].dish));
     for (const n of partners) if (n > cell) out.links.push([cell, n]);
-    return partners.length > 0;
+    return LEVELS[level].pairs && partners.length > 0;
   });
   // Every bite somebody could take, straight from the plate or across the matching drink or food beside it.
   const isDrink = (plate: Plate) => DISHES[plate.dish].taste === 'drink';
@@ -236,12 +258,11 @@ const lovers = (guests: Game['guests'], dish: DishId) =>
  * The kitchen looks at the room: a dish is likelier the more guests want its taste and the less
  * of that taste is there already. When nobody is left wanting, it sends something that pairs.
  */
-function chooseDish(menu: DishId[], guests: Game['guests'], present: Plate[], rng: Rng): DishId {
-  const options = menu.filter((d) => !present.some((p) => p.dish === d));
+function chooseDish(level: LevelId, options: DishId[], guests: Game['guests'], present: Plate[], rng: Rng): DishId {
   const weights = options.map((d) => {
     const ready = present.reduce((n, p) => n + (DISHES[p.dish].taste === DISHES[d].taste ? p.portions : 0), 0);
     const missing = Math.max(0, lovers(guests, d) - ready);
-    const pairs = present.some((p) => isPair(p.dish, d));
+    const pairs = present.some((p) => matches(level, p.dish, d));
     return missing * missing * (pairs ? 2 : 1) + (pairs ? 0.3 : 0.05);
   });
   let at = rng() * weights.reduce((a, b) => a + b, 0);
@@ -269,7 +290,8 @@ const hungerOf = (guests: Game['guests']) => guests.reduce((n, g) => n + (g ? g.
  */
 function deal(game: Game, rng: Rng): Game {
   const guests = [...game.guests];
-  const drinks = game.round >= DRINKS_FROM;
+  const level = levelOf(game);
+  const { drinks, pairs } = LEVELS[level];
   const tastes = TASTE_IDS.filter((t) => drinks || t !== 'drink');
   let nextId = game.nextId;
   const leftovers = game.plates.reduce((n, p) => n + (p?.portions ?? 0), 0);
@@ -304,9 +326,11 @@ function deal(game: Game, rng: Rng): Game {
   const present: Plate[] = game.plates.flatMap((p) => p ?? []);
   const tray: TrayDish[] = [];
   while (tray.length < DISHES_PER_ROUND) {
-    const firstDrink = game.round === DRINKS_FROM && tray.length === 0;
-    const menu = DISH_IDS.filter((d) => (firstDrink ? DISHES[d].taste === 'drink' : tastes.includes(DISHES[d].taste)));
-    const dish = chooseDish(menu, guests, present, rng);
+    const firstDrink = drinks && game.round === 0 && tray.length === 0;
+    // Never the same dish twice in a round. The short menus may send one that is still on the table.
+    const taken = pairs ? present : tray;
+    const options = menuOf(level).filter((d) => (!firstDrink || DISHES[d].taste === 'drink') && !taken.some((p) => p.dish === d));
+    const dish = chooseDish(level, options, guests, present, rng);
     const plate = { id: nextId++, dish, portions: portionsFor(dish, guests, open), servings: TABLE_LIFE };
     present.push(plate);
     tray.push({ ...plate, cell: null });
@@ -321,11 +345,12 @@ function deal(game: Game, rng: Rng): Game {
   return { ...game, guests, tray, nextId };
 }
 
-export function newGame(rng: Rng = Math.random): Game {
+export function newGame(level: LevelId = 1, rng: Rng = Math.random): Game {
   const none = () => Array.from({ length: CELLS }, () => null);
   return deal(
     {
       v: 4,
+      level,
       round: 0,
       bills: 0,
       tips: 0,
@@ -394,4 +419,4 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
 /** What the evening has brought in so far; never less than nothing. */
 export const incomeOf = (game: Game) => Math.max(0, game.bills + game.tips - (game.fines ?? 0));
 
-export const starsFor = (total: number) => STARS.filter((s) => total >= s).length;
+export const starsFor = (total: number, level: LevelId) => LEVELS[level].stars.filter((s) => total >= s).length;

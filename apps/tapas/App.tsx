@@ -2,29 +2,33 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, typ
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, PassIcon, StarIcon, TasteIcon, type Mood } from './art';
-import { DISHES, DRINK_FOR, isPair, partnersOf, TASTES, type DishId, type Taste } from './dishes';
+import { DISHES, DRINK_FOR, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
   bitesFrom,
   CELLS,
   DISHES_PER_ROUND,
   incomeOf,
+  levelOf,
+  LEVELS,
+  matches,
+  menuOf,
   MAX_PORTIONS,
   neighbours,
   newGame,
-  PERFECT,
   ROUNDS,
   serve,
   SIZE,
   starsFor,
-  STARS,
   tableOf,
   type Bite,
   type Game,
+  type LevelId,
   type Serving,
   type Step,
   type TrayDish,
 } from './engine';
+import { LEVEL_IDS, LevelPicker, LevelPicture } from './Levels';
 import { MenuPanel } from './Menu';
 import { justPlayed, playSound, setMuted, unlockSound } from './sounds';
 import './tapas.css';
@@ -67,7 +71,7 @@ function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
   const table = tableOf(game, placed);
   const free = table.flatMap((plate, cell) => (plate || game.guests[cell] ? [] : [cell]));
   const worth = () => {
-    const s = serve(game.guests, table);
+    const s = serve(game, table);
     let sum = s.bills + s.tips - s.fines;
     for (const step of s.steps) if (step.kind === 'eat') for (const b of step.bites) sum += 1 + b.hearts;
     return sum;
@@ -126,7 +130,11 @@ const chainStyle = (n: number) => ({ '--n': Math.min(n, 7) }) as CSSProperties;
 
 export function App() {
   const [game, setGame] = usePersistentState<Game>(storage, 'game-v4', newGame());
-  const [best, setBest] = usePersistentState(storage, 'best', 0);
+  /** The best evening from before there were levels: it opens them all and counts for the last. */
+  const [oldBest] = usePersistentState(storage, 'best', 0);
+  const [bests, setBests] = usePersistentState<Partial<Record<LevelId, number>>>(storage, 'bests', {});
+  /** The levels whose picture has been shown. */
+  const [pictured, setPictured] = usePersistentState<LevelId[]>(storage, 'pictured', []);
   const [pairSeen, setPairSeen] = usePersistentState(storage, 'pair-seen', false);
   const [listSeen, setListSeen] = usePersistentState(storage, 'list-seen', false);
   const [bridgeSeen, setBridgeSeen] = usePersistentState(storage, 'bridge-seen', false);
@@ -143,6 +151,8 @@ export function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [looking, setLooking] = useState<DishId | null>(null);
   const [asking, setAsking] = useState(false);
+  /** Opens the picture of the current level again. */
+  const [picture, setPicture] = useState(false);
   const [menu, setMenu] = useState<{ dish: DishId | null } | null>(null);
   const [playing, setPlaying] = useState<Playing | null>(null);
   /** The latest dish put on the board; the guests around it react once. */
@@ -150,11 +160,20 @@ export function App() {
   const boardRef = useRef<HTMLDivElement>(null);
   const skipClick = useRef(false);
 
+  const level = levelOf(game);
+  const { drinks, pairs } = LEVELS[level];
+  const goals = goalsOf(level);
+  const bestOf = (l: LevelId) => bests[l] ?? (l === 3 ? oldBest : 0);
+  /** One star opens the next level, and a level played before stays open. */
+  const isOpen = (l: LevelId) =>
+    l === 1 || LEVEL_IDS.some((other) => other >= l && bestOf(other) > 0) || starsFor(bestOf((l - 1) as LevelId), (l - 1) as LevelId) > 0;
+  const showPicture = drinks && !game.over && (picture || !pictured.includes(level));
+
   // --- What is on the table right now, including the dish being dragged ---
   const dragging = drag?.moved ? drag : null;
   const tray = dragging && dragging.over !== null ? moveDish(game.tray, dragging.index, dragging.over) : game.tray;
   const table = tableOf(game, tray);
-  const preview = playing?.serving ?? serve(game.guests, table);
+  const preview = playing?.serving ?? serve(game, table);
   const activeIndex = playing ? null : (dragging?.index ?? selected);
   const active = activeIndex === null ? null : game.tray[activeIndex];
   const lit = useMemo(() => (activeIndex === null || !glow ? null : bestCells(game, game.tray, activeIndex)), [game, activeIndex, glow]);
@@ -164,10 +183,10 @@ export function App() {
     if (playing || game.guests[cell] || table[cell]) return undefined;
     return neighbours(cell)
       .map((n) => table[n]?.dish)
-      .find((d) => d && d !== active?.dish && DISHES[d].taste === 'drink' && (!active || isPair(d, active.dish)));
+      .find((d) => d && d !== active?.dish && DISHES[d].taste === 'drink' && (!active || matches(level, d, active.dish)));
   };
   const gain = preview.bills + preview.tips - preview.fines;
-  const paired = new Set(preview.links.flat());
+  const paired = new Set(pairs ? preview.links.flat() : []);
   // Food that reaches a guest across another plate, as [plate, plate in between, guest].
   const bridges = preview.steps.flatMap((s) =>
     s.kind === 'eat' ? s.bites.flatMap((b) => (b.via === undefined ? [] : [{ step: s, dish: table[s.cell]!.dish, path: [s.cell, b.via, b.cell] }])) : [],
@@ -181,7 +200,7 @@ export function App() {
   const flying = (step: Step, bite: Bite) => playing !== null && !playing.landed && step === current && bite.via !== undefined;
   const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : s.kind === 'leave' ? -s.fine : 0), 0);
   const income = Math.max(0, game.bills + game.tips - (game.fines ?? 0) + earned);
-  const nextGoal = GOALS.find((goal) => income < goal);
+  const nextGoal = goals.find((goal) => income < goal);
 
   useEffect(() => {
     if (!playing) return;
@@ -198,13 +217,14 @@ export function App() {
       setGame(next);
       if (next.over) {
         const total = incomeOf(next);
-        setBest((b) => Math.max(b, total));
-        playSound('end', starsFor(total) + (total >= PERFECT ? 1 : 0));
+        const played = levelOf(next);
+        setBests((b) => ({ ...b, [played]: Math.max(b[played] ?? (played === 3 ? oldBest : 0), total) }));
+        playSound('end', starsFor(total, played) + (total >= LEVELS[played].perfect ? 1 : 0));
       }
       setPlaying(null);
     }, stepTime(playing));
     return () => clearTimeout(timer);
-  }, [playing, game, setGame, setBest]);
+  }, [playing, game, setGame, setBests, oldBest]);
 
   // --- Sounds ---
   useEffect(() => setMuted(!sound), [sound]);
@@ -231,7 +251,7 @@ export function App() {
   }, [playing]);
 
   const startServing = () => {
-    if (preview.links.length) setPairSeen(true);
+    if (pairs && preview.links.length) setPairSeen(true);
     if (game.guests.some((g) => g?.list)) setListSeen(true);
     if (bridges.length) setBridgeSeen(true);
     playSound('serve');
@@ -241,20 +261,21 @@ export function App() {
     setPlaying(startStep(preview, 0));
   };
 
-  const restart = () => {
+  const start = (next: LevelId) => {
     setPlaying(null);
     setSelected(null);
     setLooking(null);
     setMenu(null);
     setAsking(false);
-    setGame(newGame());
+    setPicture(false);
+    setGame(newGame(next));
   };
 
   // --- Placing dishes: drag, or tap a dish and then a cell ---
   const isFree = (cell: number) => !game.guests[cell] && !game.plates[cell];
   const place = (index: number, cell: number | null) => {
     playSound(cell === null ? 'back' : 'place');
-    if (cell !== null && serve(game.guests, tableOf(game, moveDish(game.tray, index, cell))).links.some((link) => link.includes(cell))) playSound('pair');
+    if (cell !== null && serve(game, tableOf(game, moveDish(game.tray, index, cell))).links.some((link) => link.includes(cell))) playSound('pair');
     setGame((g) => {
       const lit = cell !== null && bestCells(g, g.tray, index)[cell];
       return { ...g, tray: moveDish(g.tray, index, cell).map((d, i) => (i === index ? { ...d, lit } : d)) };
@@ -543,14 +564,15 @@ export function App() {
     );
   });
 
-  // A heart: the two go together. Arrows: somebody eats or drinks across this pair.
+  // A heart: the two go together, which counts from level 3 on. Arrows: somebody eats or drinks across this pair.
   const links = preview.links.map(([a, b]) => {
     const passes = bridges.some(({ path }) => path[0] + path[1] === a + b && (path[0] === a || path[0] === b));
+    if (!pairs && !passes) return null;
     const x = ((a % SIZE) + (b % SIZE) + 1) / 2 / SIZE;
     const y = (Math.floor(a / SIZE) + Math.floor(b / SIZE) + 1) / 2 / SIZE;
     return (
       <span key={`${a}-${b}`} className="tp-link" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
-        <HeartIcon />
+        {pairs && <HeartIcon />}
         {passes && <PassIcon />}
       </span>
     );
@@ -579,7 +601,7 @@ export function App() {
   });
 
   const known = [...game.plates, ...game.tray].flatMap((p) => (p ? [p.dish] : []));
-  const pairReady = known.some((a) => known.some((b) => isPair(a, b)));
+  const pairReady = known.some((a) => known.some((b) => matches(level, a, b)));
   const drinkServed = table.some((p) => p && DISHES[p.dish].taste === 'drink');
   const drinkAround = known.some((d) => DISHES[d].taste === 'drink');
   const hint =
@@ -591,27 +613,28 @@ export function App() {
           ? '有人想吃好几样，吃到就少一个泡泡'
           : !bridgeSeen && drinkAround
             ? '酒挨着配对的菜，隔着一盘也能吃到'
-            : pairSeen || !pairReady
+            : !pairs || pairSeen || !pairReady
               ? null
               : drinkServed
                 ? '看酒杯旁的图标配菜，搭对了会发金光'
                 : '有绝配！两盘挨着放，旁边的顾客更开心';
 
   const info = looking && !playing ? DISHES[looking] : null;
+  const partners = looking ? partnersOf(looking).filter((d) => menuOf(level).includes(d) && matches(level, looking, d)) : [];
   const dragged = dragging ? game.tray[dragging.index] : null;
-  const handHint = hints && game.round === 0 && toPlace === game.tray.length && !drag && selected === null && !playing && !menu;
+  const handHint = hints && game.round === 0 && toPlace === game.tray.length && !drag && selected === null && !playing && !menu && !showPicture;
 
   return (
     <AppShell
       title="Tapas 小酒馆"
       actions={
         <>
-          {/* Nothing is lost in an untouched first round, so only a game under way asks first. */}
+          {/* With one level open and an untouched first round there is nothing to ask. */}
           <button
             type="button"
             className="tp-icon-btn"
             aria-label="重新开始"
-            onClick={() => (game.round === 0 && !playing ? restart() : setAsking(true))}
+            onClick={() => (game.round === 0 && !playing && !isOpen(2) ? start(level) : setAsking(true))}
           >
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path d="M5 12a7.5 7.5 0 1 0 2.5-5.6M8 2.5V7h4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -636,14 +659,15 @@ export function App() {
         <div className="tp-top">
           <div className="tp-way">
             <div className="tp-way__line">
+              <b className="tp-way__level">第 {level} 关</b>
               <span className="tp-progress" role="img" aria-label={`第 ${game.round + 1} 轮，共 ${ROUNDS.length} 轮`}>
                 {ROUNDS.map((_, i) => (
                   <i key={i} className={i < game.round ? 'tp-dot tp-dot--past' : i === game.round ? 'tp-dot tp-dot--now' : 'tp-dot'} />
                 ))}
               </span>
-              {nextGoal && <span>还差 €{nextGoal - income}</span>}
+              {nextGoal && <span className="tp-way__left">还差 €{nextGoal - income}</span>}
             </div>
-            <Goals income={income} expected={playing || game.over ? 0 : gain} />
+            <Goals level={level} income={income} expected={playing || game.over ? 0 : gain} />
           </div>
           <output className="tp-income" key={earned}>
             €{income}
@@ -670,12 +694,14 @@ export function App() {
                 <b>{info.zh}</b>
                 <small lang="es">{info.es}</small>
               </span>
-              <span className="tp-strip__pairs" role="img" aria-label={`绝配：${partnersOf(looking!).map((d) => DISHES[d].zh).join('、')}`}>
-                <HeartIcon />
-                {partnersOf(looking!).map((d) => (
-                  <DishArt key={d} id={d} />
-                ))}
-              </span>
+              {partners.length > 0 && (
+                <span className="tp-strip__pairs" role="img" aria-label={`${pairs ? '绝配' : '配菜'}：${partners.map((d) => DISHES[d].zh).join('、')}`}>
+                  {pairs ? <HeartIcon /> : <PassIcon />}
+                  {partners.map((d) => (
+                    <DishArt key={d} id={d} />
+                  ))}
+                </span>
+              )}
               <button type="button" className="tp-more" onClick={() => setMenu({ dish: looking })}>
                 介绍
               </button>
@@ -688,7 +714,7 @@ export function App() {
         <div className="tp-tray">
           {game.tray.map((d, i) => {
             const dish = DISHES[d.dish];
-            const partner = active !== null && active !== d && isPair(active.dish, d.dish);
+            const partner = active !== null && active !== d && matches(level, active.dish, d.dish);
             const out = d.cell !== null || (dragging !== null && dragging.index === i);
             const cls = ['tp-dish', out && 'tp-dish--out', selected === i && 'tp-dish--picked', partner && 'tp-dish--partner'];
             return (
@@ -731,22 +757,28 @@ export function App() {
       )}
 
       {menu && (
-        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} glow={glow} onGlow={setGlow} onClose={() => setMenu(null)} />
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} glow={glow} onGlow={setGlow} onPicture={drinks ? () => { setMenu(null); setPicture(true); } : undefined} onClose={() => setMenu(null)} />
       )}
-      {asking && !game.over && (
-        <div className="tp-veil" role="dialog" aria-modal="true" aria-label="重新开始" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
-          <div className="tp-bill tp-ask">
-            <p>重新开始？这局的 €{income} 不会保留。</p>
-            <Button autoFocus onClick={() => setAsking(false)}>
-              继续玩
-            </Button>
-            <Button variant="primary" onClick={restart}>
-              重新开始
-            </Button>
-          </div>
-        </div>
+      {game.over && !menu && <Bill game={game} glow={glow} best={bestOf(level)} onStart={start} onLevels={isOpen(2) ? () => setAsking(true) : undefined} />}
+      {showPicture && (
+        <LevelPicture
+          level={level}
+          onClose={() => {
+            setPicture(false);
+            setPictured((seen) => (seen.includes(level) ? seen : [...seen, level]));
+          }}
+        />
       )}
-      {game.over && !menu && <Bill game={game} glow={glow} best={best} onAgain={restart} />}
+      {asking && (
+        <LevelPicker
+          losing={game.over || (game.round === 0 && !playing) ? null : income}
+          current={level}
+          bestOf={bestOf}
+          isOpen={isOpen}
+          onPick={start}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </AppShell>
   );
 }
@@ -762,29 +794,31 @@ function GoesWith({ dish }: { dish: DishId }) {
   ) : null;
 }
 
-const GOALS = [...STARS, PERFECT];
+const goalsOf = (level: LevelId) => [...LEVELS[level].stars, LEVELS[level].perfect];
 
 /** The way to the stars: each quarter of the bar leads to the next one, and the last to a perfect game. */
-function Goals({ income, expected }: { income: number; expected: number }) {
+function Goals({ level, income, expected }: { level: LevelId; income: number; expected: number }) {
+  const goals = goalsOf(level);
+  const { stars, perfect } = LEVELS[level];
   const at = (sum: number) => {
-    const i = GOALS.findIndex((g) => sum < g);
+    const i = goals.findIndex((g) => sum < g);
     if (i < 0) return 100;
-    const from = i ? GOALS[i - 1] : 0;
-    return ((i + Math.max(0, sum - from) / (GOALS[i] - from)) * 100) / GOALS.length;
+    const from = i ? goals[i - 1] : 0;
+    return ((i + Math.max(0, sum - from) / (goals[i] - from)) * 100) / goals.length;
   };
   return (
     <div
       className="tp-goals"
       role="img"
-      aria-label={`收入 €${income}。${STARS.map((s, i) => `${i + 1} 颗星 €${s}`).join('，')}，Perfect €${PERFECT}`}
+      aria-label={`收入 €${income}。${stars.map((s, i) => `${i + 1} 颗星 €${s}`).join('，')}，Perfect €${perfect}`}
     >
       <div className="tp-goals__bar">
         <i className="tp-goals__soon" style={{ width: `${at(income + expected)}%` }} />
         <i style={{ width: `${at(income)}%` }} />
       </div>
-      {GOALS.map((goal, i) => (
-        <span key={goal} className={income >= goal ? 'tp-goal tp-goal--done' : 'tp-goal'} style={{ left: `${((i + 1) * 100) / GOALS.length}%` }}>
-          {i < STARS.length ? <StarIcon on={income >= goal} /> : <b>P</b>}
+      {goals.map((goal, i) => (
+        <span key={goal} className={income >= goal ? 'tp-goal tp-goal--done' : 'tp-goal'} style={{ left: `${((i + 1) * 100) / goals.length}%` }}>
+          {i < stars.length ? <StarIcon on={income >= goal} /> : <b>P</b>}
           €{goal}
         </span>
       ))}
@@ -792,16 +826,28 @@ function Goals({ income, expected }: { income: number; expected: number }) {
   );
 }
 
-function Bill({ game, glow, best, onAgain }: { game: Game; glow: boolean; best: number; onAgain: () => void }) {
+interface BillProps {
+  game: Game;
+  glow: boolean;
+  best: number;
+  onStart: (level: LevelId) => void;
+  /** Opens the level choice, once there is one. */
+  onLevels?: () => void;
+}
+
+function Bill({ game, glow, best, onStart, onLevels }: BillProps) {
+  const level = levelOf(game);
+  const goals = LEVELS[level];
   const total = incomeOf(game);
-  const stars = starsFor(total);
-  const next = STARS[stars];
-  const perfect = total >= PERFECT;
+  const stars = starsFor(total, level);
+  const next = goals.stars[stars];
+  const perfect = total >= goals.perfect;
+  const nextLevel = stars > 0 ? LEVEL_IDS.find((l) => l > level) : undefined;
   return (
     <div className="tp-veil" role="dialog" aria-modal="true" aria-label="今晚的收入">
       <div className="tp-bill">
         <div className="tp-stars" role="img" aria-label={`${stars} 颗星`}>
-          {STARS.map((s, i) => (
+          {goals.stars.map((s, i) => (
             <StarIcon key={s} on={i < stars} />
           ))}
         </div>
@@ -831,10 +877,24 @@ function Bill({ game, glow, best, onAgain }: { game: Game; glow: boolean; best: 
             </>
           )}
         </dl>
-        <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : perfect ? '' : ` Perfect 要 €${PERFECT}`}</p>
-        <Button variant="primary" className="tp-again" autoFocus onClick={onAgain}>
-          再来一局
-        </Button>
+        <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : perfect ? '' : ` Perfect 要 €${goals.perfect}`}</p>
+        <div className="tp-next">
+          {nextLevel ? (
+            <>
+              <Button onClick={() => onStart(level)}>再来一局</Button>
+              <Button variant="primary" autoFocus onClick={() => onStart(nextLevel)}>
+                第 {nextLevel} 关
+              </Button>
+            </>
+          ) : (
+            <>
+              {onLevels && <Button onClick={onLevels}>选关</Button>}
+              <Button variant="primary" autoFocus onClick={() => onStart(level)}>
+                再来一局
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
