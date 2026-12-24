@@ -1,7 +1,7 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
   CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
-  HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
+  HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
   type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
@@ -240,6 +240,16 @@ function rollNews(g: Game, r: () => number) {
   }
 }
 
+/**
+ * Difficulty for the teaching trips: out of reach for a crew with nobody posted, and safely within reach once the best one takes the post.
+ */
+function teachRange(g: Game, kind: Kind): { lo: number; hi: number } {
+  const { spread } = DIFFICULTY(g.trip, kind);
+  const lo = total(g, kind, {}) + 1;
+  const best = Math.max(...g.team.filter((c) => canPost(g, c)).map((c) => total(g, kind, { [kind]: c })));
+  return { lo, hi: Math.max(lo, best - spread) };
+}
+
 function makeForecasts(g: Game, r: () => number): Game['forecast'] {
   const out: Game['forecast'] = {};
   for (const to of openPorts(g)) {
@@ -282,7 +292,7 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       // Cards tied to a place come up twice as often there.
       const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
       used.add(card.id);
-      const { lo, hi } = DIFFICULTY(g.trip, kind);
+      const { lo, hi } = g.trip <= TEACH_UNTIL ? teachRange(g, kind) : DIFFICULTY(g.trip, kind);
       const level = hard[kind];
       list.push({ card: card.id, kind, diff: int(r, lo, hi) + (level ? HARD[level].up : 0), hidden: false });
     }
@@ -996,7 +1006,16 @@ export function rest(g0: Game): Game {
   return g;
 }
 
-export const chooseNext = (g: Game, to: PortId): Game => ({ ...g, to, posts: defaultPosts(g), phase: 'posts' });
+export function chooseNext(g: Game, to: PortId): Game {
+  const next: Game = { ...g, to, posts: defaultPosts(g), phase: 'posts' };
+  if (g.trip > TEACH_UNTIL) return next;
+  // Someone may have fallen out or grown since the forecast was made; keep the teaching trips fair.
+  const list = (g.forecast[to] ?? []).map((f) => {
+    const { lo, hi } = teachRange(g, f.kind);
+    return { ...f, diff: Math.min(hi, Math.max(lo, f.diff)) };
+  });
+  return { ...next, forecast: { ...g.forecast, [to]: list } };
+}
 
 /** Put someone on a post, moving or swapping as needed; null when they cannot take one or all places are taken. */
 export function assign(g: Game, post: Post, c: CrewId): Posting | null {
