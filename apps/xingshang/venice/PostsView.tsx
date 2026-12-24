@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post } from './data';
-import { assign, draftTest, expBonus, harderKinds, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { assign, canPost, draftTest, expBonus, harderKinds, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { postsGuides } from './guides';
@@ -106,7 +106,8 @@ function lesson(game: Game): { who: CrewId; post: Post; kind: Kind; from: keyof 
   for (const f of voyageCards(game, game.to!)) {
     const post = postsOpen(game.trip).find((p) => p.id === f.kind);
     if (f.hidden || !post) continue;
-    const who = game.team.reduce((a, c) => (game.stats[c][post.stat] > game.stats[a][post.stat] ? c : a));
+    const who = game.team.filter((c) => canPost(game, c)).reduce<CrewId | undefined>((a, c) => (!a || game.stats[c][post.stat] > game.stats[a][post.stat] ? c : a), undefined);
+    if (!who) continue;
     const from = outlook(game, f, {});
     const to = outlook(game, f, { [post.id]: who });
     if (RANK[to] > RANK[from] && (!best || RANK[to] > RANK[best.to])) best = { who, post: post.id, kind: f.kind, from, to };
@@ -153,6 +154,10 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   };
 
   const tapHand = (c: CrewId) => {
+    if (game.weak.includes(c)) {
+      setSel(null);
+      return setHint(`${CREW[c].name}还没养好，这趟不能上岗，只当水手，能力各 −1。`);
+    }
     if (mustRest(game, c)) {
       setSel(null);
       return setHint(`${CREW[c].name}连着上岗两趟，这趟歇着，只当水手。`);
@@ -303,17 +308,17 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         {game.team.map((c, i) => {
           const post = postOf(game.posts, c);
           const weak = game.weak.includes(c);
-          const rest = mustRest(game, c);
+          const rest = !canPost(game, c);
           const second = !rest && !!game.streak?.[c];
           return (
             <Fragment key={c}>
               <div className="xv-berth">
                 <button type="button" className={`xv-hand${sel === c ? ' xv-hand--sel' : post ? ' xv-hand--on' : rest ? ' xv-hand--rest' : ''}${step === 1 && teach?.who === c ? ' xs-point' : ''}`} aria-pressed={sel === c} onClick={() => tapHand(c)}>
                   <span className="xv-hand__head">
-                    <Face id={c} size={26} badge={weak ? '半' : undefined} />
+                    <Face id={c} size={26} badge={weak ? '伤' : undefined} />
                     <span>
                       <b>{CREW[c].name}</b>
-                      <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : rest ? '这趟歇' : '水手'}</span>
+                      <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : weak ? '养伤病' : rest ? '这趟歇' : '水手'}</span>
                     </span>
                   </span>
                   <StatLine stats={game.stats[c]} weak={weak} use={useful} base={CREW[c].stats} />
@@ -335,7 +340,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       </div>
       {game.trip > 1 && <p className="xs-small xs-muted">在同一个岗位干满 2 趟，以后在这个岗位合计 +1，满 5 趟 +2。绿色数字是涨过的能力。</p>}
       {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
-      {game.weak.length > 0 && <p className="xs-small xs-muted">标「半」的人还没恢复，这趟能力减半。</p>}
+      {game.weak.length > 0 && <p className="xs-small xs-muted">标「伤」的人还没养好，这趟不能上岗，只当水手，能力各 −1（红字已经减过）。</p>}
       <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('v-posts')}>
         怎么派岗？
       </button>
