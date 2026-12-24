@@ -1,6 +1,7 @@
 /* 浮生十问. Colours follow the person: paper by default and for the Song dynasty, night blue for the alley,
    sand and river green for Egypt, bone white and Prussian blue for the Empire, jade for the Deterrence Era,
-   mango and leaf green for Macondo, rouge for the mansion, sea blue for the pirates. */
+   mango and leaf green for Macondo, rouge for the mansion, sea blue for the pirates,
+   Pompeian red for Rome. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -113,6 +114,18 @@
   --fs-accent: #1f6484;
   --fs-on-accent: #fbfeff;
   --fs-fact: #d2e8f0;
+  color-scheme: light;
+}
+
+:root[data-theme='rome'] {
+  --fs-paper: #f6eee1;
+  --fs-card: #fffbf3;
+  --fs-ink: #2f2624;
+  --fs-soft: #695850;
+  --fs-line: #d3bda0;
+  --fs-accent: #96352a;
+  --fs-on-accent: #fffbf3;
+  --fs-fact: #ebdcc4;
   color-scheme: light;
 }
 
