@@ -13,7 +13,7 @@ export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; c
     title: '怎么买卖',
     inPlace: true,
     when: at.canLoad,
-    body: '点「货源」买货装船，点船上的货就卖掉。同一种卖得越多越便宜，可以留着下站卖。',
+    body: '点「货源」买货装船，点船上或「卖货」里的货就卖掉。同一种越卖越便宜，可以留着。',
     more: (
       <>
         <li>
@@ -23,7 +23,7 @@ export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; c
           <b>卖多少</b>：同一种货每多卖一份，这里的价钱就低一截。不用全卖，可以留着带去下一站。
         </li>
         <li>
-          <b>装卸</b>：点「货源」，买一份装船。船上的货都在上面，点一下就卖掉；刚买的点一下就退回去。空格是还剩的货舱。
+          <b>装卸</b>：点「货源」，买一份装船。点船上的货，或者点「卖货」里的那一格，就卖掉一份；刚买的点一下就退回去。空格是还剩的货舱。
         </li>
         <li>
           <b>还能改</b>：出航前随时可以回来调整买卖。
