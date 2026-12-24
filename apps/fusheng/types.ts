@@ -63,7 +63,7 @@ export interface Life {
   era: string;
   /** One or two sentences before the first question. */
   intro: string;
-  theme: 'song' | 'alley' | 'nile' | 'empire' | 'deterrence' | 'macondo' | 'mansion' | 'pirate' | 'rome' | 'wall';
+  theme: 'song' | 'alley' | 'nile' | 'empire' | 'deterrence' | 'macondo' | 'mansion' | 'pirate' | 'rome' | 'wall' | 'levant';
   cover: SceneId;
   /** Heading of the fact box. */
   factLabel: string;

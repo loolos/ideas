@@ -9,5 +9,6 @@ import { corbin } from './corbin';
 import { suier } from './suier';
 import { tadeo } from './tadeo';
 import { tilda } from './tilda';
+import { yusuf } from './yusuf';
 
-export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter];
+export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter, yusuf];
