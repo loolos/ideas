@@ -1,5 +1,5 @@
 /* 浮生十问. Colours follow the person: paper by default and for the Song dynasty, night blue for the alley,
-   sand and river green for Egypt, bone white and Prussian blue for the Empire. */
+   sand and river green for Egypt, bone white and Prussian blue for the Empire, jade for the Deterrence Era. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -65,6 +65,18 @@
   --fs-on-accent: #fbfbf9;
   --fs-fact: #dde3eb;
   color-scheme: light;
+}
+
+:root[data-theme='deterrence'] {
+  --fs-paper: #15211f;
+  --fs-card: #1e2d2a;
+  --fs-ink: #e6efea;
+  --fs-soft: #a9bcb5;
+  --fs-line: #3f5a54;
+  --fs-accent: #86d3c1;
+  --fs-on-accent: #15211f;
+  --fs-fact: #253835;
+  color-scheme: dark;
 }
 
 body {
