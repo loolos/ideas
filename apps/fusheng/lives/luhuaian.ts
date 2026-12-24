@@ -1,0 +1,335 @@
+import type { Life, Tally } from '../types';
+
+// Hidden leanings: min = how the people see him, guan = career.
+const any = (t: Tally, ...flags: string[]) => flags.some((f) => t.flags.includes(f));
+
+/** 陆怀安, an invented jinshi of 1070 who lives through Wang Anshi's reforms and their reversals. */
+export const luhuaian: Life = {
+  id: 'luhuaian',
+  name: '陆怀安',
+  role: '变法年间的新科进士',
+  era: '北宋 · 1070—1100',
+  intro: '你二十三岁，寒窗十年，刚走到殿试这一步。朝中正在变法，人人都要表态。',
+  theme: 'song',
+  cover: 'gate',
+  factLabel: '史实',
+  note: '陆怀安是虚构的，他经历的诏令、灾荒和党争都是真事。',
+  questions: [
+    {
+      title: '殿试',
+      year: '1070 年',
+      age: 23,
+      scene: 'exam',
+      text: '集英殿上，考题发下来，不考诗赋，只问治国之策。人人都知道，皇帝正用王安石变法。你提起笔。',
+      options: [
+        {
+          label: '称颂革新，正合上意',
+          result: '你写得痛快，名次也好。同榜有人向你道贺，也有人绕着你走。',
+          effects: { guan: 2 },
+          flag: 'praise',
+          fact: '叶祖洽在策中批评祖宗之政「因循苟简」，得了第一。苏轼大为不满。',
+        },
+        {
+          label: '直言新法的弊病',
+          result: '你的名次落到了后面。一位考官经过时低声说：「写得好，可惜了。」',
+          effects: { min: 1, guan: -1 },
+          flag: 'dissent',
+        },
+        {
+          label: '只谈吏治，两边不沾',
+          result: '不高不低，中了。你松了口气，又觉得自己什么也没说。',
+          effects: { min: 1, guan: 1 },
+        },
+      ],
+      fact: '熙宁三年殿试改考策问，新法成了考生绕不开的话题。',
+    },
+    {
+      title: '青苗钱',
+      year: '1071 年春',
+      age: 24,
+      scene: 'notice',
+      text: '你到京郊小县做主簿。官府春天放贷，收成后加息二分收回，上司催你把钱都放出去。可百姓不太敢借。',
+      options: [
+        {
+          label: '按户摊派，凑足数目',
+          result: '数目凑齐了，上司夸你能干。夜里有人往县衙门上泼了泥。',
+          effects: { guan: 2, min: -2 },
+          fact: '朝廷明令不许强派，地方上为了数目，仍有人这样做。',
+        },
+        {
+          label: '张榜三天，听凭自愿',
+          result: '榜下围了许多人，没有一个上前。你把榜收起来，如实上报。',
+          effects: { min: 2, guan: -1 },
+          fact: '陈留知县姜潜也这样做过，无人来借，他说「民不愿矣」，不久称病离任。',
+        },
+        {
+          label: '挨家查问，只借给缺粮的',
+          result: '你走坏了两双鞋。有个老农还钱时，多塞给你一把枣。',
+          effects: { min: 2 },
+        },
+      ],
+      fact: '青苗法本想让农民少受高利贷盘剥，官府收息约二分。',
+    },
+    {
+      title: '进京的人',
+      year: '1071 年夏',
+      age: 24,
+      scene: 'march',
+      text: '几百个邻县农民路过你的县，要进京告状：官府把穷户划成富户，好多收免役钱，就是出钱代替当差。有人求你帮忙。',
+      options: [
+        {
+          label: '替他们写状子',
+          result: '你写到半夜，没有署名。第二天，状子和人一起往京城去了。',
+          effects: { min: 2, guan: -1 },
+          flag: 'dissent',
+        },
+        {
+          label: '劝他们先回县里等',
+          result: '一半人听了你的，另一半没有。后来得了公道的，是没有听的那一半。',
+          effects: { guan: 1, min: -1 },
+        },
+        {
+          label: '先查自己县里有没有划错',
+          result: '你查出四十多户划高了，当场改了回来。邻县的人听说后，告状时多了一条底气。',
+          effects: { min: 2 },
+        },
+      ],
+      fact: '东明县民为此进京，直接找到王安石家门前。划错的户后来得到纠正。',
+    },
+    {
+      title: '表兄的茶',
+      year: '1072 年',
+      age: 25,
+      scene: 'market',
+      text: '京城新设市易务，官府赊货给商人，收息二分。表兄贩茶，想请你引荐，又怕还不上。',
+      options: [
+        {
+          label: '替他引荐',
+          result: '表兄头一年赚了，给你送来一车好茶。你收下一包，其余退了。',
+          effects: { guan: 1 },
+          flag: 'cousin',
+        },
+        {
+          label: '劝他别碰官家的钱',
+          result: '表兄怪你胆小，仍做他的小买卖。逢年过节，他照样来喝酒。',
+          effects: { min: 1 },
+        },
+        {
+          label: '自己请调市易务',
+          result: '你学会了看账，也看见小铺子的人，在柜台外等上一整天。',
+          effects: { guan: 2 },
+          flag: 'cousin',
+        },
+      ],
+      fact: '市易务 1072 年设立，商人赊货，一年付息两成。',
+    },
+    {
+      title: '城门下的人',
+      year: '1074 年春',
+      age: 27,
+      scene: 'gate',
+      text: '久旱无雨，灾民涌到京城安上门外。守门小官郑侠画了一幅图，想绕过上司直送宫里。他问你敢不敢帮忙。',
+      options: [
+        {
+          label: '帮他弄到急递的马',
+          result: '马跑远了，你手心全是汗。十天后，京城下了一场大雨。',
+          effects: { min: 2, guan: -2 },
+          flag: 'dissent',
+          fact: '郑侠谎称急件，把图送到神宗手里。部分新法暂停，郑侠后来被流放。',
+        },
+        {
+          label: '劝他先开粥棚，再谈上书',
+          result: '你凑钱支起一口锅。郑侠喝了一碗，仍旧去送他的图。',
+          effects: { min: 2 },
+        },
+        {
+          label: '回衙门，报给上司',
+          result: '上司记下了你的名字。图还是送进去了，比你的公文快。',
+          effects: { guan: 2, min: -1 },
+        },
+      ],
+      fact: '神宗看过《流民图》，暂停了部分新法。同年四月，王安石罢相。',
+    },
+    {
+      title: '告发有赏',
+      year: '1074 年秋',
+      age: 27,
+      scene: 'ledger',
+      text: '新令叫百姓自报家产，瞒报的人可以被告发，赏钱从他家产里出。第一个告发的人来了，告的是他亲哥哥。',
+      echoes: [{ when: ['cousin'], text: '你想起表兄，他也怕人查账。' }],
+      options: [
+        {
+          label: '照令办，重赏',
+          result: '第二天，县衙门口排起了长队。街上的人见面不再打招呼。',
+          effects: { guan: 2, min: -3 },
+        },
+        {
+          label: '收下申报，不理告发',
+          result: '你把状纸压在砚台底下。兄弟俩后来一起来县里修了井。',
+          effects: { min: 2 },
+        },
+        {
+          label: '上书说此法扰民',
+          result: '奏书没有回音。下一次考评，你的名字后面多了「迂」字。',
+          effects: { min: 1, guan: -1 },
+          flag: 'dissent',
+        },
+      ],
+      fact: '手实法由吕惠卿推行：告发属实，赏被告家产的三分之一。一年多后即废。',
+    },
+    {
+      title: '箱中的诗',
+      year: '1079 年',
+      age: 32,
+      scene: 'poem',
+      text: '苏轼因为写诗讥讽新法，被抓了。御史台正在追查和他来往的人。你箱子里，有他当年写给你的一首诗。',
+      options: [
+        {
+          label: '烧掉',
+          result: '纸烧得很快。你站了很久，发现自己早就背下来了。',
+          effects: { guan: 1 },
+        },
+        {
+          label: '留着',
+          result: '你把诗缝进旧袍的夹层。那年冬天，每次有人敲门你都会醒。',
+          effects: { guan: -1, min: 1 },
+          flag: 'poem',
+        },
+        {
+          label: '主动交出去',
+          result: '办案的人客气地请你喝茶。出门时，没有人和你说话。',
+          effects: { guan: 2, min: -1 },
+        },
+      ],
+      fact: '乌台诗案牵连司马光等二十多人。苏轼被关了几个月，贬往黄州。',
+    },
+    {
+      title: '五天',
+      year: '1086 年',
+      age: 39,
+      scene: 'fivedays',
+      text: '神宗去世，司马光执政，尽废新法。他限五天内停收免役钱，改回百姓轮流当差。你做知县，知道乡亲宁愿出钱。',
+      options: [
+        {
+          label: '五天办完',
+          result: '第五天傍晚，你交了差。被点去当差的人，正赶上麦收。',
+          effects: { guan: 2, min: -1 },
+          fact: '开封府的蔡京如期办完，司马光当面称赞他。后来立碑整治旧党的也是蔡京。',
+        },
+        {
+          label: '拖着，请求缓行',
+          result: '你报了三回「正在清点」。拖到麦子收完，才开始点名。',
+          effects: { min: 2, guan: -1 },
+        },
+        {
+          label: '上书力争，保留免役法',
+          result: '旧党的朋友说你变了。你说：「我没变，是你们没去过乡下。」',
+          effects: { min: 1, guan: -2 },
+          flag: 'argued',
+          fact: '苏轼也为此和司马光力争，争不过，回家大喊「司马牛」。',
+        },
+      ],
+      fact: '王安石听说连免役法也废了，失声道：「亦罢至此乎？」他当年去世。',
+    },
+    {
+      title: '清算',
+      year: '1094 年',
+      age: 47,
+      scene: 'accuse',
+      text: '新党回朝，轮到旧党遭殃。上面让你写一份材料，揭发当年的同僚。那人曾和你一起熬夜抢修河堤。',
+      echoes: [{ when: ['poem'], text: '那首缝在旧袍里的诗，忽然又重了起来。' }],
+      options: [
+        {
+          label: '写',
+          result: '你写得很短，可是够用了。同僚被贬往岭南，临行托人还你一把伞。',
+          effects: { guan: 3, min: -2 },
+        },
+        {
+          label: '说年头太久，记不清了',
+          result: '来人看了你半天，合上本子。你从此常被人说记性不好。',
+          effects: { guan: -1 },
+        },
+        {
+          label: '替同僚辩白',
+          result: '你写了那条堤有多长，救了多少人。材料退了回来，差事也没了。',
+          effects: { guan: -2, min: 1 },
+          flag: 'dissent',
+        },
+      ],
+      fact: '章惇为相，新法陆续恢复。苏轼被贬惠州，许多旧臣远谪岭南。',
+    },
+    {
+      title: '求直言',
+      year: '1100 年',
+      age: 53,
+      scene: 'edict',
+      text: '新皇帝即位，因为日食下诏：朝政得失，人人可说，说错也不怪罪。你翻出三十年前那篇殿试策，纸已经黄了。',
+      echoes: [
+        { when: ['praise'], text: '满纸都是称颂。' },
+        { when: ['argued'], text: '新法的好与坏，你都亲眼见过。' },
+      ],
+      options: [
+        {
+          label: '把得失都写出来',
+          result: '这一篇比当年那篇短，你却写了七天。封好时，天刚亮。',
+          flag: 'spoke',
+        },
+        {
+          label: '写一篇颂圣的文章',
+          result: '你写得很熟练，一个时辰就好了。没有一个字会惹祸。',
+          effects: { guan: 2 },
+          flag: 'flatter',
+        },
+        {
+          label: '不上书，准备告老',
+          result: '你把旧策放回箱底，叫人去问乡下的老屋漏不漏雨。',
+          effects: { min: 1 },
+        },
+      ],
+      fact: '两年后朝廷翻出这些上书，分成「正等」和「邪等」，前者赏，后者罚。',
+    },
+  ],
+  endings: [
+    {
+      id: 'zipao',
+      title: '紫袍',
+      scene: 'e-purple',
+      text: '你穿上了紫袍。几十年里风向换了几回，你每回都站对了地方。晚年整理旧稿，你一篇篇读下去，竟认不出哪一句是自己的话。',
+      hint: '每一次都顺着上面的意思，最后也不要多话。',
+      when: (t) => (t.stats.guan ?? 0) >= 9 && !any(t, 'spoke'),
+    },
+    {
+      id: 'liangtou',
+      title: '两头不是人',
+      scene: 'e-boat',
+      text: '新党说你是旧党，旧党说你是新党。你只是把见过的都说了出来。最后一任在很远的海边，船要走半个月。你到任时，码头上没有人接。',
+      hint: '新法当道时说过它的坏，新法被废时又为它争过。',
+      when: (t) => any(t, 'argued') && any(t, 'dissent') && (any(t, 'spoke') || (t.stats.min ?? 0) < 10),
+    },
+    {
+      id: 'beishang',
+      title: '碑上有名',
+      scene: 'e-stele',
+      text: '你的上书被判为「邪等」，名字进了党籍，刻上石碑，儿子也不许在京做官。两年后天上出现彗星，朝廷又下令毁碑。碑碎了，乡亲反倒记住了你的名字。',
+      hint: '皇帝请大家说话时，真的说了。',
+      when: (t) => any(t, 'spoke'),
+    },
+    {
+      id: 'qingtian',
+      title: '一县青天',
+      scene: 'e-farewell',
+      text: '你的官始终没有做大，可走过的几个县都记得你。离任那天，有人拉住马头不让走，有人往车上塞鸡蛋。你一路颠簸，到家时碎了一半。',
+      echoes: [{ when: ['flatter'], text: '那篇颂圣的文章，倒是没人记得。' }],
+      hint: '不求升官，每回都先替百姓想一想。',
+      when: (t) => (t.stats.min ?? 0) >= 8,
+    },
+    {
+      id: 'guitian',
+      title: '挂冠归田',
+      scene: 'e-school',
+      text: '你辞了官，回乡教书。学生问你变法到底好不好，你没有回答，让他先去量一量自家的田，再问一问邻居交多少税。他去了一整天。',
+      hint: '不算太坏，也不算太好，最后安静地离开。',
+      when: () => true,
+    },
+  ],
+};
