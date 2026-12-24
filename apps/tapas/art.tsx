@@ -342,7 +342,7 @@ export function TasteIcon({ taste }: { taste: Taste }) {
   );
 }
 
-export type Mood = 'waiting' | 'pleased' | 'delighted';
+export type Mood = 'waiting' | 'pleased' | 'delighted' | 'angry';
 
 interface Look {
   skin: string;
@@ -427,12 +427,15 @@ export const GuestArt = memo(function GuestArt({ look, mood }: { look: number; m
           <circle cx="7.5" cy="-8" r="2.4" />
         </g>
       )}
-      {mood === 'waiting' ? (
+      {mood === 'angry' && <path d="M-13-15l9 4M13-15l-9 4" stroke="#2b1a12" strokeWidth="2.6" strokeLinecap="round" />}
+      {mood === 'angry' ? (
+        <path d="M-7 8q7-8 14 0" fill="none" stroke="#8c2a22" strokeWidth="2.6" strokeLinecap="round" />
+      ) : mood === 'waiting' ? (
         <path d="M-4 5h8" stroke="#8c3b2b" strokeWidth="2.2" strokeLinecap="round" />
       ) : (
         <path d="M-7 3q7 9 14 0z" fill="#8c2a22" />
       )}
-      <g fill="#e8745a" opacity={mood === 'waiting' ? 0.2 : 0.5}>
+      <g fill="#e8745a" opacity={mood === 'waiting' ? 0.2 : mood === 'angry' ? 0.9 : 0.5}>
         <circle cx="-13" cy="-1" r="3.6" />
         <circle cx="13" cy="-1" r="3.6" />
       </g>

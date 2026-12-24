@@ -11,6 +11,7 @@ export type SoundId =
   | 'eat'
   | 'love'
   | 'coin'
+  | 'angry'
   | 'end';
 
 type Context = BaseAudioContext;
@@ -64,7 +65,7 @@ function noise(ctx: Context, out: AudioNode, start: number, freq: number, { at =
   source.start(t);
 }
 
-/** Schedules a sound. `n` is the place in the chain for `coin`, and the stars for `end`. */
+/** Schedules a sound. `n` is the place in the chain for `coin`, and the stars for `end`, 4 for a perfect game. */
 export function schedule(ctx: Context, out: AudioNode, t: number, id: SoundId, n = 1) {
   const tones = (freq: number, options: Tone) => tone(ctx, out, t, freq, options);
   const noises = (freq: number, options: Tone) => noise(ctx, out, t, freq, options);
@@ -104,6 +105,11 @@ export function schedule(ctx: Context, out: AudioNode, t: number, id: SoundId, n
       if (n > 2) tones(note(step - 5), { at: 0.08, length: 0.4, volume: 0.3, type: 'triangle' });
       return;
     }
+    case 'angry':
+      // A grumble and the door.
+      tones(170, { length: 0.22, volume: 0.35, type: 'sawtooth', to: 120 });
+      tones(150, { at: 0.24, length: 0.3, volume: 0.35, type: 'sawtooth', to: 80 });
+      return noises(300, { at: 0.55, length: 0.12, volume: 1.2 });
     case 'end': {
       // One rising group of notes for each star, then a closing chord.
       const steps = Array.from({ length: 2 + n * 2 }, (_, i) => i);
