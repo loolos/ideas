@@ -1,4 +1,5 @@
 import type { Life } from '../types';
+import { dieter } from './dieter';
 import { etienne } from './etienne';
 import { ipi } from './ipi';
 import { luhuaian } from './luhuaian';
@@ -9,4 +10,4 @@ import { suier } from './suier';
 import { tadeo } from './tadeo';
 import { tilda } from './tilda';
 
-export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus];
+export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter];

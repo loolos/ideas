@@ -52,7 +52,7 @@ export const shenhe: Life = {
       options: [
         {
           label: '敲门请他吃饭',
-          result: '他带来一瓶两百年前的酒，教你怎么生火、怎么补鞋。你当故事听。',
+          result: '他带来两百年前的酒，教你怎么生火、补鞋，还给你看一枚印着柏林电视塔的旧邮票。',
           effects: { xin: 2 },
           flag: 'zhao',
         },

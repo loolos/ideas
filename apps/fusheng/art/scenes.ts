@@ -7,6 +7,7 @@ import * as nile from './nile';
 import * as pirate from './pirate';
 import * as rome from './rome';
 import * as song from './song';
+import * as wall from './wall';
 
 /** Picture ids used by the lives; ids starting with "e-" belong to endings. */
 export const SCENES = {
@@ -146,6 +147,21 @@ export const SCENES = {
   'e-ashes': rome.BeachAshes,
   'e-marble': rome.MarbleLine,
   'e-brothers': rome.TwoBrothers,
+  wire: wall.BarbedWire,
+  evict: wall.EmptiedHouses,
+  permit: wall.PermitDesk,
+  tunnel: wall.NumberFiftyFive,
+  coffee: wall.CoffeeWithGrey,
+  parcel: wall.BrokenParcel,
+  nomail: wall.EmptyEnvelope,
+  church: wall.FallingTower,
+  ballot: wall.BallotBox,
+  bornholmer: wall.BridgeNight,
+  'e-file': wall.ReadingRoom,
+  'e-late': wall.LateMail,
+  'e-rome': wall.FrogFountain,
+  'e-round': wall.LastRound,
+  'e-stamp': wall.OldStamps,
 };
 
 export type SceneId = keyof typeof SCENES;
