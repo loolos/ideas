@@ -429,13 +429,8 @@ export function App() {
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
         <GuestArt look={guest.look} mood={mood} />
         <span className={guest.list ? 'tp-wants tp-wants--list' : 'tp-wants'}>
-          {guest.had && (
-            <span className="tp-want--had">
-              <TasteIcon taste={guest.had} />
-            </span>
-          )}
           {guest.wants.map((t) => (
-            <span key={t} className={!ticked.includes(t) ? undefined : !playing ? 'tp-want--soon' : guest.list ? 'tp-want--gone' : 'tp-want--had'}>
+            <span key={t} className={!ticked.includes(t) ? undefined : playing ? 'tp-want--gone' : 'tp-want--soon'}>
               <TasteIcon taste={t} />
             </span>
           ))}
@@ -514,7 +509,7 @@ export function App() {
       reach && 'tp-cell--reach',
     ];
     const label = guest
-      ? `顾客，${guest.list ? '想吃' : '爱吃'}${guest.had ? `${TASTES[guest.had]}（吃到了）` : guest.wants.map((t) => TASTES[t]).join('、')}，要吃 ${guest.need} 道，已吃 ${guest.eaten} 道`
+      ? `顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道`
       : plate
         ? `${DISHES[plate.dish].zh}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`
         : mine >= 0

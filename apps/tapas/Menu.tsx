@@ -69,7 +69,7 @@ export function MenuPanel({ open, hints, onHints, glow, onGlow, onPicture, onClo
               <li>第 3 关起，两盘绝配挨着放会多给小费，中间有爱心。双箭头是有人正隔着这一盘吃到。</li>
               <li>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</li>
               <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
-              <li>吃到爱吃的加一颗心，每种口味只算一次，之后图标变灰。第 3 关挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
+              <li>吃到爱吃的加一颗心，每种口味只算一次，之后图标消失。第 3 关挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
               <li>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</li>
               <li>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</li>
             </ul>
