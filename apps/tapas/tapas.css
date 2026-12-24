@@ -352,6 +352,14 @@ body {
   margin-left: -5px;
 }
 
+/* The favourite is had: more of it brings no more tips. */
+.tp-want--had {
+  display: block;
+  filter: grayscale(1) brightness(0.85);
+  opacity: 0.75;
+  transition: 0.3s;
+}
+
 .tp-wants--list .tp-want--soon {
   opacity: 0.35;
 }
