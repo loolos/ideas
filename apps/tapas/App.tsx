@@ -263,14 +263,17 @@ export function App() {
   const tapCell = (cell: number) => {
     if (tapped()) return;
     const here = game.tray.findIndex((d) => d.cell === cell);
-    if (selected !== null && isFree(cell) && here !== selected) {
+    if (here >= 0) {
+      // A dish of this round goes back to the tray, in hand, ready for another cell.
+      place(here, null);
+      setSelected(here);
+      setLooking(game.tray[here].dish);
+    } else if (selected !== null && isFree(cell)) {
       const after = moveDish(game.tray, selected, cell);
       const next = after.findIndex((d) => d.cell === null);
       place(selected, cell);
       setSelected(next < 0 ? null : next);
       setLooking(next < 0 ? null : after[next].dish);
-    } else if (here >= 0) {
-      tapTray(here);
     } else {
       setSelected(null);
       setLooking(game.plates[cell]?.dish ?? null);
@@ -397,7 +400,7 @@ export function App() {
       : plate
         ? `${DISHES[plate.dish].zh}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`
         : mine >= 0
-          ? DISHES[game.tray[mine].dish].zh
+          ? `${DISHES[game.tray[mine].dish].zh}，点一下收回`
           : `空位 ${cell + 1}`;
     const shown = plate ?? (mine >= 0 ? game.tray[mine] : null);
     const portions = shown ? shown.portions - bitesFrom(done, cell) : 0;
