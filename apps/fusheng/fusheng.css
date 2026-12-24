@@ -1,4 +1,5 @@
-/* 浮生十问. Colours follow the person: paper by default and for the Song dynasty, night blue for the alley. */
+/* 浮生十问. Colours follow the person: paper by default and for the Song dynasty, night blue for the alley,
+   sand and river green for Egypt, bone white and Prussian blue for the Empire. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -40,6 +41,30 @@
   --fs-on-accent: #1b2136;
   --fs-fact: #2a3250;
   color-scheme: dark;
+}
+
+:root[data-theme='nile'] {
+  --fs-paper: #f5ead0;
+  --fs-card: #fdf6e4;
+  --fs-ink: #33261a;
+  --fs-soft: #6b563c;
+  --fs-line: #cfae72;
+  --fs-accent: #1f6765;
+  --fs-on-accent: #fdf6e4;
+  --fs-fact: #ecdab0;
+  color-scheme: light;
+}
+
+:root[data-theme='empire'] {
+  --fs-paper: #eef0f2;
+  --fs-card: #fbfbf9;
+  --fs-ink: #232936;
+  --fs-soft: #545e70;
+  --fs-line: #b4bdca;
+  --fs-accent: #2f4a7c;
+  --fs-on-accent: #fbfbf9;
+  --fs-fact: #dde3eb;
+  color-scheme: light;
 }
 
 body {
