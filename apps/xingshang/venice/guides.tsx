@@ -99,6 +99,9 @@ export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean;
           <b>险路</b>：时局会让一两条航线变险，最难的那种风险一定会碰到。最难只到「{HARD[1].name}」的，那里卖价 +{HARD[1].pay * 100}%；有「{HARD[2].name}」的，+{HARD[2].pay * 100}%。
         </li>
         <li>
+          <b>小变化</b>：每条航线每趟都会随机变一点，某种风险「{HARD[1].name}」或「{HARD[-1].name}」。休整一趟，也会换一批。
+        </li>
+        <li>
           <b>总有退路</b>：每趟至少有一个目的地，没有「{HARD[2].name}」的风险。
         </li>
         <li>

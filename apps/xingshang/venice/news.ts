@@ -21,6 +21,15 @@ export interface News {
 }
 
 export const NEWS_FROM = 3;
+/** Why a kind is a little harder (`up`) or easier on some route this trip. Pure chance, so it fits any port. */
+export const DRIFTS: Record<Kind, { up: string[]; down: string[] }> = {
+  nav: { up: ['航标被风浪打走了几处。', '海流偏了，老海图对不上。'], down: ['有熟路的船在前面引着。', '灯塔新添了油，夜里也看得清。'] },
+  bos: { up: ['老水手说，云脚不对。', '一连几天起大浪。'], down: ['这几天风顺浪平。', '天色稳，回来的船都说好走。'] },
+  gun: { up: ['有人看见陌生的快船在转悠。', '一条商船刚在路上被劫。'], down: ['护航的战船刚巡过这一带。', '海盗头目被抓，余党散了。'] },
+  scr: { up: ['新来的税吏急着立威。', '海关在查走私，挨船翻货。'], down: ['税吏忙着过节，查得松。', '相熟的中间人正好在港里。'] },
+  doc: { up: ['有水手下船后发热。', '天热，存水容易坏。'], down: ['港里新到了一批药材。', '近来各船都没人病倒。'] },
+  calm: { up: ['好几条船在半路没了风。', '天干，船板缝容易松。'], down: ['风正好，帆都吃得满。', '刚补过船缝，滴水不漏。'] },
+};
 export const NEWS_CHANCE = 0.5;
 
 const TAX = 0.85;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, roughPay, restFor, hardness, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, roughPay, restFor, hardness, roughKinds, type Cargo, type Game,
 } from './engine';
 import { GoodTile } from '../GoodTile';
 import { Hold } from '../Hold';
@@ -53,7 +53,7 @@ function EraBox({ game }: { game: Game }) {
           {rough.map((p) => (
             <div key={p} className="xv-roughline">
               去{PORTS[p].name}
-              <HardList kinds={hardness(game, p)} />
+              <HardList kinds={roughKinds(game, p)} />
               <span className="xs-ok">卖价 +{pct(roughPay(game, p))}</span>
             </div>
           ))}
@@ -504,6 +504,7 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
           const r = ROUTES[routeKey(game.at, p)];
           const n = voyageCards(game, p).length;
           const danger = roughAt(game, p);
+          const drift = why ? undefined : game.drift?.[p];
           return (
             <div key={p} className={why ? 'xv-stop xv-stop--closed' : 'xv-stop'}>
               <button type="button" className="xs-opt xv-dest" disabled={!!why} onClick={() => onPick(p)}>
@@ -520,8 +521,17 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
                         <span>
                           <b>险路</b> {danger.why}
                         </span>
-                        <HardList kinds={hardness(game, p)} />
+                        <HardList kinds={roughKinds(game, p)} />
                         <span className="xs-ok">到那里所有卖价 +{pct(roughPay(game, p))}</span>
+                      </span>
+                    )}
+                    {drift && (
+                      <span className="xv-roughline xs-small">
+                        <span>
+                          <b>这趟</b> {drift.why}
+                        </span>
+                        <HardList kinds={{ [drift.kind]: drift.level }} />
+                        {drift.level > 0 && !danger && <span className="xs-ok">到那里所有卖价 +{pct(roughPay(game, p))}</span>}
                       </span>
                     )}
                     {hasKin(game, p) && <span className="xs-small xs-ok">索菲亚在这里有熟人，所有卖价 +{KIN_PAY * 100}%</span>}

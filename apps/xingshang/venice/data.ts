@@ -244,8 +244,8 @@ export const LEADER = { name: '马林·丰塔纳', color: '#7a2f2a' };
 export const STARTERS: CrewId[] = ['luka', 'manoli', 'stefan', 'jacob', 'bene'];
 export const RECRUITS: CrewId[] = ['sofia', 'joao'];
 
-/** How much harder than usual a kind is on some route: 1 a little, 2 a lot. See HARD. */
-export type Hard = 1 | 2;
+/** How much harder than usual a kind is on some route: 1 a little, 2 a lot, -1 easier. See HARD. */
+export type Hard = -1 | 1 | 2;
 export interface Era {
   title: string;
   text: string;
@@ -302,8 +302,10 @@ export const DIFFICULTY = (trip: number, kind?: Kind): { lo: number; hi: number;
  * Routes the times make rough (`rough` in ERAS, from trip 4): the kinds named there are harder by `up` and the hardest
  * one turns up, and as few ships dare to go, everything sells for `pay` more, by the hardest kind. Other kinds and routes
  * stay as usual. Port news with a `risk` makes that kind a little harder, or a lot when the times do so already.
+ * On top of that every route drifts a little each trip, see `rollDrift`.
  */
 export const HARD: Record<Hard, { name: string; up: number; pay: number }> = {
+  [-1]: { name: '容易些', up: -3, pay: 0 },
   1: { name: '有些难', up: 3, pay: 0.1 },
   2: { name: '非常难', up: 6, pay: 0.25 },
 };
