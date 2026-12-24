@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Button } from '../../shared/ui';
 import { DishArt, TasteIcon } from './art';
 import { DISH_IDS, DISHES, partnersOf, type DishId } from './dishes';
-import { CHAIN_TIP, DRINKS_FROM, HUNGRY_FINE, LIST_FROM, MAX_PORTIONS, PATIENCE, PRICE_PER_DISH, TABLE_LIFE, TIP_PER_HEART } from './engine';
+import { CHAIN_TIP, HUNGRY_FINE, LIST_FROM, MAX_PORTIONS, PATIENCE, PRICE_PER_DISH, TABLE_LIFE, TIP_PER_HEART } from './engine';
 
 interface Props {
   /** Dish whose story is open from the start. */
@@ -11,10 +11,12 @@ interface Props {
   onHints: (on: boolean) => void;
   glow: boolean;
   onGlow: (on: boolean) => void;
+  /** Shows the picture of this level again, if it has one. */
+  onPicture?: () => void;
   onClose: () => void;
 }
 
-export function MenuPanel({ open, hints, onHints, glow, onGlow, onClose }: Props) {
+export function MenuPanel({ open, hints, onHints, glow, onGlow, onPicture, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -57,22 +59,28 @@ export function MenuPanel({ open, hints, onHints, glow, onGlow, onClose }: Props
               <b>计分规则</b>
             </summary>
             <ul>
+              <li>共 3 关，拿到一颗星就能去下一关。前两关 6 种菜，第 3 关 9 种。</li>
               <li>放错了，点一下刚放的菜就收回。</li>
               <li>菜喂饱上下左右的顾客，叉子是要吃几口才饱，吃一口亮一个。</li>
               <li>同一道菜，一位顾客只吃一口，吃饱就停。先吃爱吃的和绝配的。</li>
               <li>发什么菜、给几份（1–{MAX_PORTIONS} 份）看场上顾客的口味，酒也一样。来多少顾客、有多饿，也看桌上够不够吃。</li>
               <li>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。</li>
-              <li>第 {DRINKS_FROM + 1} 轮起有酒。红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到菜，也能隔着菜喝到酒。份数不够时，先给爱吃的人。</li>
-              <li>两盘之间的爱心是绝配，多给小费。双箭头是有人正隔着这一盘吃到。</li>
+              <li>第 2 关起有酒。红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到菜，也能隔着菜喝到酒。份数不够时，先给爱吃的人。</li>
+              <li>第 3 关起，两盘绝配挨着放会多给小费，中间有爱心。双箭头是有人正隔着这一盘吃到。</li>
               <li>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</li>
               <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
-              <li>吃到爱吃的加一颗心，每种口味只算一次，之后图标变灰。挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
+              <li>吃到爱吃的加一颗心，每种口味只算一次，之后图标变灰。第 3 关挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
               <li>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</li>
               <li>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</li>
             </ul>
           </details>
         </div>
         <footer>
+          {onPicture && (
+            <Button variant="ghost" onClick={onPicture}>
+              图示
+            </Button>
+          )}
           <label>
             <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 文字提示
           </label>
