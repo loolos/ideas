@@ -290,6 +290,15 @@ body {
 .fs-option {
   text-align: left;
 }
+.fs-new {
+  display: block;
+  margin-top: 2px;
+  color: var(--fs-accent);
+  font-size: 0.85rem;
+}
+.fs-note.fs-note--after {
+  margin-top: 12px;
+}
 .fs-option:hover,
 .fs-option:focus-visible,
 .fs-btn:focus-visible,
