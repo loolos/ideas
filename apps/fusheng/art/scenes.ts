@@ -5,6 +5,7 @@ import * as macondo from './macondo';
 import * as mansion from './mansion';
 import * as nile from './nile';
 import * as pirate from './pirate';
+import * as rome from './rome';
 import * as song from './song';
 
 /** Picture ids used by the lives; ids starting with "e-" belong to endings. */
@@ -130,6 +131,21 @@ export const SCENES = {
   'e-tavern': pirate.Tavern,
   'e-legend': pirate.PanCaptain,
   'e-sail': pirate.StillAtSea,
+  forum: rome.Forum,
+  rubicon: rome.RubiconNight,
+  pharsalus: rome.Pharsalus,
+  pelusium: rome.Pelusium,
+  scribes: rome.Scribes,
+  ides: rome.Ides,
+  proscription: rome.Proscription,
+  agrippa: rome.AgrippaSewer,
+  virgo: rome.VirgoDig,
+  pipes: rome.SecretPipes,
+  'e-chest': rome.LockedChest,
+  'e-fountain': rome.CornerFountain,
+  'e-ashes': rome.BeachAshes,
+  'e-marble': rome.MarbleLine,
+  'e-brothers': rome.TwoBrothers,
 };
 
 export type SceneId = keyof typeof SCENES;
