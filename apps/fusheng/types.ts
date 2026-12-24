@@ -31,6 +31,8 @@ export interface Question {
   title: string;
   /** Shown in the top line, e.g. "1074 年春". */
   year: string;
+  /** Country and city, with today's country if it changed. Only for people who move around; leave out when the place is the same all along. */
+  place?: string;
   age: number;
   scene: SceneId;
   /** At most ~80 characters, only what the person knows at the time. */
