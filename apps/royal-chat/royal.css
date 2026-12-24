@@ -352,6 +352,13 @@ button {
 .rc-envelope__head small { font-size: 12px; opacity: 0.9; }
 .rc-envelope__body { padding: 8px 12px 10px; color: var(--rc-text, #222); }
 .rc-envelope__body p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
+@media (prefers-color-scheme: dark) {
+  /* Dark paper, so the light dark-mode text stays readable. */
+  .rc-envelope { background: #2b1c17; }
+  .rc-envelope__head { background: #b8452f; }
+  .rc-envelope--open .rc-envelope__head { background: #7a2e1f; color: #ffd9b0; }
+  .rc-land__dot { border-color: rgba(255, 255, 255, 0.35); }
+}
 .rc-lands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rc-lands li { display: flex; flex-direction: column; opacity: 0; animation: rc-land-in 0.4s forwards; }
 .rc-lands small { font-size: 13px; color: var(--rc-muted); line-height: 1.5; }
