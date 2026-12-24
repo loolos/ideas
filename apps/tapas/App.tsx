@@ -7,7 +7,7 @@ import {
   advance,
   bitesFrom,
   CELLS,
-  DISHES_PER_ROUND,
+  guidedGame,
   incomeOf,
   levelOf,
   LEVELS,
@@ -133,6 +133,8 @@ export function App() {
   /** The best evening from before there were levels: it opens them all and counts for the last. */
   const [oldBest] = usePersistentState(storage, 'best', 0);
   const [bests, setBests] = usePersistentState<Partial<Record<LevelId, number>>>(storage, 'bests', {});
+  /** The guided first round of level 2 has been served. */
+  const [guided, setGuided] = usePersistentState(storage, 'guided', false);
   /** The levels whose picture has been shown. */
   const [pictured, setPictured] = usePersistentState<LevelId[]>(storage, 'pictured', []);
   const [pairSeen, setPairSeen] = usePersistentState(storage, 'pair-seen', false);
@@ -161,13 +163,13 @@ export function App() {
   const skipClick = useRef(false);
 
   const level = levelOf(game);
-  const { drinks, pairs } = LEVELS[level];
+  const { pairs } = LEVELS[level];
   const goals = goalsOf(level);
   const bestOf = (l: LevelId) => bests[l] ?? (l === 3 ? oldBest : 0);
   /** One star opens the next level, and a level played before stays open. */
   const isOpen = (l: LevelId) =>
     l === 1 || LEVEL_IDS.some((other) => other >= l && bestOf(other) > 0) || starsFor(bestOf((l - 1) as LevelId), (l - 1) as LevelId) > 0;
-  const showPicture = drinks && !game.over && (picture || !pictured.includes(level));
+  const showPicture = !game.over && (picture || !pictured.includes(level));
 
   // --- What is on the table right now, including the dish being dragged ---
   const dragging = drag?.moved ? drag : null;
@@ -176,11 +178,17 @@ export function App() {
   const preview = playing?.serving ?? serve(game, table);
   const activeIndex = playing ? null : (dragging?.index ?? selected);
   const active = activeIndex === null ? null : game.tray[activeIndex];
-  const lit = useMemo(() => (activeIndex === null || !glow ? null : bestCells(game, game.tray, activeIndex)), [game, activeIndex, glow]);
+  // In a guided round the dishes go down one by one, each on its own cell, and that cell is lit.
+  const turn = game.guide && !playing ? game.tray.findIndex((d) => d.cell === null) : -1;
+  const lit = useMemo(() => {
+    const { guide } = game;
+    if (guide) return turn < 0 ? null : Array.from({ length: CELLS }, (_, cell) => cell === guide[turn]);
+    return activeIndex === null || !glow ? null : bestCells(game, game.tray, activeIndex);
+  }, [game, turn, activeIndex, glow]);
   // Free cells next to a drink ask for food that goes with it, and light up in its colour. While a dish
   // is held, the best cells are the only ones lit: players simply follow the light.
   const auraOf = (cell: number) => {
-    if (playing || game.guests[cell] || table[cell]) return undefined;
+    if (playing || game.guide || game.guests[cell] || table[cell]) return undefined;
     return neighbours(cell)
       .map((n) => table[n]?.dish)
       .find((d) => d && d !== active?.dish && DISHES[d].taste === 'drink' && (!active || matches(level, d, active.dish)));
@@ -254,6 +262,7 @@ export function App() {
     if (pairs && preview.links.length) setPairSeen(true);
     if (game.guests.some((g) => g?.list)) setListSeen(true);
     if (bridges.length) setBridgeSeen(true);
+    if (game.guide) setGuided(true);
     playSound('serve');
     setSelected(null);
     setLooking(null);
@@ -268,24 +277,23 @@ export function App() {
     setMenu(null);
     setAsking(false);
     setPicture(false);
-    setGame(newGame(next));
+    setGame(next === 2 && !guided ? guidedGame() : newGame(next));
   };
 
   // --- Placing dishes: drag, or tap a dish and then a cell ---
-  const isFree = (cell: number) => !game.guests[cell] && !game.plates[cell];
+  const accepts = (index: number, cell: number) => !game.guests[cell] && !game.plates[cell] && (!game.guide || game.guide[index] === cell);
+  /** In a guided round only the dish whose turn it is can be picked up. */
+  const waits = (index: number) => turn >= 0 && index !== turn && game.tray[index].cell === null;
   const place = (index: number, cell: number | null) => {
     playSound(cell === null ? 'back' : 'place');
     if (cell !== null && serve(game, tableOf(game, moveDish(game.tray, index, cell))).links.some((link) => link.includes(cell))) playSound('pair');
-    setGame((g) => {
-      const lit = cell !== null && bestCells(g, g.tray, index)[cell];
-      return { ...g, tray: moveDish(g.tray, index, cell).map((d, i) => (i === index ? { ...d, lit } : d)) };
-    });
+    setGame((g) => ({ ...g, tray: moveDish(g.tray, index, cell) }));
     setPlaced((p) => (cell === null ? null : { cell, turn: (p?.turn ?? 0) + 1 }));
   };
 
   const dragProps = (index: number) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      if (playing || !e.isPrimary || e.button !== 0) return;
+      if (playing || waits(index) || !e.isPrimary || e.button !== 0) return;
       skipClick.current = false;
       e.currentTarget.setPointerCapture(e.pointerId);
       const lift = e.pointerType === 'mouse' ? 0 : LIFT;
@@ -301,7 +309,7 @@ export function App() {
         const col = Math.floor(((e.clientX - box.left) / box.width) * SIZE);
         const row = Math.floor(((e.clientY - drag.lift - box.top) / box.height) * SIZE);
         const cell = row * SIZE + col;
-        if (col >= 0 && col < SIZE && row >= 0 && row < SIZE && isFree(cell)) over = cell;
+        if (col >= 0 && col < SIZE && row >= 0 && row < SIZE && accepts(drag.index, cell)) over = cell;
       }
       if (moved && !drag.moved) {
         playSound('pick');
@@ -346,7 +354,7 @@ export function App() {
   };
 
   const tapTray = (index: number) => {
-    if (tapped()) return;
+    if (tapped() || waits(index)) return;
     playSound('pick');
     setSelected(index);
     setLooking(game.tray[index].dish);
@@ -360,7 +368,7 @@ export function App() {
       place(here, null);
       setSelected(here);
       setLooking(game.tray[here].dish);
-    } else if (selected !== null && isFree(cell)) {
+    } else if (selected !== null && accepts(selected, cell)) {
       const after = moveDish(game.tray, selected, cell);
       const next = after.findIndex((d) => d.cell === null);
       place(selected, cell);
@@ -605,7 +613,7 @@ export function App() {
   const drinkServed = table.some((p) => p && DISHES[p.dish].taste === 'drink');
   const drinkAround = known.some((d) => DISHES[d].taste === 'drink');
   const hint =
-    !hints || playing
+    !hints || playing || game.guide
       ? null
       : game.round === 0 && toPlace === game.tray.length
         ? '把菜拖到顾客旁边，谁都能吃，爱吃的给小费'
@@ -620,9 +628,18 @@ export function App() {
                 : '有绝配！两盘挨着放，旁边的顾客更开心';
 
   const info = looking && !playing ? DISHES[looking] : null;
+  const handHint = !game.guide && hints && game.round === 0 && toPlace === game.tray.length && !drag && selected === null && !playing && !menu && !showPicture;
+  /** The dish the hand drags along, and where to. */
+  const handFrom = turn >= 0 && !dragging && !menu && !showPicture ? turn : handHint ? 0 : null;
+  const aimHand = (hand: SVGSVGElement | null) => {
+    const to = boardRef.current?.querySelectorAll('.tp-cell')[game.guide?.[turn] ?? -1]?.getBoundingClientRect();
+    const from = hand?.parentElement?.getBoundingClientRect();
+    if (!hand || !to || !from) return;
+    hand.style.setProperty('--dx', `${to.left + to.width / 2 - from.left - from.width / 2}px`);
+    hand.style.setProperty('--dy', `${to.top + to.height / 2 - from.top - 40}px`);
+  };
   const partners = looking ? partnersOf(looking).filter((d) => menuOf(level).includes(d) && matches(level, looking, d)) : [];
   const dragged = dragging ? game.tray[dragging.index] : null;
-  const handHint = hints && game.round === 0 && toPlace === game.tray.length && !drag && selected === null && !playing && !menu && !showPicture;
 
   return (
     <AppShell
@@ -716,7 +733,7 @@ export function App() {
             const dish = DISHES[d.dish];
             const partner = active !== null && active !== d && matches(level, active.dish, d.dish);
             const out = d.cell !== null || (dragging !== null && dragging.index === i);
-            const cls = ['tp-dish', out && 'tp-dish--out', selected === i && 'tp-dish--picked', partner && 'tp-dish--partner'];
+            const cls = ['tp-dish', out && 'tp-dish--out', selected === i && 'tp-dish--picked', partner && 'tp-dish--partner', waits(i) && 'tp-dish--waits'];
             return (
               <button
                 key={d.id}
@@ -734,8 +751,8 @@ export function App() {
                 </span>
                 <b>{dish.zh}</b>
                 <small lang="es">{dish.es}</small>
-                {handHint && i === 0 && (
-                  <svg className="tp-hand" viewBox="0 0 32 36" aria-hidden="true">
+                {handFrom === i && (
+                  <svg key={i} ref={aimHand} className="tp-hand" viewBox="0 0 32 36" aria-hidden="true">
                     <path d="M11 20V5q0-3 2.8-3T16.500 5v10l9 2q3.500 1 3 4.500L27 30q-1 4-5 4h-6q-3 0-5-2.500L4 23q-1.500-2.500.5-4t4.500.5z" fill="#fff" stroke="#3b2118" strokeWidth="2" strokeLinejoin="round" />
                   </svg>
                 )}
@@ -757,9 +774,9 @@ export function App() {
       )}
 
       {menu && (
-        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} glow={glow} onGlow={setGlow} onPicture={drinks ? () => { setMenu(null); setPicture(true); } : undefined} onClose={() => setMenu(null)} />
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} glow={glow} onGlow={setGlow} onPicture={() => { setMenu(null); setPicture(true); }} onClose={() => setMenu(null)} />
       )}
-      {game.over && !menu && <Bill game={game} glow={glow} best={bestOf(level)} onStart={start} onLevels={isOpen(2) ? () => setAsking(true) : undefined} />}
+      {game.over && !menu && <Bill game={game} best={bestOf(level)} onStart={start} onLevels={isOpen(2) ? () => setAsking(true) : undefined} />}
       {showPicture && (
         <LevelPicture
           level={level}
@@ -828,14 +845,13 @@ function Goals({ level, income, expected }: { level: LevelId; income: number; ex
 
 interface BillProps {
   game: Game;
-  glow: boolean;
   best: number;
   onStart: (level: LevelId) => void;
   /** Opens the level choice, once there is one. */
   onLevels?: () => void;
 }
 
-function Bill({ game, glow, best, onStart, onLevels }: BillProps) {
+function Bill({ game, best, onStart, onLevels }: BillProps) {
   const level = levelOf(game);
   const goals = LEVELS[level];
   const total = incomeOf(game);
@@ -868,14 +884,6 @@ function Bill({ game, glow, best, onStart, onLevels }: BillProps) {
           <dd>{game.happy} 位</dd>
           <dt>最长连锁</dt>
           <dd>×{game.bestChain}</dd>
-          {glow && game.followed !== undefined && (
-            <>
-              <dt>跟着金光放</dt>
-              <dd>
-                {game.followed} / {ROUNDS.length * DISHES_PER_ROUND} 道
-              </dd>
-            </>
-          )}
         </dl>
         <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : perfect ? '' : ` Perfect 要 €${goals.perfect}`}</p>
         <div className="tp-next">

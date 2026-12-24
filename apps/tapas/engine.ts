@@ -69,8 +69,6 @@ export interface Plate {
 /** A new dish of this round; `cell` is where the player has put it. */
 export interface TrayDish extends Plate {
   cell: number | null;
-  /** The cell was one of the best, and lit, when the player chose it. */
-  lit?: boolean;
 }
 
 export interface Game {
@@ -85,12 +83,12 @@ export interface Game {
   bestChain: number;
   /** Lost to guests who left without a bite; missing in older saved games. */
   fines?: number;
-  /** Dishes served from a cell that was lit when they were put there; missing in older saved games. */
-  followed?: number;
   nextId: number;
   guests: (Guest | null)[];
   plates: (Plate | null)[];
   tray: TrayDish[];
+  /** In a guided round, the one cell each dish of the tray goes to, in order. */
+  guide?: number[];
   over: boolean;
 }
 
@@ -357,7 +355,6 @@ export function newGame(level: LevelId = 1, rng: Rng = Math.random): Game {
       happy: 0,
       left: 0,
       bestChain: 0,
-      followed: 0,
       fines: 0,
       nextId: 1,
       guests: none(),
@@ -407,10 +404,10 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
     happy: game.happy + serving.chain,
     left: game.left + left,
     bestChain: Math.max(game.bestChain, serving.chain),
-    followed: game.followed === undefined ? undefined : game.followed + game.tray.filter((d) => d.lit).length,
     guests: guests.map((g) => (g && g.patience > 0 ? g : null)),
     plates,
     tray: [],
+    guide: undefined,
   };
   if (game.round === ROUNDS.length - 1) return { ...next, over: true };
   return deal({ ...next, round: game.round + 1 }, rng);
@@ -420,3 +417,29 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
 export const incomeOf = (game: Game) => Math.max(0, game.bills + game.tips - (game.fines ?? 0));
 
 export const starsFor = (total: number, level: LevelId) => LEVELS[level].stars.filter((s) => total >= s).length;
+
+/**
+ * Level 2 with a set first round to learn by doing: the wine goes beside a guest who loves meat
+ * and the ham behind it, so the ham reaches them across the wine, and the guest on the other side
+ * gets the wine across the ham.
+ */
+export function guidedGame(rng: Rng = Math.random): Game {
+  const game = newGame(2, rng);
+  const guest = (id: number, want: Taste, need: number): Guest => ({
+    id,
+    wants: [want],
+    list: false,
+    need,
+    eaten: 0,
+    tasted: [],
+    hearts: 0,
+    patience: PATIENCE,
+    look: id,
+  });
+  const dish = (id: number, name: DishId, portions: number): TrayDish => ({ id, dish: name, portions, servings: TABLE_LIFE, cell: null });
+  const guests: Game['guests'] = game.guests.map(() => null);
+  guests[4] = guest(1, 'meat', 2);
+  guests[7] = guest(2, 'drink', 2);
+  guests[8] = guest(3, 'veg', 1);
+  return { ...game, guests, tray: [dish(4, 'tinto', 2), dish(5, 'jamon', 2), dish(6, 'padron', 1)], guide: [5, 6, 9], nextId: 7 };
+}

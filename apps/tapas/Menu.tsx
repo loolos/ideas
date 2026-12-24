@@ -11,8 +11,8 @@ interface Props {
   onHints: (on: boolean) => void;
   glow: boolean;
   onGlow: (on: boolean) => void;
-  /** Shows the picture of this level again, if it has one. */
-  onPicture?: () => void;
+  /** Shows the picture of this level again. */
+  onPicture: () => void;
   onClose: () => void;
 }
 
@@ -76,11 +76,9 @@ export function MenuPanel({ open, hints, onHints, glow, onGlow, onPicture, onClo
           </details>
         </div>
         <footer>
-          {onPicture && (
-            <Button variant="ghost" onClick={onPicture}>
-              图示
-            </Button>
-          )}
+          <Button variant="ghost" onClick={onPicture}>
+            图示
+          </Button>
           <label>
             <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 文字提示
           </label>
