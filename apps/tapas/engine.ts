@@ -30,13 +30,15 @@ export const HUNGRY_FINE = 5;
 /** Total income for one, two and three stars. */
 export const STARS = [180, 250, 300] as const;
 /** Total income for a perfect evening: about one game in twenty when every dish follows the light. */
-export const PERFECT = 500;
+export const PERFECT = 485;
 
 export interface Guest {
   id: number;
-  /** Favourite tastes. */
+  /** Favourite tastes still wanted. Each is wanted once: more of the same only fills the guest. */
   wants: Taste[];
-  /** True for a guest with a shopping list: each taste is wanted once, then it is ticked off. */
+  /** The favourite a guest without a list has already had. */
+  had?: Taste;
+  /** True for a guest with a shopping list of several tastes. */
   list: boolean;
   /** Dishes needed to be full, and eaten so far. Any dish next to the guest counts. */
   need: number;
@@ -184,7 +186,7 @@ export function serve(guests: Game['guests'], table: (Plate | null)[]): Serving 
     const { dish } = table[from]!;
     const { taste } = DISHES[dish];
     const loved = wants[cell].includes(taste);
-    if (loved && guests[cell]!.list) wants[cell] = wants[cell].filter((t) => t !== taste);
+    if (loved) wants[cell] = wants[cell].filter((t) => t !== taste);
     const bite: Bite = { cell, taste, loved, hearts: (loved ? 1 : 0) + (paired[from] ? 1 : 0), via };
     tasted[cell].push(dish);
     portions[from]--;
@@ -357,7 +359,10 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
         g.eaten++;
         g.hearts += b.hearts;
         g.tasted = [...g.tasted, table[step.cell]!.dish];
-        if (g.list && b.loved) g.wants = g.wants.filter((t) => t !== b.taste);
+        if (b.loved) {
+          g.wants = g.wants.filter((t) => t !== b.taste);
+          if (!g.list) g.had = b.taste;
+        }
       }
     }
   }
