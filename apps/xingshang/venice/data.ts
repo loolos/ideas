@@ -259,7 +259,7 @@ export interface Era {
 const QUIET: Era = {
   title: '风平浪静',
   text: '威尼斯的商船在东地中海来来往往，海上难得太平。',
-  tip: '领航和水手长都派上人，就不会有损失。',
+  tip: '领航和水手长都派上合适的人，就不会有损失。',
   history: '威尼斯在爱琴海沿岸有一串属地和商站，克里特岛是其中最大的一块。',
 };
 export const ERAS: Era[] = [
@@ -285,12 +285,15 @@ export const ERAS: Era[] = [
   { title: '最后一趟', text: '你打算跑完这一趟就上岸，把船交给年轻人。', tip: `到港后舱里的货全部卖掉。停在威尼斯，另有 ${HOME_BONUS} 杜卡特贺礼。`, history: '许多威尼斯商人年轻时随船奔走，中年以后留在里亚尔托桥边，靠代理人做海外生意。', rough: { T: { kinds: { bos: 2 }, why: '季节晚了，西边风浪一天比一天大。' }, A: { kinds: { gun: 1 }, why: '香料船最招人惦记，南边不太平。' } } },
 ];
 
+/** The trips that teach posting: nothing is safe until someone suitable takes the post, and then it is. */
+export const TEACH_UNTIL = 3;
 /**
  * Forecast difficulty range and how far the real one may stray. It stays the same from trip 4 to the end; only
  * rough routes (HARD) are harder. A healthy crew with the right person at the post reaches about 20-25.
  */
 export const DIFFICULTY = (trip: number, kind?: Kind): { lo: number; hi: number; spread: number } => {
-  if (trip <= 3) return { lo: 11, hi: 15, spread: 1 };
+  // Up to TEACH_UNTIL the forecast is set by what the crew can do instead, see `teachRange`.
+  if (trip <= TEACH_UNTIL) return { lo: 11, hi: 15, spread: 1 };
   // Calms and leaks have no post that doubles anyone, so they ask for less.
   const cut = kind === 'calm' ? 5 : 0;
   return { lo: 15 - cut, hi: 22 - cut, spread: 2 };
