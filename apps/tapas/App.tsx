@@ -54,8 +54,8 @@ function moveDish(tray: TrayDish[], index: number, cell: number | null): TrayDis
   });
 }
 
-/** How good each free cell is for a dish: 2 = one of the best, 1 = someone there loves it. */
-function rateCells(game: Game, tray: TrayDish[], index: number): number[] {
+/** The free cells where a dish earns the most right now. */
+function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
   const others = tray.map((d, i) => (i === index ? { ...d, cell: null } : d));
   const taken = tableOf(game, others);
   const values = Array.from({ length: CELLS }, (_, cell) => {
@@ -65,12 +65,7 @@ function rateCells(game: Game, tray: TrayDish[], index: number): number[] {
     return s.bills + s.tips + fed;
   });
   const best = Math.max(...values);
-  const taste = DISHES[tray[index].dish].taste;
-  return values.map((v, cell) => {
-    if (v < 0) return 0;
-    if (v === best) return 2;
-    return neighbours(cell).some((n) => game.guests[n]?.wants.includes(taste)) ? 1 : 0;
-  });
+  return values.map((v) => v >= 0 && v === best);
 }
 
 /** Serving animation: the step on screen, and whether food sent across a plate has arrived. */
@@ -129,8 +124,9 @@ export function App() {
   const preview = playing?.serving ?? serve(game.guests, table);
   const activeIndex = playing ? null : (dragging?.index ?? selected);
   const active = activeIndex === null ? null : game.tray[activeIndex];
-  const rating = active ? rateCells(game, game.tray, activeIndex!) : null;
-  // Free cells next to a drink light up in its colour. While a dish is held, only drinks that go with it do.
+  const lit = active ? bestCells(game, game.tray, activeIndex!) : null;
+  // Free cells next to a drink ask for food that goes with it, and light up in its colour. While a dish
+  // is held, the best cells are the only ones lit: players simply follow the light.
   const auraOf = (cell: number) => {
     if (playing || game.guests[cell] || table[cell]) return undefined;
     return neighbours(cell)
@@ -423,9 +419,8 @@ export function App() {
     const cls = [
       'tp-cell',
       (cell + Math.floor(cell / SIZE)) % 2 && 'tp-cell--alt',
-      rating && rating[cell] === 2 && 'tp-cell--best',
-      rating && rating[cell] === 1 && 'tp-cell--good',
-      aura && `tp-cell--aura tp-aura--${aura}`,
+      lit?.[cell] && 'tp-cell--best',
+      aura && (!lit || lit[cell]) && `tp-cell--aura tp-aura--${aura}`,
       reach && 'tp-cell--reach',
     ];
     const label = guest

@@ -158,11 +158,6 @@ body {
   transition: opacity 0.15s;
 }
 
-.tp-cell--good::after {
-  opacity: 0.35;
-  background: #ffe9a8;
-}
-
 .tp-cell--best::after {
   opacity: 1;
   background: rgb(255 226 130 / 0.5);
