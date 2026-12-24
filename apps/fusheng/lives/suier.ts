@@ -133,7 +133,7 @@ export const suier: Life = {
         },
         {
           label: '帮三姑娘记账',
-          result: '你认了一百多个字。探春翻着账本说：「可惜了，也是个丫头。」',
+          result: '你照着一张宋碑拓片，认了一百多个字，上面全是人名。探春说：「可惜了，也是个丫头。」',
           effects: { wen: 2 },
           flag: 'letters',
         },
