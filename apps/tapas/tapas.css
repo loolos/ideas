@@ -342,12 +342,22 @@ body {
   font-size: 12px;
 }
 
-.tp-hourglass {
+/* The kind of food, so that a drink can be put next to the right plate. */
+.tp-plate > .tp-taste {
   position: absolute;
   left: -3px;
   top: -3px;
-  width: 38%;
-  height: 38%;
+  width: 36%;
+  height: 36%;
+  z-index: 1;
+}
+
+.tp-hourglass {
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  width: 36%;
+  height: 36%;
   z-index: 1;
   pointer-events: none;
   animation: tp-turn 2.4s ease-in-out infinite;

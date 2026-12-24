@@ -434,6 +434,7 @@ export function App() {
               .join(' ')}
           >
             <DishArt id={shown.dish} full={portions / MAX_PORTIONS} />
+            <TasteIcon taste={DISHES[shown.dish].taste} />
             <GoesWith dish={shown.dish} />
             <span className="tp-portions" key={portions}>
               {portions}份
