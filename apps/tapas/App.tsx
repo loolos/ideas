@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, PassIcon, StarIcon, TasteIcon, type Mood } from './art';
 import { DISHES, DRINK_FOR, isPair, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
@@ -131,6 +131,7 @@ export function App() {
   const [listSeen, setListSeen] = usePersistentState(storage, 'list-seen', false);
   const [bridgeSeen, setBridgeSeen] = usePersistentState(storage, 'bridge-seen', false);
   const [hints, setHints] = usePersistentState(storage, 'hints', true);
+  const [glow, setGlow] = usePersistentState(storage, 'glow', true);
   const [sound, setSound] = usePersistentState(storage, 'sound', true);
   const [drag, showDrag] = useState<Drag | null>(null);
   // Fingers move faster than the screen is drawn, so events read the drag from here, never from the last render.
@@ -156,7 +157,7 @@ export function App() {
   const preview = playing?.serving ?? serve(game.guests, table);
   const activeIndex = playing ? null : (dragging?.index ?? selected);
   const active = activeIndex === null ? null : game.tray[activeIndex];
-  const lit = useMemo(() => (activeIndex === null ? null : bestCells(game, game.tray, activeIndex)), [game, activeIndex]);
+  const lit = useMemo(() => (activeIndex === null || !glow ? null : bestCells(game, game.tray, activeIndex)), [game, activeIndex, glow]);
   // Free cells next to a drink ask for food that goes with it, and light up in its colour. While a dish
   // is held, the best cells are the only ones lit: players simply follow the light.
   const auraOf = (cell: number) => {
@@ -542,12 +543,15 @@ export function App() {
     );
   });
 
+  // A heart: the two go together. Arrows: somebody eats or drinks across this pair.
   const links = preview.links.map(([a, b]) => {
+    const passes = bridges.some(({ path }) => path[0] + path[1] === a + b && (path[0] === a || path[0] === b));
     const x = ((a % SIZE) + (b % SIZE) + 1) / 2 / SIZE;
     const y = (Math.floor(a / SIZE) + Math.floor(b / SIZE) + 1) / 2 / SIZE;
     return (
       <span key={`${a}-${b}`} className="tp-link" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
         <HeartIcon />
+        {passes && <PassIcon />}
       </span>
     );
   });
@@ -727,7 +731,7 @@ export function App() {
       )}
 
       {menu && (
-        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} onClose={() => setMenu(null)} />
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} glow={glow} onGlow={setGlow} onClose={() => setMenu(null)} />
       )}
       {asking && !game.over && (
         <div className="tp-veil" role="dialog" aria-modal="true" aria-label="重新开始" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
@@ -742,7 +746,7 @@ export function App() {
           </div>
         </div>
       )}
-      {game.over && !menu && <Bill game={game} best={best} onAgain={restart} />}
+      {game.over && !menu && <Bill game={game} glow={glow} best={best} onAgain={restart} />}
     </AppShell>
   );
 }
@@ -751,8 +755,8 @@ export function App() {
 function GoesWith({ dish }: { dish: DishId }) {
   const taste = DRINK_FOR[dish];
   return taste ? (
-    <span className="tp-goes" role="img" aria-label={`配${TASTES[taste]}`}>
-      <HeartIcon />
+    <span className="tp-goes" role="img" aria-label={`能传${TASTES[taste]}`}>
+      <PassIcon />
       <TasteIcon taste={taste} />
     </span>
   ) : null;
@@ -788,7 +792,7 @@ function Goals({ income, expected }: { income: number; expected: number }) {
   );
 }
 
-function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () => void }) {
+function Bill({ game, glow, best, onAgain }: { game: Game; glow: boolean; best: number; onAgain: () => void }) {
   const total = incomeOf(game);
   const stars = starsFor(total);
   const next = STARS[stars];
@@ -818,7 +822,7 @@ function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () =
           <dd>{game.happy} 位</dd>
           <dt>最长连锁</dt>
           <dd>×{game.bestChain}</dd>
-          {game.followed !== undefined && (
+          {glow && game.followed !== undefined && (
             <>
               <dt>跟着金光放</dt>
               <dd>
