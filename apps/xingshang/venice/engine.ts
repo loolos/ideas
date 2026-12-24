@@ -1,8 +1,8 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import {
   CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
-  MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUGH_PAY, ROUGH_UP, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
-  type CrewId, type GoodId, type Kind, type PortId, type Post, type Shoal, type Stat,
+  HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TRIPS, routeKey,
+  type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
 } from './data';
 import { NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
 import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RESTS, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
@@ -68,8 +68,8 @@ export interface Game {
   newsHere?: string;
   news?: Partial<Table<{ id: string; left: number }>>;
   newsSeen?: string[];
-  /** The ship came here by a rough route. Missing in older saves. */
-  roughHere?: boolean;
+  /** What everything sells for more here because the ship came by a rough route; 0 or missing when it did not. */
+  roughHere?: number;
   forecast: Partial<Table<Forecast[]>>;
   /** Trade being planned; nothing is final until the ship sails. */
   sell: Cargo;
@@ -129,7 +129,9 @@ export function newGame(seed: number): Game {
 
 /** Bring a saved game up to the current rules: 索菲亚 used to start with one 体力 less, and the hurt could take posts. */
 export function refresh(g0: Game): Game {
-  const g = g0.phase === 'posts' && Object.values(g0.posts).some((c) => g0.weak.includes(c)) ? { ...g0, posts: defaultPosts(g0) } : g0;
+  const posted = g0.phase === 'posts' && Object.values(g0.posts).some((c) => g0.weak.includes(c)) ? { ...g0, posts: defaultPosts(g0) } : g0;
+  // Every rough route used to pay the same, and saves only said whether it was one.
+  const g = (posted.roughHere as unknown) === true ? { ...posted, roughHere: 0.2 } : posted;
   const { sofia } = g.stats;
   const least = CREW.sofia.stats.body;
   return sofia.body >= least ? g : { ...g, stats: { ...g.stats, sofia: { ...sofia, body: least } } };
@@ -165,10 +167,17 @@ function weights(trip: number, from: PortId, to: PortId): Record<Kind, number> {
 
 /** What makes the voyage to this port a rough, better paid one in these times, if it is. */
 export const roughAt = (g: Game, to: PortId) => eraOf(g.trip).rough?.[to];
+/** How much more everything sells for at the end of a rough voyage. */
+export const roughPay = (g: Game, to: PortId) => {
+  const rough = roughAt(g, to);
+  return rough ? HARD[Math.max(...Object.values(rough.kinds)) as Hard].pay : 0;
+};
 /** The kinds that are harder than usual on the way to this port, because of the times or of what happens there. */
-export function harderKinds(g: Game, to: PortId): Kind[] {
+export function hardness(g: Game, to: PortId): Partial<Record<Kind, Hard>> {
+  const out = { ...roughAt(g, to)?.kinds };
   const news = newsAt(g, to)?.risk;
-  return [...new Set([...(roughAt(g, to)?.kinds ?? []), ...(news ? [news] : [])])];
+  if (news) out[news] = out[news] ? 2 : 1;
+  return out;
 }
 /** The risky goods in a hold. */
 export const riskyIn = (cargo: Cargo) => GOOD_IDS.filter((k) => GOODS[k].risky && cargo[k]);
@@ -235,10 +244,11 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
   const out: Game['forecast'] = {};
   for (const to of openPorts(g)) {
     const news = newsAt(g, to)?.risk;
-    const harder = harderKinds(g, to);
-    const rough = roughAt(g, to);
-    // Troubles that are sure to come: the one in the port's news, on top of the usual number, and one that makes the route rough.
-    const sure = [...(news ? [news] : []), ...(rough ? [pickOne(r, rough.kinds)] : [])];
+    const hard = hardness(g, to);
+    const kinds = roughAt(g, to)?.kinds;
+    const worst = kinds && (Object.keys(kinds) as Kind[]).sort((a, b) => kinds[b]! - kinds[a]!)[0];
+    // Troubles that are sure to come: the one in the port's news, on top of the usual number, and the worst one that makes the route rough.
+    const sure = [...(news ? [news] : []), ...(worst ? [worst] : [])];
     const n = (g.trip <= 3 ? 2 : ROUTES[routeKey(g.at, to)].cards) + (news ? 1 : 0);
     const wt = weights(g.trip, g.at, to);
     const list: Forecast[] = [];
@@ -273,7 +283,8 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
       used.add(card.id);
       const { lo, hi } = DIFFICULTY(g.trip, kind);
-      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (harder.includes(kind) ? ROUGH_UP : 0), hidden: false });
+      const level = hard[kind];
+      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (level ? HARD[level].up : 0), hidden: false });
     }
     if (g.trip >= 4) list[list.length - 1].hidden = true;
     out[to] = list;
@@ -318,7 +329,7 @@ export function range(g: Game, f: Forecast, cargo = plan(g).cargo): [number, num
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
   const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE;
   // Saves from before the difficulty was lowered may hold a higher forecast.
-  const mid = Math.min(f.diff, hi + ROUGH_UP) - cut;
+  const mid = Math.min(f.diff, hi + HARD[2].up) - cut;
   return [mid - spread, mid + spread];
 }
 export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): 'safe' | 'maybe' | 'lost' {
@@ -397,14 +408,14 @@ export function sellPrice(g: Game, good: GoodId, sold = 0): number {
   const base = GOODS[good].sell[g.at];
   if (!base) return 0;
   const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
-  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (g.roughHere ? 1 + ROUGH_PAY : 1) * kin(g, g.at) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (1 + (g.roughHere ?? 0)) * kin(g, g.at) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
 }
 export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
 /** First-unit price expected at another port on the next arrival. */
 export function quote(g: Game, p: PortId, good: GoodId): number | null {
   const base = GOODS[good].sell[p];
   if (!base) return null;
-  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (roughAt(g, p) ? 1 + ROUGH_PAY : 1) * kin(g, p) * newsSell(newsAt(g, p), good));
+  return Math.round(base * (g.nextMarket[p][good] ?? 1) * Math.min(1, (g.glut[p][good] ?? 1) + RECOVER) * (1 + scarceNext(g, p)) * (1 + roughPay(g, p)) * kin(g, p) * newsSell(newsAt(g, p), good));
 }
 
 export interface Plan {
@@ -757,7 +768,7 @@ export function sail(g0: Game): Voyage {
   g.weak = [...down];
   if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟不能上岗，能力各 −1` });
   g.here = here;
-  g.roughHere = !!roughAt(g, to);
+  g.roughHere = roughPay(g, to);
   g.deal = undefined;
   for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
   g.market = g.nextMarket;
@@ -948,6 +959,11 @@ export function settlePersonal(g0: Game, option = 0): Game {
 
 /** Chance that a stay spent resting brings one of the crew's rest stories. */
 export const REST_STORY = 0.5;
+/** Who cannot take a post this trip, when it is so many that a trip of rest is worth suggesting. */
+export function restFor(g: Game): CrewId[] {
+  const out = g.trip < TRIPS ? g.team.filter((c) => !canPost(g, c)) : [];
+  return out.length >= 2 ? out : [];
+}
 /** Whether the ship can stay in port for a trip: not on the last one, which would end the game ashore. */
 export const canRest = (g: Game) => g.phase === 'choose' && g.trip < TRIPS;
 /**

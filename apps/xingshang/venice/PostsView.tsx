@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_LOAD, DEEP_STEP, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post } from './data';
-import { assign, canPost, draftTest, expBonus, harderKinds, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post } from './data';
+import { assign, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { postsGuides } from './guides';
 import { POST_HEADS, POST_STORIES } from './stories';
 import { CrewAbout } from './CrewAbout';
-import { Face, StatLine } from './parts';
+import { Face, HardTag, StatLine } from './parts';
 
 const postName = (id: Post) => POSTS.find((p) => p.id === id)!.name;
 const MARK = { safe: '✓', maybe: '?', lost: '✕' } as const;
@@ -27,11 +27,12 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
     );
   }
   const look = outlook(game, f);
+  const level = hardness(game, game.to!)[f.kind];
   return (
     <div className={`xv-fore xv-fore--${look}`}>
       <span className="xv-fore__kind">
         {KIND_NAME[f.kind]} · {LOOK[look]}
-        {harderKinds(game, game.to!).includes(f.kind) && <span className="xv-hard">困难</span>}
+        {level && <HardTag level={level} />}
       </span>
       <span className="xv-fore__need">
         {freePass(game, f) ?? `看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能加倍`}
@@ -128,7 +129,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const n = Object.keys(game.posts).length;
   const list = voyageCards(game, game.to!);
   // What no open post guards against, or nobody knows yet, stays above the ship.
-  const hard = harderKinds(game, game.to!);
+  const hard = hardness(game, game.to!);
   const unseen = hiddenKinds(game, game.to!);
   const loose = list.filter((f) => f.hidden || !open.some((p) => p.id === f.kind));
   const draft = draftTest(game, game.to!, plan(game).used);
@@ -240,13 +241,13 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
             const risks = list.filter((f) => !f.hidden && f.kind === p.id);
             return (
               <div key={p.id} className="xv-berth">
-                <button type="button" className={`xv-slot${c ? ' xv-slot--on' : sel ? ' xv-slot--ready' : ''}${step === 2 && teach?.post === p.id ? ' xs-point' : ''}`} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${hard.includes(p.id) ? '这趟困难，' : ''}${c ? CREW[c].name : '空着'}`}>
+                <button type="button" className={`xv-slot${c ? ' xv-slot--on' : sel ? ' xv-slot--ready' : ''}${step === 2 && teach?.post === p.id ? ' xs-point' : ''}`} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${hard[p.id] ? `这趟${HARD[hard[p.id]!].name}，` : ''}${c ? CREW[c].name : '空着'}`}>
                   <span className="xv-slot__name">
                     {p.name}
                   </span>
                   <span className="xv-slot__guard">
                     靠<b>{STAT_NAME[p.stat]}</b>防{KIND_NAME[p.id]}
-                    {hard.includes(p.id) && <span className="xv-hard">困难</span>}
+                    {hard[p.id] && <HardTag level={hard[p.id]!} />}
                   </span>
                   <span className="xv-slot__who">
                     {c ? (

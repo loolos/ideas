@@ -1,5 +1,5 @@
 import { PortraitArt } from '../Portrait';
-import { CREW, GOODS, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Kind, type Stat } from './data';
+import { CREW, GOODS, HARD, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Hard, type Kind, type Stat } from './data';
 import type { Game, Note } from './engine';
 import type { News } from './news';
 
@@ -17,15 +17,33 @@ export function Face({ id, size = 40, badge }: { id: CrewId; size?: number; badg
 
 export const KindChip = ({ kind }: { kind: Kind }) => <span className={`xs-chip xv-chip--${kind}`}>{KIND_NAME[kind]}</span>;
 
+/** Marks a kind that is harder than usual, in two strengths. */
+export const HardTag = ({ level }: { level: Hard }) => <span className={`xv-hard xv-hard--${level}`}>{HARD[level].name}</span>;
+
+/** 「海盗 非常难 海关 有些难」, the worst first. */
+export function HardList({ kinds }: { kinds: Partial<Record<Kind, Hard>> }) {
+  const list = (Object.entries(kinds) as [Kind, Hard][]).sort((a, b) => b[1] - a[1]);
+  return (
+    <span className="xv-hards">
+      {list.map(([k, level]) => (
+        <span key={k} className="xs-nowrap">
+          {KIND_NAME[k]}
+          <HardTag level={level} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** A port's news with what it does to trade and the trip there. */
-export function NewsBox({ news }: { news: News }) {
+export function NewsBox({ news, hard = 1 }: { news: News; hard?: Hard }) {
   const pc = (m: number) => `${m > 1 ? '+' : '−'}${Math.abs(Math.round((m - 1) * 100))}%`;
   const fx: { text: string; good: boolean }[] = [];
   if (news.sell) fx.push({ text: `${GOODS[news.sell[0]].emoji} ${GOODS[news.sell[0]].name}卖价 ${pc(news.sell[1])}`, good: news.sell[1] > 1 });
   if (news.buy) fx.push({ text: `${GOODS[news.buy[0]].emoji} ${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, good: news.buy[1] < 1 });
   if (news.all) fx.push({ text: news.all > 1 ? `所有卖价 ${pc(news.all)}` : `关税加重，所有卖价 ${pc(news.all)}`, good: news.all > 1 });
   if (news.rare) fx.push({ text: `珍稀货：${GOODS[news.rare].emoji} ${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, good: true });
-  if (news.risk) fx.push({ text: `去的路上${KIND_NAME[news.risk]}困难，一定会碰到`, good: false });
+  if (news.risk) fx.push({ text: `去的路上${KIND_NAME[news.risk]}${HARD[hard].name}，一定会碰到`, good: false });
   return (
     <span className="xv-news">
       <span>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
+import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, roughPay, restFor, hardness, type Cargo, type Game,
 } from './engine';
 import { GoodTile } from '../GoodTile';
 import { Hold } from '../Hold';
@@ -14,7 +14,9 @@ import { chooseGuides, portGuides } from './guides';
 import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
-import { KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
+import { HardList, KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** The times and what they do to prices here, folded; which routes are rough stays in sight. */
 function EraBox({ game }: { game: Game }) {
@@ -36,7 +38,7 @@ function EraBox({ game }: { game: Game }) {
           <div className="xs-ok">{e.tip}</div>
           <div className="xs-small xs-muted">史实：{e.history}</div>
           {news && <NewsBox news={news} />}
-          {game.roughHere && <div className="xs-small xs-ok">你走险路来的，这里缺货，所有卖价 +{ROUGH_PAY * 100}%。</div>}
+          {game.roughHere && <div className="xs-small xs-ok">你走险路来的，这里缺货，所有卖价 +{pct(game.roughHere)}。</div>}
           {hasKin(game, game.at) && <div className="xs-small xs-ok">索菲亚父亲的熟人帮着介绍买家，所有卖价 +{KIN_PAY * 100}%。</div>}
           {all !== 1 && (
             <div className="xs-small">
@@ -47,8 +49,14 @@ function EraBox({ game }: { game: Game }) {
         </div>
       </details>
       {rough.length > 0 && (
-        <div className="xs-small xs-bad">
-          险路：{rough.map((p) => `去${PORTS[p].name}，${roughAt(game, p)!.kinds.map((k) => KIND_NAME[k]).join('、')}困难`).join('；')}。那里卖价 +{ROUGH_PAY * 100}%
+        <div className="xs-small">
+          {rough.map((p) => (
+            <div key={p} className="xv-roughline">
+              去{PORTS[p].name}
+              <HardList kinds={hardness(game, p)} />
+              <span className="xs-ok">卖价 +{pct(roughPay(game, p))}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -202,6 +210,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
     const free = fresh ? can('buy', -1, k) : sellPrice(game, k, game.sell[k] ?? 0) > 0 && can('sell', 1, k);
     return { id: k, emoji: GOODS[k].emoji, n: p.cargo[k]!, fresh, act: `${fresh ? '退掉' : '卖掉'}一份${GOODS[k].name}`, free };
   });
+  const out = restFor(game);
   const sellAll = () => {
     let g = game;
     for (const k of held) for (let i = g.sell[k] ?? 0; i < (game.cargo[k] ?? 0); i++) g = adjust(g, 'sell', 1, k);
@@ -222,6 +231,11 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
       )}
       <Arrival game={game} />
       <EraBox game={game} />
+      {out.length > 0 && (
+        <div className="xs-note xs-small">
+          <b>{out.map((c) => CREW[c].name).join('、')}</b>这趟不能上岗。可以先不买卖，点「选下一站」休整一趟。
+        </div>
+      )}
       <Hold
         kind="ship"
         room={
@@ -450,6 +464,7 @@ function WorthList({ game, port, cargo }: { game: Game; port: PortId; cargo: Car
 export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void; onRest: () => void }) {
   const { cargo, used } = plan(game);
   const guide = useGuides(storage, chooseGuides({ rest: canRest(game) && game.weak.length > 0, news: game.trip >= NEWS_FROM, rough: openPorts(game).some((p) => roughAt(game, p)), tunis: game.at !== 'T' && openPorts(game).includes('T') }));
+  const out = canRest(game) ? restFor(game) : [];
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
@@ -464,6 +479,16 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
       <div className="xv-map">
         <SeaMap still trip={game.trip} here={game.at} lanes={openPorts(game).map((p) => [game.at, p])} closed={others.filter((p) => closedReason(game, p))} />
       </div>
+      {out.length > 0 && (
+        <div className="xs-note xv-advice">
+          <span>
+            <b>{out.map((c) => CREW[c].name).join('、')}</b>这趟不能上岗。建议休整一趟，让他们恢复。
+          </span>
+          <button type="button" className="xs-btn xs-btn--small" onClick={onRest}>
+            休整一趟
+          </button>
+        </div>
+      )}
       <p className="xs-small xs-muted">估价是份数乘单价，没算多卖跌价和路上丢货。{game.trip >= NEWS_FROM && '近况的影响已经算进估价。'}</p>
       {riskyIn(cargo).length > 0 && (
         <div className="xs-note">
@@ -495,8 +520,8 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
                         <span>
                           <b>险路</b> {danger.why}
                         </span>
-                        <span className="xs-bad">{danger.kinds.map((k) => KIND_NAME[k]).join('、')}困难，其他照常</span>
-                        <span className="xs-ok">到那里所有卖价 +{ROUGH_PAY * 100}%</span>
+                        <HardList kinds={hardness(game, p)} />
+                        <span className="xs-ok">到那里所有卖价 +{pct(roughPay(game, p))}</span>
                       </span>
                     )}
                     {hasKin(game, p) && <span className="xs-small xs-ok">索菲亚在这里有熟人，所有卖价 +{KIN_PAY * 100}%</span>}
@@ -507,7 +532,7 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
                         <KindChip key={k} kind={k} />
                       ))}
                     </span>
-                    {newsAt(game, p) ? <NewsBox news={newsAt(game, p)!} /> : game.trip >= NEWS_FROM && <span className="xs-small xs-muted">近来没什么大事</span>}
+                    {newsAt(game, p) ? <NewsBox news={newsAt(game, p)!} hard={hardness(game, p)[newsAt(game, p)!.risk!]} /> : game.trip >= NEWS_FROM && <span className="xs-small xs-muted">近来没什么大事</span>}
                     {SHOALS[p] && sitsDeep(game) && (
                       <span className={used >= DEEP_LOAD ? 'xs-small xs-bad' : 'xs-small xs-muted'}>
                         {used >= DEEP_LOAD ? `船装了 ${used} 份，吃水太深，进港多一关` : `这里水浅，装满 ${DEEP_LOAD} 份进港要多过一关`}，看{SHOALS[p].stats.map((s) => STAT_NAME[s]).join('和')}

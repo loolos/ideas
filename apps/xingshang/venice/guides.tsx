@@ -1,5 +1,5 @@
 import type { Guide } from '../guides';
-import { DEEP_LOAD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, ROUGH_PAY } from './data';
+import { DEEP_LOAD, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST } from './data';
 
 /*
  * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
@@ -89,14 +89,17 @@ export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean;
     body: '各城会涨价、加税，或卖珍稀货。绿字有利，红字不利，一两趟就过去。',
   },
   {
-    id: 'v-rough',
+    id: 'v-rough-2',
     title: '险路更难，也更赚',
     when: at.rough,
-    body: `险路上标「困难」的风险更难挡，而且一定会碰到，但那里卖价 +${Math.round(ROUGH_PAY * 100)}%。`,
+    body: `有的航线更险，标着「${HARD[1].name}」或「${HARD[2].name}」。越难挡，那里卖价越高。`,
     more: (
       <>
         <li>
-          <b>险路</b>：时局会让一两条航线变险，写着「困难」的那种风险更难挡，而且一定会碰到。敢去的船少，到那里所有卖价 +{ROUGH_PAY * 100}%。
+          <b>险路</b>：时局会让一两条航线变险，最难的那种风险一定会碰到。最难只到「{HARD[1].name}」的，那里卖价 +{HARD[1].pay * 100}%；有「{HARD[2].name}」的，+{HARD[2].pay * 100}%。
+        </li>
+        <li>
+          <b>总有退路</b>：每趟至少有一个目的地，没有「{HARD[2].name}」的风险。
         </li>
         <li>
           <b>怎么选</b>：对应岗位有合适的人，走险路更赚。那个人病了或要歇，就走平常的路。
@@ -155,7 +158,7 @@ export const postsGuides = (at: { trip: number; draft: boolean; example: string 
     more: (
       <>
         <li>
-          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 过不了。颜色淡的能力，这趟用不上。换人时马上会变。标「困难」的风险，这趟比平时难挡。
+          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：绿色 ✓ 稳过，黄色 ? 看运气，红色 ✕ 过不了。颜色淡的能力，这趟用不上。换人时马上会变。标「{HARD[1].name}」「{HARD[2].name}」的风险，这趟比平时难挡。
         </li>
         <li>
           <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×2，比如水手长遇到风暴，体力×2。点岗位下面的「介绍」看说明。

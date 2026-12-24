@@ -412,11 +412,31 @@
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 6px;
-  background: #a3452c;
+  background: #8a6410;
   color: #fff;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+.xv-advice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.xv-advice > span {
+  flex: 1;
+}
+.xv-advice .xs-btn {
+  flex: none;
+}
+.xv-hard--2 {
+  background: #a3452c;
+}
+.xv-hards,
+.xv-roughline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 .xv-slot__guard .xv-hard {
   display: table;
