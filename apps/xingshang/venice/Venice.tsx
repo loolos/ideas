@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { RATINGS, START_MONEY, TRIPS } from './data';
-import { chooseNext, newGame, recruit, refresh, sail, settlePersonal, type Game } from './engine';
+import { chooseNext, newGame, recruit, refresh, rest, sail, settlePersonal, type Game } from './engine';
 import { Choose, PortView } from './PortView';
 import { PostsView } from './PostsView';
 import { Voyage } from './Voyage';
@@ -39,7 +39,7 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
     case 'port':
       return <PortView game={game} storage={storage} onChange={setGame} onNext={() => commit({ ...game, phase: 'choose' })} />;
     case 'choose':
-      return <Choose game={game} storage={storage} onBack={() => commit({ ...game, phase: 'port' })} onPick={(p) => commit(chooseNext(game, p))} />;
+      return <Choose game={game} storage={storage} onBack={() => commit({ ...game, phase: 'port' })} onPick={(p) => commit(chooseNext(game, p))} onRest={() => commit(rest(game))} />;
     case 'posts':
       return <PostsView key={game.trip} game={game} storage={storage} onChange={setGame} onBack={() => commit({ ...game, phase: 'choose' })} onSail={() => commit({ ...game, phase: 'travel' })} />;
     case 'travel':

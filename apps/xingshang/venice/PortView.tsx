@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, ROUGH_PAY, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, type Cargo, type Game,
+  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, type Cargo, type Game,
 } from './engine';
 import { GoodTile } from '../GoodTile';
 import { Hold } from '../Hold';
@@ -445,9 +445,9 @@ function WorthList({ game, port, cargo }: { game: Game; port: PortId; cargo: Car
   );
 }
 
-export function Choose({ game, storage, onBack, onPick }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void }) {
+export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void; onRest: () => void }) {
   const { cargo, used } = plan(game);
-  const guide = useGuides(storage, chooseGuides({ news: game.trip >= NEWS_FROM, rough: openPorts(game).some((p) => roughAt(game, p)), tunis: game.at !== 'T' && openPorts(game).includes('T') }));
+  const guide = useGuides(storage, chooseGuides({ rest: canRest(game) && game.weak.length > 0, news: game.trip >= NEWS_FROM, rough: openPorts(game).some((p) => roughAt(game, p)), tunis: game.at !== 'T' && openPorts(game).includes('T') }));
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
   return (
@@ -532,6 +532,22 @@ export function Choose({ game, storage, onBack, onPick }: { game: Game; storage:
             </div>
           );
         })}
+        {canRest(game) && (
+          <div className="xv-stop xv-stop--rest">
+            <button type="button" className="xs-opt xv-dest" onClick={onRest}>
+              <span className="xv-dest__head">
+                <b>
+                  <span aria-hidden>⚓</span> 在{PORTS[game.at].name}休整一趟
+                </b>
+                <span className="xs-small xs-muted">不出海</span>
+              </span>
+              <span className={game.weak.length ? 'xs-small xs-ok' : 'xs-small xs-muted'}>
+                {game.weak.length ? `${game.weak.map((c) => CREW[c].name).join('、')}能养好，` : ''}人人歇足，下趟谁都能上岗
+              </span>
+              <span className="xs-small xs-muted">这一趟不买卖，用掉一趟</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

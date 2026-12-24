@@ -63,7 +63,7 @@ export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; c
 ];
 
 /** Tutorials of the page that picks the next port. */
-export const chooseGuides = (at: { news: boolean; rough: boolean; tunis: boolean }): Guide[] => [
+export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean; tunis: boolean }): Guide[] => [
   {
     id: 'v-choose',
     title: '选下一站',
@@ -108,6 +108,7 @@ export const chooseGuides = (at: { news: boolean; rough: boolean; tunis: boolean
     ),
   },
   { id: 'v-tunis', title: '突尼斯开放了', when: at.tunis, body: '多了一个能去的港口，有别处买不到的货。' },
+  { id: 'v-rest', title: '可以休整一趟', when: at.rest, body: '有人伤病时，可以留在港里歇一趟，人都养好再走。' },
 ];
 
 /** Tutorial at the first card of a voyage. */
@@ -141,7 +142,7 @@ export const RECRUIT_GUIDE: Guide = {
 export const PERSONAL_GUIDE: Guide = {
   id: 'v-personal',
   title: '船员自己的事',
-  body: '到了特定的港口，船员会碰上自己的事，有时能力会涨，有时要你拿主意。',
+  body: '在特定港口或休整时，船员会碰上自己的事，有时能力会涨，有时要你拿主意。',
 };
 
 /** Tutorials for posting. `example` is one worked case. */

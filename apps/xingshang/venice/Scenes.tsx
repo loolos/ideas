@@ -51,7 +51,7 @@ export function PersonalView({ game, storage, onDone }: { game: Game; storage: A
           <Face id={e.who} size={44} />
           <span>
             <span className="xs-muted xs-small">
-              {PORTS[e.port].name} · {CREW[e.who].name}的事
+              {e.port ? PORTS[e.port].name : `在${PORTS[game.at].name}休整`} · {CREW[e.who].name}的事
             </span>
             <br />
             <b>{e.name}</b>
