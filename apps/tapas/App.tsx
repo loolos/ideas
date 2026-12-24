@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
 import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, StarIcon, TasteIcon, type Mood } from './art';
@@ -55,16 +55,38 @@ function moveDish(tray: TrayDish[], index: number, cell: number | null): TrayDis
   });
 }
 
-/** The free cells where a dish earns the most right now. */
+/**
+ * The free cells that lead to the best serving this round, with the dishes still in the tray
+ * placed as well as they can be afterwards. Among equals, the cell that earns most at once wins.
+ */
 function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
-  const others = tray.map((d, i) => (i === index ? { ...d, cell: null } : d));
-  const taken = tableOf(game, others);
-  const values = Array.from({ length: CELLS }, (_, cell) => {
-    if (game.guests[cell] || taken[cell]) return -1;
-    const s = serve(game.guests, tableOf(game, moveDish(others, index, cell)));
-    const fed = s.steps.reduce((n, step) => n + (step.kind === 'eat' ? step.bites.length + step.bites.reduce((h, b) => h + b.hearts, 0) : 0), 0);
-    return s.bills + s.tips + fed;
-  });
+  const placed = tray.map((d, i) => (i === index ? { ...d, cell: null } : d));
+  const rest = placed.filter((d, i) => i !== index && d.cell === null);
+  const table = tableOf(game, placed);
+  const free = table.flatMap((plate, cell) => (plate || game.guests[cell] ? [] : [cell]));
+  const worth = () => {
+    const s = serve(game.guests, table);
+    let sum = s.bills + s.tips;
+    for (const step of s.steps) if (step.kind === 'eat') for (const b of step.bites) sum += 1 + b.hearts;
+    return sum;
+  };
+  const bestFrom = (k: number): number => {
+    if (k === rest.length) return worth();
+    let best = 0;
+    for (const cell of free) {
+      if (table[cell]) continue;
+      table[cell] = rest[k];
+      best = Math.max(best, bestFrom(k + 1));
+      table[cell] = null;
+    }
+    return best;
+  };
+  const values = Array.from({ length: CELLS }, () => -1);
+  for (const cell of free) {
+    table[cell] = placed[index];
+    values[cell] = bestFrom(0) * 1000 + worth();
+    table[cell] = null;
+  }
   const best = Math.max(...values);
   return values.map((v) => v >= 0 && v === best);
 }
@@ -107,7 +129,13 @@ export function App() {
   const [bridgeSeen, setBridgeSeen] = usePersistentState(storage, 'bridge-seen', false);
   const [hints, setHints] = usePersistentState(storage, 'hints', true);
   const [sound, setSound] = usePersistentState(storage, 'sound', true);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drag, showDrag] = useState<Drag | null>(null);
+  // Fingers move faster than the screen is drawn, so events read the drag from here, never from the last render.
+  const dragNow = useRef(drag);
+  const setDrag = (next: typeof drag) => {
+    dragNow.current = next;
+    showDrag(next);
+  };
   const [selected, setSelected] = useState<number | null>(null);
   const [looking, setLooking] = useState<DishId | null>(null);
   const [asking, setAsking] = useState(false);
@@ -125,7 +153,7 @@ export function App() {
   const preview = playing?.serving ?? serve(game.guests, table);
   const activeIndex = playing ? null : (dragging?.index ?? selected);
   const active = activeIndex === null ? null : game.tray[activeIndex];
-  const lit = active ? bestCells(game, game.tray, activeIndex!) : null;
+  const lit = useMemo(() => (activeIndex === null ? null : bestCells(game, game.tray, activeIndex)), [game, activeIndex]);
   // Free cells next to a drink ask for food that goes with it, and light up in its colour. While a dish
   // is held, the best cells are the only ones lit: players simply follow the light.
   const auraOf = (cell: number) => {
@@ -235,6 +263,7 @@ export function App() {
       setDrag({ pointer: e.pointerId, index, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, lift, moved: false, over: null });
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const drag = dragNow.current;
       if (!drag || drag.pointer !== e.pointerId) return;
       const moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_START;
       let over: number | null = null;
@@ -255,6 +284,7 @@ export function App() {
   });
 
   const drop = () => {
+    const drag = dragNow.current;
     if (drag?.moved) {
       // The click that follows a drag must not also count as a tap.
       skipClick.current = true;
@@ -557,6 +587,12 @@ export function App() {
               <path d="M5 12a7.5 7.5 0 1 0 2.5-5.6M8 2.5V7h4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
+          <button type="button" className="tp-icon-btn" aria-label="静音" aria-pressed={!sound} onClick={() => setSound(!sound)}>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+              <path d={sound ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'} />
+            </svg>
+          </button>
           <button type="button" className="tp-icon-btn" aria-label="菜单和规则" onClick={() => setMenu({ dish: null })}>
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path d="M12 6Q8 3.5 3 4.5V18.5Q8 17.5 12 20Q16 17.5 21 18.5V4.5Q16 3.5 12 6zM12 6V20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
@@ -659,7 +695,7 @@ export function App() {
       )}
 
       {menu && (
-        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} sound={sound} onSound={setSound} onClose={() => setMenu(null)} />
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} onClose={() => setMenu(null)} />
       )}
       {asking && !game.over && (
         <div className="tp-veil" role="dialog" aria-modal="true" aria-label="重新开始" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
