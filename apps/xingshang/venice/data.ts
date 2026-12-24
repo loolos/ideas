@@ -25,6 +25,9 @@ export const REFITS: { name: string; from: number; cost: number; what: string; w
     why: '当时的大商船越造越高，船头船尾都有好几层木楼，既能放货住人，打起来也能居高临下。国营船厂主要造桨帆船，圆帆船多半由城里的私人船坞修造，船主自己出钱，想怎么改就跟工匠商量。',
   },
 ];
+/** How many times the stat of the person at the post counts against the trouble that post guards against. */
+export const POST_TIMES = 3;
+
 /** Units the ship holds before any refit; it grows only in the yard. */
 export const HOLD = 6;
 export const REFIT_ROOM = 3;
@@ -33,7 +36,7 @@ export const REFIT_ROOM = 3;
 export const DEEP_HOLD = 2;
 export const DEEP_LOAD = 10;
 export interface Shoal {
-  /** Both count, summed over the crew; the person at the post for either stat counts twice in it. */
+  /** Both count, summed over the crew; the person at the post for either stat counts POST_TIMES in it. */
   stats: [Stat, Stat];
   /** Middle of the difficulty at DEEP_LOAD; every further unit adds DEEP_STEP. */
   need: number;
@@ -43,23 +46,23 @@ export interface Shoal {
   ok: string;
 }
 export const DEEP_STEP = 2;
-export const DEEP_SPREAD = 2;
+export const DEEP_SPREAD = 3;
 export const DEEP_FEE = 60;
 export const SHOALS: Partial<Record<PortId, Shoal>> = {
   V: {
-    stats: ['mind', 'body'], need: 40, title: '潟湖口的沙洲',
+    stats: ['mind', 'body'], need: 49, title: '潟湖口的沙洲',
     text: '船装得太沉，龙骨几乎蹭着沙子。得有人认准水道，还得有人把重货搬上小船，减一减分量。',
     history: '史实：威尼斯的潟湖很浅，能走大船的水道只有几条，沙洲还会移动，进港要靠熟悉水道的领港人。',
     ok: '认准了水道，又卸了几桶到小船上，稳稳进了潟湖',
   },
   A: {
-    stats: ['mind', 'nerve'], need: 42, title: '东港的礁石',
+    stats: ['mind', 'nerve'], need: 51, title: '东港的礁石',
     text: '基督徒的船只准停东边的港口，那里水浅礁多。船吃水太深，每一道浪都像要把你按到石头上。',
     history: '史实：当时亚历山大港有东西两个港口，西边更好的那个不让基督徒的船进。',
     ok: '看准浪头，一口气从礁石中间穿了过去',
   },
   T: {
-    stats: ['body', 'tongue'], need: 39, title: '浅湖外的驳船',
+    stats: ['body', 'tongue'], need: 48, title: '浅湖外的驳船',
     text: '城和大海之间隔着一片浅湖，沉甸甸的大船靠不过去。得跟船夫讲好价钱，再把货一包包搬上驳船。',
     history: '史实：突尼斯城在浅湖里侧，大船要停在湖口外面，货物靠小船转运。',
     ok: '价钱讲得公道，货也搬得快，一包没湿',
@@ -168,23 +171,23 @@ export const GOODS: Record<GoodId, Good> = {
   feather: { id: 'feather', emoji: '🪶', name: '鸵鸟羽毛', from: 'T', buy: 120, sell: { V: 220, C: 175, K: 205 }, rare: true },
   arms: {
     id: 'arms', emoji: '⚔️', name: '盔甲刀剑', from: 'V', buy: 130, sell: { C: 205, A: 240, T: 232 },
-    risky: { since: 10, kind: 'scr', need: 21, ease: 'gun', why: '教会禁止卖兵器给穆斯林，要瞒着官员。碰上海盗，水手也能披挂起来。' },
+    risky: { since: 10, kind: 'scr', need: 26, ease: 'gun', why: '教会禁止卖兵器给穆斯林，要瞒着官员。碰上海盗，水手也能披挂起来。' },
   },
   alum: {
     id: 'alum', emoji: '🧊', name: '明矾', from: 'K', buy: 100, sell: { V: 195, C: 168, A: 174, T: 178 },
-    risky: { since: 11, kind: 'nav', need: 21, ease: 'bos', why: '一袋袋像石头，船沉，容易碰礁。可是压得住舱，风浪里不晃。' },
+    risky: { since: 11, kind: 'nav', need: 26, ease: 'bos', why: '一袋袋像石头，船沉，容易碰礁。可是压得住舱，风浪里不晃。' },
   },
   ladanum: {
     id: 'ladanum', emoji: '🌿', name: '劳丹脂', from: 'C', buy: 75, sell: { V: 152, A: 148, K: 160, T: 145 },
-    risky: { since: 12, kind: 'calm', need: 17, ease: 'doc', why: '树脂遇热就化，会糊住水泵。烧一点熏船舱，据说能防疫病。' },
+    risky: { since: 12, kind: 'calm', need: 22, ease: 'doc', why: '树脂遇热就化，会糊住水泵。烧一点熏船舱，据说能防疫病。' },
   },
   gems: {
     id: 'gems', emoji: '💎', name: '珍珠宝石', from: 'A', buy: 180, sell: { V: 340, C: 295, K: 328, T: 310 },
-    risky: { since: 13, kind: 'gun', need: 22, ease: 'scr', why: '风声一走漏，海盗就跟上来。不过塞一颗珠子，官员好说话。' },
+    risky: { since: 13, kind: 'gun', need: 27, ease: 'scr', why: '风声一走漏，海盗就跟上来。不过塞一颗珠子，官员好说话。' },
   },
   horse: {
     id: 'horse', emoji: '🐎', name: '北非骏马', from: 'T', buy: 160, sell: { V: 300, C: 262, A: 272, K: 288 },
-    risky: { since: 14, kind: 'doc', need: 21, ease: 'calm', why: '马和人挤在一起，容易闹病。可是能帮着绞水泵、拉缆绳。' },
+    risky: { since: 14, kind: 'doc', need: 26, ease: 'calm', why: '马和人挤在一起，容易闹病。可是能帮着绞水泵、拉缆绳。' },
   },
 };
 export const GOOD_IDS = Object.keys(GOODS) as GoodId[];
@@ -244,8 +247,8 @@ export const LEADER = { name: '马林·丰塔纳', color: '#7a2f2a' };
 export const STARTERS: CrewId[] = ['luka', 'manoli', 'stefan', 'jacob', 'bene'];
 export const RECRUITS: CrewId[] = ['sofia', 'joao'];
 
-/** How much harder than usual a kind is on some route: 1 a little, 2 a lot. See HARD. */
-export type Hard = 1 | 2;
+/** How much harder than usual a kind is on some route: 1 a little, 2 a lot, -1 easier. See HARD. */
+export type Hard = -1 | 1 | 2;
 export interface Era {
   title: string;
   text: string;
@@ -289,23 +292,25 @@ export const ERAS: Era[] = [
 export const TEACH_UNTIL = 3;
 /**
  * Forecast difficulty range and how far the real one may stray. It stays the same from trip 4 to the end; only
- * rough routes (HARD) are harder. A healthy crew with the right person at the post reaches about 20-25.
+ * rough routes (HARD) are harder. A healthy crew with the right person at the post reaches about 25-32.
  */
 export const DIFFICULTY = (trip: number, kind?: Kind): { lo: number; hi: number; spread: number } => {
   // Up to TEACH_UNTIL the forecast is set by what the crew can do instead, see `teachRange`.
   if (trip <= TEACH_UNTIL) return { lo: 11, hi: 15, spread: 1 };
-  // Calms and leaks have no post that doubles anyone, so they ask for less.
-  const cut = kind === 'calm' ? 5 : 0;
-  return { lo: 15 - cut, hi: 22 - cut, spread: 2 };
+  // Calms and leaks have no post that multiplies anyone, so they ask for less.
+  const cut = kind === 'calm' ? 7 : 0;
+  return { lo: 17 - cut, hi: 25 - cut, spread: 4 };
 };
 /**
  * Routes the times make rough (`rough` in ERAS, from trip 4): the kinds named there are harder by `up` and the hardest
  * one turns up, and as few ships dare to go, everything sells for `pay` more, by the hardest kind. Other kinds and routes
  * stay as usual. Port news with a `risk` makes that kind a little harder, or a lot when the times do so already.
+ * On top of that every route drifts a little each trip, see `rollDrift`.
  */
 export const HARD: Record<Hard, { name: string; up: number; pay: number }> = {
-  1: { name: '有些难', up: 3, pay: 0.1 },
-  2: { name: '非常难', up: 6, pay: 0.25 },
+  [-1]: { name: '容易些', up: -2, pay: 0 },
+  1: { name: '有些难', up: 2, pay: 0.1 },
+  2: { name: '非常难', up: 4, pay: 0.25 },
 };
 /** A voyage with this many events or more is called a busy one. */
 export const MANY_CARDS = 4;

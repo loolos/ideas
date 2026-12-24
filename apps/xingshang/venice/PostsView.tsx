@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post } from './data';
+import { CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES } from './data';
 import { assign, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -10,8 +10,8 @@ import { CrewAbout } from './CrewAbout';
 import { Face, HardTag, StatLine } from './parts';
 
 const postName = (id: Post) => POSTS.find((p) => p.id === id)!.name;
-const MARK = { safe: '✓', maybe: '?', lost: '✕' } as const;
-const LOOK = { safe: '稳过', maybe: '看运气', lost: '过不了' } as const;
+const MARK = { safe: '✓', likely: '○', even: '?', risky: '△', lost: '✕' } as const;
+const LOOK = { safe: '稳过', likely: '较稳', even: '看运气', risky: '很悬', lost: '过不了' } as const;
 
 /** Something aboard that settles this kind of trouble whatever the total. */
 const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? '有老师给的药' : f.kind === 'scr' && game.letter ? '有港务官的信' : undefined);
@@ -35,7 +35,7 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
         {level && <HardTag level={level} />}
       </span>
       <span className="xv-fore__need">
-        {freePass(game, f) ?? `看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能加倍`}
+        {freePass(game, f) ?? `看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`}
       </span>
     </div>
   );
@@ -59,7 +59,7 @@ function DraftChip({ d, load }: { d: Draft; load: number }) {
     <div className={`xv-fore xv-fore--wide xv-fore--${d.look}`}>
       <span className="xv-fore__kind">进港吃水 · {LOOK[d.look]}</span>
       <span className="xv-fore__need">
-        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${STAT_NAME[s]}×2`).join('，')}。{d.look !== 'safe' && `少装 ${less} 份就稳过。`}
+        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${STAT_NAME[s]}×${POST_TIMES}`).join('，')}。{d.look !== 'safe' && `少装 ${less} 份就稳过。`}
       </span>
     </div>
   );
@@ -76,9 +76,9 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
     <div className="xs-good xv-about" id="xv-post-about">
       <div className="xv-about__rule">
         <b>
-          {p.name}：对抗{kind}时，{stat}×2
+          {p.name}：对抗{kind}时，{stat}×{POST_TIMES}
         </b>
-        <span>遇到{kind}，全船{stat}相加，在这个岗位上的人{stat}×2。遇到别的风险不翻倍。</span>
+        <span>遇到{kind}，全船{stat}相加，在这个岗位上的人{stat}×{POST_TIMES}。遇到别的风险没有加成。</span>
         <span>
           全船{stat} {total(game, post, {})}，
           {c ? (
@@ -86,7 +86,7 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
               {CREW[c].name}在岗{bonus > 0 && `（熟练 +${bonus}）`}，{kind}合计 <b>{total(game, post)}</b>
             </>
           ) : (
-            '现在空着，没人×2'
+            `现在空着，没人×${POST_TIMES}`
           )}
           。
         </span>
@@ -96,7 +96,7 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
   );
 }
 
-const RANK = { lost: 0, maybe: 1, safe: 2 } as const;
+const RANK = { lost: 0, risky: 1, even: 2, likely: 3, safe: 4 } as const;
 
 /**
  * The posting to teach with: the one that visibly turns a forecast for the better.
@@ -215,7 +215,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                 {KIND_NAME[placed]}从「{LOOK[teach.from]}」变成<b className="xs-ok">「{LOOK[teach.to]}」</b>。
               </>
             ) : list.some((f) => !f.hidden && f.kind === placed) ? (
-              `遇到${KIND_NAME[placed]}，${STAT_NAME[KIND_STAT[placed]]}×2。`
+              `遇到${KIND_NAME[placed]}，${STAT_NAME[KIND_STAT[placed]]}×${POST_TIMES}。`
             ) : (
               `可这趟没有${KIND_NAME[placed]}，帮不上忙。${teach ? `再派${CREW[teach.who].name}当${postName(teach.post)}试试。` : ''}`
             )}
@@ -286,7 +286,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
               </>
             ) : (
               <>
-                <b>② 再点{teach ? postName(teach.post) : '一个岗位'}</b> ▴ {teach ? `遇到${KIND_NAME[teach.kind]}，${CREW[sel!].name}的${STAT_NAME[KIND_STAT[teach.kind]]}×2。` : `遇到这个岗位防的风险，${CREW[sel!].name}的能力×2。`}
+                <b>② 再点{teach ? postName(teach.post) : '一个岗位'}</b> ▴ {teach ? `遇到${KIND_NAME[teach.kind]}，${CREW[sel!].name}的${STAT_NAME[KIND_STAT[teach.kind]]}×${POST_TIMES}。` : `遇到这个岗位防的风险，${CREW[sel!].name}的能力×${POST_TIMES}。`}
               </>
             )}
             {hint && <span className="xs-bad"> {hint}</span>}
@@ -302,7 +302,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         </div>
       ) : (
         <p className="xv-hint xs-small" role="status">
-          {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : '全船能力相加。遇到岗位防的风险，在岗的人能力×2。')}
+          {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : `全船能力相加。遇到岗位防的风险，在岗的人能力×${POST_TIMES}。`)}
         </p>
       )}
       <div className={lit(1, 'xv-crew')}>

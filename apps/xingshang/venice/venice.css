@@ -3,12 +3,16 @@
   --xv-sea: #cfe0e4;
   --xv-coast: #a98f62;
   --xv-warn: #96690a;
+  --xv-likely: #5f7212;
+  --xv-risky: #b04a12;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --xv-sea: #1c2c35;
     --xv-coast: #6b5a3e;
     --xv-warn: #e3b25a;
+    --xv-likely: #b9c65c;
+    --xv-risky: #ef9358;
   }
 }
 
@@ -290,10 +294,10 @@
 .xv-fore--safe .xv-fore__kind {
   color: var(--xs-ok);
 }
-.xv-fore--maybe {
+.xv-fore--even {
   border-color: var(--xv-warn);
 }
-.xv-fore--maybe .xv-fore__kind {
+.xv-fore--even .xv-fore__kind {
   color: var(--xv-warn);
 }
 .xv-fore--lost {
@@ -402,11 +406,25 @@
 .xv-risk--safe {
   color: var(--xs-ok);
 }
-.xv-risk--maybe {
+.xv-risk--even {
   color: var(--xv-warn);
 }
 .xv-risk--lost {
   color: var(--xs-bad);
+}
+.xv-fore--likely {
+  border-color: var(--xv-likely);
+}
+.xv-fore--risky {
+  border-color: var(--xv-risky);
+}
+.xv-fore--likely .xv-fore__kind,
+.xv-risk--likely {
+  color: var(--xv-likely);
+}
+.xv-fore--risky .xv-fore__kind,
+.xv-risk--risky {
+  color: var(--xv-risky);
 }
 .xv-hard {
   margin-left: 4px;
@@ -428,6 +446,9 @@
 }
 .xv-advice .xs-btn {
   flex: none;
+}
+.xv-hard---1 {
+  background: #2f7a4d;
 }
 .xv-hard--2 {
   background: #a3452c;
