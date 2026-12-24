@@ -7,6 +7,7 @@ import {
   advance,
   bitesFrom,
   CELLS,
+  DISHES_PER_ROUND,
   MAX_PORTIONS,
   neighbours,
   newGame,
@@ -218,7 +219,10 @@ export function App() {
   const place = (index: number, cell: number | null) => {
     playSound(cell === null ? 'back' : 'place');
     if (cell !== null && serve(game.guests, tableOf(game, moveDish(game.tray, index, cell))).links.some((link) => link.includes(cell))) playSound('pair');
-    setGame((g) => ({ ...g, tray: moveDish(g.tray, index, cell) }));
+    setGame((g) => {
+      const lit = cell !== null && bestCells(g, g.tray, index)[cell];
+      return { ...g, tray: moveDish(g.tray, index, cell).map((d, i) => (i === index ? { ...d, lit } : d)) };
+    });
     setPlaced((p) => (cell === null ? null : { cell, turn: (p?.turn ?? 0) + 1 }));
   };
 
@@ -708,6 +712,14 @@ function Bill({ game, best, onAgain }: { game: Game; best: number; onAgain: () =
           <dd>{game.happy} 位</dd>
           <dt>最长连锁</dt>
           <dd>×{game.bestChain}</dd>
+          {game.followed !== undefined && (
+            <>
+              <dt>跟着金光放</dt>
+              <dd>
+                {game.followed} / {ROUNDS.length * DISHES_PER_ROUND} 道
+              </dd>
+            </>
+          )}
         </dl>
         <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : ''}</p>
         <Button variant="primary" className="tp-again" autoFocus onClick={onAgain}>

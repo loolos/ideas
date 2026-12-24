@@ -57,6 +57,8 @@ export interface Plate {
 /** A new dish of this round; `cell` is where the player has put it. */
 export interface TrayDish extends Plate {
   cell: number | null;
+  /** The cell was one of the best, and lit, when the player chose it. */
+  lit?: boolean;
 }
 
 export interface Game {
@@ -67,6 +69,8 @@ export interface Game {
   happy: number;
   left: number;
   bestChain: number;
+  /** Dishes served from a cell that was lit when they were put there; missing in older saved games. */
+  followed?: number;
   nextId: number;
   guests: (Guest | null)[];
   plates: (Plate | null)[];
@@ -312,6 +316,7 @@ export function newGame(rng: Rng = Math.random): Game {
       happy: 0,
       left: 0,
       bestChain: 0,
+      followed: 0,
       nextId: 1,
       guests: none(),
       plates: none(),
@@ -356,6 +361,7 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
     happy: game.happy + serving.chain,
     left: game.left + left,
     bestChain: Math.max(game.bestChain, serving.chain),
+    followed: game.followed === undefined ? undefined : game.followed + game.tray.filter((d) => d.lit).length,
     guests: guests.map((g) => (g && g.patience > 0 ? g : null)),
     plates,
     tray: [],
