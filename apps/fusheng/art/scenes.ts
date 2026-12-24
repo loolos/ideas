@@ -1,4 +1,5 @@
 import * as alley from './alley';
+import * as deterrence from './deterrence';
 import * as empire from './empire';
 import * as nile from './nile';
 import * as song from './song';
@@ -65,6 +66,22 @@ export const SCENES = {
   'e-exile': empire.Exile,
   'e-baron': empire.Baron,
   'e-halfpay': empire.HalfPay,
+  treecity: deterrence.TreeCity,
+  cinema: deterrence.Cinema,
+  neighbour: deterrence.Neighbour,
+  wallfacer: deterrence.Wallfacer,
+  vote: deterrence.Vote,
+  droplet: deterrence.DropletSky,
+  exodus: deterrence.Exodus,
+  'camp-au': deterrence.Settlement,
+  blackout: deterrence.Blackout,
+  alarm: deterrence.Alarm,
+  shelter: deterrence.Shelter,
+  'e-uniform': deterrence.Uniform,
+  'e-names': deterrence.NameWall,
+  'e-painting': deterrence.LastPainting,
+  'e-jupiter': deterrence.JupiterCity,
+  'e-garden': deterrence.Garden,
 };
 
 export type SceneId = keyof typeof SCENES;
