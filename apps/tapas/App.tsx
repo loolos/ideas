@@ -23,6 +23,7 @@ import {
   type TrayDish,
 } from './engine';
 import { MenuPanel } from './Menu';
+import { justPlayed, playSound, setMuted, unlockSound } from './sounds';
 import './tapas.css';
 
 const storage = createStorage('tapas');
@@ -109,6 +110,7 @@ export function App() {
   const [listSeen, setListSeen] = usePersistentState(storage, 'list-seen', false);
   const [bridgeSeen, setBridgeSeen] = usePersistentState(storage, 'bridge-seen', false);
   const [hints, setHints] = usePersistentState(storage, 'hints', true);
+  const [sound, setSound] = usePersistentState(storage, 'sound', true);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [looking, setLooking] = useState<DishId | null>(null);
@@ -163,16 +165,43 @@ export function App() {
       }
       const next = advance(game, playing.serving);
       setGame(next);
-      if (next.over) setBest((b) => Math.max(b, next.bills + next.tips));
+      if (next.over) {
+        setBest((b) => Math.max(b, next.bills + next.tips));
+        playSound('end', starsFor(next.bills + next.tips));
+      }
       setPlaying(null);
     }, stepTime(playing));
     return () => clearTimeout(timer);
   }, [playing, game, setGame, setBest]);
 
+  // --- Sounds ---
+  useEffect(() => setMuted(!sound), [sound]);
+
+  useEffect(() => {
+    const stop = new AbortController();
+    for (const type of ['pointerdown', 'touchend', 'click']) window.addEventListener(type, unlockSound, { capture: true, signal: stop.signal });
+    // Every button answers with at least a soft tick, unless its action has a sound of its own.
+    const tick = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest('button, a, summary, input') && !justPlayed()) playSound('tap');
+    };
+    window.addEventListener('click', tick, { signal: stop.signal });
+    return () => stop.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    const step = playing.serving.steps[playing.at];
+    if (!step) return;
+    if (!playing.landed) playSound('fly');
+    else if (step.kind === 'pay') playSound('coin', step.chain);
+    else playSound(step.bites.some((b) => b.loved) ? 'love' : 'eat');
+  }, [playing]);
+
   const startServing = () => {
     if (preview.links.length) setPairSeen(true);
     if (game.guests.some((g) => g?.list)) setListSeen(true);
     if (bridges.length) setBridgeSeen(true);
+    playSound('serve');
     setSelected(null);
     setLooking(null);
     setPlaced(null);
@@ -191,6 +220,8 @@ export function App() {
   // --- Placing dishes: drag, or tap a dish and then a cell ---
   const isFree = (cell: number) => !game.guests[cell] && !game.plates[cell];
   const place = (index: number, cell: number | null) => {
+    playSound(cell === null ? 'back' : 'place');
+    if (cell !== null && serve(game.guests, tableOf(game, moveDish(game.tray, index, cell))).links.some((link) => link.includes(cell))) playSound('pair');
     setGame((g) => ({ ...g, tray: moveDish(g.tray, index, cell) }));
     setPlaced((p) => (cell === null ? null : { cell, turn: (p?.turn ?? 0) + 1 }));
   };
@@ -215,6 +246,7 @@ export function App() {
         if (col >= 0 && col < SIZE && row >= 0 && row < SIZE && isFree(cell)) over = cell;
       }
       if (moved && !drag.moved) {
+        playSound('pick');
         setSelected(null);
         setLooking(null);
       }
@@ -256,6 +288,7 @@ export function App() {
 
   const tapTray = (index: number) => {
     if (tapped()) return;
+    playSound('pick');
     setSelected(index);
     setLooking(game.tray[index].dish);
   };
@@ -627,7 +660,7 @@ export function App() {
       )}
 
       {menu && (
-        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} onClose={() => setMenu(null)} />
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} sound={sound} onSound={setSound} onClose={() => setMenu(null)} />
       )}
       {asking && !game.over && (
         <div className="tp-veil" role="dialog" aria-modal="true" aria-label="重新开始" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
