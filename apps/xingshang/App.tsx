@@ -233,7 +233,7 @@ function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; ha
         <p>
           从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
         </p>
-        <p>事件牌上标「史实」的是真实历史，人物和具体结局是架空的。</p>
+        <p>事件牌上标「史实」的是真实历史。</p>
       </details>
       {best && (
         <p className="xs-muted">

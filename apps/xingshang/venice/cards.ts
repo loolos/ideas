@@ -5,7 +5,7 @@ export interface RiskCard {
   kind: Kind;
   name: string;
   text: string;
-  /** 史实 or 虚构 note shown on the card. */
+  /** 史实 note shown on the card; anything not marked is made up. */
   history: string;
   /** Only on routes touching this port. */
   port?: PortId;
@@ -22,25 +22,25 @@ export const RISKS: RiskCard[] = [
   { id: 'syrtis', kind: 'nav', name: '北非浅滩', port: 'T', text: '水色变浅，铅锤放下去没几下就到了底。', history: '史实：北非海岸的浅滩从古罗马时代起就让水手害怕。' },
   { id: 'bora', kind: 'bos', name: '布拉风', port: 'V', text: '冷风从山口直扑海面，帆还没收好就撕开一道口子。', history: '史实：布拉风是亚得里亚海东岸有名的干冷下坡风。' },
   { id: 'meltemi', kind: 'bos', name: '爱琴海的北风', port: 'K', text: '天是蓝的，风却一阵紧过一阵，浪头打上甲板。', history: '史实：夏天的爱琴海常刮干燥的北风，晴天也能起大浪。' },
-  { id: 'night', kind: 'bos', name: '夜里的雷暴', text: '闪电把桅杆照得雪白，货箱在舱里撞来撞去。', history: '虚构：这一场雷暴是编的，但冬天的地中海确实常让商船停航。' },
+  { id: 'night', kind: 'bos', name: '夜里的雷暴', text: '闪电把桅杆照得雪白，货箱在舱里撞来撞去。', history: '史实：冬天的地中海风暴多，商船常常停航。' },
   { id: 'sirocco', kind: 'bos', name: '从沙漠来的热风', text: '南风裹着沙尘，天色发黄，缆绳都勒进了手里。', history: '史实：西洛可风从撒哈拉吹过地中海，常带来沙尘和大浪。' },
   { id: 'catalan', kind: 'gun', name: '加泰罗尼亚私掠船', text: '一条桨帆船从岬角后面钻出来，旗子升得很晚。', history: '史实：十五世纪的东地中海常有加泰罗尼亚私掠船活动。' },
-  { id: 'cove', kind: 'gun', name: '小岛后面的快船', text: '两条快船从小岛后面包过来，船上的人已经在甩钩索。', history: '虚构：这次袭击是编的，但海盗确实喜欢躲在岛屿之间等商船。' },
+  { id: 'cove', kind: 'gun', name: '小岛后面的快船', text: '两条快船从小岛后面包过来，船上的人已经在甩钩索。', history: '史实：海盗喜欢躲在岛屿之间等商船。' },
   { id: 'gallipoli', kind: 'gun', name: '加里波利的巡船', port: 'K', text: '海峡口的战船逼近，示意你停下，船上的人都带着弓。', history: '史实：加里波利是奥斯曼舰队的基地，守着去君士坦丁堡的海峡。' },
   { id: 'barbary', kind: 'gun', name: '北非海岸的劫船', port: 'T', text: '岸边一排桨船同时下水，直奔你的船尾。', history: '史实：北非和西西里之间的水道很窄，两岸都有人以劫船为生。' },
   { id: 'rudder', kind: 'scr', name: '先把船舵交出来', port: 'A', text: '税吏上船，要先搬走船舵和船帆，等税交清才还。', history: '史实：中世纪旅人的记载里提到，亚历山大港的官员会扣下来船的舵和帆。' },
   { id: 'throat', kind: 'scr', name: '割喉堡的过路钱', port: 'K', from: 5, text: '堡垒上打来一发空炮，小船靠过来收过路钱。', history: '史实：这座堡垒要求过往船只停船受检，不停就开炮。' },
   { id: 'warfleet', kind: 'gun', name: '苏丹的战船', port: 'K', from: 14, until: 18, text: '桨声越来越近，三条战船排成一列，直冲着你的旗子来。', history: '史实：这场战争里，两边的战船都会拦截对方的商船。' },
-  { id: 'flag', kind: 'scr', name: '这面旗是谁的', port: 'K', from: 16, until: 18, text: '官员抬头看看旗，又低头看看你，问你是哪里人。', history: '虚构：这次盘问是编的。战时冒用别国旗号，被查出来货就保不住。' },
+  { id: 'flag', kind: 'scr', name: '这面旗是谁的', port: 'K', from: 16, until: 18, text: '官员抬头看看旗，又低头看看你，问你是哪里人。', history: '史实：战时冒用别国旗号，被查出来货就保不住。' },
   { id: 'manifest', kind: 'scr', name: '货单对不上', text: '官员把货单和货舱来回对了三遍，说少写了一箱。', history: '史实：威尼斯和各大港口都按货单抽税，漏报的货可以没收。' },
-  { id: 'seal', kind: 'scr', name: '缺一枚印章', text: '文书上少了一枚印章，官员摊开手，等你说点什么。', history: '虚构：这位官员是编的，港口的文书和规费倒是真的多。' },
+  { id: 'seal', kind: 'scr', name: '缺一枚印章', text: '文书上少了一枚印章，官员摊开手，等你说点什么。', history: '史实：当时港口的文书和规费名目繁多。' },
   { id: 'quarantine', kind: 'doc', name: '停在检疫岛', to: 'V', from: 7, text: '船被拦在潟湖外，医官要看船上有没有发烧的人。', history: '史实：威尼斯把一座小岛改成检疫站，疑似染病的船和人要停四十天。' },
   { id: 'fever', kind: 'doc', name: '船舱里的热病', text: '底舱闷热，先是一个人发抖，接着是第二个。', history: '史实：船上拥挤潮湿，热病是远航最常见的死因之一。' },
   { id: 'water', kind: 'doc', name: '发臭的水桶', text: '水桶打开就是一股怪味，喝过的人开始闹肚子。', history: '史实：木桶里的淡水放久了会发臭，水手常掺酒喝。' },
-  { id: 'plague', kind: 'doc', name: '港口传来的瘟疫', from: 8, until: 9, text: '出发前那个港口已经封了城，船上有人腋下起了肿块。', history: '虚构：这一场是编的，但瘟疫在当时每隔些年就会回来。' },
+  { id: 'plague', kind: 'doc', name: '港口传来的瘟疫', from: 8, until: 9, text: '出发前那个港口已经封了城，船上有人腋下起了肿块。', history: '史实：黑死病之后，瘟疫每隔些年就会卷土重来。' },
   { id: 'calm', kind: 'calm', name: '一丝风也没有', text: '海面像镜子，船几天没动，只能放下小艇拖着走。', history: '史实：圆帆船几乎全靠风，无风时不像桨帆船能划桨。' },
   { id: 'worm', kind: 'calm', name: '船底漏水', text: '船蛆蛀空了一块船板，底舱的水没过了脚踝。', history: '史实：船蛆会蛀空木船，水手要定期把船拖上岸，刮底、涂沥青。' },
-  { id: 'pump', kind: 'calm', name: '水泵卡住了', text: '水泵被碎麻絮堵死，大家排成一列用桶往外舀水。', history: '虚构：这次故障是编的，排水确实是木船上每天的活。' },
+  { id: 'pump', kind: 'calm', name: '水泵卡住了', text: '水泵被碎麻絮堵死，大家排成一列用桶往外舀水。', history: '史实：木船总会渗水，排水是船上每天的活。' },
 ];
 /** Fixed first card when leaving Constantinople as it falls. */
 export const GOLDEN_HORN: RiskCard = {
@@ -50,9 +50,9 @@ export const GOLDEN_HORN: RiskCard = {
 /** Events that come only with a risky good aboard, one for each. */
 export const CARGO_RISKS: Record<string, RiskCard> = {
   arms: { id: 'x-arms', kind: 'scr', name: '舱底的铁箱', text: '官员用铁钎往货堆里一捅，碰到了硬东西，回头盯着你。', history: '史实：教皇多次下令，不许基督徒把兵器、铁和造船木料卖给穆斯林，违者会被逐出教会。' },
-  alum: { id: 'x-alum', kind: 'nav', name: '船头压得太沉', text: '明矾袋子滑到了前舱，船头往下扎，舵怎么扳都慢半拍，前面就是礁石。', history: '虚构：这次险情是编的。明矾是当时海运里又重又占地方的大宗货，热那亚人还专门用大船来运。' },
-  ladanum: { id: 'x-ladanum', kind: 'calm', name: '香脂化了', text: '太阳晒了几天，树脂在舱里化开，黏住了水泵和半堆绳子，大家只能一点点刮。', history: '虚构：这次麻烦是编的。劳丹脂确实一热就软，手一捂就能捏成团。' },
-  gems: { id: 'x-gems', kind: 'gun', name: '有人走漏了风声', text: '出港没多久，后面就多了一条船。你快它也快，你慢它也慢。', history: '虚构：这次跟踪是编的。珠宝商常把货缝在衣服里，就是怕被人知道。' },
+  alum: { id: 'x-alum', kind: 'nav', name: '船头压得太沉', text: '明矾袋子滑到了前舱，船头往下扎，舵怎么扳都慢半拍，前面就是礁石。', history: '史实：明矾是当时海运里又重又占地方的大宗货，热那亚人还专门用大船来运。' },
+  ladanum: { id: 'x-ladanum', kind: 'calm', name: '香脂化了', text: '太阳晒了几天，树脂在舱里化开，黏住了水泵和半堆绳子，大家只能一点点刮。', history: '史实：劳丹脂一热就软，手一捂就能捏成团。' },
+  gems: { id: 'x-gems', kind: 'gun', name: '有人走漏了风声', text: '出港没多久，后面就多了一条船。你快它也快，你慢它也慢。', history: '史实：珠宝商常把货缝在衣服里，就是怕被人知道。' },
   horse: { id: 'x-horse', kind: 'doc', name: '底舱的马病了', text: '一匹马先卧下不肯起来，接着照看它的水手也发起烧来。', history: '史实：中世纪用船运马，要用吊带兜住马腹防止摔倒，底舱又闷又脏，路上常有马病死。' },
 };
 export const RISK = Object.fromEntries([...RISKS, GOLDEN_HORN, ...Object.values(CARGO_RISKS)].map((c) => [c.id, c])) as Record<string, RiskCard>;
@@ -60,11 +60,11 @@ export const RISK = Object.fromEntries([...RISKS, GOLDEN_HORN, ...Object.values(
 export type LuckId = 'wind' | 'friend' | 'short' | 'elmo' | 'letters' | 'drift';
 export const LUCK: Record<LuckId, { name: string; text: string; history: string }> = {
   wind: { name: '一路顺风', text: '风从船尾稳稳地推着，比别家的船早到了好几天。', history: '史实：商船常挑季节出海，赶上顺风能省下一半时间。' },
-  friend: { name: '遇到同乡', text: '海上遇见另一条威尼斯船，船主是老街坊，托你带些小件货。', history: '虚构：这位街坊是编的，威尼斯船在海上互相照应是常事。' },
+  friend: { name: '遇到同乡', text: '海上遇见另一条威尼斯船，船主是老街坊，托你带些小件货。', history: '史实：威尼斯船在海上互相照应是常事。' },
   short: { name: '那边缺货', text: '迎面来的船说，前面港口的货被抢光了，来得正好。', history: '史实：消息靠船来传，早到几天的商人能卖出好价。' },
   elmo: { name: '桅杆上的蓝火', text: '雷雨过后，桅杆尖上冒出蓝白色的光。水手们跪下来，说圣人在看着这条船。', history: '史实：圣艾尔摩之火是雷雨时的放电现象，水手把它当成吉兆。' },
   letters: { name: '替商馆捎信', text: '商馆的人托你捎一袋信，信送到就有酬劳。', history: '史实：商人的信件大多托顺路的船捎带，常常一式几份，分船寄出。' },
-  drift: { name: '漂来的木箱', text: '海面上漂着一只封好的木箱，捞上来还能用。', history: '虚构：木箱是编的。真捞到货，按规矩原主可以来认领。' },
+  drift: { name: '漂来的木箱', text: '海面上漂着一只封好的木箱，捞上来还能用。', history: '史实：海上捞到的货，按规矩原主可以来认领。' },
 };
 
 /** Pair events at sea; conditions and effects live in the engine. */
