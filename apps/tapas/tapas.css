@@ -1004,6 +1004,29 @@ body {
   margin: 0 0 14px;
 }
 
+.tp-ask {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tp-ask p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 17px;
+  text-wrap: balance;
+}
+
+.tp-ask .ui-btn {
+  min-height: 48px;
+}
+
+.tp-ask .ui-btn:not(.ui-btn--primary) {
+  color: #3b2118;
+  background: #f3e4c4;
+  border-color: #d8c4a0;
+}
+
 .tp-again {
   width: 100%;
   min-height: 48px;

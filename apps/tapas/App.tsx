@@ -112,6 +112,7 @@ export function App() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [looking, setLooking] = useState<DishId | null>(null);
+  const [asking, setAsking] = useState(false);
   const [menu, setMenu] = useState<{ dish: DishId | null } | null>(null);
   const [playing, setPlaying] = useState<Playing | null>(null);
   /** The latest dish put on the board; the guests around it react once. */
@@ -183,6 +184,7 @@ export function App() {
     setSelected(null);
     setLooking(null);
     setMenu(null);
+    setAsking(false);
     setGame(newGame());
   };
 
@@ -507,11 +509,24 @@ export function App() {
     <AppShell
       title="Tapas 小酒馆"
       actions={
-        <button type="button" className="tp-icon-btn" aria-label="菜单和规则" onClick={() => setMenu({ dish: null })}>
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <path d="M12 6Q8 3.5 3 4.5V18.5Q8 17.5 12 20Q16 17.5 21 18.5V4.5Q16 3.5 12 6zM12 6V20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <>
+          {/* Nothing is lost in an untouched first round, so only a game under way asks first. */}
+          <button
+            type="button"
+            className="tp-icon-btn"
+            aria-label="重新开始"
+            onClick={() => (game.round === 0 && !playing ? restart() : setAsking(true))}
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M5 12a7.5 7.5 0 1 0 2.5-5.6M8 2.5V7h4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <button type="button" className="tp-icon-btn" aria-label="菜单和规则" onClick={() => setMenu({ dish: null })}>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M12 6Q8 3.5 3 4.5V18.5Q8 17.5 12 20Q16 17.5 21 18.5V4.5Q16 3.5 12 6zM12 6V20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </>
       }
     >
       <ArtDefs />
@@ -608,7 +623,20 @@ export function App() {
       )}
 
       {menu && (
-        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} onRestart={restart} onClose={() => setMenu(null)} />
+        <MenuPanel open={menu.dish} hints={hints} onHints={setHints} onClose={() => setMenu(null)} />
+      )}
+      {asking && !game.over && (
+        <div className="tp-veil" role="dialog" aria-modal="true" aria-label="重新开始" onClick={(e) => e.target === e.currentTarget && setAsking(false)}>
+          <div className="tp-bill tp-ask">
+            <p>重新开始？这局的 €{income} 不会保留。</p>
+            <Button autoFocus onClick={() => setAsking(false)}>
+              继续玩
+            </Button>
+            <Button variant="primary" onClick={restart}>
+              重新开始
+            </Button>
+          </div>
+        </div>
       )}
       {game.over && !menu && <Bill game={game} best={best} onAgain={restart} />}
     </AppShell>
