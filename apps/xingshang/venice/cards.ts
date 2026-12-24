@@ -73,7 +73,7 @@ export const PAIRS: Record<PairId, { who: [CrewId, CrewId]; name: string; text: 
   mates: { who: ['luka', 'manoli'], name: '老搭档', text: '马诺利刚抬手，卢卡已经在收帆了。两个人整晚没说几句话，船走得稳稳的。' },
   knots: { who: ['luka', 'bene'], name: '少爷学打绳结', text: '贝内代托磨了一手水泡，绳结还是松的。卢卡看不下去，坐下来从头教他。' },
   wrestle: { who: ['stefan', 'luka'], name: '掰手腕掰出火气', text: '斯特凡和卢卡闲得发慌，掰手腕掰到桌子都翻了。大家都看着你。' },
-  speech: { who: ['jacob', 'bene'], name: '跟海关怎么说话', text: '贝内代托跟在雅各布身后，看他先问候家人，再递茶，最后才谈税。' },
+  speech: { who: ['stefan', 'bene'], name: '跟海关怎么说话', text: '贝内代托跟在斯特凡身后，看他先问候家人，再讲个笑话，最后才谈税。' },
   herbs: { who: ['manoli', 'jacob'], name: '家传的草药', text: '马诺利拿出家传的草药，雅各布说这是乱来。两人争了一路，病人倒是都好了。' },
   stars: { who: ['sofia', 'manoli'], name: '看星星', text: '他教她认哪颗星能带船回家，她给他念托勒密的书。' },
   recipe: { who: ['sofia', 'jacob'], name: '合写一本药方', text: '一个懂希腊文，一个懂阿拉伯文，两本医书对着读，原来说的是同一种药。' },

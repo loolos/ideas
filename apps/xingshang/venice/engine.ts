@@ -50,6 +50,8 @@ export interface Game {
   damage: number;
   team: CrewId[];
   stats: Record<CrewId, Record<Stat, number>>;
+  /** The stats already include REMIX. */
+  remixed?: boolean;
   /** Counts half on the coming trip. */
   weak: CrewId[];
   /** Raises that take effect once the coming trip is over. */
@@ -120,6 +122,7 @@ export function newGame(seed: number): Game {
   const r = rng(holder);
   const g: Game = {
     seed: 0, trip: 1, phase: 'port', at: 'V', money: START_MONEY, loan: 0, cargo: {}, damage: 0, team: [...STARTERS],
+    remixed: true,
     stats: Object.fromEntries(Object.values(CREW).map((p) => [p.id, { ...p.stats }])) as Game['stats'],
     weak: [], later: [], exp: {}, posts: {}, market: rollMarket(r), nextMarket: rollMarket(r), glut: table(() => ({})),
     here: { all: 1 }, forecast: {}, sell: {}, buy: {}, repair: 0, medicine: false, letter: false, consul: false,
@@ -130,8 +133,23 @@ export function newGame(seed: number): Game {
   return g;
 }
 
+/** How the starting stats changed when the crew got more varied pairs of strengths, for saves from before. */
+const REMIX: Partial<Record<CrewId, Partial<Record<Stat, number>>>> = {
+  stefan: { body: -1, nerve: -1, tongue: 3 },
+  jacob: { body: 2, tongue: -2 },
+  sofia: { nerve: 2, tongue: -2 },
+  joao: { nerve: -2, tongue: 2 },
+};
+function remix(g: Game): Game {
+  if (g.remixed) return g;
+  const stats = structuredClone(g.stats);
+  for (const [c, change] of Object.entries(REMIX)) for (const [s, n] of Object.entries(change)) stats[c as CrewId][s as Stat] += n;
+  return { ...g, stats, remixed: true };
+}
+
 /** Bring a saved game up to the current rules: 索菲亚 used to start with one 体力 less, and the hurt could take posts. */
-export function refresh(g0: Game): Game {
+export function refresh(old: Game): Game {
+  const g0 = remix(old);
   const posted = g0.phase === 'posts' && Object.values(g0.posts).some((c) => g0.weak.includes(c)) ? { ...g0, posts: defaultPosts(g0) } : g0;
   // Every rough route used to pay the same, and saves only said whether it was one.
   const g = (posted.roughHere as unknown) === true ? { ...posted, roughHere: 0.2 } : posted;
@@ -567,7 +585,7 @@ function pairFor(g: Game, r: () => number): PairId | null {
     mates: p.bos === 'luka' && p.nav === 'manoli',
     knots: p.bos === 'luka' && idle('bene'),
     wrestle: idle('stefan') && idle('luka'),
-    speech: p.scr === 'jacob',
+    speech: p.scr === 'stefan',
     herbs: false, // Checked at the end of the voyage, once someone is ill.
     stars: on('sofia') && (p.nav === 'sofia' || p.nav === 'manoli'),
     recipe: on('sofia') && (p.doc === 'sofia' || p.doc === 'jacob'),

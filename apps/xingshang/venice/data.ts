@@ -237,11 +237,11 @@ const s = (body: number, mind: number, nerve: number, tongue: number) => ({ body
 export const CREW: Record<CrewId, Person> = {
   luka: { id: 'luka', name: '卢卡', role: '老水手', color: '#2f6f8f', stats: s(5, 1, 3, 1), bio: '扎达尔渔民的儿子，十四岁上船。弟弟和他同船，在一场风暴里落了海，从此每逢起风他都第一个上甲板。挣的钱大半寄给母亲。' },
   manoli: { id: 'manoli', name: '马诺利', role: '希腊领航员', color: '#4b7a4a', stats: s(2, 4, 2, 3), bio: '坎迪亚人，妻子和女儿守着城外一小片葡萄园。他认得爱琴海每一处浅滩，却常说自己认不得女儿又长高了多少。' },
-  stefan: { id: 'stefan', name: '斯特凡', role: '山民弩手', color: '#a0432f', stats: s(3, 1, 5, 1), bio: '家乡在阿尔巴尼亚的克鲁亚附近，奥斯曼大军围城那年，他的村子烧了。他随难民到了威尼斯的属地，靠一手好弩法找到差事。' },
-  jacob: { id: 'jacob', name: '雅各布', role: '犹太医生', color: '#6a55a8', stats: s(1, 4, 1, 4), bio: '坎迪亚犹太区的医生，年轻时在亚历山大港跟一位埃及医生学过几年，阿拉伯语就是那时学的。上船是为了攒钱，把老师的医书译出来。' },
+  stefan: { id: 'stefan', name: '斯特凡', role: '山民弩手', color: '#a0432f', stats: s(2, 1, 4, 4), bio: '家乡在阿尔巴尼亚的克鲁亚附近，奥斯曼大军围城那年，他的村子烧了。他领着一群难民走到威尼斯的属地，一路上跟哨兵讨价还价，练出了一张好嘴。' },
+  jacob: { id: 'jacob', name: '雅各布', role: '犹太医生', color: '#6a55a8', stats: s(3, 4, 1, 2), bio: '坎迪亚犹太区的医生，话不多，背着药箱走遍了岛上的山村，腿脚比水手还硬。年轻时在亚历山大港跟一位埃及医生学过几年。上船是为了攒钱，把老师的医书译出来。' },
   bene: { id: 'bene', name: '贝内代托', role: '破落贵族', color: '#a87818', stats: s(2, 2, 3, 3), bio: '贵族家的小儿子，在赌桌上输掉了自己那份家产。家里替他还了一次债，条件是他出海，别再回来丢人。' },
-  sofia: { id: 'sofia', name: '索菲亚', role: '学者之女', color: '#a34a78', stats: s(2, 5, 2, 4), bio: '父亲是君士坦丁堡的抄书人兼学者。父亲把最值钱的一箱抄本交给她，让她先走，自己留在了城里。', pitch: `能领航、看病、当书记。坎迪亚和君士坦丁堡有她父亲的熟人，那里卖价 +${KIN_PAY * 100}%。` },
-  joao: { id: 'joao', name: '若昂', role: '葡萄牙水手', color: '#2f7d6e', stats: s(5, 2, 4, 2), bio: '跟船去过西非海岸。他总说海岸一直往南延伸，没人见过尽头，别人都当他吹牛。', pitch: '能顶水手长或弩手长，货舱还能多装 1 份。' },
+  sofia: { id: 'sofia', name: '索菲亚', role: '学者之女', color: '#a34a78', stats: s(2, 5, 4, 2), bio: '父亲是君士坦丁堡的抄书人兼学者，把最值钱的一箱抄本交给她，让她先走，自己留在了城里。她一个人守着箱子，半夜混上了出港的船。', pitch: `能领航、看病，也敢当弩手长。坎迪亚和君士坦丁堡有她父亲的熟人，那里卖价 +${KIN_PAY * 100}%。` },
+  joao: { id: 'joao', name: '若昂', role: '葡萄牙水手', color: '#2f7d6e', stats: s(5, 2, 2, 4), bio: '跟船去过西非海岸，语言不通也能比画着换到东西。他总说海岸一直往南延伸，没人见过尽头。别人都当他吹牛，可又爱听。', pitch: '能顶水手长或书记，货舱还能多装 1 份。' },
 };
 export const LEADER = { name: '马林·丰塔纳', color: '#7a2f2a' };
 export const STARTERS: CrewId[] = ['luka', 'manoli', 'stefan', 'jacob', 'bene'];
