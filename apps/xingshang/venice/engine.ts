@@ -1,6 +1,7 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
 import { tx } from '../../../shared/i18n';
 import {
+  CALM_EASE,
   CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
   HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
   type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
@@ -387,10 +388,10 @@ export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
   return sum;
 }
 
-/** Range the real difficulty will fall in. */
-export function range(g: Game, f: Forecast, cargo = plan(g).cargo): [number, number] {
+/** Range the real difficulty will fall in, with the ship loaded as in `load`. */
+export function range(g: Game, f: Forecast, load: Plan = plan(g)): [number, number] {
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
-  const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE;
+  const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(load.cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE + (f.kind === 'calm' ? freeRoom(load) * CALM_EASE : 0);
   // Saves from before the difficulty was lowered may hold a higher forecast.
   const mid = Math.min(f.diff, hi + HARD[2].up) - cut;
   return [mid - spread, mid + spread];
@@ -502,6 +503,8 @@ export interface Plan {
   used: number;
 }
 /** The hold and purse after the planned trade. */
+/** Empty units in the hold; a damaged part of it is not room. */
+export const freeRoom = (p: Plan) => Math.max(0, p.cap - p.used);
 export function plan(g: Game): Plan {
   let income = 0;
   const cargo: Cargo = { ...g.cargo };
@@ -741,7 +744,7 @@ export function sail(g0: Game): Voyage {
     }
     const extra = f.kind === 'nav' ? navExtra : 0;
     // What was loaded counts to the end, even if some of it is lost on the way.
-    const [lo, hi] = range(g, f, p.cargo);
+    const [lo, hi] = range(g, f, p);
     if (f.kind === 'scr') g.consul = false;
     const need = lo + int(r, 0, spread * 2) + extra;
     const t = total(g, f.kind);

@@ -1,8 +1,8 @@
 import { tx } from '../../../shared/i18n';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES } from './data';
-import { assign, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES } from './data';
+import { assign, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { postsGuides } from './guides';
@@ -17,6 +17,15 @@ const LOOK = { safe: tx('稳过', 'Safe'), likely: tx('较稳', 'Likely'), even:
 /** Something aboard that settles this kind of trouble whatever the total. */
 const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? tx('有老师给的药', 'teacher’s medicine') : f.kind === 'scr' && game.letter ? tx('有港务官的信', 'harbour master’s letter') : undefined);
 
+/** What to do about a calm or a leak, which no post guards against: sail with room to spare. */
+function calmTip(game: Game, f: Forecast) {
+  const load = plan(game);
+  const less = Math.ceil((range(game, f, load)[1] - total(game, f.kind)) / CALM_EASE);
+  const crew = STAT_NAME[KIND_STAT[f.kind]];
+  if (less > 0 && less <= load.used) return tx(`看全船${crew}。船越空越好过，少装 ${less} 份就稳过。`, `Uses the whole crew’s ${crew}. An emptier ship copes better: load ${less} less to be safe.`);
+  return less > 0 ? tx(`看全船${crew}。船越空越好过。`, `Uses the whole crew’s ${crew}. An emptier ship copes better.`) : tx(`看全船${crew}，没有岗位能帮忙`, `Uses the whole crew’s ${crew}; no post can help`);
+}
+
 function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
   if (f.hidden) {
     const likely = mainRisks(game.trip, game.at, game.to!);
@@ -30,13 +39,13 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
   const look = outlook(game, f);
   const level = hardness(game, game.to!)[f.kind];
   return (
-    <div className={`xv-fore xv-fore--${look}`}>
+    <div className={`xv-fore${f.kind === 'calm' ? ' xv-fore--wide' : ''} xv-fore--${look}`}>
       <span className="xv-fore__kind">
         {KIND_NAME[f.kind]} · {LOOK[look]}
         {level && <HardTag level={level} />}
       </span>
       <span className="xv-fore__need">
-        {freePass(game, f) ?? tx(`看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`, `Uses the whole crew’s ${STAT_NAME[KIND_STAT[f.kind]]}; no post can help`)}
+        {freePass(game, f) ?? (f.kind === 'calm' ? calmTip(game, f) : tx(`看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`, `Uses the whole crew’s ${STAT_NAME[KIND_STAT[f.kind]]}; no post can help`))}
       </span>
     </div>
   );
@@ -145,6 +154,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const guide = useGuides(storage, postsGuides({
     trip: game.trip,
     draft: !!draft,
+    calm: list.some((f) => !f.hidden && f.kind === 'calm'),
     example: tx(`卢卡体力 ${game.stats.luka.body}，让他当水手长，体力合计就从 ${total(game, 'bos', {})} 变成 ${total(game, 'bos', { bos: 'luka' })}。`, `Luka has Strength ${game.stats.luka.body}. As Bosun he lifts the total from ${total(game, 'bos', {})} to ${total(game, 'bos', { bos: 'luka' })}.`),
   }));
 
