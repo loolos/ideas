@@ -765,7 +765,8 @@ export function sail(g0: Game): Voyage {
       parts.push(n ? tx(`船破损 ${n} 处`, `Ship damaged: ${n}`) : tx('船已经破得不能再破', 'The ship can’t get any more broken'));
       parts.push(lose(big ? 2 : 1));
     } else if (f.kind === 'bos') {
-      parts.push(tx(`${names(strike(big ? 3 : 2)) || '没有别的人'}晕船`, `${names(strike(big ? 3 : 2)) || 'No one else'} seasick`));
+      const sick = names(strike(big ? 3 : 2));
+      parts.push(tx(`${sick || '没有别的人'}晕船`, `${sick || 'No one else'} seasick`));
       parts.push(lose(big ? 2 : 1));
     } else if (f.kind === 'gun') {
       parts.push(lose(big ? 3 : 2));
@@ -774,10 +775,13 @@ export function sail(g0: Game): Voyage {
         parts.push(tx(`${CREW[post].name}受伤`, `${CREW[post].name} was hurt`));
       }
     } else if (f.kind === 'scr') {
-      parts.push(tx(`罚了 ${pay(big ? 240 : 120)} 杜卡特`, `Fined ${pay(big ? 240 : 120)} ducats`));
+      const fine = pay(big ? 240 : 120);
+      parts.push(tx(`罚了 ${fine} 杜卡特`, `Fined ${fine} ducats`));
     } else if (f.kind === 'doc') {
-      parts.push(tx(`${names(strike(big ? 3 : 2)) || '没有别的人'}生病`, `${names(strike(big ? 3 : 2)) || 'No one else'} fell sick`));
-      parts.push(tx(`药费 ${pay(big ? 160 : 80)} 杜卡特`, `Medicine: ${pay(big ? 160 : 80)} ducats`));
+      const sick = names(strike(big ? 3 : 2));
+      const cost = pay(big ? 160 : 80);
+      parts.push(tx(`${sick || '没有别的人'}生病`, `${sick || 'No one else'} fell sick`));
+      parts.push(tx(`药费 ${cost} 杜卡特`, `Medicine: ${cost} ducats`));
     } else {
       here.all *= 0.85;
       parts.push(tx('晚到了，下一站卖价 −15%', 'Late: sale prices −15% at the next stop'));
@@ -810,7 +814,9 @@ export function sail(g0: Game): Voyage {
       const big = short >= 5;
       const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
       g.damage += n;
-      const parts = [n ? tx(`船底蹭坏 ${n} 处`, `Hull scraped: ${n} damage`) : tx('船底又蹭了一回', 'The hull was scraped again'), tx(`雇小船帮忙，花了 ${pay(DEEP_FEE)} 杜卡特`, `Hired small boats for ${pay(DEEP_FEE)} ducats`)];
+      // Both languages of a line are evaluated, so nothing inside tx() may change the game.
+      const fee = pay(DEEP_FEE);
+      const parts = [n ? tx(`船底蹭坏 ${n} 处`, `Hull scraped: ${n} damage`) : tx('船底又蹭了一回', 'The hull was scraped again'), tx(`雇小船帮忙，花了 ${fee} 杜卡特`, `Hired small boats for ${fee} ducats`)];
       if (big) parts.push(lose(2));
       push({ ...base, tone: 'bad', outcome: tx(`差 ${short}。${parts.join('，')}`, `${short} short. ${parts.join(', ')}`) });
     }
