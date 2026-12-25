@@ -1,29 +1,31 @@
 /** Countries and regions that appear in the trips. `num` is the ISO 3166 numeric code used by world-atlas. */
+import { tx } from '../../../shared/i18n';
+
 export interface Country {
   name: string;
   num: string;
 }
 
 export const countries: Record<string, Country> = {
-  US: { name: '美國', num: '840' },
-  CA: { name: '加拿大', num: '124' },
-  TW: { name: '台灣', num: '158' },
-  CN: { name: '中國', num: '156' },
-  JP: { name: '日本', num: '392' },
-  KR: { name: '韓國', num: '410' },
-  TH: { name: '泰國', num: '764' },
-  IS: { name: '冰島', num: '352' },
-  DK: { name: '丹麥', num: '208' },
-  DE: { name: '德國', num: '276' },
-  NL: { name: '荷蘭', num: '528' },
-  GB: { name: '英國', num: '826' },
-  IE: { name: '愛爾蘭', num: '372' },
-  LU: { name: '盧森堡', num: '442' },
-  BE: { name: '比利時', num: '056' },
-  CH: { name: '瑞士', num: '756' },
-  AT: { name: '奧地利', num: '040' },
-  AE: { name: '阿聯', num: '784' },
-  MX: { name: '墨西哥', num: '484' },
-  EG: { name: '埃及', num: '818' },
-  ES: { name: '西班牙', num: '724' },
+  US: { name: tx('美國', 'United States'), num: '840' },
+  CA: { name: tx('加拿大', 'Canada'), num: '124' },
+  TW: { name: tx('台灣', 'Taiwan'), num: '158' },
+  CN: { name: tx('中國', 'China'), num: '156' },
+  JP: { name: tx('日本', 'Japan'), num: '392' },
+  KR: { name: tx('韓國', 'South Korea'), num: '410' },
+  TH: { name: tx('泰國', 'Thailand'), num: '764' },
+  IS: { name: tx('冰島', 'Iceland'), num: '352' },
+  DK: { name: tx('丹麥', 'Denmark'), num: '208' },
+  DE: { name: tx('德國', 'Germany'), num: '276' },
+  NL: { name: tx('荷蘭', 'Netherlands'), num: '528' },
+  GB: { name: tx('英國', 'United Kingdom'), num: '826' },
+  IE: { name: tx('愛爾蘭', 'Ireland'), num: '372' },
+  LU: { name: tx('盧森堡', 'Luxembourg'), num: '442' },
+  BE: { name: tx('比利時', 'Belgium'), num: '056' },
+  CH: { name: tx('瑞士', 'Switzerland'), num: '756' },
+  AT: { name: tx('奧地利', 'Austria'), num: '040' },
+  AE: { name: tx('阿聯', 'UAE'), num: '784' },
+  MX: { name: tx('墨西哥', 'Mexico'), num: '484' },
+  EG: { name: tx('埃及', 'Egypt'), num: '818' },
+  ES: { name: tx('西班牙', 'Spain'), num: '724' },
 };

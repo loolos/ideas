@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useRef } from 'react';
 import { countryName, formatRange, placesOfTrip, tripDays, tripState, yearColor, yearOf } from './data/derive';
 import { placeById } from './data/places';
@@ -50,17 +51,15 @@ export function TripPage({ tripId, placeId }: Props) {
       </div>
       <div className="fp-trippage__body" ref={listRef}>
         <header className="fp-trippage__head">
-          <a className="fp-back" href="#/timeline">
-            ← 時間線
-          </a>
+          <a className="fp-back" href="#/timeline">{tx('← 時間線', '← Timeline')}</a>
           <h2>
             {trip.title}
-            {state === 'ongoing' && <span className="fp-tag">旅途中</span>}
-            {state === 'future' && <span className="fp-tag">計畫中</span>}
+            {state === 'ongoing' && <span className="fp-tag">{tx('旅途中', 'On the way')}</span>}
+            {state === 'future' && <span className="fp-tag">{tx('計畫中', 'Planned')}</span>}
           </h2>
-          <p className="fp-muted">
+          <p className="fp-muted">{tx(<>
             {formatRange(trip.from, trip.to)} · {tripDays(trip)} 天 · {countriesSeen.join('、')}
-          </p>
+          </>, <>{formatRange(trip.from, trip.to)} · {tripDays(trip)} days · {countriesSeen.join(', ')}</>)}</p>
           <p>{trip.note}</p>
         </header>
         <ol className="fp-stops">
@@ -84,17 +83,17 @@ export function TripPage({ tripId, placeId }: Props) {
                   <div className="fp-stop__detail">
                     <p>{p.intro}</p>
                     <Spots spots={p.spots} />
-                    <a href={`#/place/${p.id}`}>在世界地圖上看 {p.name} →</a>
+                    <a href={`#/place/${p.id}`}>{tx(<>在世界地圖上看 {p.name} →</>, <>See {p.name} on the world map →</>)}</a>
                   </div>
                 )}
               </li>
             );
           })}
         </ol>
-        <nav className="fp-pager" aria-label="其他旅程">
+        <nav className="fp-pager" aria-label={tx("其他旅程", 'Other trips')}>
           {prev ? (
             <a href={`#/trip/${prev.id}`}>
-              <span className="fp-muted">← 上一趟</span>
+              <span className="fp-muted">{tx('← 上一趟', '← Previous')}</span>
               {prev.title}
             </a>
           ) : (
@@ -102,7 +101,7 @@ export function TripPage({ tripId, placeId }: Props) {
           )}
           {next ? (
             <a href={`#/trip/${next.id}`} className="fp-pager__next">
-              <span className="fp-muted">下一趟 →</span>
+              <span className="fp-muted">{tx('下一趟 →', 'Next →')}</span>
               {next.title}
             </a>
           ) : (

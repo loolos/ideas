@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { countries } from './data/countries';
 import { visitedPlaces, visitsByPlace } from './data/derive';
 
@@ -10,9 +11,9 @@ export function PlacesList() {
 
   return (
     <div className="fp-page">
-      <p className="fp-lead">
+      <p className="fp-lead">{tx(<>
         {groups.length} 個國家和地區，{visitedPlaces.length} 個地方。點一下在地圖上看。
-      </p>
+      </>, <>{groups.length} countries and regions, {visitedPlaces.length} places. Tap one to see it on the map.</>)}</p>
       {groups.map((g) => (
         <section key={g.code} className="fp-group">
           <h2>

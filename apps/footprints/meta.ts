@@ -8,7 +8,7 @@ export const meta: AppMeta = {
     zh: '旅行回憶地圖：去過哪裡、什麼時候，每座城市一張小卡。',
   },
   icon: new URL('./icon.svg', import.meta.url).href,
-  languages: ['zh'],
+  languages: ['zh', 'en'],
   tags: ['travel', 'map'],
   status: 'experimental',
   added: '2026-12-16',
