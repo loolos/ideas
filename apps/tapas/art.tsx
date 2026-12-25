@@ -479,7 +479,7 @@ export function HourglassIcon({ rounds, last }: { rounds: number; last: boolean 
     <svg className={last ? 'tp-rounds tp-rounds--last' : 'tp-rounds'} viewBox="-13 -15 26 30" aria-hidden="true">
       <path d="M-9.5-12H9.5Q9.5-5 6.5 0Q9.5 5 9.5 12H-9.5Q-9.5 5-6.5 0Q-9.5-5-9.5-12z" stroke="#fff3dc" strokeWidth="2" />
       <path d="M-11-12.5H11M-11 12.5H11" stroke="#fff3dc" strokeWidth="3.4" strokeLinecap="round" />
-      <text y="5.6" textAnchor="middle" fill="#fff" fontSize="16" fontWeight="800">
+      <text y="6.4" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="800">
         {rounds}
       </text>
     </svg>
