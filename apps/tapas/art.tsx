@@ -487,10 +487,25 @@ export function HourglassIcon({ rounds, last }: { rounds: number; last: boolean 
 }
 
 /** One bite a guest needs: dark until eaten, blinking while it is only a preview. */
-export function ForkIcon({ state }: { state: 'empty' | 'soon' | 'eaten' }) {
+/** A taste somebody cannot stand, crossed out. */
+export function HateIcon({ taste }: { taste: Taste }) {
+  return (
+    <span className="tp-hate">
+      <TasteIcon taste={taste} />
+      <svg viewBox="-20 -20 40 40" aria-hidden="true">
+        <circle r="16.5" fill="none" stroke="#e0261a" strokeWidth="5" />
+        <path d="M-11-11L11 11" stroke="#fff" strokeWidth="8" />
+        <path d="M-11.5-11.5L11.5 11.5" stroke="#e0261a" strokeWidth="5" />
+      </svg>
+    </span>
+  );
+}
+
+export function ForkIcon({ state }: { state: 'empty' | 'soon' | 'eaten' | 'bad' }) {
   return (
     <svg className={`tp-fork tp-fork--${state}`} viewBox="0 0 12 20" aria-hidden="true">
       <path d="M1.500 1V6Q1.500 9.500 4.600 10V17.500Q4.600 19.500 6 19.500Q7.400 19.500 7.400 17.500V10Q10.500 9.500 10.500 6V1H8.700V5.500H6.900V1H5.100V5.500H3.300V1z" />
+      {state === 'bad' && <path d="M1.5 5L10.5 15M10.5 5L1.5 15" stroke="#e0261a" strokeWidth="3" strokeLinecap="round" />}
     </svg>
   );
 }
