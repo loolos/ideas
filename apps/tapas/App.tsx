@@ -440,7 +440,8 @@ export function App() {
             <ForkIcon key={i} state={i >= eaten ? 'empty' : playing || i < guest.eaten ? 'eaten' : 'soon'} />
           ))}
         </span>
-        {last && !playing && <span className="tp-last">{fine > 0 ? `−€${fine}` : '要走了'}</span>}
+        {!game.over && <HourglassIcon rounds={guest.patience} last={last} />}
+        {last && !playing && fine > 0 && <span className="tp-last">−€{fine}</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
         {hearts > 0 && (
           <span className="tp-tips" key={`t${hearts}`}>
@@ -509,7 +510,7 @@ export function App() {
       reach && 'tp-cell--reach',
     ];
     const label = guest
-      ? `顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道`
+      ? `顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道，还等 ${guest.patience} 轮`
       : plate
         ? `${DISHES[plate.dish].zh}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`
         : mine >= 0
@@ -555,7 +556,7 @@ export function App() {
             <span className="tp-portions" key={portions}>
               {portions}份
             </span>
-            {shown.servings === 1 && !playing && !game.over && <HourglassIcon />}
+            {!game.over && <HourglassIcon rounds={shown.servings} last={shown.servings === 1} />}
           </span>
         )}
         {ghost && mine !== dragging!.index && mine < 0 && (

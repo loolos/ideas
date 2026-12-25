@@ -473,13 +473,15 @@ export function CoinIcon() {
 }
 
 /** Last serving for this plate: whatever is not eaten now is cleared away. */
-export function HourglassIcon() {
+/** An hourglass with the number of rounds left written on it. */
+export function HourglassIcon({ rounds, last }: { rounds: number; last: boolean }) {
   return (
-    <svg className="tp-hourglass" viewBox="-16 -16 32 32" aria-hidden="true">
-      <circle r="15" fill="#c8371f" stroke="#fff3dc" strokeWidth="2" />
-      <path d="M-6-8H6Q6-3 1.500 0Q6 3 6 8H-6Q-6 3-1.500 0Q-6-3-6-8z" fill="#fff3dc" />
-      <path d="M-3.500-4.500H3.500L0-.5zM-4.500 7.200Q-3 4 0 3.500Q3 4 4.500 7.200z" fill="#e29a1f" />
-      <path d="M-7.500-9H7.500M-7.500 9H7.500" stroke="#fff3dc" strokeWidth="2.6" strokeLinecap="round" />
+    <svg className={last ? 'tp-rounds tp-rounds--last' : 'tp-rounds'} viewBox="-13 -15 26 30" aria-hidden="true">
+      <path d="M-9.5-12H9.5Q9.5-5 6.5 0Q9.5 5 9.5 12H-9.5Q-9.5 5-6.5 0Q-9.5-5-9.5-12z" stroke="#fff3dc" strokeWidth="2" />
+      <path d="M-11-12.5H11M-11 12.5H11" stroke="#fff3dc" strokeWidth="3.4" strokeLinecap="round" />
+      <text y="5.6" textAnchor="middle" fill="#fff" fontSize="16" fontWeight="800">
+        {rounds}
+      </text>
     </svg>
   );
 }
