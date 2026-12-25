@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { PLAYABLE, getCharacter } from './characters';
-import { newRun } from './engine';
+import { halfSeen, newRun } from './engine';
 import { Play } from './Play';
 import type { CharacterDef, RunState } from './types';
 import './honglou.css';
@@ -126,12 +126,6 @@ function Home({ seen, onPick, onGallery }: { seen: string[]; onPick: (id: string
   );
 }
 
-/** Hints for unseen endings show once at least half of a character's endings are seen. */
-function hintsOn(def: CharacterDef, seen: string[]) {
-  const got = def.endings.filter((e) => seen.includes(`${def.id}:${e.id}`)).length;
-  return got * 2 >= def.endings.length;
-}
-
 function Intro({ def, seen }: { def: CharacterDef; seen: string[] }) {
   return (
     <div className="hl-page">
@@ -141,7 +135,7 @@ function Intro({ def, seen }: { def: CharacterDef; seen: string[] }) {
         <p className="hl-hero__lead">{def.howTo}</p>
       </header>
       <h3 className="hl-subhead">结局</h3>
-      {hintsOn(def, seen) && <p className="hl-hint-note">已见过半，未见的结局给出了提示。</p>}
+      {halfSeen(def, seen) && <p className="hl-hint-note">已见过半，未见的结局给出了提示。</p>}
       <ul className="hl-endings">
         {def.endings.map((e) => {
           const got = seen.includes(`${def.id}:${e.id}`);
@@ -150,7 +144,7 @@ function Intro({ def, seen }: { def: CharacterDef; seen: string[] }) {
               <span className="hl-tag">{e.source}</span>
               <span className="hl-endings__title">{got ? e.title : '？？？'}</span>
               {got && <span className="hl-endings__verse">{e.verse}</span>}
-              {!got && hintsOn(def, seen) && <span className="hl-endings__hint">提示：{e.hint}</span>}
+              {!got && halfSeen(def, seen) && <span className="hl-endings__hint">提示：{e.hint}</span>}
             </li>
           );
         })}
@@ -170,7 +164,7 @@ function Gallery({ seen }: { seen: string[] }) {
       </header>
       {PLAYABLE.map((c) => {
         const got = c.endings.filter((e) => seen.includes(`${c.id}:${e.id}`)).length;
-        const hints = hintsOn(c, seen);
+        const hints = halfSeen(c, seen);
         return (
           <section key={c.id} className="hl-gallery__char">
             <h3 className="hl-subhead">
