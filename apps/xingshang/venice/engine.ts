@@ -2,7 +2,7 @@
 import { tx } from '../../../shared/i18n';
 import {
   CALM_EASE,
-  CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
+  CREW, STAT_NAME, GAP_NAME, GAP_STEP, PENALTIES, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
   HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
   type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
   POST_TIMES,
@@ -556,6 +556,8 @@ export interface Step {
   type: 'risk' | 'luck' | 'pair';
   id: string;
   tone: 'ok' | 'bad' | 'good';
+  /** How badly it went, 0 to 4, when a trouble was not warded off. */
+  tier?: number;
   title: string;
   text: string;
   history?: string;
@@ -573,6 +575,9 @@ export interface Step {
   /** Ship state after this card, for the bar under the map. */
   now: { money: number; cargo: number; damage: number; down: CrewId[] };
 }
+/** Which of the five steps a shortfall falls into. */
+const gapTier = (short: number) => Math.min(GAP_NAME.length - 1, Math.ceil(short / GAP_STEP) - 1);
+
 export interface Voyage {
   steps: Step[];
   next: Game;
@@ -646,6 +651,41 @@ export function sail(g0: Game): Voyage {
       ill.add(c);
     });
     return out;
+  };
+
+  const FEE_LINE: Partial<Record<Kind | 'draft', (n: number) => string>> = {
+    nav: (n) => tx(`船底蹭了一下，修补花了 ${n} 杜卡特`, `A scrape: ${n} ducats to patch it`),
+    bos: (n) => tx(`帆撕了口子，修补花了 ${n} 杜卡特`, `A torn sail: ${n} ducats to mend it`),
+    gun: (n) => tx(`给了 ${n} 杜卡特买路钱`, `Paid the pirates ${n} ducats to leave`),
+    scr: (n) => tx(`罚了 ${n} 杜卡特`, `Fined ${n} ducats`),
+    doc: (n) => tx(`药费 ${n} 杜卡特`, `Medicine: ${n} ducats`),
+    draft: (n) => tx(`雇小船帮忙，花了 ${n} 杜卡特`, `Hired small boats for ${n} ducats`),
+  };
+  // tx() evaluates both languages, so every change to the game happens before the text is built.
+  const punish = (kind: Kind | 'draft', tier: number, post?: CrewId): string[] => {
+    const p = PENALTIES[kind][tier];
+    const parts: string[] = [];
+    if (p.damage) {
+      const n = Math.min(p.damage, MAX_DAMAGE - g.damage);
+      g.damage += n;
+      parts.push(n ? tx(`船破损 ${n} 处`, `Ship damaged: ${n}`) : tx('船已经破得不能再破', 'The ship can’t get any more broken'));
+    }
+    if (p.sick) {
+      const sick = names(strike(p.sick)) || tx('没有别的人', 'No one else');
+      parts.push(kind === 'doc' ? tx(`${sick}生病`, `${sick} fell sick`) : tx(`${sick}晕船`, `${sick} seasick`));
+    }
+    if (p.fee) parts.push(FEE_LINE[kind]!(pay(p.fee)));
+    if (p.late) {
+      here.all *= 1 - p.late;
+      const pct = Math.round(p.late * 100);
+      parts.push(tx(`晚到了，下一站卖价 −${pct}%`, `Late: sale prices −${pct}% at the next stop`));
+    }
+    if (p.lose) parts.push(lose(p.lose));
+    if (p.hurt && post) {
+      down.add(post);
+      parts.push(tx(`${CREW[post].name}受伤`, `${CREW[post].name} was hurt`));
+    }
+    return parts;
   };
 
   const forecast = voyageCards(g0, to);
@@ -757,43 +797,15 @@ export function sail(g0: Game): Voyage {
       return push({ ...base, ...score, tone: 'ok', outcome: tx(`挡住了。${line}`, `Blocked. ${line}`) });
     }
     rec.hit += 1;
-    const big = need - t >= 5;
-    const parts: string[] = [];
-    if (f.kind === 'nav') {
-      const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
-      g.damage += n;
-      parts.push(n ? tx(`船破损 ${n} 处`, `Ship damaged: ${n}`) : tx('船已经破得不能再破', 'The ship can’t get any more broken'));
-      parts.push(lose(big ? 2 : 1));
-    } else if (f.kind === 'bos') {
-      const sick = names(strike(big ? 3 : 2));
-      parts.push(tx(`${sick || '没有别的人'}晕船`, `${sick || 'No one else'} seasick`));
-      parts.push(lose(big ? 2 : 1));
-    } else if (f.kind === 'gun') {
-      parts.push(lose(big ? 3 : 2));
-      if (big && post) {
-        down.add(post);
-        parts.push(tx(`${CREW[post].name}受伤`, `${CREW[post].name} was hurt`));
-      }
-    } else if (f.kind === 'scr') {
-      const fine = pay(big ? 240 : 120);
-      parts.push(tx(`罚了 ${fine} 杜卡特`, `Fined ${fine} ducats`));
-    } else if (f.kind === 'doc') {
-      const sick = names(strike(big ? 3 : 2));
-      const cost = pay(big ? 160 : 80);
-      parts.push(tx(`${sick || '没有别的人'}生病`, `${sick || 'No one else'} fell sick`));
-      parts.push(tx(`药费 ${cost} 杜卡特`, `Medicine: ${cost} ducats`));
-    } else {
-      here.all *= 0.85;
-      parts.push(tx('晚到了，下一站卖价 −15%', 'Late: sale prices −15% at the next stop'));
-      if (big) parts.push(lose(1));
-    }
+    const tier = gapTier(need - t);
+    const parts = punish(f.kind, tier, post);
     const good = GOOD_IDS.find((k) => CARGO_RISKS[k]?.id === card.id);
     if (good && g.cargo[good]) {
       parts.push(tx(`${g.cargo[good]} 份${GOODS[good].name}全没了`, `All ${g.cargo[good]} ${GOODS[good].name} lost`));
       rec.lost += g.cargo[good]!;
       delete g.cargo[good];
     }
-    push({ ...base, ...score, tone: 'bad', outcome: tx(`差 ${need - t}。${parts.join('，')}`, `${need - t} short. ${parts.join(', ')}`) });
+    push({ ...base, ...score, tone: 'bad', tier, outcome: tx(`差 ${need - t}，${GAP_NAME[tier]}。${parts.join('，')}`, `${need - t} short: ${GAP_NAME[tier].toLowerCase()}. ${parts.join(', ')}`) });
   });
   if (luckAt === forecast.length) runLuck();
   if (!pair && g.trip >= 3 && ill.size && !g.donePairs.includes('herbs')) runPair('herbs');
@@ -811,14 +823,9 @@ export function sail(g0: Game): Voyage {
     } else {
       rec.hit += 1;
       const short = need - draft.total;
-      const big = short >= 5;
-      const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
-      g.damage += n;
-      // Both languages of a line are evaluated, so nothing inside tx() may change the game.
-      const fee = pay(DEEP_FEE);
-      const parts = [n ? tx(`船底蹭坏 ${n} 处`, `Hull scraped: ${n} damage`) : tx('船底又蹭了一回', 'The hull was scraped again'), tx(`雇小船帮忙，花了 ${fee} 杜卡特`, `Hired small boats for ${fee} ducats`)];
-      if (big) parts.push(lose(2));
-      push({ ...base, tone: 'bad', outcome: tx(`差 ${short}。${parts.join('，')}`, `${short} short. ${parts.join(', ')}`) });
+      const tier = gapTier(short);
+      const parts = punish('draft', tier);
+      push({ ...base, tone: 'bad', tier, outcome: tx(`差 ${short}，${GAP_NAME[tier]}。${parts.join('，')}`, `${short} short: ${GAP_NAME[tier].toLowerCase()}. ${parts.join(', ')}`) });
     }
   }
 

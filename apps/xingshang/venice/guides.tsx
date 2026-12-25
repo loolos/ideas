@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import type { Guide } from '../guides';
-import { CALM_EASE, DEEP_LOAD, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES } from './data';
+import { CALM_EASE, DEEP_LOAD, GAP_NAME, GAP_STEP, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES } from './data';
 
 /*
  * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
@@ -129,14 +129,31 @@ export const SEA_GUIDE: Guide = {
         <b>逐张翻开</b>：预报里的事会一件件发生。稳过的一定挡得住，过不了的一定挡不住，中间三档看运气。
       </>, <><b>One by one</b>: the events in the forecast happen in turn. Safe ones are always blocked, “Will fail” never, and the three in between depend on luck.</>)}</li>
       <li>{tx(<>
-        <b>没挡住</b>：不同的风险后果不同，可能丢货、罚钱、船破损，或者有人病倒。
-      </>, <><b>Not blocked</b>: each risk costs something different: cargo, a fine, damage, or someone falling sick.</>)}</li>
+        <b>没挡住</b>：差得越多，损失越重。不同的风险后果不同，可能丢货、罚钱、船破损，或者有人病倒。
+      </>, <><b>Not blocked</b>: the further short, the worse. Each risk costs something different: cargo, a fine, damage, or someone falling sick.</>)}</li>
       <li>{tx(<>
         <b>船上的事</b>：船员之间也会发生故事，和谁在哪个岗位有关。
       </>, <><b>Aboard</b>: things happen between crew members too, depending on who is at which post.</>)}</li>
       <li>{tx(<>
         <b>自动前进</b>：打开后，牌会自己往下翻。错过的可以点「日志」回看。
       </>, <><b>Auto</b>: when on, cards turn by themselves. If you miss one, tap “Log”.</>)}</li>
+    </>
+  ),
+};
+
+/** Tutorial at the first trouble that gets through. */
+export const MISS_GUIDE: Guide = {
+  id: 'v-miss',
+  title: tx('没挡住会怎样', 'When one gets through'),
+  body: tx('差得越多，损失越重。每 2 点一档，从轻微到惨重共五档。', 'The further short you fall, the more it costs. Every 2 points is one step, five steps in all.'),
+  more: (
+    <>
+      {GAP_NAME.map((name, i) => (
+        <li key={name}>
+          <b>{name}</b>{tx('：差 ', ': ')}{i === GAP_NAME.length - 1 ? tx(`${i * GAP_STEP + 1} 点以上`, `${i * GAP_STEP + 1} or more short`) : tx(`${i * GAP_STEP + 1} 到 ${(i + 1) * GAP_STEP} 点`, `${i * GAP_STEP + 1} to ${(i + 1) * GAP_STEP} short`)}
+        </li>
+      ))}
+      <li>{tx('海关罚钱，海盗抢货，暗礁伤船，风暴让人晕船，疫病让人病倒，无风漏水会晚到。', 'Customs fine you, pirates take cargo, reefs damage the ship, storms make people seasick, plague lays them low, calms and leaks make you late.')}</li>
     </>
   ),
 };
