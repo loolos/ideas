@@ -326,13 +326,27 @@ body {
 }
 
 /* The taste stands right of the hourglass. */
-.tp-wants {
+/* What a guest wants and, right beside it, what they cannot stand. */
+.tp-tastes {
   position: absolute;
   left: 13px;
   top: -4px;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tp-wants {
+  flex: none;
   width: 40%;
   aspect-ratio: 1;
-  z-index: 1;
+}
+
+.tp-wants:empty {
+  display: none;
 }
 
 /* A shopping list: one bubble per taste, and each bubble pops once it is eaten. */
@@ -430,7 +444,7 @@ body {
   fill: #a8321f;
 }
 
-/* What a picky guest cannot stand, bottom left; the forks make room for it. */
+/* What a picky guest cannot stand, crossed out. */
 .tp-hate {
   position: relative;
   display: block;
@@ -443,21 +457,15 @@ body {
   height: 100%;
 }
 
-.tp-guest > .tp-hate {
-  position: absolute;
-  left: -4px;
-  bottom: -3px;
+.tp-tastes > .tp-hate {
+  flex: none;
   z-index: 1;
-  width: 38%;
+  width: 34%;
   aspect-ratio: 1;
 }
 
-.tp-guest--picky .tp-need {
-  left: auto;
-  right: -2px;
-  translate: none;
-  gap: 0;
-  max-width: 66%;
+.tp-tastes > .tp-wants:not(:empty) + .tp-hate {
+  margin-left: -3px;
 }
 
 .tp-pay,
@@ -1699,6 +1707,16 @@ body {
 
 .tp-last--below {
   top: 17px;
+}
+
+/* The tastes of a picky guest take the whole top row, so money goes below them. */
+.tp-guest--picky > .tp-pay,
+.tp-guest--picky > .tp-last {
+  top: 31%;
+}
+
+.tp-guest--picky > .tp-last--below {
+  top: calc(31% + 19px);
 }
 
 .tp-treat__loss {

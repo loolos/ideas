@@ -444,12 +444,15 @@ export function App() {
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
         <GuestArt look={guest.look} mood={mood} />
-        <span className={guest.list ? 'tp-wants tp-wants--list' : 'tp-wants'}>
-          {guest.wants.map((t) => (
-            <span key={t} className={!ticked.includes(t) ? undefined : playing ? 'tp-want--gone' : 'tp-want--soon'}>
-              <TasteIcon taste={t} />
-            </span>
-          ))}
+        <span className="tp-tastes">
+          <span className={guest.list ? 'tp-wants tp-wants--list' : 'tp-wants'}>
+            {guest.wants.map((t) => (
+              <span key={t} className={!ticked.includes(t) ? undefined : playing ? 'tp-want--gone' : 'tp-want--soon'}>
+                <TasteIcon taste={t} />
+              </span>
+            ))}
+          </span>
+          {guest.hates && <HateIcon taste={guest.hates} />}
         </span>
         <span className="tp-need">
           {Array.from({ length: guest.need }, (_, i) => (
@@ -457,7 +460,6 @@ export function App() {
           ))}
         </span>
         {!game.over && <HourglassIcon rounds={guest.patience} last={last} />}
-        {guest.hates && <HateIcon taste={guest.hates} />}
         {!playing && loss > 0 && <span className={pay ? 'tp-last tp-last--below' : 'tp-last'}>−€{loss}</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
         {hearts > 0 && (
