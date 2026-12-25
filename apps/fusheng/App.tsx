@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
@@ -76,12 +77,12 @@ export default function App() {
           <p className="fs-text">{life.intro}</p>
           <div className="fs-actions">
             {resumable && (
-              <button type="button" className="fs-btn fs-btn--primary" onClick={() => open({ kind: 'play', id: life.id })}>
+              <button type="button" className="fs-btn fs-btn--primary" onClick={() => open({ kind: 'play', id: life.id })}>{tx(<>
                 接着过（第 {run.reading ? run.choices.length : run.choices.length + 1} 问）
-              </button>
+              </>, <>Continue (question {run.reading ? run.choices.length : run.choices.length + 1})</>)}</button>
             )}
             <button type="button" className={`fs-btn${resumable ? '' : ' fs-btn--primary'}`} onClick={() => start(life)}>
-              {resumable ? '从头再来' : '开始这一生'}
+              {resumable ? tx('从头再来', 'Start over') : tx('开始这一生', 'Begin this life')}
             </button>
           </div>
           <Endings life={life} seen={seen} />
@@ -92,9 +93,9 @@ export default function App() {
   }
 
   return (
-    <AppShell title="浮生十问">
+    <AppShell title={tx("浮生十问", 'Ten Choices, One Life')}>
       <div className="fs-page">
-        <p className="fs-lead">十道题，过完一个人的一生。</p>
+        <p className="fs-lead">{tx('十道题，过完一个人的一生。', 'Ten questions, and a whole life goes by.')}</p>
         <ul className="fs-lives">
           {LIVES.map((l) => (
             <li key={l.id}>
@@ -104,9 +105,9 @@ export default function App() {
                 <span className="fs-life__role">{l.role}</span>
                 <span className="fs-life__meta">
                   <span>{l.era}</span>
-                  <span>
+                  <span>{tx(<>
                     结局 {l.endings.filter((e) => seen.includes(`${l.id}:${e.id}`)).length} / {l.endings.length}
-                  </span>
+                  </>, <>Endings {l.endings.filter((e) => seen.includes(`${l.id}:${e.id}`)).length} / {l.endings.length}</>)}</span>
                 </span>
               </button>
             </li>
@@ -119,7 +120,7 @@ export default function App() {
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="fs-back" onClick={onClick} aria-label="返回上一页">
+    <button type="button" className="fs-back" onClick={onClick} aria-label={tx("返回上一页", 'Back')}>
       ←
     </button>
   );
@@ -128,12 +129,12 @@ function BackButton({ onClick }: { onClick: () => void }) {
 /** The endings of one person: found ones open to be reread, the others give a hint once two are found. */
 function Endings({ life, seen }: { life: Life; seen: string[] }) {
   const got = life.endings.filter((e) => seen.includes(`${life.id}:${e.id}`));
-  if (got.length === 0) return <p className="fs-note">这一生有 {life.endings.length} 种结局。</p>;
+  if (got.length === 0) return <p className="fs-note">{tx(<>这一生有 {life.endings.length} 种结局。</>, <>This life has {life.endings.length} endings.</>)}</p>;
   return (
     <section>
-      <h2 className="fs-subhead">
+      <h2 className="fs-subhead">{tx(<>
         结局 {got.length} / {life.endings.length}
-      </h2>
+      </>, <>Endings {got.length} / {life.endings.length}</>)}</h2>
       <ul className="fs-endings">
         {life.endings.map((e) =>
           got.includes(e) ? (
@@ -146,7 +147,7 @@ function Endings({ life, seen }: { life: Life; seen: string[] }) {
             </li>
           ) : (
             <li key={e.id} className="is-unseen">
-              {got.length >= 2 ? `未见。提示：${e.hint}` : '未见'}
+              {got.length >= 2 ? tx(`未见。提示：${e.hint}`, `Not seen yet. Hint: ${e.hint}`) : tx('未见', 'Not seen yet')}
             </li>
           ),
         )}
