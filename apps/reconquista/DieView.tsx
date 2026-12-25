@@ -21,6 +21,7 @@ function Face({ face }: { face: number }) {
 }
 
 interface Props {
+  id: number;
   face: number;
   selected?: boolean;
   dragging?: boolean;
@@ -30,10 +31,11 @@ interface Props {
   onClick: () => void;
 }
 
-export function DieButton({ face, selected, dragging, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
+      data-die={id}
       className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
       aria-label={tx(`骰子 ${face}`, `Die ${face}`)}

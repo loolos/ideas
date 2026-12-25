@@ -2,24 +2,29 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { tx } from '../../shared/i18n';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import '../../shared/ui/ui.css';
-import { BACKGROUND, CITIES, FRONT_IDS, type City, type FrontId } from './campaign';
+import { BACKGROUND, CITIES, type City, type FrontId, type StageId } from './campaign';
 import { DieButton, FoeDie, GhostDie } from './DieView';
 import {
-  MAX_DICE,
+  FRONT_ROOM,
   MONTHS,
   REWARD_GOLD,
   STARS,
   buy,
   canBuy,
+  canPlace,
   citiesTaken,
   endMonth,
+  frontIds,
   inSiege,
   inSlot,
+  isFull,
   mine,
   newGame,
   outcome,
   place,
   price,
+  room,
+  supplies,
   target,
   theirs,
   type Die,
@@ -33,7 +38,7 @@ import { MapView } from './MapView';
 import './reconquista.css';
 
 const storage = createStorage('reconquista');
-const firstGame = newGame();
+const firstGame = newGame('landing');
 
 type DropId = SlotId | 'tray';
 
@@ -45,8 +50,8 @@ interface Drag {
 }
 
 export function App() {
-  const [game, setGame] = usePersistentState<Game>(storage, 'game-v2', firstGame);
-  const [seen, setSeen] = usePersistentState<string[]>(storage, 'hints-v2', []);
+  const [game, setGame] = usePersistentState<Game>(storage, 'game-v3', firstGame);
+  const [seen, setSeen] = usePersistentState<string[]>(storage, 'hints-v3', []);
   const [sel, setSel] = useState<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [report, setReport] = useState<Report | null>(null);
@@ -59,10 +64,20 @@ export function App() {
 
   const tray = inSlot(game, null);
   const hint = HINTS.find((h) => !seen.includes(h.id) && h.when(game));
+  const fronts = frontIds(game);
+  const lesson = game.stage === 'landing';
+  const total = CITIES[game.stage].length;
   const income = mine(game, 'economy');
+  const cost = supplies(game);
 
-  const put = (id: number, slot: SlotId | null) => {
-    setGame(place(game, id, slot));
+  /** A hint has done its job once the player has done what it says. */
+  const change = (next: Game) => {
+    if (hint && !hint.when(next)) setSeen([...seen, hint.id]);
+    setGame(next);
+  };
+
+  const put = (id: number, slot: SlotId | null, onto?: number) => {
+    change(place(game, id, slot, onto));
     setSel(null);
   };
 
@@ -77,7 +92,7 @@ export function App() {
       else setSel(null);
     } else if (sel !== null && die.slot && game.dice.find((d) => d.id === sel)?.slot !== die.slot) {
       // The other die lies where the selected one should go.
-      put(sel, die.slot);
+      put(sel, die.slot, die.id);
     } else setSel(die.id);
   };
 
@@ -107,8 +122,9 @@ export function App() {
     const up = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       const over = live ? dropAt(ev.clientX, ev.clientY) : null;
+      const onto = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-die]')?.dataset.die;
       stop();
-      if (over) put(die.id, over === 'tray' ? null : over);
+      if (over) put(die.id, over === 'tray' ? null : over, onto === undefined ? undefined : Number(onto));
     };
     stopDrag.current?.();
     stopDrag.current = stop;
@@ -121,7 +137,8 @@ export function App() {
     inSlot(game, slot).map((die, i) => (
       <DieButton
         // A new key every month starts the roll animation again.
-        key={`${die.id}-${game.month}`}
+        key={`${game.stage}-${die.id}-${game.month}`}
+        id={die.id}
         face={die.face}
         order={i}
         selected={sel === die.id}
@@ -130,6 +147,16 @@ export function App() {
         onClick={() => tapDie(die)}
       />
     ));
+
+  /** The dice on a place and an empty square for each one that still fits. */
+  const squares = (slot: SlotId) => (
+    <>
+      {dice(slot)}
+      {Array.from({ length: room(game, slot) - inSlot(game, slot).length }, (_, i) => (
+        <button key={`empty-${i}`} type="button" className="rq-square" disabled={sel === null} aria-label={tx('放这里', 'Put here')} />
+      ))}
+    </>
+  );
 
   const end = () => {
     const next = endMonth(game);
@@ -140,8 +167,9 @@ export function App() {
     setGame(next.game);
   };
 
-  const restart = () => {
-    setGame(newGame());
+  const start = (stage: StageId) => {
+    if (stage === 'landing') setSeen([]);
+    setGame(newGame(stage));
     setReport(null);
     setSel(null);
     setHelp(false);
@@ -149,7 +177,7 @@ export function App() {
 
   const dragDie = drag && game.dice.find((d) => d.id === drag.id);
   const city = fallen[0];
-  const closed = FRONT_IDS.map((id) => (target(game, id) ? 'minmax(0, 1fr)' : '58px')).join(' ');
+  const closed = fronts.map((id) => (target(game, id) ? 'minmax(0, 1fr)' : '58px')).join(' ');
 
   return (
     <div className="rq-app">
@@ -159,14 +187,27 @@ export function App() {
             <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
         </a>
-        <span>
-          <b>{tx(`第 ${game.month} 月`, `Month ${game.month}`)}</b>/{MONTHS}
-        </span>
-        <span className="rq-bar__goal">
-          {tx('拿下 ', 'Taken ')}
-          <b>{citiesTaken(game)}</b>/{CITIES.length}
-          {tx(' 城', '')}
-        </span>
+        {lesson ? (
+          <>
+            <b>{tx('渡海', 'The crossing')}</b>
+            <span className="rq-bar__goal">
+              <button type="button" className="rq-skip" onClick={() => start('conquest')}>
+                {tx('跳过教学', 'Skip')}
+              </button>
+            </span>
+          </>
+        ) : (
+          <>
+            <span>
+              <b>{tx(`第 ${game.month} 月`, `Month ${game.month}`)}</b>/{MONTHS}
+            </span>
+            <span className="rq-bar__goal">
+              {tx('拿下 ', 'Taken ')}
+              <b>{citiesTaken(game)}</b>/{total}
+              {tx(' 城', '')}
+            </span>
+          </>
+        )}
         <span className="rq-coins">
           <Coin /> {game.gold}
         </span>
@@ -185,10 +226,10 @@ export function App() {
         </p>
       )}
 
-      <div className="rq-fronts" style={{ gridTemplateColumns: closed }}>
-        {FRONT_IDS.map((id) => (
+      <div className={`rq-fronts${lesson ? ' rq-fronts--one' : ''}`} style={{ gridTemplateColumns: closed }}>
+        {fronts.map((id) => (
           <Front key={id} game={game} id={id} over={drag?.over === id} armed={sel !== null} onPut={() => sel !== null && put(sel, id)}>
-            {dice(id)}
+            {squares(id)}
           </Front>
         ))}
       </div>
@@ -196,22 +237,19 @@ export function App() {
       <div className="rq-econ">
         <div
           data-slot="economy"
-          className={`rq-purse${drag?.over === 'economy' ? ' rq-over' : ''}${sel !== null ? ' rq-armed' : ''}`}
+          className={`rq-purse${room(game, 'economy') > 1 ? ' rq-purse--two' : ''}${drag?.over === 'economy' ? ' rq-over' : ''}${sel !== null ? ' rq-armed' : ''}`}
           onClick={() => sel !== null && put(sel, 'economy')}
         >
           <Coin />
-          <span>{tx('经济', 'Treasury')}</span>
-          {dice('economy')}
-          {income > 0 ? (
-            <b>+{income}</b>
-          ) : (
-            <button type="button" className="rq-purse__put" disabled={sel === null}>
-              {tx('放 1 颗', '1 die')}
-            </button>
-          )}
+          <span className="rq-purse__name">{tx('经济', 'Treasury')}</span>
+          {squares('economy')}
+          <span className="rq-purse__sum">
+            {income > 0 && <b>+{income}</b>}
+            {cost > 0 && <b className="rq-purse__cost" role="img" aria-label={tx(`攻城补给 −${cost}`, `Siege supplies −${cost}`)}>−{cost}</b>}
+          </span>
         </div>
-        <button type="button" className="rq-btn" disabled={!canBuy(game)} onClick={() => setGame(buy(game))}>
-          {game.dice.length >= MAX_DICE ? (
+        <button type="button" className="rq-btn" disabled={!canBuy(game)} onClick={() => change(buy(game))}>
+          {isFull(game) ? (
             tx('骰子已满', 'Dice full')
           ) : (
             <>
@@ -229,7 +267,7 @@ export function App() {
       </div>
 
       <footer className="rq-foot">
-        <button type="button" className={`rq-btn rq-btn--main${tray.length === 0 ? ' rq-btn--ready' : ''}`} onClick={end}>
+        <button type="button" className={`rq-btn rq-btn--main${!canPlace(game) ? ' rq-btn--ready' : ''}`} onClick={end}>
           {tx('结束本月', 'End month')}
         </button>
       </footer>
@@ -238,9 +276,9 @@ export function App() {
 
       {city && (
         <Sheet onClose={() => setFallen(fallen.slice(1))}>
-          <h2>{tx(`拿下${city.name}`, `${city.name} is yours`)}</h2>
+          <h2>{city.reward === 'army' ? tx('登陆成功', 'Ashore!') : tx(`拿下${city.name}`, `${city.name} is yours`)}</h2>
           <p className="rq-prize">
-            {city.reward === 'die' ? tx('+1 颗骰子', '+1 die') : (
+            {city.reward === 'army' ? tx('后援上岸，重新整编：5 颗骰子，4 金。', 'More men land and the army regroups: 5 dice, 4 coins.') : city.reward === 'die' ? tx('+1 颗骰子', '+1 die') : city.reward === 'purse' ? tx('+1 个经济格', '+1 treasury square') : (
               <>
                 +{REWARD_GOLD} <Coin />
               </>
@@ -266,10 +304,10 @@ export function App() {
               <Stars month={game.month} /> {tx(`${game.month} 个月`, `${game.month} months`)}
             </p>
           ) : (
-            <p>{tx(`拿下 ${citiesTaken(game)}/${CITIES.length} 城。早点买骰子会快很多。`, `${citiesTaken(game)}/${CITIES.length} cities. Dice bought early make it much faster.`)}</p>
+            <p>{tx(`拿下 ${citiesTaken(game)}/${total} 城。早点买骰子会快很多。`, `${citiesTaken(game)}/${total} cities. Dice bought early make it much faster.`)}</p>
           )}
           <History />
-          <button type="button" className="rq-btn rq-btn--main" onClick={restart}>
+          <button type="button" className="rq-btn rq-btn--main" onClick={() => start('conquest')}>
             {tx('再来一局', 'Play again')}
           </button>
         </Sheet>
@@ -279,14 +317,22 @@ export function App() {
         <Sheet onClose={() => setHelp(false)}>
           <h2>{tx('玩法', 'How to play')}</h2>
           <ul>
+            <li>{tx('双方每条战线最多 2 颗。经济放 1 颗，拿下塞维利亚后 2 颗。', 'Each side fits 2 dice on a front. The treasury takes 1 die, or 2 once Seville is yours.')}</li>
+            <li>{tx('城名旁的图标是破城奖励：骰子、金币或经济格。', 'The icon beside a city is its prize: a die, coins or a treasury square.')}</li>
             <li>{tx('点数更大：推进 1 步。更小：后退 1 步。', 'More points: 1 step forward. Fewer: 1 step back.')}</li>
             <li>{tx('到了城下，多出的点数攒成攻城点，攒满破城。', 'Before a city, the surplus adds up until it falls.')}</li>
-            <li>{tx('经济每月放 1 颗，几点得几金，用来买骰子。', 'The treasury takes 1 die a month and pays its number. Buy dice with it.')}</li>
+            <li>{tx('每处攻城每月花 1 金补给。没钱就不能攻城，进度清零。', 'Each siege costs 1 coin a month. Unpaid, it stops and its progress is lost.')}</li>
+            <li>{tx('经济骰几点得几金，用来买骰子。', 'The treasury pays the number on its die. Buy dice with it.')}</li>
           </ul>
           <History />
-          <button type="button" className="rq-btn" onClick={restart}>
-            {tx('重新开始', 'Start over')}
+          <button type="button" className="rq-btn" onClick={() => start('conquest')}>
+            {lesson ? tx('跳过教学', 'Skip the lesson') : tx('重新开始', 'Start over')}
           </button>
+          {!lesson && (
+            <button type="button" className="rq-btn" onClick={() => start('landing')}>
+              {tx('重玩教学', 'Play the lesson again')}
+            </button>
+          )}
           <button type="button" className="rq-btn rq-btn--main" onClick={() => setHelp(false)}>
             {tx('关闭', 'Close')}
           </button>
@@ -302,7 +348,7 @@ function History() {
     <details>
       <summary>{tx('历史', 'History')}</summary>
       <p>{BACKGROUND}</p>
-      {CITIES.map((c) => (
+      {[...CITIES.landing, ...CITIES.conquest].map((c) => (
         <details key={c.id}>
           <summary>
             {c.name} <small>{c.year}</small>
@@ -333,6 +379,18 @@ function Coin() {
   );
 }
 
+/** What a city gives, small, beside its name: it helps to choose a front. */
+function Prize({ reward }: { reward: City['reward'] }) {
+  if (reward === 'army') return null;
+  const label = { die: tx('奖励：1 颗骰子', 'Gives 1 die'), gold: tx(`奖励：${REWARD_GOLD} 金币`, `Gives ${REWARD_GOLD} coins`), purse: tx('奖励：1 个经济格', 'Gives 1 treasury square') }[reward];
+  return (
+    <svg className={`rq-gift rq-gift--${reward}`} viewBox="0 0 16 16" role="img" aria-label={label}>
+      {reward !== 'gold' && <rect x="1.5" y="1.5" width="13" height="13" rx="3" />}
+      {reward === 'die' ? <path d="M5 5h.01M11 5h.01M8 8h.01M5 11h.01M11 11h.01" /> : <circle cx="8" cy="8" r={reward === 'gold' ? 6.5 : 3.5} />}
+    </svg>
+  );
+}
+
 function Castle() {
   return (
     <svg viewBox="-7 -6 14 12" aria-hidden="true">
@@ -349,6 +407,8 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
       return { text: tx('后退', 'Retreat'), tone: 'bad' };
     case 'siege':
       return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
+    case 'unpaid':
+      return { text: tx('缺乏后勤\n进度清零', 'No supplies:\nsiege lost'), tone: 'bad' };
     default:
       return { text: tx('不动', 'Hold'), tone: 'flat' };
   }
@@ -387,7 +447,10 @@ function Front({ game, id, over, armed, onPut, children }: FrontProps) {
       className={`rq-front${siege ? ' rq-front--siege' : ''}${over ? ' rq-over' : ''}${armed ? ' rq-armed' : ''}`}
       onClick={armed ? onPut : undefined}
     >
-      <h3>{city.name}</h3>
+      <h3>
+        {city.name}
+        <Prize reward={city.reward} />
+      </h3>
       {siege ? (
         <div className="rq-gauge" role="img" aria-label={tx(`攻城点 ${f.siege}，共需 ${city.need}`, `Siege points ${f.siege} of ${city.need}`)}>
           {o.type === 'siege' && <u style={{ width: share(f.siege + o.points) }} />}
@@ -408,6 +471,9 @@ function Front({ game, id, over, armed, onPut, children }: FrontProps) {
         {game.enemy[id].map((face, i) => (
           <FoeDie key={`${game.month}-${i}`} face={face} />
         ))}
+        {Array.from({ length: FRONT_ROOM - game.enemy[id].length }, (_, i) => (
+          <span key={`empty-${i}`} className="rq-foe rq-foe--empty" />
+        ))}
         {siege && (
           <span className="rq-wall" role="img" aria-label={tx(`城墙 +${city.wall}`, `Wall +${city.wall}`)}>
             <Castle />+{city.wall}
@@ -420,13 +486,7 @@ function Front({ game, id, over, armed, onPut, children }: FrontProps) {
         <b className="foe">{foe}</b>
       </div>
       <div className="rq-front__dice">{children}</div>
-      {armed ? (
-        <button type="button" className="rq-put">
-          {tx('放这里', 'Put here')}
-        </button>
-      ) : (
-        <div className={`rq-out rq-out--${out.tone}`}>{out.text}</div>
-      )}
+      <div className={`rq-out rq-out--${out.tone}`}>{out.text}</div>
     </section>
   );
 }
