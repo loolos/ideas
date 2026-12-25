@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import '../../shared/ui/ui.css';
@@ -44,10 +44,21 @@ type DropId = SlotId | 'tray';
 
 interface Drag {
   id: number;
+  /** Where the die was picked up; from there on the ghost is moved without a render. */
   x: number;
   y: number;
   over: DropId | null;
 }
+
+/** A finger hides what is under it, so the die floats this far above it. */
+const LIFT = 34;
+
+type Spot = { x: number; y: number };
+const diceOnScreen = () => [...document.querySelectorAll<HTMLElement>('.rq-app [data-die]')];
+const middle = (el: HTMLElement): Spot => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
 
 export function App() {
   const [game, setGame] = usePersistentState<Game>(storage, 'game-v3', firstGame);
@@ -60,6 +71,27 @@ export function App() {
   /** A drag ends with a click on the same die; that click must not select it. */
   const dragged = useRef(false);
   const stopDrag = useRef<(() => void) | null>(null);
+  const ghost = useRef<HTMLDivElement>(null);
+  /** The dice that roll in: all of them in a new month, one when it is bought, none when dice are moved. */
+  const [rolling, setRolling] = useState<'all' | number | null>('all');
+  /** Where the dice were before a move. They slide from there to their new places. */
+  const slideFrom = useRef<Map<string, Spot> | null>(null);
+  const remember = (id?: number, at?: Spot) => {
+    slideFrom.current = new Map(diceOnScreen().map((el) => [el.dataset.die!, middle(el)]));
+    if (id !== undefined && at) slideFrom.current.set(String(id), at);
+    setRolling(null);
+  };
+  useLayoutEffect(() => {
+    const from = slideFrom.current;
+    slideFrom.current = null;
+    if (!from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const el of diceOnScreen()) {
+      const a = from.get(el.dataset.die!);
+      const b = middle(el);
+      if (!a || Math.hypot(a.x - b.x, a.y - b.y) < 2) continue;
+      el.animate([{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px)`, zIndex: 3 }, { transform: 'none', zIndex: 3 }], { duration: 170, easing: 'ease-out' });
+    }
+  });
   useEffect(() => () => stopDrag.current?.(), []);
 
   const tray = inSlot(game, null);
@@ -76,7 +108,8 @@ export function App() {
     setGame(next);
   };
 
-  const put = (id: number, slot: SlotId | null, onto?: number) => {
+  const put = (id: number, slot: SlotId | null, onto?: number, at?: Spot) => {
+    remember(id, at);
     change(place(game, id, slot, onto));
     setSel(null);
   };
@@ -100,15 +133,23 @@ export function App() {
     if (e.button !== 0) return;
     dragged.current = false;
     const { clientX: x0, clientY: y0, pointerId } = e;
+    const from = middle(e.currentTarget);
+    const lift = e.pointerType === 'mouse' ? 0 : LIFT;
     let live = false;
-    const dropAt = (x: number, y: number) =>
+    const spot = (ev: globalThis.PointerEvent): Spot => ({ x: ev.clientX, y: ev.clientY - lift });
+    let over: DropId | null = null;
+    const dropAt = ({ x, y }: Spot) =>
       (document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-slot]')?.dataset.slot ?? null) as DropId | null;
     const move = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       if (!live && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+      const at = spot(ev);
+      const now = dropAt(at);
+      if (!live || now !== over) setDrag({ id: die.id, ...from, over: now });
       live = true;
+      over = now;
       dragged.current = true;
-      setDrag({ id: die.id, x: ev.clientX, y: ev.clientY, over: dropAt(ev.clientX, ev.clientY) });
+      if (ghost.current) ghost.current.style.transform = `translate(${at.x}px,${at.y}px)`;
     };
     const stop = () => {
       window.removeEventListener('pointermove', move);
@@ -121,10 +162,13 @@ export function App() {
     };
     const up = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
-      const over = live ? dropAt(ev.clientX, ev.clientY) : null;
-      const onto = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-die]')?.dataset.die;
+      if (!live) return stop();
+      const at = spot(ev);
+      const place = dropAt(at);
+      const onto = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[data-die]')?.dataset.die;
       stop();
-      if (over) put(die.id, over === 'tray' ? null : over, onto === undefined ? undefined : Number(onto));
+      if (place) put(die.id, place === 'tray' ? null : place, onto === undefined ? undefined : Number(onto), at);
+      else remember(die.id, at);
     };
     stopDrag.current?.();
     stopDrag.current = stop;
@@ -142,6 +186,7 @@ export function App() {
         face={die.face}
         order={i}
         selected={sel === die.id}
+        roll={rolling === 'all' || rolling === die.id}
         dragging={drag?.id === die.id}
         onPointerDown={startDrag(die)}
         onClick={() => tapDie(die)}
@@ -164,12 +209,19 @@ export function App() {
     setReport(next.report);
     setFallen(next.report.taken);
     setSel(null);
+    setRolling('all');
     setGame(next.game);
+  };
+
+  const buyDie = () => {
+    setRolling(game.nextId);
+    change(buy(game));
   };
 
   const start = (stage: StageId) => {
     if (stage === 'landing') setSeen([]);
     setGame(newGame(stage));
+    setRolling('all');
     setReport(null);
     setSel(null);
     setHelp(false);
@@ -248,7 +300,7 @@ export function App() {
             {cost > 0 && <b className="rq-purse__cost" role="img" aria-label={tx(`攻城补给 −${cost}`, `Siege supplies −${cost}`)}>−{cost}</b>}
           </span>
         </div>
-        <button type="button" className="rq-btn" disabled={!canBuy(game)} onClick={() => change(buy(game))}>
+        <button type="button" className="rq-btn" disabled={!canBuy(game)} onClick={buyDie}>
           {isFull(game) ? (
             tx('骰子已满', 'Dice full')
           ) : (
@@ -272,7 +324,7 @@ export function App() {
         </button>
       </footer>
 
-      {dragDie && drag && <GhostDie face={dragDie.face} x={drag.x} y={drag.y} />}
+      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} x={drag.x} y={drag.y} />}
 
       {city && (
         <Sheet onClose={() => setFallen(fallen.slice(1))}>

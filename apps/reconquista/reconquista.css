@@ -497,6 +497,9 @@
   box-shadow: 0 2px 0 #cfc4ad;
   cursor: grab;
   touch-action: none;
+}
+
+.rq-die--roll {
   animation: rq-roll 0.45s ease-out backwards;
 }
 
@@ -514,7 +517,13 @@
 }
 
 .rq-die--drag {
-  opacity: 0.3;
+  border: 2px dashed color-mix(in srgb, var(--ui-muted) 70%, transparent);
+  background: none;
+  box-shadow: none;
+}
+
+.rq-die--drag > svg {
+  visibility: hidden;
 }
 
 @keyframes rq-roll {
@@ -526,14 +535,19 @@
 
 .rq-ghost {
   position: fixed;
-  top: -52px;
+  top: -20px;
   left: -20px;
   z-index: 40;
   pointer-events: none;
 }
 
+/* A short glide lets the die leave its place instead of jumping under the finger. */
+.rq-ghost {
+  transition: transform 60ms linear;
+}
+
 .rq-ghost .rq-die {
-  animation: none;
+  display: block;
   box-shadow: 0 8px 16px rgb(0 0 0 / 0.35);
 }
 

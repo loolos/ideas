@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react';
+import type { PointerEvent, Ref } from 'react';
 import { tx } from '../../shared/i18n';
 
 const PIPS: Record<number, [number, number][]> = {
@@ -25,18 +25,20 @@ interface Props {
   face: number;
   selected?: boolean;
   dragging?: boolean;
+  /** Comes in rolling. */
+  roll: boolean;
   /** Place in the row: the dice stop rolling one after the other. */
   order: number;
   onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
   onClick: () => void;
 }
 
-export function DieButton({ id, face, selected, dragging, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
       aria-label={tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
@@ -51,10 +53,10 @@ export function DieButton({ id, face, selected, dragging, order, onPointerDown, 
   );
 }
 
-/** The die under the finger while dragging. */
-export function GhostDie({ face, x, y }: { face: number; x: number; y: number }) {
+/** The die in the air. It starts at x, y; the drag then moves the element itself, which is smoother than rendering. */
+export function GhostDie({ ref, face, x, y }: { ref: Ref<HTMLDivElement>; face: number; x: number; y: number }) {
   return (
-    <div className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
+    <div ref={ref} className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
       <span className="rq-die">
         <Face face={face} />
       </span>
