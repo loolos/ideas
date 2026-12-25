@@ -2,7 +2,8 @@
    sand and river green for Egypt, bone white and Prussian blue for the Empire, jade for the Deterrence Era,
    mango and leaf green for Macondo, rouge for the mansion, sea blue for the pirates,
    Pompeian red for Rome, concrete grey and post yellow for Berlin,
-   limestone and olive green for the Levant. */
+   limestone and olive green for the Levant,
+   ash and ember for Mordor. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -152,6 +153,18 @@
   --fs-on-accent: #fffaec;
   --fs-fact: #ecdcb4;
   color-scheme: light;
+}
+
+:root[data-theme='mordor'] {
+  --fs-paper: #251f1e;
+  --fs-card: #322a28;
+  --fs-ink: #efe4d2;
+  --fs-soft: #c2ae9c;
+  --fs-line: #5d4b43;
+  --fs-accent: #f0914a;
+  --fs-on-accent: #251f1e;
+  --fs-fact: #3d322d;
+  color-scheme: dark;
 }
 
 body {
