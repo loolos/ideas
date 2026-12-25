@@ -5,9 +5,14 @@
 - **Repository docs** (README, `docs/`, `CLAUDE.md`, code comments, commit messages, PRs):
   English.
 - **Hub UI**: English and Chinese.
-- **Mini app UI**: chosen per app: English, Chinese, or both. Record it in
-  `meta.languages`. When an app supports both, detect from `navigator.language`, allow
-  switching, and use `shared/i18n.ts`.
+- **Mini app UI**: English and Chinese. Record it in `meta.languages`.
+- **The language is switched on the hub** and every app follows it (first visit:
+  `navigator.language`). An app needs no switch of its own.
+- Write both versions side by side with `tx('中文', 'English')` from `shared/i18n.ts`. It
+  works in components and in plain data files, with strings, templates and JSX. Never use
+  a translated text as a key or compare it: use an id.
+- Set `document.title` with `tx` in `main.tsx`. In canvas drawings and narrow buttons keep
+  the English short; it usually takes about twice the width of the Chinese.
 
 ## Phone first (hard rule)
 
@@ -28,7 +33,7 @@ ideas on a phone, so design for about 375px wide first and let the layout grow f
 - Games: controls reachable with a thumb, no keyboard-only input, canvases sized from the
   container width, `touch-action` set so taps do not zoom or scroll by accident.
 - `npm run check:mobile` (also run by CI) opens the hub and every app at 320, 375 and
-  414px, clicks through up to 60 states, and fails on sideways scroll, elements past the
+  414px (320px in both languages, 375px in Chinese, 414px in English), clicks through up to 60 states, and fails on sideways scroll, elements past the
   screen edge, tap targets under 32px, text under 12px, a missing viewport tag or page
   errors. Pages run in parallel (`CONCURRENCY=n` to change; `npm run check:mobile -- <id>`
   checks one page). On a PR, CI checks only the hub and the apps the PR changes

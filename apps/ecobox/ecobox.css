@@ -397,3 +397,8 @@
   font-size: 0.9rem;
   color: var(--ui-muted);
 }
+
+/* English names are wider than the Chinese ones. */
+:lang(en) .eco-kind {
+  flex-basis: 66px;
+}

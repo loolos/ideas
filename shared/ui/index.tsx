@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import { tx } from '../i18n';
 import './ui.css';
 
 const cx = (...names: Array<string | false | undefined>) => names.filter(Boolean).join(' ');
@@ -18,7 +19,7 @@ export function AppShell({ title, actions, hideBack, children }: AppShellProps) 
     <div className="ui-shell">
       <header className="ui-shell__bar">
         {!hideBack && (
-          <a className="ui-shell__back" href={import.meta.env.BASE_URL} aria-label="Close and return to all ideas">
+          <a className="ui-shell__back" href={import.meta.env.BASE_URL} aria-label={tx('关闭，回到所有 app', 'Close and return to all ideas')}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
             </svg>

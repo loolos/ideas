@@ -1937,3 +1937,14 @@ body {
     min-height: 46px;
   }
 }
+
+:lang(en) .tp-dish b {
+  white-space: normal;
+  text-wrap: balance;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+:lang(en) .tp-tray {
+  height: 146px;
+}

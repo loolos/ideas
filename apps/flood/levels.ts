@@ -1,5 +1,6 @@
 // The five maps of 洪水来了. Each level builds a fresh World: terrain, houses,
 // inlets, the day-by-day inflow of each river and, for the coast, the sea level.
+import { tx } from '../../shared/i18n';
 import { D, HOUSE_HP, MAX_GROUND, W, idx, type Cell, type World } from './sim';
 
 export interface Level {
@@ -105,7 +106,7 @@ function valley(): World {
   const g = ground.map((r) => r.map((v) => Math.round(Math.max(0, v))));
   return makeWorld({
     id: 'valley',
-    name: '山谷小村',
+    name: tx('山谷小村', 'Valley Village'),
     ground,
     houses,
     inlets: [row0(rx(0) - 1, rx(0), rx(0) + 1)],
@@ -113,7 +114,7 @@ function valley(): World {
     coins: 12,
     energyGoal: 300,
     water: riverWater(rx, 0.6, g),
-    intro: '上游来水了。修堤、挖渠、筑坝，保住村子。',
+    intro: tx('上游来水了。修堤、挖渠、筑坝，保住村子。', 'Water is coming down the valley. Build levees, channels and dams to save the village.'),
   });
 }
 
@@ -150,7 +151,7 @@ function twinRivers(): World {
   ];
   return makeWorld({
     id: 'twin',
-    name: '双河汇流',
+    name: tx('双河汇流', 'Two Rivers'),
     ground,
     houses,
     inlets: [row0(left(0), left(0) + 1), row0(right(0) - 1, right(0))],
@@ -161,7 +162,7 @@ function twinRivers(): World {
     coins: 14,
     energyGoal: 800,
     water: [...riverWater(left, 0.5, g, 0, 8), ...riverWater(right, 0.5, g, 0, 8), ...riverWater(main, 0.6, g, 9)],
-    intro: '东西两条河在镇上汇合。两边的雨不在同一天来，最后几天会一起涨。',
+    intro: tx('东西两条河在镇上汇合。两边的雨不在同一天来，最后几天会一起涨。', 'An east river and a west river meet in the town. Their rains fall on different days, but at the end both rise together.'),
   });
 }
 
@@ -191,7 +192,7 @@ function basin(): World {
   ];
   return makeWorld({
     id: 'basin',
-    name: '分洪区',
+    name: tx('分洪区', 'Flood Basin'),
     ground,
     houses,
     inlets: [row0(rx(0) - 1, rx(0), rx(0) + 1)],
@@ -199,7 +200,7 @@ function basin(): World {
     coins: 10,
     energyGoal: 0,
     water: riverWater(rx, 0.6, g),
-    intro: '河东边有一大片没人住的洼地。洪峰来时，能不能让它替村子装水？',
+    intro: tx('河东边有一大片没人住的洼地。洪峰来时，能不能让它替村子装水？', 'East of the river lies a wide, empty lowland. Can it hold the flood peak instead of the village?'),
   });
 }
 
@@ -224,7 +225,7 @@ function coast(): World {
   ];
   return makeWorld({
     id: 'coast',
-    name: '海边小城',
+    name: tx('海边小城', 'Seaside Town'),
     ground,
     houses,
     inlets: [row0(rx(0) - 1, rx(0), rx(0) + 1)],
@@ -233,7 +234,7 @@ function coast(): World {
     coins: 16,
     energyGoal: 150,
     water: riverWater(rx, 0.6, g),
-    intro: '河在城边入海。天气预报里的「海潮」高过岸边，海水就会倒灌进城。',
+    intro: tx('河在城边入海。天气预报里的「海潮」高过岸边，海水就会倒灌进城。', 'The river meets the sea beside the town. When the forecast tide is higher than the shore, the sea flows in.'),
   });
 }
 
@@ -264,7 +265,7 @@ function landslide(): World {
   ];
   return makeWorld({
     id: 'landslide',
-    name: '堰塞湖',
+    name: tx('堰塞湖', 'Landslide Lake'),
     ground,
     houses,
     inlets: [row0(rx(0) - 1, rx(0), rx(0) + 1)],
@@ -273,49 +274,49 @@ function landslide(): World {
     energyGoal: 0,
     soft,
     water: [...water, ...riverWater(rx, 0.5, g, 8)],
-    intro: '山崩堵住了峡谷，后面憋成一个湖，每天还在涨。水一漫过土石坝就会越冲越大。',
+    intro: tx('山崩堵住了峡谷，后面憋成一个湖，每天还在涨。水一漫过土石坝就会越冲越大。', 'A landslide has blocked the gorge and the lake behind it rises every day. Once water runs over the rubble, the gap tears wider and wider.'),
   });
 }
 
 export const LEVELS: Level[] = [
   {
     id: 'valley',
-    name: '山谷小村',
-    short: '第一关：一条河，一个峡谷',
-    intro: '上游来水了。修堤、挖渠、筑坝，保住村子。',
-    tip: '峡谷是筑坝的好地方。坝两边要加高到和坝一样高，再开闸发电。',
+    name: tx('山谷小村', 'Valley Village'),
+    short: tx('第一关：一条河，一个峡谷', 'Level 1: one river, one gorge'),
+    intro: tx('上游来水了。修堤、挖渠、筑坝，保住村子。', 'Water is coming down the valley. Build levees, channels and dams to save the village.'),
+    tip: tx('峡谷是筑坝的好地方。坝两边要加高到和坝一样高，再开闸发电。', 'The gorge is a good place for a dam. Raise both sides as high as the dam, then open the gate for power.'),
     build: valley,
   },
   {
     id: 'twin',
-    name: '双河汇流',
-    short: '两条河的洪峰错开到来',
-    intro: '东西两条河在镇上汇合。两边的雨不在同一天来，最后几天会一起涨。',
-    tip: '看两条河各自的预报。先拦住正在涨的那条，把另一条放走；两边各有一处窄口可以筑坝。',
+    name: tx('双河汇流', 'Two Rivers'),
+    short: tx('两条河的洪峰错开到来', 'Two rivers, peaks on different days'),
+    intro: tx('东西两条河在镇上汇合。两边的雨不在同一天来，最后几天会一起涨。', 'An east river and a west river meet in the town. Their rains fall on different days, but at the end both rise together.'),
+    tip: tx('看两条河各自的预报。先拦住正在涨的那条，把另一条放走；两边各有一处窄口可以筑坝。', 'Read each river’s forecast. Hold back the one that is rising and let the other run. Each has a narrow spot for a dam.'),
     build: twinRivers,
   },
   {
     id: 'basin',
-    name: '分洪区',
-    short: '把洪水引进没人的洼地',
-    intro: '河东边有一大片没人住的洼地。洪峰来时，能不能让它替村子装水？',
-    tip: '挖开河和洼地之间的土埂，挖到比平时水面稍高一点：小水照常走河道，洪水自己漫进洼地。',
+    name: tx('分洪区', 'Flood Basin'),
+    short: tx('把洪水引进没人的洼地', 'Lead the flood into the empty lowland'),
+    intro: tx('河东边有一大片没人住的洼地。洪峰来时，能不能让它替村子装水？', 'East of the river lies a wide, empty lowland. Can it hold the flood peak instead of the village?'),
+    tip: tx('挖开河和洼地之间的土埂，挖到比平时水面稍高一点：小水照常走河道，洪水自己漫进洼地。', 'Cut the bank between river and lowland to just above the normal water level: low water stays in the river, floods spill over.'),
     build: basin,
   },
   {
     id: 'coast',
-    name: '海边小城',
-    short: '风暴潮从海上倒灌',
-    intro: '河在城边入海。天气预报里的「海潮」高过岸边，海水就会倒灌进城。',
-    tip: '沿海边加高一道海堤；河口筑坝当挡潮闸，涨潮关闸、退潮开闸。关闸时河水出不去，上游最好也有个水库。',
+    name: tx('海边小城', 'Seaside Town'),
+    short: tx('风暴潮从海上倒灌', 'A storm surge from the sea'),
+    intro: tx('河在城边入海。天气预报里的「海潮」高过岸边，海水就会倒灌进城。', 'The river meets the sea beside the town. When the forecast tide is higher than the shore, the sea flows in.'),
+    tip: tx('沿海边加高一道海堤；河口筑坝当挡潮闸，涨潮关闸、退潮开闸。关闸时河水出不去，上游最好也有个水库。', 'Raise a sea wall along the shore. Dam the river mouth as a tide gate: close at high tide, open at low. A closed gate traps the river, so a reservoir upstream helps.'),
     build: coast,
   },
   {
     id: 'landslide',
-    name: '堰塞湖',
-    short: '山崩堵江，湖水随时会决口',
-    intro: '山崩堵住了峡谷，后面憋成一个湖，每天还在涨。水一漫过土石坝就会越冲越大。',
-    tip: '趁湖水还没涨满，早点在土石坝上挖一条小口子，让湖水慢慢泄；水头越低，冲得越慢。下游也可以先加固堤防。',
+    name: tx('堰塞湖', 'Landslide Lake'),
+    short: tx('山崩堵江，湖水随时会决口', 'A blocked river, a lake about to burst'),
+    intro: tx('山崩堵住了峡谷，后面憋成一个湖，每天还在涨。水一漫过土石坝就会越冲越大。', 'A landslide has blocked the gorge and the lake behind it rises every day. Once water runs over the rubble, the gap tears wider and wider.'),
+    tip: tx('趁湖水还没涨满，早点在土石坝上挖一条小口子，让湖水慢慢泄；水头越低，冲得越慢。下游也可以先加固堤防。', 'Before the lake is full, cut a small notch in the rubble dam so it drains slowly: the lower the water, the slower it erodes. Strengthen the levees downstream too.'),
     build: landslide,
   },
 ];

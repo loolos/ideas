@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { Button } from '../../shared/ui';
 import { CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, PassIcon, StarIcon, TasteIcon } from './art';
 import { DISH_IDS, DISHES, DRINK_FOR, type DishId } from './dishes';
@@ -11,10 +12,10 @@ const LEVEL_ICON: Record<LevelId, DishId> = { 1: 'gambas', 2: 'tinto', 3: 'jamon
 const DRINKS = DISH_IDS.filter((d) => DRINK_FOR[d]);
 
 const PICTURE_LABEL: Record<LevelId, string> = {
-  1: '顾客吃到爱吃的会给小费，别的菜也吃，只是开心',
-  2: '酒挨着配对的菜，顾客隔着酒也能吃到',
-  3: '绝配的两盘挨着放，旁边的顾客多给小费',
-  4: '打叉的菜放在旁边，顾客浪费一把叉子，还要扣钱',
+  1: tx('顾客吃到爱吃的会给小费，别的菜也吃，只是开心', 'Guests tip for what they love. They eat other dishes too, just with less joy'),
+  2: tx('酒挨着配对的菜，顾客隔着酒也能吃到', 'Next to its match, a wine lets guests reach the food across the glass'),
+  3: tx('绝配的两盘挨着放，旁边的顾客多给小费', 'Put a perfect pair side by side and the guests around it tip more'),
+  4: tx('打叉的菜放在旁边，顾客浪费一把叉子，还要扣钱', 'Next to a dish they cross out, guests waste a fork and you pay for it'),
 };
 
 /** A guest who loves meat, and what they think of the dish that flies to them. */
@@ -138,7 +139,7 @@ export function LevelPicture({ level, onClose }: { level: LevelId; onClose: () =
         <div role="img" aria-label={PICTURE_LABEL[level]}>
           {level === 1 ? <TasteScenes /> : level === 4 ? <PickyScenes /> : <PairScene pairs={LEVELS[level].pairs} />}
         </div>
-        <Button variant="primary" className="tp-again" autoFocus aria-label="开始" onClick={onClose}>
+        <Button variant="primary" className="tp-again" autoFocus aria-label={tx("开始", 'Start')} onClick={onClose}>
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
             <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
           </svg>
@@ -161,37 +162,35 @@ interface PickerProps {
 /** Starting again: choose any level that is open already. */
 export function LevelPicker({ losing, current, bestOf, isOpen, onPick, onClose }: PickerProps) {
   return (
-    <div className="tp-veil" role="dialog" aria-modal="true" aria-label="重新开始" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="tp-veil" role="dialog" aria-modal="true" aria-label={tx("重新开始", 'Restart')} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="tp-bill tp-ask">
-        <p>重新开始，选一关{losing !== null && <small>这局的 €{losing} 不会保留</small>}</p>
+        <p>{tx(<>重新开始，选一关{losing !== null && <small>这局的 €{losing} 不会保留</small>}</>, <>Restart from a level{losing !== null && <small>The €{losing} of this game will be lost</small>}</>)}</p>
         <div className="tp-levels">
           {LEVEL_IDS.map((level) => {
             const open = isOpen(level);
             const stars = starsFor(bestOf(level), level);
             return (
               <button key={level} type="button" className={level === current ? 'tp-level tp-level--now' : 'tp-level'} disabled={!open} onClick={() => onPick(level)}>
-                <b>第 {level} 关</b>
+                <b>{tx(<>第 {level} 关</>, <>Level {level}</>)}</b>
                 <span className="tp-level__art">
                   <DishArt id={LEVEL_ICON[level]} />
                   {level === 3 && <HeartIcon />}
                   {level === 4 && <HateIcon taste="veg" />}
                 </span>
                 {open ? (
-                  <span className="tp-level__stars" role="img" aria-label={`最高 ${stars} 颗星`}>
+                  <span className="tp-level__stars" role="img" aria-label={tx(`最高 ${stars} 颗星`, `Best: ${stars} stars`)}>
                     {LEVELS[level].stars.map((s, i) => (
                       <StarIcon key={s} on={i < stars} />
                     ))}
                   </span>
                 ) : (
-                  <small>上一关一颗星</small>
+                  <small>{tx('上一关一颗星', 'One star in the last level')}</small>
                 )}
               </button>
             );
           })}
         </div>
-        <Button autoFocus onClick={onClose}>
-          返回
-        </Button>
+        <Button autoFocus onClick={onClose}>{tx('返回', 'Back')}</Button>
       </div>
     </div>
   );

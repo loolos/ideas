@@ -3,7 +3,7 @@
 //   npm run build && npm run preview          (in one terminal)
 //   npm run check:mobile                      (in another)
 //
-// For each page and each width it clicks through the UI (up to 60 clicks,
+// For each page and each width and language it clicks through the UI (up to 60 clicks,
 // always pressing the least-used button) and audits every state. It fails when:
 //   - the page scrolls horizontally,
 //   - a visible element sticks out past the right edge of the screen,
@@ -15,7 +15,8 @@ import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
-const WIDTHS = [320, 375, 414];
+// Widths and UI languages. 320px, the tightest, runs in both languages.
+const VIEWS = [[320, 'zh-CN'], [320, 'en'], [375, 'zh-CN'], [414, 'en']];
 const MAX_STEPS = Number(process.env.MAX_STEPS ?? 60);
 const MIN_TARGET = 32;
 
@@ -31,8 +32,8 @@ const browser = await chromium.launch(
   process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
 );
 const problems = new Map();
-const report = (page, width, step, msg) => {
-  const key = `${page} @${width}px: ${msg}`;
+const report = (page, width, locale, step, msg) => {
+  const key = `${page} @${width}px ${locale}: ${msg}`;
   if (!problems.has(key)) problems.set(key, step);
 };
 
@@ -90,17 +91,17 @@ function audit(minTarget) {
 
 // Each page × width is its own job; jobs run in parallel, CONCURRENCY at a time
 // (default: one per CPU core), since a walk mostly waits on the page.
-async function walk(name, path, width) {
-  const context = await browser.newContext({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+async function walk(name, path, width, locale) {
+  const context = await browser.newContext({ locale, viewport: { width, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   const page = await context.newPage();
-  page.on('pageerror', (e) => report(name, width, '-', `page error: ${e.message}`));
+  page.on('pageerror', (e) => report(name, width, locale, '-', `page error: ${e.message}`));
   page.on('dialog', (d) => d.dismiss());
   await page.goto(BASE + path);
   await page.waitForLoadState('networkidle');
   const clicked = new Map();
   for (let step = 0; step <= MAX_STEPS; step++) {
-    for (const msg of await page.evaluate(audit, MIN_TARGET)) report(name, width, step, msg);
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}-${String(step).padStart(2, '0')}.png` });
+    for (const msg of await page.evaluate(audit, MIN_TARGET)) report(name, width, locale, step, msg);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}-${locale}-${String(step).padStart(2, '0')}.png` });
     // Click the visible, enabled control used least so far (ties: last in the page, where "next" and "confirm" usually are),
     // so the walk keeps moving forward through menus, games and dialogs.
     const target = await page.evaluateHandle((counts) => {
@@ -137,7 +138,7 @@ async function walk(name, path, width) {
 
 const jobs = pages
   .filter((p) => wanted(p.name))
-  .flatMap(({ name, path }) => WIDTHS.map((width) => () => walk(name, path, width)));
+  .flatMap(({ name, path }) => VIEWS.map(([width, locale]) => () => walk(name, path, width, locale)));
 const workers = Math.max(1, Number(process.env.CONCURRENCY) || availableParallelism());
 await Promise.all(
   Array.from({ length: Math.min(workers, jobs.length) }, async () => {
@@ -151,4 +152,4 @@ if (problems.size) {
   for (const [msg, step] of [...problems].sort(([a], [b]) => a.localeCompare(b))) console.error(`  - ${msg}${step === '-' ? '' : ` (after ${step} click(s))`}`);
   process.exit(1);
 }
-console.log(`Phone layout OK: ${pages.filter((p) => wanted(p.name)).length} page(s) at ${WIDTHS.join(', ')}px`);
+console.log(`Phone layout OK: ${pages.filter((p) => wanted(p.name)).length} page(s) at ${VIEWS.map((v) => v.join('px ')).join(', ')}`);

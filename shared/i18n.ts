@@ -9,9 +9,30 @@ export type Localized = { en: string } & Partial<Record<Lang, string>>;
 const LANG_KEY = 'ideas:lang';
 
 export function detectLang(): Lang {
+  // Data files also run in node (balance simulations); they keep the Chinese text.
+  if (typeof document === 'undefined') return 'zh';
   const saved = localStorage.getItem(LANG_KEY);
   if (saved === 'en' || saved === 'zh') return saved;
   return navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+/**
+ * The language this page was opened in. The switch is on the hub, and opening an app loads
+ * a new page, so for most apps the language never changes while the page is open.
+ */
+const pageLang = detectLang();
+
+if (typeof document !== 'undefined' && !document.documentElement.lang.startsWith(pageLang)) {
+  document.documentElement.lang = pageLang === 'zh' ? 'zh-CN' : 'en';
+}
+
+/**
+ * The Chinese or the English version of a text (or of a piece of JSX). It works anywhere,
+ * also in plain data files. It does not follow a language switch inside the page: apps with
+ * their own switch use `useLang()`.
+ */
+export function tx<T>(zh: T, en: T): T {
+  return pageLang === 'zh' ? zh : en;
 }
 
 export function pick(text: Localized, lang: Lang): string {

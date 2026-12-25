@@ -6,7 +6,8 @@ import { CHAPTERS, COMING } from './chapters';
 import { Chat } from './Chat';
 import { crowns, type ChapterProgress, type Progress } from './engine';
 import { PersonCard } from './PersonCard';
-import { setLang, t, loc, type Lang } from './i18n';
+import { useLang } from '../../shared/i18n';
+import { setLang, t, loc } from './i18n';
 import { nameOf } from './people';
 import { Tree } from './Tree';
 import './royal.css';
@@ -22,7 +23,7 @@ export default function App() {
   const [progress, setProgress] = usePersistentState<Progress>(storage, 'progress-v1', {});
   const [screen, setScreen] = useState<Screen>({ kind: 'list' });
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [lang, setLangState] = usePersistentState<Lang>(storage, 'lang', 'zh');
+  const [lang, setLangState] = useLang();
   const [order, setOrder] = usePersistentState<'volume' | 'year'>(storage, 'order', 'volume');
   const startYear = (c: (typeof CHAPTERS)[number]) => parseInt(c.years, 10);
   const listed = order === 'year' ? [...CHAPTERS].sort((a, b) => startYear(a) - startYear(b) || a.no - b.no) : CHAPTERS;

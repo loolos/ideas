@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
@@ -16,6 +17,7 @@ import {
   seaLevel,
   stars,
   substep,
+  weatherIcon,
   weatherName,
   type Tool,
   type World,
@@ -30,27 +32,27 @@ const BEST_KEY = 'best-v2';
 type Best = Record<string, { stars: number; houses: number }>;
 
 const TOOLS: Array<{ id: Tool; label: string; hint: string }> = [
-  { id: 'raise', label: '加高', hint: `填土加高一格，筑堤用。${COST.raise} 钱` },
-  { id: 'dig', label: '挖低', hint: `挖低一格，开河道用；挖坝会拆坝。${COST.dig} 钱` },
-  { id: 'dam', label: '筑坝', hint: `筑一段高 4 格的水坝，坝后蓄水成水库。${COST.dam} 钱` },
-  { id: 'gate', label: '闸门', hint: '点坝开关闸门。开闸放水会经过水轮机发电，水头越高电越多。免费' },
+  { id: 'raise', label: tx('加高', 'Raise'), hint: tx(`填土加高一格，筑堤用。${COST.raise} 钱`, `Raise the ground one step, to build levees (cost: ${COST.raise})`) },
+  { id: 'dig', label: tx('挖低', 'Dig'), hint: tx(`挖低一格，开河道用；挖坝会拆坝。${COST.dig} 钱`, `Lower one step, to cut channels; on a dam it removes the dam (cost: ${COST.dig})`) },
+  { id: 'dam', label: tx('筑坝', 'Dam'), hint: tx(`筑一段高 4 格的水坝，坝后蓄水成水库。${COST.dam} 钱`, `Build a dam 4 steps high; water collects behind it as a reservoir (cost: ${COST.dam})`) },
+  { id: 'gate', label: tx('闸门', 'Gate'), hint: tx('点坝开关闸门。开闸放水会经过水轮机发电，水头越高电越多。免费', 'Tap a dam to open or close its gate. Released water drives a turbine: the higher the water, the more power. Free') },
 ];
 
 const LEGEND_H = 20;
 const ZOOMS = [1, 1.5, 2.2, 3];
-const START_MSG = '点地图选一格，再点下面的工具；也可以先选工具，再连续点格子。';
+const START_MSG = tx('点地图选一格，再点下面的工具；也可以先选工具，再连续点格子。', 'Tap a cell, then a tool below. Or pick a tool first and tap cells one after another.');
 /** The very first line a new player sees: one thing to do. */
-const FIRST_MSG = '保住房子，撑过雨季。先点「加高」，再点河边的格子筑堤；准备好了就过一天。';
+const FIRST_MSG = tx('保住房子，撑过雨季。先点「加高」，再点河边的格子筑堤；准备好了就过一天。', 'Keep the houses standing until the rains end. Tap “Raise”, then cells by the river, then run the day.');
 
 function describe(w: World, i: number): string {
   const c = w.cells[i];
-  const parts = [`这格地面高 ${Math.round(c.ground)}`];
-  if (c.soft !== undefined) parts.push('是山崩的土石，水漫过就会被冲走');
-  if (c.dam) parts.push(`坝高 ${c.dam}（${c.gateOpen ? '开闸' : '关闸'}）`);
-  if (c.water > 0.05) parts.push(`水深 ${c.water.toFixed(1)}`);
-  if (c.house > 0) parts.push(c.house === HOUSE_HP ? '有房子' : '房子进过水');
-  if (c.house < 0) parts.push('房子已冲毁');
-  return parts.join('，') + '。';
+  const parts = [tx(`这格地面高 ${Math.round(c.ground)}`, `Ground height ${Math.round(c.ground)}`)];
+  if (c.soft !== undefined) parts.push(tx('是山崩的土石，水漫过就会被冲走', 'landslide rubble, washed away once water flows over it'));
+  if (c.dam) parts.push(tx(`坝高 ${c.dam}（${c.gateOpen ? '开闸' : '关闸'}）`, `dam height ${c.dam} (${c.gateOpen ? 'gate open' : 'gate closed'})`));
+  if (c.water > 0.05) parts.push(tx(`水深 ${c.water.toFixed(1)}`, `water depth ${c.water.toFixed(1)}`));
+  if (c.house > 0) parts.push(c.house === HOUSE_HP ? tx('有房子', 'house here') : tx('房子进过水', 'house has been flooded'));
+  if (c.house < 0) parts.push(tx('房子已冲毁', 'house destroyed'));
+  return parts.join(tx('，', ', ')) + tx('。', '. ');
 }
 
 /** Widest canvas whose whole map fits in the board box. */
@@ -63,8 +65,6 @@ function fitWidth(mode: ViewMode, rot: number, w: number, h: number): number {
   }
   return Math.max(160, width);
 }
-
-const WEATHER_ICON: Record<string, string> = { 晴: '☀️', 小雨: '🌦', 中雨: '🌧', 大雨: '⛈', 暴雨: '🌊' };
 
 function loadGame(): World | null {
   const saved = storage.get<World | null>(SAVE_KEY, null);
@@ -149,9 +149,9 @@ export function App() {
     undoRef.current.push(cloneWorld(world));
     apply(world, t, i);
     const c = world.cells[i];
-    if (t === 'gate') setMsg(c.gateOpen ? '开闸：水从坝下流过，带动水轮机发电。' : '关闸：坝后开始蓄水。');
-    else if (t === 'dam') setMsg('坝筑好了，默认关闸蓄水。用「闸门」开闸发电。');
-    else setMsg(`${describe(world, i)}（💰 剩 ${world.coins}）`);
+    if (t === 'gate') setMsg(c.gateOpen ? tx('开闸：水从坝下流过，带动水轮机发电。', 'Gate open: water runs out under the dam and drives the turbine.') : tx('关闸：坝后开始蓄水。', 'Gate closed: water starts to collect behind the dam.'));
+    else if (t === 'dam') setMsg(tx('坝筑好了，默认关闸蓄水。用「闸门」开闸发电。', 'Dam built, gate closed so it fills up. Use “Gate” to open it and make power.'));
+    else setMsg(tx(`${describe(world, i)}（💰 剩 ${world.coins}）`, `${describe(world, i)} (💰 ${world.coins} left)`));
     rerender();
   };
 
@@ -167,7 +167,7 @@ export function App() {
       return;
     }
     setSel(i);
-    setMsg(`${describe(worldRef.current, i)} 点下面的工具来改造这格，再点这格取消选择。`);
+    setMsg(tx(`${describe(worldRef.current, i)} 点下面的工具来改造这格，再点这格取消选择。`, `${describe(worldRef.current, i)} Pick a tool below to change this cell, or tap it again to deselect.`));
   };
 
   const cellAt = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -216,7 +216,7 @@ export function App() {
   const pressTool = (t: Tool) => {
     if (tool === t) {
       setTool(null);
-      setMsg(sel !== null ? `${describe(worldRef.current, sel)} 点工具改造这格。` : START_MSG);
+      setMsg(sel !== null ? tx(`${describe(worldRef.current, sel)} 点工具改造这格。`, `${describe(worldRef.current, sel)} Pick a tool to change this cell.`) : START_MSG);
       return;
     }
     if (!tool && sel !== null) {
@@ -226,14 +226,14 @@ export function App() {
     }
     setTool(t);
     setSel(null);
-    setMsg(`${TOOLS.find((x) => x.id === t)!.hint}。现在点地图上的格子；再点「${TOOLS.find((x) => x.id === t)!.label}」取消。`);
+    setMsg(tx(`${TOOLS.find((x) => x.id === t)!.hint}。现在点地图上的格子；再点「${TOOLS.find((x) => x.id === t)!.label}」取消。`, `${TOOLS.find((x) => x.id === t)!.hint}. Now tap cells on the map, or tap “${TOOLS.find((x) => x.id === t)!.label}” again to cancel.`));
   };
 
   const undo = () => {
     const prev = undoRef.current.pop();
     if (!prev) return;
     worldRef.current = prev;
-    setMsg('撤销了一步。');
+    setMsg(tx('撤销了一步。', 'Took back one step.'));
     rerender();
   };
 
@@ -294,7 +294,7 @@ export function App() {
     setSel(null);
     setTool(null);
     setPicking(false);
-    setMsg(`${worldRef.current.log[0]}（点 ? 看这一关的提示）`);
+    setMsg(tx(`${worldRef.current.log[0]}（点 ? 看这一关的提示）`, `${worldRef.current.log[0]} (Tap ? for tips on this level)`));
     rerender();
   };
 
@@ -314,13 +314,11 @@ export function App() {
 
   return (
     <AppShell
-      title="洪水来了"
+      title={tx("洪水来了", 'Flood')}
       actions={
         <>
-          <Button variant="ghost" onClick={() => setPicking(true)}>
-            选关
-          </Button>
-          <Button variant="ghost" onClick={() => setHelp(true)} aria-label="玩法说明">
+          <Button variant="ghost" onClick={() => setPicking(true)}>{tx('选关', 'Levels')}</Button>
+          <Button variant="ghost" onClick={() => setHelp(true)} aria-label={tx("玩法说明", 'How to play')}>
             ?
           </Button>
         </>
@@ -328,9 +326,9 @@ export function App() {
     >
       <div className="fl">
         <div className="fl-stats">
-          <span>
+          <span>{tx(<>
             {level.name} 第 <b>{Math.min(w.day, w.days)}</b>/{w.days} 天
-          </span>
+          </>, <>{level.name} · Day <b>{Math.min(w.day, w.days)}</b>/{w.days}</>)}</span>
           <span>💰 {w.coins}</span>
           <span>
             🏠 {left}/{w.housesStart}
@@ -338,12 +336,12 @@ export function App() {
           <span>⚡ {w.energyTotal.toFixed(0)}</span>
         </div>
         {!w.over && (
-          <div className="fl-forecast" aria-label="天气预报">
+          <div className="fl-forecast" aria-label={tx("天气预报", 'Weather forecast')}>
             {forecast.map((f, k) => (
               <div key={f.day} className={k === 0 ? 'fl-fc fl-fc--now' : 'fl-fc'}>
-                {k === 0 ? '今天' : k === 1 ? '明天' : '后天'} {WEATHER_ICON[f.name]}
+                {k === 0 ? tx('今天', 'Today') : k === 1 ? tx('明天', 'Tomorrow') : tx('后天', 'In 2 days')} {weatherIcon(f.q)}
                 {f.name} <span className="fl-muted">{f.q}</span>
-                {f.sea !== null && f.sea > 0 && <span className="fl-sea"> 潮{f.sea}</span>}
+                {f.sea !== null && f.sea > 0 && <span className="fl-sea">{tx(<> 潮{f.sea}</>, <> tide {f.sea}</>)}</span>}
               </div>
             ))}
           </div>
@@ -361,31 +359,31 @@ export function App() {
             />
           </div>
           <div className="fl-overlay fl-overlay--left">
-            <button type="button" onClick={() => setMode(mode === 'iso' ? 'top' : 'iso')} aria-label={mode === 'iso' ? '俯视' : '立体'}>
-              {mode === 'iso' ? '俯视' : '立体'}
+            <button type="button" onClick={() => setMode(mode === 'iso' ? 'top' : 'iso')} aria-label={mode === 'iso' ? tx('俯视', 'Top view') : tx('立体', '3D')}>
+              {mode === 'iso' ? tx('俯视', 'Top view') : tx('立体', '3D')}
             </button>
             {mode === 'iso' && (
-              <button type="button" onClick={() => setRot((rot + 1) % 4)} aria-label="转视角">
+              <button type="button" onClick={() => setRot((rot + 1) % 4)} aria-label={tx("转视角", 'Rotate view')}>
                 ⟳
               </button>
             )}
           </div>
           <div className="fl-overlay">
-            <button type="button" onClick={() => setZoom(Math.min(ZOOMS.length - 1, zoom + 1))} disabled={zoom >= ZOOMS.length - 1} aria-label="放大">
+            <button type="button" onClick={() => setZoom(Math.min(ZOOMS.length - 1, zoom + 1))} disabled={zoom >= ZOOMS.length - 1} aria-label={tx("放大", 'Zoom in')}>
               ＋
             </button>
-            <button type="button" onClick={() => setZoom(Math.max(0, zoom - 1))} disabled={zoom === 0} aria-label="缩小">
+            <button type="button" onClick={() => setZoom(Math.max(0, zoom - 1))} disabled={zoom === 0} aria-label={tx("缩小", 'Zoom out')}>
               －
             </button>
           </div>
-          <div className="fl-legend">
+          <div className="fl-legend">{tx(<>
             {w.sea && (seaLevel(w) ?? 0) >= 1 ? `海潮 ${seaLevel(w)}，橙箭头处倒灌` : '白点来水，只从蓝箭头流出'} · 房子进水 {HOUSE_HP} 次就冲毁
-          </div>
+          </>, <>{w.sea && (seaLevel(w) ?? 0) >= 1 ? `Tide ${seaLevel(w)}, sea flows in at the orange arrows` : 'Water enters at the white dots and leaves only at the blue arrows'} · A house flooded {HOUSE_HP} times is destroyed</>)}</div>
         </div>
         <p className="fl-msg" aria-live="polite">
           {msg}
         </p>
-        <div className="fl-tools" role="radiogroup" aria-label="工具">
+        <div className="fl-tools" role="radiogroup" aria-label={tx("工具", 'Tools')}>
           {TOOLS.map((t) => (
             <button
               key={t.id}
@@ -399,44 +397,41 @@ export function App() {
               {t.id !== 'gate' && <small>{COST[t.id]}</small>}
             </button>
           ))}
-          <button type="button" className="fl-tool" onClick={undo} disabled={!undoRef.current.length || running}>
-            撤销
-          </button>
+          <button type="button" className="fl-tool" onClick={undo} disabled={!undoRef.current.length || running}>{tx('撤销', 'Undo')}</button>
         </div>
         {w.over ? (
           <div className="fl-end">
-            <div className="fl-stars" aria-label={`${st} 星`}>
+            <div className="fl-stars" aria-label={tx(`${st} 星`, `${st} stars`)}>
               {STARS(st)}
             </div>
-            <p>
+            <p>{tx(<>
               {w.days} 天过去，洪水退了。保住 {left}/{w.housesStart} 座房子，发电 {w.energyTotal.toFixed(0)}。
-            </p>
-            <p className="fl-muted">
+            </>, <>After {w.days} days the flood is gone. You saved {left} of {w.housesStart} houses and made {w.energyTotal.toFixed(0)} units of power.</>)}</p>
+            <p className="fl-muted">{tx(<>
               三星：房子一座不少{w.energyGoal > 0 && `，并且发电 ≥ ${w.energyGoal}`}。
               {best[w.level] && ` 最好成绩：${best[w.level].stars} 星，保住 ${best[w.level].houses} 座。`}
-            </p>
+            </>, <>Three stars: lose no house{w.energyGoal > 0 && ` and make at least ${w.energyGoal} power`}.
+              {best[w.level] && ` Your best: ${best[w.level].stars} stars, ${best[w.level].houses} houses saved.`}</>)}</p>
             <div className="fl-end-row">
-              <Button onClick={restart}>再来一局</Button>
+              <Button onClick={restart}>{tx('再来一局', 'Play again')}</Button>
               {next ? (
-                <Button variant="primary" onClick={() => startLevel(next.id)}>
+                <Button variant="primary" onClick={() => startLevel(next.id)}>{tx(<>
                   下一关：{next.name}
-                </Button>
+                </>, <>Next level: {next.name}</>)}</Button>
               ) : (
-                <Button variant="primary" onClick={() => setPicking(true)}>
-                  选关
-                </Button>
+                <Button variant="primary" onClick={() => setPicking(true)}>{tx('选关', 'Levels')}</Button>
               )}
             </div>
           </div>
         ) : (
           <Button variant="primary" className="fl-go" onClick={nextDay} disabled={running}>
-            {running ? '水来了……' : `过一天 ▶（${weatherName(dayInflow(w))}）`}
+            {running ? tx('水来了……', 'Here comes the water…') : tx(`过一天 ▶（${weatherName(dayInflow(w))}）`, `Run the day ▶ (${weatherName(dayInflow(w))})`)}
           </Button>
         )}
       </div>
       <div className="fl-more">
         <details className="fl-log">
-          <summary>水情记录</summary>
+          <summary>{tx('水情记录', 'Water log')}</summary>
           <ul>
             {w.log.map((l, k) => (
               <li key={k}>{l}</li>
@@ -444,15 +439,13 @@ export function App() {
           </ul>
         </details>
         {!w.over && (
-          <Button variant="ghost" onClick={restart}>
-            重新开始
-          </Button>
+          <Button variant="ghost" onClick={restart}>{tx('重新开始', 'Restart')}</Button>
         )}
       </div>
       {picking && !help && (
-        <div className="fl-dialog" role="dialog" aria-modal="true" aria-label="选关">
+        <div className="fl-dialog" role="dialog" aria-modal="true" aria-label={tx("选关", 'Levels')}>
           <div className="fl-dialog__box">
-            <h2>选关</h2>
+            <h2>{tx('选关', 'Levels')}</h2>
             <ul className="fl-levels">
               {LEVELS.map((l, k) => (
                 <li key={l.id}>
@@ -466,41 +459,39 @@ export function App() {
                 </li>
               ))}
             </ul>
-            <p className="fl-muted">选一关会从头开始这一关。</p>
-            <Button onClick={() => setPicking(false)}>{saved || w.day > 1 ? '继续当前这局' : '关闭'}</Button>
+            <p className="fl-muted">{tx('选一关会从头开始这一关。', 'Choosing a level starts it from the beginning.')}</p>
+            <Button onClick={() => setPicking(false)}>{saved || w.day > 1 ? tx('继续当前这局', 'Back to the current game') : tx('关闭', 'Close')}</Button>
           </div>
         </div>
       )}
       {help && (
-        <div className="fl-dialog" role="dialog" aria-modal="true" aria-label="玩法说明">
+        <div className="fl-dialog" role="dialog" aria-modal="true" aria-label={tx("玩法说明", 'How to play')}>
           <div className="fl-dialog__box">
-            <h2>洪水来了</h2>
-            <p>上游每天来水，雨季会有洪峰。每关要撑过几十天的天气，保护村子里的房子。</p>
+            <h2>{tx('洪水来了', 'Flood')}</h2>
+            <p>{tx('上游每天来水，雨季会有洪峰。每关要撑过几十天的天气，保护村子里的房子。', 'Water comes from upstream every day, with flood peaks in the rainy season. Get through dozens of days of weather and protect the village houses.')}</p>
             <p className="fl-level-tip">
-              <b>
+              <b>{tx(<>
                 第 {levelIndex + 1} 关 {level.name}
-              </b>
-              ：{level.intro} {level.tip}
+              </>, <>Level {levelIndex + 1} {level.name}</>)}</b>
+              {tx('：', ': ')}{level.intro} {level.tip}
             </p>
             <ul>
-              <li>
+              <li>{tx(<>
                 <b>加高</b>：在房子和河之间筑堤，把水挡在河道里。
-              </li>
-              <li>
+              </>, <><b>Raise</b>: build levees between the houses and the river to keep the water in its bed.</>)}</li>
+              <li>{tx(<>
                 <b>挖低</b>：开挖河道，让水更快流走，或者引到没人的地方。
-              </li>
-              <li>
+              </>, <><b>Dig</b>: deepen the river so water leaves faster, or lead it somewhere empty.</>)}</li>
+              <li>{tx(<>
                 <b>筑坝</b>：上游有一段窄峡谷，在河上筑坝，坝后蓄成水库，挡住洪峰。坝两边要加高到和坝一样高，不然水会绕过去。
-              </li>
-              <li>
+              </>, <><b>Dam</b>: upstream there is a narrow gorge. A dam across the river there makes a reservoir that holds back the peak. Raise both sides as high as the dam, or the water will go around it.</>)}</li>
+              <li>{tx(<>
                 <b>闸门</b>：开闸放水，水流过水轮机发电，每 {ENERGY_PER_COIN} 度电多 1 块钱收入。水库越满，水头越高，发电越多。
-              </li>
+              </>, <><b>Gate</b>: open it to release water through the turbine. Every {ENERGY_PER_COIN} units of power earn 1 more coin. The fuller the reservoir, the higher the head and the more power you get.</>)}</li>
             </ul>
-            <p>房子被水淹过三分之一格深就进水，进水两次就冲毁。每天基本收入 3 块钱。看天气预报，暴雨前关闸蓄洪、加固堤防。</p>
-            <p className="fl-muted">「俯视」视图里可以拖动手指连续加高或挖低。</p>
-            <Button variant="primary" onClick={closeHelp}>
-              知道了
-            </Button>
+            <p>{tx('房子被水淹过三分之一格深就进水，进水两次就冲毁。每天基本收入 3 块钱。看天气预报，暴雨前关闸蓄洪、加固堤防。', 'A house floods when the water around it is a third of a step deep, and is destroyed the second time. You earn 3 coins a day. Watch the forecast: before a storm, close the gates and strengthen the levees.')}</p>
+            <p className="fl-muted">{tx('「俯视」视图里可以拖动手指连续加高或挖低。', 'In “Top view” you can drag your finger to raise or dig many cells in a row.')}</p>
+            <Button variant="primary" onClick={closeHelp}>{tx('知道了', 'Got it')}</Button>
           </div>
         </div>
       )}

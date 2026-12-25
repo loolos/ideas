@@ -3,6 +3,7 @@
 // Coordinates: x runs 0..W across the road, y is the distance along the road and grows
 // forward (up on screen). The camera's camY is the world y at the bottom of the screen;
 // it moves forward at a steady speed until the boss comes into view.
+import { tx } from '../../shared/i18n';
 import { type Effect, type Level } from './level';
 import type { Sound } from './sounds';
 
@@ -414,18 +415,18 @@ export class World {
     let text: string;
     if (fx.kind === 'fire') {
       this.fireArrows = true;
-      text = '火箭！';
+      text = tx('火箭！', 'Fire arrows!');
     } else if (fx.kind === 'ram') {
       if (this.ram) this.ram.hp = RAM_HP;
       else this.ram = { x: this.ax, y: this.ay + this.armyRadius + 14, hp: RAM_HP, hit: 0, hurt: 0 };
-      text = '冲车！';
+      text = tx('冲车！', 'Ram!');
     } else if (fx.kind === 'arrow') {
       this.arrowMult = Math.min(MAX_ARROW_MULT, this.arrowMult + fx.n);
-      text = `箭 ×${this.arrowMult}`;
+      text = tx(`箭 ×${this.arrowMult}`, `Arrows ×${this.arrowMult}`);
     } else {
       const kind: Kind = fx.kind === 'inf' ? 0 : 1;
       const have = kind === 0 ? this.infantry : this.archers;
-      const name = kind === 0 ? '步' : '弓';
+      const name = kind === 0 ? tx('步', 'Inf') : tx('弓', 'Arch');
       if (fx.op === '+') {
         this.add(kind, fx.n);
         text = `${name} +${fx.n}`;
@@ -597,7 +598,7 @@ export class World {
           sq.recruit = 0;
           const n = this.level.recruitCount;
           this.addFoes(sq, n, 1, sq.x < W / 2 ? -10 : W + 10);
-          this.float(sq.x, sq.y + 44, `招兵 +${n}`, false);
+          this.float(sq.x, sq.y + 44, tx(`招兵 +${n}`, `Recruits +${n}`), false);
           this.sounds.push('recruit');
         }
       }
@@ -633,7 +634,7 @@ export class World {
         if (d < reach) {
           // The whole troop goes when one of them sees you.
           for (const o of sq.foes) o.charging = true;
-          this.float(sq.x, sq.y + 30, '骑兵冲锋！', false);
+          this.float(sq.x, sq.y + 30, tx('骑兵冲锋！', 'Cavalry charge!'), false);
           this.sounds.push('charge');
         }
       }
@@ -725,7 +726,7 @@ export class World {
       sq.hasBearer = false;
       const bonus = this.level.bannerBonus;
       this.add(0, bonus);
-      this.float(f.x, f.y + 20, `夺旗！收编 步 +${bonus}`, true);
+      this.float(f.x, f.y + 20, tx(`夺旗！收编 步 +${bonus}`, `Banner taken! Infantry +${bonus}`), true);
       this.sounds.push('banner');
     }
   }
@@ -755,7 +756,7 @@ export class World {
           const x = b.wave % 2 ? 70 : W - 70;
           this.spawnSquad(x, this.camY - 30, n, { hp: 2 });
           this.squads[this.squads.length - 1].awake = true;
-          this.float(W / 2, this.camY + this.viewH * 0.3, `援兵第 ${b.wave} 波 ${n} 人`, false);
+          this.float(W / 2, this.camY + this.viewH * 0.3, tx(`援兵第 ${b.wave} 波 ${n} 人`, `Relief wave ${b.wave}: ${n} men`), false);
           this.sounds.push('charge');
         }
       }
@@ -765,7 +766,7 @@ export class World {
         const side = this.ax < b.x ? -1 : 1;
         this.spawnSquad(b.x + side * (DEPOT_R + 20), b.y - 10, 6, { hp: 2 });
         this.squads[this.squads.length - 1].awake = true;
-        this.float(b.x, b.y + 50, '守军杀出 6 人', false);
+        this.float(b.x, b.y + 50, tx('守军杀出 6 人', '6 defenders rush out'), false);
         this.sounds.push('recruit');
       }
       return;
@@ -780,7 +781,7 @@ export class World {
         const side = this.ax < b.x ? -1 : 1;
         this.spawnSquad(b.x + side * (GATE_HALF + 30), b.y - WALL_GAP - 20, n);
         this.squads[this.squads.length - 1].awake = true;
-        this.float(b.x, b.y - 40, `守军出城 ${n} 人`, false);
+        this.float(b.x, b.y - 40, tx(`守军出城 ${n} 人`, `${n} defenders rush out`), false);
         this.sounds.push('recruit');
       }
       return;
@@ -809,7 +810,7 @@ export class World {
       b.summon = 8;
       this.spawnSquad(b.x, b.y - 24, 4);
       this.squads[this.squads.length - 1].awake = true;
-      this.float(b.x, b.y + 30, '渠帅召来亲兵', false);
+      this.float(b.x, b.y + 30, tx('渠帅召来亲兵', 'The chief calls his guards'), false);
       this.sounds.push('recruit');
     }
   }
@@ -854,7 +855,7 @@ export class World {
       if (b.pt <= 0) {
         b.phase = 'rest';
         b.pt = 2.4;
-        this.float(b.x, b.y + 34, `${b.name}勒马喘气！`, true);
+        this.float(b.x, b.y + 34, tx(`${b.name}勒马喘气！`, `${b.name} is out of breath!`), true);
       }
     }
   }
@@ -953,7 +954,7 @@ export class World {
     ram.hurt = 0.2;
     if (ram.hp > 0) return;
     this.puffs.push({ x: ram.x, y: ram.y, t: 0, red: false });
-    this.float(ram.x, ram.y + 20, '冲车被毁', false);
+    this.float(ram.x, ram.y + 20, tx('冲车被毁', 'Ram destroyed'), false);
     this.ram = null;
   }
 
@@ -965,7 +966,7 @@ export class World {
     // It goes up in flames, and the guards who give up join you.
     this.fires.push({ x0: g.x - 22, x1: g.x + 22, y0: g.y - 18, y1: g.y + 18, on: 0, off: 0, t: 0, tick: 0.2, ours: true, ttl: 4 });
     this.add(0, g.bonus);
-    this.float(g.x, g.y + 26, `粮仓烧了！降兵 +${g.bonus}`, true);
+    this.float(g.x, g.y + 26, tx(`粮仓烧了！降兵 +${g.bonus}`, `Granary burnt! Prisoners +${g.bonus}`), true);
     this.sounds.push('banner');
   }
 

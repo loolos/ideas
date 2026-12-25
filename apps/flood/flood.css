@@ -315,3 +315,14 @@
 .fl-dialog__box .fl-levels {
   padding: 0;
 }
+
+/* English is wider: the forecast goes on two lines and the hint gets a third. */
+:lang(en) .fl-fc {
+  font-size: 0.75rem;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+:lang(en) .fl-msg {
+  height: 4.2em;
+}

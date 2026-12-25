@@ -1,5 +1,5 @@
 /**
- * The UI language. App keeps it in storage and calls setLang() on every render,
+ * The UI language. App takes it from the shared language preference and calls setLang() on every render,
  * so plain helpers (kinship, titles, names) can read it without a hook.
  */
 export type Lang = 'zh' | 'en';

@@ -8,7 +8,7 @@ export const meta: AppMeta = {
     zh: '俯视的小生态箱：投放草、兔、鹿、狐、狼和蘑菇，看它们自己繁殖、竞争、迁徙，种群此消彼长。努力让更多物种长久共存。',
   },
   icon: new URL('./icon.svg', import.meta.url).href,
-  languages: ['zh'],
+  languages: ['zh', 'en'],
   tags: ['simulation', 'science'],
   status: 'experimental',
   added: '2026-12-18',
