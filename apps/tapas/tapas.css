@@ -325,11 +325,12 @@ body {
   height: 84%;
 }
 
+/* The taste stands right of the hourglass. */
 .tp-wants {
   position: absolute;
-  left: -4px;
+  left: 13px;
   top: -4px;
-  width: 42%;
+  width: 40%;
   aspect-ratio: 1;
   z-index: 1;
 }
@@ -338,7 +339,7 @@ body {
 .tp-wants--list {
   width: auto;
   aspect-ratio: auto;
-  height: 38%;
+  height: 32%;
   display: flex;
   padding: 1px;
   border-radius: 99px;
@@ -387,18 +388,17 @@ body {
 
 .tp-guest--loves .tp-wants {
   transform: scale(1.2);
-  transform-origin: 20% 20%;
+  transform-origin: 0 20%;
 }
 
-/* On the right, so that the hourglass fits beside it. */
 .tp-need {
   position: absolute;
-  right: -2px;
+  left: 50%;
   bottom: -1px;
+  translate: -50% 0;
   display: flex;
-  gap: 1px;
-  max-width: 64%;
-  padding: 2px 4px;
+  gap: 2px;
+  padding: 2px 5px;
   border-radius: 9px;
   background: #fff3dc;
   box-shadow: 0 1px 3px rgb(50 20 5 / 0.5);
@@ -455,20 +455,20 @@ body {
 /* The kind of food, so that a drink can be put next to the right plate. */
 .tp-plate > .tp-taste {
   position: absolute;
-  left: -3px;
+  left: 13px;
   top: -3px;
-  width: 36%;
-  height: 36%;
+  width: 34%;
+  height: 34%;
   z-index: 1;
 }
 
 /* How many rounds a guest or a plate still stays, this one included. */
 .tp-rounds {
   position: absolute;
-  left: -4px;
-  bottom: -3px;
+  left: -5px;
+  top: -3px;
   z-index: 1;
-  width: min(27px, 46%);
+  width: 19px;
   fill: #5b3524;
   pointer-events: none;
   filter: drop-shadow(0 1px 2px rgb(50 20 5 / 0.6));
