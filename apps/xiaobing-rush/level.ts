@@ -1,5 +1,6 @@
 // Level data. A level is a list of events placed along the road (y grows forward);
 // each one is a row of gates, an enemy squad, or the boss at the end.
+import { tx } from '../../shared/i18n';
 
 export type Effect =
   | { kind: 'inf' | 'arc'; op: '+' | 'x' | '-'; n: number }
@@ -68,18 +69,18 @@ const pair = (y: number, left: Effect, right: Effect): LevelEvent => ({
 });
 
 const HUANGJIN: Level = {
-  name: '黄巾之乱',
-  year: '中平元年（184）',
-  winTitle: '渠帅授首！',
-  tip: '黄旗敌阵会一直招兵，要早点冲进去砍倒旗手；躲开的敌人会从背后追上来。',
-  story: '阿牛刚进曹营就被塞了一杆枪，跟着一队新兵去剿黄巾。',
-  goal: '打倒黄巾渠帅。他铠甲厚，箭射不动，要留够步兵围上去砍。',
+  name: tx('黄巾之乱', 'Yellow Turban Revolt'),
+  year: tx('中平元年（184）', '184 AD'),
+  winTitle: tx('渠帅授首！', 'The chief is dead!'),
+  tip: tx('黄旗敌阵会一直招兵，要早点冲进去砍倒旗手；躲开的敌人会从背后追上来。', 'Yellow-banner squads keep recruiting: charge in early and cut down the bearer. Enemies you dodge come back from behind.'),
+  story: tx('阿牛刚进曹营就被塞了一杆枪，跟着一队新兵去剿黄巾。', 'Fresh in Cao Cao’s camp, Niu is handed a spear and marched off with other recruits against the Yellow Turbans.'),
+  goal: tx('打倒黄巾渠帅。他铠甲厚，箭射不动，要留够步兵围上去砍。', 'Defeat the Yellow Turban chief. Arrows bounce off his thick armour, so keep enough infantry to surround him.'),
   rules: [
-    '点屏幕或按住拖动，队伍就往那儿走，前后左右都行。每排门必须二选一：蓝门两扇都加人，挑更划算的；红门两扇都扣人，挑损失小的。弓兵会自己放箭；步兵撞上敌人就拼命，每个步兵能挨两下，弓兵一碰就倒。',
-    '举着黄旗的敌阵会不停招兵，人越来越多。要趁早冲进去砍倒旗手：步兵在敌阵里厮杀时它招不了兵，旗手一倒还能收编降兵。',
-    '躲开的敌人不会消失，会从背后追上来，专砍后排的弓兵。横着排开的敌阵绕不过去，只能硬冲。',
-    '路边的敌骑兵身边有一圈红色虚线，你一进圈它们就冲过来，比你跑得快，每个要挨三下才倒。趁它们冲到前先放箭，再让前排步兵顶住。',
-    '最后打倒黄巾渠帅就赢了。他铠甲厚，箭几乎射不动；他会走过来抡刀，身边一圈的人都要挨一下，还会不时召来亲兵。要靠一大群步兵围上去砍。',
+    tx('点屏幕或按住拖动，队伍就往那儿走，前后左右都行。每排门必须二选一：蓝门两扇都加人，挑更划算的；红门两扇都扣人，挑损失小的。弓兵会自己放箭；步兵撞上敌人就拼命，每个步兵能挨两下，弓兵一碰就倒。', 'Tap or hold and drag, and the squad goes there, in any direction. Each row of gates makes you choose one of two: blue gates both add soldiers, so take the better deal; red gates both take some away, so take the smaller loss. Archers shoot on their own. Infantry fight whatever they run into and survive two hits; archers fall at a touch.'),
+    tx('举着黄旗的敌阵会不停招兵，人越来越多。要趁早冲进去砍倒旗手：步兵在敌阵里厮杀时它招不了兵，旗手一倒还能收编降兵。', 'Squads with a yellow banner keep recruiting and grow. Charge in early and cut down the bearer: they can’t recruit while your infantry is fighting among them, and when the bearer falls you take in the survivors.'),
+    tx('躲开的敌人不会消失，会从背后追上来，专砍后排的弓兵。横着排开的敌阵绕不过去，只能硬冲。', 'Enemies you dodge don’t vanish. They come up from behind and go for the archers at the back. Squads stretched across the road can’t be avoided, only charged.'),
+    tx('路边的敌骑兵身边有一圈红色虚线，你一进圈它们就冲过来，比你跑得快，每个要挨三下才倒。趁它们冲到前先放箭，再让前排步兵顶住。', 'Enemy riders by the road stand in a dashed red circle. Step inside and they charge, faster than you can run, and each takes three hits. Shoot them on the way in, then hold them with your front infantry.'),
+    tx('最后打倒黄巾渠帅就赢了。他铠甲厚，箭几乎射不动；他会走过来抡刀，身边一圈的人都要挨一下，还会不时召来亲兵。要靠一大群步兵围上去砍。', 'Beat the Yellow Turban chief to win. Arrows hardly scratch his armour. He walks up and swings his blade, hitting everyone around him, and now and then calls his guards. You need a big crowd of infantry around him.'),
   ],
   start: { inf: 6, arc: 3 },
   recruitEvery: 3.5,
@@ -117,23 +118,23 @@ const HUANGJIN: Level = {
     pair(2570, inf('x', 2), arc('+', 6)),
     { y: 2660, squad: { x: 300, n: 5, cav: true } },
     { y: 2730, squad: { x: 150, n: 16, banner: true, hp: 2 } },
-    { y: 2890, boss: { x: 180, hp: 45, name: '黄巾渠帅' } },
+    { y: 2890, boss: { x: 180, hp: 45, name: tx('黄巾渠帅', 'Yellow Turban chief') } },
   ],
 };
 
 const PUYANG: Level = {
-  name: '濮阳夜战',
-  year: '兴平元年（194）',
-  winTitle: '骑将败走！',
-  tip: '红圈是敌人的箭雨，看见就挪开；火快烧起来时地面会闪红。并州骑将冲完会勒马喘气，那时围上去砍。',
+  name: tx('濮阳夜战', 'Night Raid on Puyang'),
+  year: tx('兴平元年（194）', '194 AD'),
+  winTitle: tx('骑将败走！', 'The rider captain flees!'),
+  tip: tx('红圈是敌人的箭雨，看见就挪开；火快烧起来时地面会闪红。并州骑将冲完会勒马喘气，那时围上去砍。', 'Red circles are enemy volleys: move away. The ground flickers before it burns. The rider captain stops for breath after a charge: strike then.'),
   night: true,
-  story: '曹操趁夜偷袭濮阳，城里的田氏答应开东门做内应。阿牛跟着前军摸黑进了城，身后的城门却烧了起来。',
-  goal: '打倒并州骑将。他冲锋时躲开，停下喘气时围上去砍。',
+  story: tx('曹操趁夜偷袭濮阳，城里的田氏答应开东门做内应。阿牛跟着前军摸黑进了城，身后的城门却烧了起来。', 'Cao Cao raids Puyang by night; the Tian family inside has promised to open the east gate. Niu slips in with the vanguard, and behind him the gate goes up in flames.'),
+  goal: tx('打倒并州骑将。他冲锋时躲开，停下喘气时围上去砍。', 'Defeat the Bingzhou rider captain. Dodge his charges, and strike when he stops for breath.'),
   rules: [
-    '城墙边和箭楼上站着敌弓兵。他们放箭前，你脚下会先亮一个红圈，赶紧挪开，或者冲过去先把弓兵砍了。',
-    '城里到处着火，有的地方火烧一阵灭一阵，踩进火里每过一会儿就掉一次血，敌人也一样。看准火灭的空当再过。',
-    '路上有「火箭」门：拿到以后你的箭带火，落地烧出一小片火，专烧挤成一团的敌阵。',
-    '吕布的并州骑兵从城里杀出来了，领头的骑将盯上了阿牛这一队。他会瞄准你冲锋，一路撞穿队伍，冲完要勒马喘口气，只有这时才砍得动他。冲锋前躲开，他停下就围上去。',
+    tx('城墙边和箭楼上站着敌弓兵。他们放箭前，你脚下会先亮一个红圈，赶紧挪开，或者冲过去先把弓兵砍了。', 'Enemy archers stand by the walls and on towers. Before they shoot, a red circle lights up under your feet: move away at once, or rush over and cut them down.'),
+    tx('城里到处着火，有的地方火烧一阵灭一阵，踩进火里每过一会儿就掉一次血，敌人也一样。看准火灭的空当再过。', 'Fires burn all over the city, and some flare and die in turns. Standing in fire keeps costing you health, and the enemy too. Cross when the flames are down.'),
+    tx('路上有「火箭」门：拿到以后你的箭带火，落地烧出一小片火，专烧挤成一团的敌阵。', 'There are “Fire arrows” gates: your arrows then burn and start small fires where they land, perfect against packed squads.'),
+    tx('吕布的并州骑兵从城里杀出来了，领头的骑将盯上了阿牛这一队。他会瞄准你冲锋，一路撞穿队伍，冲完要勒马喘口气，只有这时才砍得动他。冲锋前躲开，他停下就围上去。', 'Lü Bu’s Bingzhou riders burst out of the city, and their captain has picked out Niu’s squad. He aims, charges right through your lines, and then has to stop for breath, the only time he can be hurt. Dodge the charge, then surround him.'),
   ],
   start: { inf: 6, arc: 3 },
   recruitEvery: 3.5,
@@ -165,22 +166,22 @@ const PUYANG: Level = {
     pair(2500, arrow, inf('+', 8)),
     { y: 2620, squad: { x: 150, n: 16, banner: true, hp: 2 } },
     { y: 2700, squad: { x: 320, n: 5, bow: true } },
-    { y: 2900, boss: { x: 180, hp: 40, name: '并州骑将', kind: 'rider' } },
+    { y: 2900, boss: { x: 180, hp: 40, name: tx('并州骑将', 'Bingzhou rider captain'), kind: 'rider' } },
   ],
 };
 
 const XIAPI: Level = {
-  name: '下邳攻城',
-  year: '建安三年（198）',
-  winTitle: '城门已破！',
-  tip: '墙头弓兵会一直放箭，红圈里的人会死。冲车能挡箭，撞门也最狠，躲在冲车后面一起冲到城门下。',
-  story: '吕布退守下邳，曹操把城围了起来。阿牛这回跟着攻城的队伍，一路打到城下。',
-  goal: '砍破城门。墙头会不停放箭，冲车能挡箭、撞门也最狠。',
+  name: tx('下邳攻城', 'Siege of Xiapi'),
+  year: tx('建安三年（198）', '198 AD'),
+  winTitle: tx('城门已破！', 'The gate is down!'),
+  tip: tx('墙头弓兵会一直放箭，红圈里的人会死。冲车能挡箭，撞门也最狠，躲在冲车后面一起冲到城门下。', 'Archers on the wall never stop: anyone in a red circle dies. A ram blocks arrows and hits the gate hardest, so advance behind it.'),
+  story: tx('吕布退守下邳，曹操把城围了起来。阿牛这回跟着攻城的队伍，一路打到城下。', 'Lü Bu has fallen back to Xiapi and Cao Cao surrounds the city. This time Niu marches with the siege troops, right up to the wall.'),
+  goal: tx('砍破城门。墙头会不停放箭，冲车能挡箭、撞门也最狠。', 'Break down the gate. Arrows keep falling from the wall; a ram blocks them and hits the gate hardest.'),
   rules: [
-    '关底是一道城墙，挡着过不去。城门上有血条，步兵贴着城门砍，撞开城门就赢。',
-    '墙头站着一排敌弓兵，会不停往下放箭雨，看见红圈就挪开。你的弓兵能射墙头，射死一个少一个，可步兵够不着他们。',
-    '守军每隔一阵就从城门边冲出一队，城门越破，冲出来的人越多。',
-    '路上有「冲车」门：拿到后队伍前面多一辆冲车。它撞门最狠，还能替身后的人挨箭，挨多了会被打烂。',
+    tx('关底是一道城墙，挡着过不去。城门上有血条，步兵贴着城门砍，撞开城门就赢。', 'At the end a city wall bars the way. The gate has a health bar: press your infantry against it until it breaks, and you win.'),
+    tx('墙头站着一排敌弓兵，会不停往下放箭雨，看见红圈就挪开。你的弓兵能射墙头，射死一个少一个，可步兵够不着他们。', 'A row of archers on the wall keeps raining arrows, so leave the red circles. Your archers can hit the wall and thin them out; your infantry can’t reach them.'),
+    tx('守军每隔一阵就从城门边冲出一队，城门越破，冲出来的人越多。', 'Every so often defenders rush out beside the gate, and the more it is damaged, the more of them come.'),
+    tx('路上有「冲车」门：拿到后队伍前面多一辆冲车。它撞门最狠，还能替身后的人挨箭，挨多了会被打烂。', 'There are “Ram” gates: a ram joins the front of your squad. It hits the gate hardest and takes arrows for the men behind it, until it breaks.'),
   ],
   start: { inf: 6, arc: 3 },
   recruitEvery: 3.5,
@@ -212,24 +213,24 @@ const XIAPI: Level = {
     pair(2600, ram, inf('+', 12)),
     { y: 2720, squad: { x: 110, n: 6 } },
     { y: 2740, squad: { x: 260, n: 6 } },
-    { y: 2900, boss: { x: 180, hp: 50, name: '下邳城门', kind: 'gate' } },
+    { y: 2900, boss: { x: 180, hp: 50, name: tx('下邳城门', 'Xiapi gate'), kind: 'gate' } },
     { y: 2918, squad: { x: 55, n: 3, bow: true } },
     { y: 2918, squad: { x: 305, n: 3, bow: true } },
   ],
 };
 
 const WUCHAO: Level = {
-  name: '火烧乌巢',
-  year: '建安五年（200）',
-  winTitle: '乌巢火起！',
-  tip: '路边的粮仓烧掉能收编降兵：步兵贴上去点火，拿了「火箭」门弓兵也能远远点着。关底的大粮仓要赶在援兵到之前烧掉，援兵一到就一波比一波多。',
+  name: tx('火烧乌巢', 'Burning of Wuchao'),
+  year: tx('建安五年（200）', '200 AD'),
+  winTitle: tx('乌巢火起！', 'Wuchao is burning!'),
+  tip: tx('路边的粮仓烧掉能收编降兵：步兵贴上去点火，拿了「火箭」门弓兵也能远远点着。关底的大粮仓要赶在援兵到之前烧掉，援兵一到就一波比一波多。', 'Burn roadside granaries to take in their guards: touch them with infantry, or shoot them with fire arrows. Burn the great depot before relief arrives, wave after growing wave.'),
   night: true,
-  story: '官渡相持，曹军快断粮了。许攸来投，说袁绍的粮草全囤在乌巢。曹操亲率五千步骑，打着袁军旗号连夜奔袭，阿牛也在其中。',
-  goal: '烧光乌巢大粮仓。要赶在倒数结束、援兵杀到之前。',
+  story: tx('官渡相持，曹军快断粮了。许攸来投，说袁绍的粮草全囤在乌巢。曹操亲率五千步骑，打着袁军旗号连夜奔袭，阿牛也在其中。', 'At Guandu both armies are stuck and Cao Cao’s food is running out. Xu You defects with a secret: all of Yuan Shao’s grain is at Wuchao. Cao Cao leads five thousand men there overnight under Yuan’s own banners, and Niu is among them.'),
+  goal: tx('烧光乌巢大粮仓。要赶在倒数结束、援兵杀到之前。', 'Burn down the great depot at Wuchao before the countdown ends and relief arrives.'),
   rules: [
-    '路边散着一座座粮仓。步兵贴上去就能点火，烧掉一座，看粮的兵就投降跟你走。',
-    '拿到「火箭」门以后，弓兵会远远朝粮仓放火箭，落地烧起一片火。',
-    '最后是乌巢大粮仓。它一出现，屏幕上方就开始倒数，袁绍的援兵正赶过来。守将淳于琼会不断派兵杀出来，要赶在倒数结束前把粮仓烧光。倒数一完，袁军援兵就从背后一波接一波杀到，一波比一波多。',
+    tx('路边散着一座座粮仓。步兵贴上去就能点火，烧掉一座，看粮的兵就投降跟你走。', 'Granaries stand along the road. Infantry set them on fire by touching them, and when one burns down its guards surrender and join you.'),
+    tx('拿到「火箭」门以后，弓兵会远远朝粮仓放火箭，落地烧起一片火。', 'After a “Fire arrows” gate, your archers shoot at granaries from afar and set the ground alight.'),
+    tx('最后是乌巢大粮仓。它一出现，屏幕上方就开始倒数，袁绍的援兵正赶过来。守将淳于琼会不断派兵杀出来，要赶在倒数结束前把粮仓烧光。倒数一完，袁军援兵就从背后一波接一波杀到，一波比一波多。', 'At the end stands the great depot of Wuchao. When it appears, a countdown starts at the top of the screen: Yuan Shao’s relief is on its way. The commander, Chunyu Qiong, keeps sending men out. Burn the depot before time runs out, or relief troops strike from behind, each wave bigger than the last.'),
   ],
   start: { inf: 6, arc: 3 },
   recruitEvery: 3.5,
@@ -261,7 +262,7 @@ const WUCHAO: Level = {
     pair(2460, inf('-', 6), arc('-', 3)),
     { y: 2580, squad: { x: 60, n: 5, cav: true } },
     { y: 2640, squad: { x: 260, n: 12, hp: 2 } },
-    { y: 2900, boss: { x: 180, hp: 160, name: '乌巢大粮仓', kind: 'depot', time: 22 } },
+    { y: 2900, boss: { x: 180, hp: 160, name: tx('乌巢大粮仓', 'Great depot of Wuchao'), kind: 'depot', time: 22 } },
   ],
 };
 

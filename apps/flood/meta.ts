@@ -8,7 +8,7 @@ export const meta: AppMeta = {
     zh: '上游每天来水，雨季有洪峰。修堤、挖河道、筑坝蓄水保护村子，还能开闸发电。',
   },
   icon: new URL('./icon.svg', import.meta.url).href,
-  languages: ['zh'],
+  languages: ['zh', 'en'],
   tags: ['game', 'simulation'],
   status: 'experimental',
   added: '2026-12-18',

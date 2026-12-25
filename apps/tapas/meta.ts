@@ -8,7 +8,7 @@ export const meta: AppMeta = {
     zh: '把西班牙小菜放到顾客旁边。合口味、搭得好，小费就多。',
   },
   icon: new URL('./icon.svg', import.meta.url).href,
-  languages: ['zh'],
+  languages: ['zh', 'en'],
   tags: ['game', 'puzzle', 'food'],
   status: 'experimental',
   added: '2026-12-23',

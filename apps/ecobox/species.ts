@@ -1,4 +1,5 @@
 /** Species parameters. Units: cells, ticks, and "energy" (1 = one full cell of grass). */
+import { tx } from '../../shared/i18n';
 
 export type Animal = 'rabbit' | 'deer' | 'fox' | 'wolf' | 'hawk';
 export type Sp = Animal | 'mushroom';
@@ -137,13 +138,13 @@ export const COST: Record<Kind, number> = {
 };
 
 export const NAME: Record<Kind, string> = {
-  grass: '草',
-  rabbit: '兔',
-  deer: '鹿',
-  fox: '狐',
-  wolf: '狼',
-  hawk: '鹰',
-  mushroom: '蘑菇',
+  grass: tx('草', 'Grass'),
+  rabbit: tx('兔', 'Rabbit'),
+  deer: tx('鹿', 'Deer'),
+  fox: tx('狐', 'Fox'),
+  wolf: tx('狼', 'Wolf'),
+  hawk: tx('鹰', 'Hawk'),
+  mushroom: tx('蘑菇', 'Mushroom'),
 };
 
 /** Line and swatch colours, also used by the chart. */

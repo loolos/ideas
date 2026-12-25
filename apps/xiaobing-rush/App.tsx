@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createStorage } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
@@ -56,12 +57,12 @@ export function App() {
 
   return (
     <AppShell
-      title="小兵冲阵"
+      title={tx("小兵冲阵", 'Soldier Rush')}
       actions={
         <>
           <Button
             variant="ghost"
-            aria-label={muted ? '打开音效' : '关闭音效'}
+            aria-label={muted ? tx('打开音效', 'Sound on') : tx('关闭音效', 'Sound off')}
             onClick={() => {
               sfx.unlock();
               setMuted((m) => !m);
@@ -71,7 +72,7 @@ export function App() {
           </Button>
           {screen === 'play' && (
             <Button variant="ghost" onClick={() => setPaused((p) => !p)}>
-              {paused ? '继续' : '暂停'}
+              {paused ? tx('继续', 'Resume') : tx('暂停', 'Pause')}
             </Button>
           )}
         </>
@@ -120,10 +121,10 @@ function Menu({ best, onPick }: { best: number[]; onPick: (i: number) => void })
   return (
     <div className="xr-menu">
       <div className="xr-menu__art" aria-hidden="true">
-        <span className="xr-gate xr-gate--good">步兵 ×2</span>
-        <span className="xr-gate xr-gate--good">弓兵 +4</span>
+        <span className="xr-gate xr-gate--good">{tx('步兵 ×2', 'Infantry ×2')}</span>
+        <span className="xr-gate xr-gate--good">{tx('弓兵 +4', 'Archers +4')}</span>
       </div>
-      <p className="xr-lead">点屏幕指挥走位，挑门加人，一路冲到敌将面前。</p>
+      <p className="xr-lead">{tx('点屏幕指挥走位，挑门加人，一路冲到敌将面前。', 'Tap to steer your squad, pick gates to grow it, and charge at the enemy commander.')}</p>
       {LEVELS.map((level, i) => {
         // A level opens once the one before it has been won.
         const open = i === 0 || (best[i - 1] ?? 0) > 0;
@@ -131,12 +132,12 @@ function Menu({ best, onPick }: { best: number[]; onPick: (i: number) => void })
         return (
           <button key={level.name} type="button" className="xr-level" disabled={!open} onClick={() => onPick(i)}>
             <div>
-              <strong>
+              <strong>{tx(<>
                 第{'一二三四五六七八九'[i]}关 · {level.name}
-              </strong>
-              <div className="xr-muted">{open ? level.year : '🔒 打赢上一关解锁'}</div>
+              </>, <>Level {i + 1} · {level.name}</>)}</strong>
+              <div className="xr-muted">{open ? level.year : tx('🔒 打赢上一关解锁', '🔒 Win the last level to unlock')}</div>
             </div>
-            <div className="xr-stars" aria-label={`最好成绩 ${stars} 星`}>
+            <div className="xr-stars" aria-label={tx(`最好成绩 ${stars} 星`, `Best: ${stars} stars`)}>
               {[1, 2, 3].map((k) => (
                 <span key={k} className={k <= stars ? 'on' : ''}>
                   ★
@@ -158,11 +159,9 @@ function Intro({ level, onGo }: { level: Level; onGo: () => void }) {
       </p>
       <p>{level.story}</p>
       <p className="xr-goal">
-        <b>目标</b>：{level.goal}
+        <b>{tx('目标', 'Goal')}</b>{tx('：', ': ')}{level.goal}
       </p>
-      <Button variant="primary" className="xr-big" onClick={onGo}>
-        开战
-      </Button>
+      <Button variant="primary" className="xr-big" onClick={onGo}>{tx('开战', 'To battle')}</Button>
       <Rules level={level} />
     </article>
   );
@@ -172,7 +171,7 @@ function Intro({ level, onGo }: { level: Level; onGo: () => void }) {
 function Rules({ level }: { level: Level }) {
   return (
     <details className="xr-rules">
-      <summary>玩法细则</summary>
+      <summary>{tx('玩法细则', 'Detailed rules')}</summary>
       {level.rules.map((p) => (
         <p key={p}>{p}</p>
       ))}
@@ -289,7 +288,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
       }
       if (!done && world.status !== 'playing') {
         done = true;
-        const r = { won: world.status === 'won', title: world.status === 'won' ? level.winTitle : '全军覆没', stars: world.stars(), left: world.soldiers.length, peak: world.peak };
+        const r = { won: world.status === 'won', title: world.status === 'won' ? level.winTitle : tx('全军覆没', 'Squad wiped out'), stars: world.stars(), left: world.soldiers.length, peak: world.peak };
         // Let the last puffs play before the result card.
         setTimeout(() => {
           finishRef.current(r);
@@ -311,23 +310,17 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
 
   return (
     <div className="xr-field" ref={boxRef}>
-      <canvas ref={canvasRef} className="xr-canvas" aria-label="战场：点击或拖动指挥队伍" tabIndex={0} />
+      <canvas ref={canvasRef} className="xr-canvas" aria-label={tx("战场：点击或拖动指挥队伍", 'Battlefield: tap or drag to lead the squad')} tabIndex={0} />
       <div className="xr-tip" role="status">
         {tip && !result && <span key={tip}>{tipText(tip)}</span>}
       </div>
       {paused && !result && (
         <div className="xr-overlay">
           <div className="xr-card">
-            <h2>暂停</h2>
-            <Button variant="primary" className="xr-big" onClick={() => onPause(false)}>
-              继续
-            </Button>
-            <Button className="xr-big" onClick={onRetry}>
-              重新开始
-            </Button>
-            <Button variant="ghost" className="xr-big" onClick={onMenu}>
-              回主菜单
-            </Button>
+            <h2>{tx('暂停', 'Pause')}</h2>
+            <Button variant="primary" className="xr-big" onClick={() => onPause(false)}>{tx('继续', 'Resume')}</Button>
+            <Button className="xr-big" onClick={onRetry}>{tx('重新开始', 'Restart')}</Button>
+            <Button variant="ghost" className="xr-big" onClick={onMenu}>{tx('回主菜单', 'Main menu')}</Button>
             <Rules level={level} />
           </div>
         </div>
@@ -337,7 +330,7 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
           <div className="xr-card">
             <h2>{result.title}</h2>
             {result.won && (
-              <div className="xr-stars xr-stars--big" aria-label={`${result.stars} 星`}>
+              <div className="xr-stars xr-stars--big" aria-label={tx(`${result.stars} 星`, `${result.stars} stars`)}>
                 {[1, 2, 3].map((i) => (
                   <span key={i} className={i <= result.stars ? 'on' : ''}>
                     ★
@@ -345,26 +338,20 @@ function Field({ level, onNext, paused, onPause, onFinish, onRetry, onMenu }: Fi
                 ))}
               </div>
             )}
-            <p className="xr-muted">
+            <p className="xr-muted">{tx(<>
               {result.won ? `剩下 ${result.left} 人，` : ''}最多时 {result.peak} 人
-            </p>
+            </>, <>{result.won ? `${result.left} soldiers left, ` : ''}{result.peak} at your peak</>)}</p>
             {result.won && result.stars < 3 && (
-              <p className="xr-muted xr-small">
+              <p className="xr-muted xr-small">{tx(<>
                 剩 {level.stars[0]} 人两星，{level.stars[1]} 人三星。
-              </p>
+              </>, <>{level.stars[0]} left for two stars, {level.stars[1]} for three.</>)}</p>
             )}
             {!result.won && <p className="xr-muted xr-small">{level.tip}</p>}
             {result.won && onNext && (
-              <Button variant="primary" className="xr-big" onClick={onNext}>
-                下一关
-              </Button>
+              <Button variant="primary" className="xr-big" onClick={onNext}>{tx('下一关', 'Next level')}</Button>
             )}
-            <Button variant={result.won && onNext ? 'default' : 'primary'} className="xr-big" onClick={onRetry}>
-              再来一次
-            </Button>
-            <Button variant="ghost" className="xr-big" onClick={onMenu}>
-              回主菜单
-            </Button>
+            <Button variant={result.won && onNext ? 'default' : 'primary'} className="xr-big" onClick={onRetry}>{tx('再来一次', 'Try again')}</Button>
+            <Button variant="ghost" className="xr-big" onClick={onMenu}>{tx('回主菜单', 'Main menu')}</Button>
           </div>
         </div>
       )}

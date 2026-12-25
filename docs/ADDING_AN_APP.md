@@ -9,6 +9,7 @@
    - `App.tsx`: the app. Wrap it in `AppShell` from `shared/ui` to get the × link
      back to the hub, or provide your own × link to `import.meta.env.BASE_URL`. Keep `←` for
      going back one step inside the app.
+   - Every text in Chinese and English with `tx()`, see [CONVENTIONS.md](CONVENTIONS.md#languages).
    - `meta.ts`: metadata, see [ARCHITECTURE.md](ARCHITECTURE.md#app-metadata-metats).
    - `icon.svg`: a square icon.
 3. **Build the app.** Keep code and assets inside the folder. Import assets (images,

@@ -1,5 +1,6 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
+import { tx } from '../../shared/i18n';
 import { BOSS_REACH, CAV_RANGE, RAIN_WARN, DEPOT_R, GATE_HALF, GRANARY_R, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, FIRE, FIRE_FRAMES, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
@@ -191,7 +192,7 @@ export class Renderer {
           ctx.globalAlpha = 1;
           this.bar(b.x, sy - 30, 64, b.hp / b.maxHp, '#c83a3a');
           this.text(b.name, b.x, sy - 40, 12, '#fff');
-          if (b.kind === 'rider' && b.phase === 'rest') this.text('破绽！', b.x, sy + 30, 13, '#fff27a');
+          if (b.kind === 'rider' && b.phase === 'rest') this.text(tx('破绽！', 'Now!'), b.x, sy + 30, 13, '#fff27a');
         },
       });
     }
@@ -209,7 +210,7 @@ export class Renderer {
       if (!sq.awake || sq.foes.length === 0) continue;
       const top = Math.max(...sq.foes.map((f) => f.y));
       const sy = Y(top) - (sq.hasBearer ? 50 : 20);
-      if (sq.banner) this.text(`${sq.foes.length}人`, sq.x, sy - 4, 12, '#ffe7a8');
+      if (sq.banner) this.text(tx(`${sq.foes.length}人`, `${sq.foes.length}`), sq.x, sy - 4, 12, '#ffe7a8');
     }
 
     // Arrows fly in a low arc.
@@ -274,7 +275,7 @@ export class Renderer {
     if (w.soldiers.length > 0) {
       // Above the front soldier, or above the ram rolling ahead of them.
       const top = Math.max(...w.soldiers.map((s) => s.y), w.ram ? w.ram.y + 22 : -Infinity);
-      const label = `步 ${w.infantry} · 弓 ${w.archers}${w.arrowMult > 1 ? ` · 箭×${w.arrowMult}` : ''}`;
+      const label = tx(`步 ${w.infantry} · 弓 ${w.archers}${w.arrowMult > 1 ? ` · 箭×${w.arrowMult}` : ''}`, `Inf ${w.infantry} · Arch ${w.archers}${w.arrowMult > 1 ? ` · Arrows×${w.arrowMult}` : ''}`);
       ctx.font = 'bold 13px system-ui, sans-serif';
       const tw = ctx.measureText(label).width + 14;
       const bx = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, w.ax));
@@ -304,13 +305,13 @@ export class Renderer {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       roundRect(ctx, W / 2 - 78, 10, 156, 26, 13);
       ctx.fill();
-      const label = left > 0 ? `袁军援兵 ${left} 秒后到` : '袁军援兵杀到！';
+      const label = left > 0 ? tx(`袁军援兵 ${left} 秒后到`, `Relief in ${left} s`) : tx('袁军援兵杀到！', 'Relief troops are here!');
       this.text(label, W / 2, 23, 14, left <= 5 ? '#ff8a7a' : '#ffe7a8', false);
     }
 
     if (w.time < 4 && w.status === 'playing') {
       ctx.globalAlpha = Math.min(1, 4 - w.time);
-      this.text('点屏幕或按住拖动，指挥队伍走位', W / 2, vh * 0.55, 15, '#fff');
+      this.text(tx('点屏幕或按住拖动，指挥队伍走位', 'Tap or hold and drag to lead the squad'), W / 2, vh * 0.55, 15, '#fff');
       ctx.globalAlpha = 1;
     }
   }
@@ -377,7 +378,7 @@ export class Renderer {
     ctx.textBaseline = 'middle';
     ctx.fillText('黄', x + 16, y - 27);
     this.bar(x + 8, y - 42, 34, recruit, '#ff8a1c');
-    this.text('招兵', x - 20, y - 42, 12, '#ffd9a8');
+    this.text(tx('招兵', 'Recruiting'), x - 20, y - 42, 12, '#ffd9a8');
   }
 
   private fire(f: Fire, Y: (y: number) => number, now: number, vh: number) {
@@ -574,10 +575,10 @@ export class Renderer {
 }
 
 export function gateLabel(fx: World['gates'][number]['fx']): string {
-  if (fx.kind === 'arrow') return `箭数 +${fx.n}`;
-  if (fx.kind === 'fire') return '火箭';
-  if (fx.kind === 'ram') return '冲车';
-  const name = fx.kind === 'inf' ? '步兵' : '弓兵';
+  if (fx.kind === 'arrow') return tx(`箭数 +${fx.n}`, `Arrows +${fx.n}`);
+  if (fx.kind === 'fire') return tx('火箭', 'Fire');
+  if (fx.kind === 'ram') return tx('冲车', 'Ram');
+  const name = fx.kind === 'inf' ? tx('步兵', 'Infantry') : tx('弓兵', 'Archers');
   return `${name} ${fx.op === 'x' ? '×' : fx.op === '+' ? '+' : '−'}${fx.n}`;
 }
 

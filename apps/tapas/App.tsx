@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
@@ -509,7 +510,7 @@ export function App() {
         {paying && pay && (
           <span className="tp-float tp-float--pay">
             <b>€{pay.bill}</b>
-            {pay.tip > 0 && <em>小费 +{pay.tip}</em>}
+            {pay.tip > 0 && <em>{tx(<>小费 +{pay.tip}</>, <>Tip +{pay.tip}</>)}</em>}
           </span>
         )}
       </span>
@@ -532,12 +533,12 @@ export function App() {
       reach && 'tp-cell--reach',
     ];
     const label = guest
-      ? `顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}${guest.hates ? `讨厌${TASTES[guest.hates]}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道，还等 ${guest.patience} 轮`
+      ? tx(`顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}${guest.hates ? `讨厌${TASTES[guest.hates]}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道，还等 ${guest.patience} 轮`, `Guest, ${guest.wants.length ? `${guest.list ? 'wants' : 'loves'} ${guest.wants.map((t) => TASTES[t]).join(', ')}, ` : ''}${guest.hates ? `hates ${TASTES[guest.hates]}, ` : ''}needs ${guest.need} bites, has had ${guest.eaten}, waits ${guest.patience} more rounds`)
       : plate
-        ? `${DISHES[plate.dish].zh}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`
+        ? tx(`${DISHES[plate.dish].name}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`, `${DISHES[plate.dish].name}, ${plate.portions} portions left, ${plate.servings === 1 ? 'cleared after this round' : `cleared in ${plate.servings} rounds`}`)
         : mine >= 0
-          ? `${DISHES[game.tray[mine].dish].zh}，点一下收回`
-          : `空位 ${cell + 1}`;
+          ? tx(`${DISHES[game.tray[mine].dish].name}，点一下收回`, `${DISHES[game.tray[mine].dish].name}, tap to take back`)
+          : tx(`空位 ${cell + 1}`, `Empty place ${cell + 1}`);
     const shown = plate ?? (mine >= 0 ? game.tray[mine] : null);
     const portions = shown ? shown.portions - bitesFrom(done, cell) : 0;
     const lifted = dragging !== null && mine === dragging.index;
@@ -552,10 +553,10 @@ export function App() {
       >
         {guestView(cell)}
         {aura && !shown && !ghost && (
-          <span className="tp-side">
+          <span className="tp-side">{tx(<>
             <TasteIcon taste={DRINK_FOR[aura]!} />
             配菜
-          </span>
+          </>, <>goes with <TasteIcon taste={DRINK_FOR[aura]!} /></>)}</span>
         )}
         {shown && (
           <span
@@ -575,9 +576,9 @@ export function App() {
             <DishArt id={shown.dish} full={portions / MAX_PORTIONS} />
             <TasteIcon taste={DISHES[shown.dish].taste} />
             <GoesWith dish={shown.dish} />
-            <span className="tp-portions" key={portions}>
+            <span className="tp-portions" key={portions}>{tx(<>
               {portions}份
-            </span>
+            </>, <>×{portions}</>)}</span>
             {!game.over && <HourglassIcon rounds={shown.servings} last={shown.servings === 1} />}
           </span>
         )}
@@ -634,16 +635,16 @@ export function App() {
     !hints || playing || game.guide
       ? null
       : game.round === 0 && toPlace === game.tray.length
-        ? '把菜拖到顾客旁边，谁都能吃，爱吃的给小费'
+        ? tx('把菜拖到顾客旁边，谁都能吃，爱吃的给小费', 'Drag a dish next to guests. Anyone will eat it; the ones who love it leave a tip')
         : !listSeen && game.guests.some((g) => g?.list)
-          ? '有人想吃好几样，吃到就少一个泡泡'
+          ? tx('有人想吃好几样，吃到就少一个泡泡', 'Some guests want several tastes. Each one they get pops a bubble')
           : !bridgeSeen && drinkAround
-            ? '酒挨着配对的菜，隔着一盘也能吃到'
+            ? tx('酒挨着配对的菜，隔着一盘也能吃到', 'Beside the right wine, a dish can be reached across the glass')
             : !pairs || pairSeen || !pairReady
               ? null
               : drinkServed
-                ? '看酒杯旁的图标配菜，搭对了会发金光'
-                : '有绝配！两盘挨着放，旁边的顾客更开心';
+                ? tx('看酒杯旁的图标配菜，搭对了会发金光', 'The icon by the glass shows its food. A good match glows gold')
+                : tx('有绝配！两盘挨着放，旁边的顾客更开心', 'A perfect pair! Side by side, they please the guests around them more');
 
   const info = looking && !playing ? DISHES[looking] : null;
   const handHint = !game.guide && hints && game.round === 0 && toPlace === game.tray.length && !drag && selected === null && !playing && !menu && !showPicture;
@@ -661,27 +662,27 @@ export function App() {
 
   return (
     <AppShell
-      title="Tapas 小酒馆"
+      title={tx("Tapas 小酒馆", 'Tapas Bar')}
       actions={
         <>
           {/* With one level open and an untouched first round there is nothing to ask. */}
           <button
             type="button"
             className="tp-icon-btn"
-            aria-label="重新开始"
+            aria-label={tx("重新开始", 'Restart')}
             onClick={() => (game.round === 0 && !playing && !isOpen(2) ? start(level) : setAsking(true))}
           >
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path d="M5 12a7.5 7.5 0 1 0 2.5-5.6M8 2.5V7h4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <button type="button" className="tp-icon-btn" aria-label="静音" aria-pressed={!sound} onClick={() => setSound(!sound)}>
+          <button type="button" className="tp-icon-btn" aria-label={tx("静音", 'Mute')} aria-pressed={!sound} onClick={() => setSound(!sound)}>
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
               <path d={sound ? 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'} />
             </svg>
           </button>
-          <button type="button" className="tp-icon-btn" aria-label="菜单和规则" onClick={() => setMenu({ dish: null })}>
+          <button type="button" className="tp-icon-btn" aria-label={tx("菜单和规则", 'Menu and rules')} onClick={() => setMenu({ dish: null })}>
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path d="M12 6Q8 3.5 3 4.5V18.5Q8 17.5 12 20Q16 17.5 21 18.5V4.5Q16 3.5 12 6zM12 6V20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
             </svg>
@@ -694,13 +695,13 @@ export function App() {
         <div className="tp-top">
           <div className="tp-way">
             <div className="tp-way__line">
-              <b className="tp-way__level">第 {level} 关</b>
-              <span className="tp-progress" role="img" aria-label={`第 ${game.round + 1} 轮，共 ${ROUNDS.length} 轮`}>
+              <b className="tp-way__level">{tx(<>第 {level} 关</>, <>Level {level}</>)}</b>
+              <span className="tp-progress" role="img" aria-label={tx(`第 ${game.round + 1} 轮，共 ${ROUNDS.length} 轮`, `Round ${game.round + 1} of ${ROUNDS.length}`)}>
                 {ROUNDS.map((_, i) => (
                   <i key={i} className={i < game.round ? 'tp-dot tp-dot--past' : i === game.round ? 'tp-dot tp-dot--now' : 'tp-dot'} />
                 ))}
               </span>
-              {nextGoal && <span className="tp-way__left">还差 €{nextGoal - income}</span>}
+              {nextGoal && <span className="tp-way__left">{tx(<>还差 €{nextGoal - income}</>, <>€{nextGoal - income} to go</>)}</span>}
             </div>
             <Goals level={level} income={income} expected={playing || game.over ? 0 : gain} />
           </div>
@@ -720,26 +721,24 @@ export function App() {
 
         <div className="tp-strip" aria-live="polite">
           {current?.kind === 'pay' && current.chain > 1 ? (
-            <span className="tp-chain" key={current.chain} style={chainStyle(current.chain)}>
+            <span className="tp-chain" key={current.chain} style={chainStyle(current.chain)}>{tx(<>
               连锁 ×{current.chain}
-            </span>
+            </>, <>Chain ×{current.chain}</>)}</span>
           ) : info ? (
             <>
               <span className="tp-strip__name">
-                <b>{info.zh}</b>
+                <b>{info.name}</b>
                 <small lang="es">{info.es}</small>
               </span>
               {partners.length > 0 && (
-                <span className="tp-strip__pairs" role="img" aria-label={`${pairs ? '绝配' : '配菜'}：${partners.map((d) => DISHES[d].zh).join('、')}`}>
+                <span className="tp-strip__pairs" role="img" aria-label={tx(`${pairs ? '绝配' : '配菜'}：${partners.map((d) => DISHES[d].name).join('、')}`, `${pairs ? 'Perfect with' : 'Goes with'}: ${partners.map((d) => DISHES[d].name).join(', ')}`)}>
                   {pairs ? <HeartIcon /> : <PassIcon />}
                   {partners.map((d) => (
                     <DishArt key={d} id={d} />
                   ))}
                 </span>
               )}
-              <button type="button" className="tp-more" onClick={() => setMenu({ dish: looking })}>
-                介绍
-              </button>
+              <button type="button" className="tp-more" onClick={() => setMenu({ dish: looking })}>{tx('介绍', 'About')}</button>
             </>
           ) : (
             hint && <span className="tp-hint">{hint}</span>
@@ -765,9 +764,9 @@ export function App() {
                   <DishArt id={d.dish} full={d.portions / MAX_PORTIONS} />
                   <TasteIcon taste={dish.taste} />
                   <GoesWith dish={d.dish} />
-                  <span className="tp-portions">{d.portions}份</span>
+                  <span className="tp-portions">{tx(<>{d.portions}份</>, <>×{d.portions}</>)}</span>
                 </span>
-                <b>{dish.zh}</b>
+                <b>{dish.name}</b>
                 <small lang="es">{dish.es}</small>
                 {handFrom === i && (
                   <svg key={i} ref={aimHand} className="tp-hand" viewBox="0 0 32 36" aria-hidden="true">
@@ -780,7 +779,7 @@ export function App() {
         </div>
 
         <button type="button" className="tp-serve" disabled={toPlace > 0 || playing !== null || game.over} onClick={startServing}>
-          {toPlace > 0 ? `还有 ${toPlace} 道菜` : '上菜'}
+          {toPlace > 0 ? tx(`还有 ${toPlace} 道菜`, `${toPlace} to place`) : tx('上菜', 'Serve')}
           {toPlace === 0 && !playing && !game.over && gain !== 0 && <b>{gain > 0 ? `+€${gain}` : `−€${-gain}`}</b>}
         </button>
       </div>
@@ -822,7 +821,7 @@ export function App() {
 function GoesWith({ dish }: { dish: DishId }) {
   const taste = DRINK_FOR[dish];
   return taste ? (
-    <span className="tp-goes" role="img" aria-label={`能传${TASTES[taste]}`}>
+    <span className="tp-goes" role="img" aria-label={tx(`能传${TASTES[taste]}`, `passes ${TASTES[taste]} across`)}>
       <PassIcon />
       <TasteIcon taste={taste} />
     </span>
@@ -845,7 +844,7 @@ function Goals({ level, income, expected }: { level: LevelId; income: number; ex
     <div
       className="tp-goals"
       role="img"
-      aria-label={`收入 €${income}。${stars.map((s, i) => `${i + 1} 颗星 €${s}`).join('，')}，Perfect €${perfect}`}
+      aria-label={tx(`收入 €${income}。${stars.map((s, i) => `${i + 1} 颗星 €${s}`).join('，')}，Perfect €${perfect}`, `Income €${income}. ${stars.map((s, i) => `${i + 1} stars €${s}`).join(', ')}, Perfect €${perfect}`)}
     >
       <div className="tp-goals__bar">
         <i className="tp-goals__soon" style={{ width: `${at(income + expected)}%` }} />
@@ -878,9 +877,9 @@ function Bill({ game, best, onStart, onLevels }: BillProps) {
   const perfect = total >= goals.perfect;
   const nextLevel = stars > 0 ? LEVEL_IDS.find((l) => l > level) : undefined;
   return (
-    <div className="tp-veil" role="dialog" aria-modal="true" aria-label="今晚的收入">
+    <div className="tp-veil" role="dialog" aria-modal="true" aria-label={tx("今晚的收入", 'Tonight’s takings')}>
       <div className="tp-bill">
-        <div className="tp-stars" role="img" aria-label={`${stars} 颗星`}>
+        <div className="tp-stars" role="img" aria-label={tx(`${stars} 颗星`, `${stars} stars`)}>
           {goals.stars.map((s, i) => (
             <StarIcon key={s} on={i < stars} />
           ))}
@@ -888,36 +887,34 @@ function Bill({ game, best, onStart, onLevels }: BillProps) {
         {perfect && <strong className="tp-perfect">Perfect!</strong>}
         <strong className="tp-total">€{total}</strong>
         <dl>
-          <dt>餐费</dt>
+          <dt>{tx('餐费', 'Meals')}</dt>
           <dd>€{game.bills}</dd>
-          <dt>小费</dt>
+          <dt>{tx('小费', 'Tips')}</dt>
           <dd>€{game.tips}</dd>
           {!!game.fines && (
             <>
-              <dt>{LEVELS[level].picky ? '不高兴的顾客' : '饿着走的顾客'}</dt>
+              <dt>{LEVELS[level].picky ? tx('不高兴的顾客', 'Annoyed guests') : tx('饿着走的顾客', 'Left hungry')}</dt>
               <dd className="tp-loss">−€{game.fines}</dd>
             </>
           )}
-          <dt>吃饱的顾客</dt>
-          <dd>{game.happy} 位</dd>
-          <dt>最长连锁</dt>
+          <dt>{tx('吃饱的顾客', 'Guests fed')}</dt>
+          <dd>{tx(<>{game.happy} 位</>, <>{game.happy}</>)}</dd>
+          <dt>{tx('最长连锁', 'Longest chain')}</dt>
           <dd>×{game.bestChain}</dd>
         </dl>
-        <p>{total >= best ? '新纪录！' : `最高纪录 €${best}`}{next ? ` 下一颗星要 €${next}` : perfect ? '' : ` Perfect 要 €${goals.perfect}`}</p>
+        <p>{total >= best ? tx('新纪录！', 'New record!') : tx(`最高纪录 €${best}`, `Best €${best}`)}{next ? tx(` 下一颗星要 €${next}`, ` Next star at €${next}`) : perfect ? '' : tx(` Perfect 要 €${goals.perfect}`, ` Perfect at €${goals.perfect}`)}</p>
         <div className="tp-next">
           {nextLevel ? (
             <>
-              <Button onClick={() => onStart(level)}>再来一局</Button>
-              <Button variant="primary" autoFocus onClick={() => onStart(nextLevel)}>
+              <Button onClick={() => onStart(level)}>{tx('再来一局', 'Play again')}</Button>
+              <Button variant="primary" autoFocus onClick={() => onStart(nextLevel)}>{tx(<>
                 第 {nextLevel} 关
-              </Button>
+              </>, <>Level {nextLevel}</>)}</Button>
             </>
           ) : (
             <>
-              {onLevels && <Button onClick={onLevels}>选关</Button>}
-              <Button variant="primary" autoFocus onClick={() => onStart(level)}>
-                再来一局
-              </Button>
+              {onLevels && <Button onClick={onLevels}>{tx('选关', 'Levels')}</Button>}
+              <Button variant="primary" autoFocus onClick={() => onStart(level)}>{tx('再来一局', 'Play again')}</Button>
             </>
           )}
         </div>

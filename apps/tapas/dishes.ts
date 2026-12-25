@@ -1,3 +1,5 @@
+import { tx } from '../../shared/i18n';
+
 export type Taste = 'sea' | 'meat' | 'veg' | 'drink';
 
 export type DishId =
@@ -15,7 +17,7 @@ export type DishId =
   | 'albarino';
 
 export interface Dish {
-  zh: string;
+  name: string;
   es: string;
   taste: Taste;
   /** Where it comes from, and what is good to know about it. */
@@ -23,92 +25,92 @@ export interface Dish {
   note: string;
 }
 
-export const TASTES: Record<Taste, string> = { sea: '海鲜', meat: '肉', veg: '蔬菜', drink: '酒水' };
+export const TASTES: Record<Taste, string> = { sea: tx('海鲜', 'seafood'), meat: tx('肉', 'meat'), veg: tx('蔬菜', 'vegetables'), drink: tx('酒水', 'wine') };
 
 export const DISHES: Record<DishId, Dish> = {
   gambas: {
-    zh: '蒜香虾',
+    name: tx('蒜香虾', 'Garlic prawns'),
     es: 'Gambas al ajillo',
     taste: 'sea',
-    from: '马德里和南部的酒馆',
-    note: '虾、蒜片和辣椒在陶土小锅里用橄榄油快煎，端上桌还在冒泡。剩下的蒜油要用面包蘸着吃完。',
+    from: tx('马德里和南部的酒馆', 'Taverns of Madrid and the south'),
+    note: tx('虾、蒜片和辣椒在陶土小锅里用橄榄油快煎，端上桌还在冒泡。剩下的蒜油要用面包蘸着吃完。', 'Prawns, sliced garlic and chilli sizzled in olive oil in a small clay dish, still bubbling when it arrives. Mop up the garlic oil with bread.'),
   },
   pulpo: {
-    zh: '加利西亚章鱼',
+    name: tx('加利西亚章鱼', 'Galician octopus'),
     es: 'Pulpo a la gallega',
     taste: 'sea',
-    from: '加利西亚',
-    note: '章鱼煮软切片，撒粗盐和红椒粉，淋橄榄油，传统上盛在木盘里。当地集市上的招牌菜。',
+    from: tx('加利西亚', 'Galicia'),
+    note: tx('章鱼煮软切片，撒粗盐和红椒粉，淋橄榄油，传统上盛在木盘里。当地集市上的招牌菜。', 'Octopus boiled until tender and sliced, with coarse salt, paprika and olive oil, traditionally on a wooden plate. The star of local fairs.'),
   },
   boquerones: {
-    zh: '醋渍鳀鱼',
+    name: tx('醋渍鳀鱼', 'Vinegar anchovies'),
     es: 'Boquerones en vinagre',
     taste: 'sea',
-    from: '西班牙各地',
-    note: '新鲜鳀鱼用醋腌到鱼肉发白，再加蒜末、欧芹和橄榄油，冷吃。',
+    from: tx('西班牙各地', 'All over Spain'),
+    note: tx('新鲜鳀鱼用醋腌到鱼肉发白，再加蒜末、欧芹和橄榄油，冷吃。', 'Fresh anchovies cured in vinegar until the flesh turns white, then dressed with garlic, parsley and olive oil. Eaten cold.'),
   },
   jamon: {
-    zh: '伊比利亚火腿',
+    name: tx('伊比利亚火腿', 'Iberian ham'),
     es: 'Jamón ibérico',
     taste: 'meat',
-    from: '西南部的橡树牧场',
-    note: '伊比利亚猪的后腿，盐腌后慢慢风干，常要两年以上。最高一级的猪在橡树林里放养，吃橡果长大。',
+    from: tx('西南部的橡树牧场', 'Oak pastures of the southwest'),
+    note: tx('伊比利亚猪的后腿，盐腌后慢慢风干，常要两年以上。最高一级的猪在橡树林里放养，吃橡果长大。', 'The hind leg of an Iberian pig, salted and slowly air-dried, often for more than two years. The best pigs roam oak woods and fatten on acorns.'),
   },
   chorizo: {
-    zh: '红酒辣肠',
+    name: tx('红酒辣肠', 'Chorizo in wine'),
     es: 'Chorizo al vino',
     taste: 'meat',
-    from: '西班牙各地',
-    note: '用红椒粉调味的香肠切段，在红酒里小火煮到汤汁浓稠。',
+    from: tx('西班牙各地', 'All over Spain'),
+    note: tx('用红椒粉调味的香肠切段，在红酒里小火煮到汤汁浓稠。', 'Paprika sausage cut in pieces and simmered in red wine until the sauce is thick.'),
   },
   albondigas: {
-    zh: '炖肉丸',
+    name: tx('炖肉丸', 'Meatballs'),
     es: 'Albóndigas',
     taste: 'meat',
-    from: '西班牙各地',
-    note: '肉丸先煎再炖，常配番茄酱汁。名字来自阿拉伯语，原意是榛子大小的小球。',
+    from: tx('西班牙各地', 'All over Spain'),
+    note: tx('肉丸先煎再炖，常配番茄酱汁。名字来自阿拉伯语，原意是榛子大小的小球。', 'Fried, then stewed, often in tomato sauce. The name comes from Arabic for a little ball the size of a hazelnut.'),
   },
   pan: {
-    zh: '番茄面包',
+    name: tx('番茄面包', 'Tomato bread'),
     es: 'Pan con tomate',
     taste: 'veg',
-    from: '加泰罗尼亚',
-    note: '烤面包抹上熟番茄，淋橄榄油，撒盐。加泰罗尼亚语叫 pa amb tomàquet。',
+    from: tx('加泰罗尼亚', 'Catalonia'),
+    note: tx('烤面包抹上熟番茄，淋橄榄油，撒盐。加泰罗尼亚语叫 pa amb tomàquet。', 'Toast rubbed with ripe tomato, with olive oil and salt. In Catalan: pa amb tomàquet.'),
   },
   padron: {
-    zh: '帕德龙青椒',
+    name: tx('帕德龙青椒', 'Padrón peppers'),
     es: 'Pimientos de Padrón',
     taste: 'veg',
-    from: '加利西亚的帕德龙',
-    note: '小青椒用油煎到起泡，撒粗盐。大多不辣，偶尔有一个很辣，吃的时候像抽签。',
+    from: tx('加利西亚的帕德龙', 'Padrón, Galicia'),
+    note: tx('小青椒用油煎到起泡，撒粗盐。大多不辣，偶尔有一个很辣，吃的时候像抽签。', 'Small green peppers fried until they blister, with coarse salt. Most are mild, now and then one is very hot: every bite is a lottery.'),
   },
   bravas: {
-    zh: '辣酱土豆',
+    name: tx('辣酱土豆', 'Spicy potatoes'),
     es: 'Patatas bravas',
     taste: 'veg',
-    from: '马德里',
-    note: '炸土豆块配微辣的红酱，有些地方再加蒜味蛋黄酱。几乎每家酒馆都有自己的酱汁配方。',
+    from: tx('马德里', 'Madrid'),
+    note: tx('炸土豆块配微辣的红酱，有些地方再加蒜味蛋黄酱。几乎每家酒馆都有自己的酱汁配方。', 'Fried potato chunks with a mildly hot red sauce, in some places also with garlic mayonnaise. Almost every bar has its own recipe.'),
   },
   tinto: {
-    zh: '红酒',
+    name: tx('红酒', 'Red wine'),
     es: 'Vino tinto',
     taste: 'drink',
-    from: '里奥哈、杜罗河岸等产区',
-    note: '最常见的葡萄是丹魄（Tempranillo）。年轻的红酒果味足，适合配肉。',
+    from: tx('里奥哈、杜罗河岸等产区', 'Rioja, Ribera del Duero and others'),
+    note: tx('最常见的葡萄是丹魄（Tempranillo）。年轻的红酒果味足，适合配肉。', 'The most common grape is Tempranillo. Young reds are fruity and good with meat.'),
   },
   fino: {
-    zh: '雪莉酒',
+    name: tx('雪莉酒', 'Fino sherry'),
     es: 'Fino',
     taste: 'drink',
-    from: '安达卢西亚的赫雷斯',
-    note: '颜色很浅、完全不甜的雪莉。酿造时酒面长着一层酵母，隔开空气。冰镇后喝，芦笋、朝鲜蓟这些难配酒的蔬菜也合得来。',
+    from: tx('安达卢西亚的赫雷斯', 'Jerez, Andalusia'),
+    note: tx('颜色很浅、完全不甜的雪莉。酿造时酒面长着一层酵母，隔开空气。冰镇后喝，芦笋、朝鲜蓟这些难配酒的蔬菜也合得来。', 'A very pale, bone-dry sherry. It ages under a layer of yeast that keeps the air out. Served cold, it even suits asparagus and artichokes, which most wines do not.'),
   },
   albarino: {
-    zh: '阿尔巴利诺',
+    name: tx('阿尔巴利诺', 'Albariño'),
     es: 'Albariño',
     taste: 'drink',
-    from: '加利西亚的下海湾',
-    note: '清爽、酸度高的白葡萄酒，产在大西洋边，和当地的章鱼、海鲜是老搭档。',
+    from: tx('加利西亚的下海湾', 'Rías Baixas, Galicia'),
+    note: tx('清爽、酸度高的白葡萄酒，产在大西洋边，和当地的章鱼、海鲜是老搭档。', 'A fresh, crisp white from the Atlantic coast, an old companion of the local octopus and seafood.'),
   },
 };
 

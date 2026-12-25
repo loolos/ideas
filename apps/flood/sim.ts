@@ -3,6 +3,7 @@
 // blocks) and a water depth (fractional blocks) on top. Water moves between the
 // four neighbours towards lower water surfaces, so it pools, spills and drains
 // like a simplified 3D voxel world.
+import { tx } from '../../shared/i18n';
 
 export const W = 14;
 export const D = 18;
@@ -61,11 +62,18 @@ export interface World {
 }
 
 export function weatherName(q: number): string {
-  if (q <= 24) return '晴';
-  if (q <= 40) return '小雨';
-  if (q <= 64) return '中雨';
-  if (q <= 100) return '大雨';
-  return '暴雨';
+  if (q <= 24) return tx('晴', 'Clear');
+  if (q <= 40) return tx('小雨', 'Light rain');
+  if (q <= 64) return tx('中雨', 'Rain');
+  if (q <= 100) return tx('大雨', 'Heavy rain');
+  return tx('暴雨', 'Storm');
+}
+
+export function weatherIcon(q: number): string {
+  if (q <= 24) return '☀️';
+  if (q <= 40) return '🌦';
+  if (q <= 64) return '🌧';
+  return q <= 100 ? '⛈' : '🌊';
 }
 
 export const idx = (x: number, y: number) => y * W + x;
@@ -94,13 +102,13 @@ export function surface(c: Cell): number {
 /** Can the tool be used on cell i? Returns a reason when not. */
 export function canUse(w: World, tool: Tool, i: number): string | null {
   const c = w.cells[i];
-  if (w.over) return '本局已结束';
-  if (tool === 'gate') return c.dam ? null : '这里没有坝';
-  if (c.house) return '这里有房子';
-  if (tool === 'dam' && c.dam) return '已经有坝了';
-  if (tool === 'raise' && c.ground >= MAX_GROUND) return '已经最高了';
-  if (tool === 'dig' && c.ground <= 0 && !c.dam) return '挖到基岩了';
-  if (w.coins < COST[tool]) return '钱不够';
+  if (w.over) return tx('本局已结束', 'This game is over');
+  if (tool === 'gate') return c.dam ? null : tx('这里没有坝', 'There is no dam here');
+  if (c.house) return tx('这里有房子', 'There is a house here');
+  if (tool === 'dam' && c.dam) return tx('已经有坝了', 'There is already a dam');
+  if (tool === 'raise' && c.ground >= MAX_GROUND) return tx('已经最高了', 'Already as high as it goes');
+  if (tool === 'dig' && c.ground <= 0 && !c.dam) return tx('挖到基岩了', 'You have hit bedrock');
+  if (w.coins < COST[tool]) return tx('钱不够', 'Not enough coins');
   return null;
 }
 
@@ -231,11 +239,11 @@ export function endDay(w: World, maxDepth: Float32Array): DayResult {
   for (const c of w.cells) c.power = 0;
   const q = dayInflow(w);
   const sl = seaLevel(w);
-  let msg = `第${w.day}天 ${weatherName(q)}，来水 ${q}${sl !== null && sl > 0 ? `，海潮 ${sl}` : ''}。`;
-  if (lost.length) msg += ` ${lost.length} 座房子被冲毁！`;
-  else if (flooded.length) msg += ` ${flooded.length} 座房子进水了。`;
-  if (energy > 0.5) msg += ` 发电 ${energy.toFixed(0)}。`;
-  msg += ` 收入 ${income}。`;
+  let msg = tx(`第${w.day}天 ${weatherName(q)}，来水 ${q}${sl !== null && sl > 0 ? `，海潮 ${sl}` : ''}。`, `Day ${w.day}: ${weatherName(q)}, inflow ${q}${sl !== null && sl > 0 ? `, tide ${sl}` : ''}.`);
+  if (lost.length) msg += tx(` ${lost.length} 座房子被冲毁！`, ` Houses destroyed: ${lost.length}!`);
+  else if (flooded.length) msg += tx(` ${flooded.length} 座房子进水了。`, ` Houses flooded: ${flooded.length}.`);
+  if (energy > 0.5) msg += tx(` 发电 ${energy.toFixed(0)}。`, ` Power ${energy.toFixed(0)}.`);
+  msg += tx(` 收入 ${income}。`, ` Income ${income}.`);
   w.log = [msg, ...w.log].slice(0, 30);
   w.day += 1;
   if (w.day > w.days) w.over = true;

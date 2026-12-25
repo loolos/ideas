@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect } from 'react';
 import { Button } from '../../shared/ui';
 import { DishArt, TasteIcon } from './art';
@@ -24,13 +25,11 @@ export function MenuPanel({ open, hints, onHints, glow, onGlow, onPicture, onClo
   }, [onClose]);
 
   return (
-    <div className="tp-veil" role="dialog" aria-modal="true" aria-label="菜单和规则" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="tp-veil" role="dialog" aria-modal="true" aria-label={tx("菜单和规则", 'Menu and rules')} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="tp-menu">
         <header>
-          <h2>菜单</h2>
-          <Button variant="ghost" autoFocus onClick={onClose}>
-            关闭
-          </Button>
+          <h2>{tx('菜单', 'Menu')}</h2>
+          <Button variant="ghost" autoFocus onClick={onClose}>{tx('关闭', 'Close')}</Button>
         </header>
         <div className="tp-menu__list">
           {(open ? [open, ...DISH_IDS.filter((d) => d !== open)] : DISH_IDS).map((id) => {
@@ -40,53 +39,53 @@ export function MenuPanel({ open, hints, onHints, glow, onGlow, onPicture, onClo
                 <summary>
                   <DishArt id={id} />
                   <span>
-                    <b>{dish.zh}</b>
+                    <b>{dish.name}</b>
                     <small lang="es">{dish.es}</small>
                   </span>
                   <TasteIcon taste={dish.taste} />
                 </summary>
                 <p>{dish.note}</p>
-                <p>
+                <p>{tx(<>
                   产地：{dish.from}
                   <br />
-                  绝配：{partnersOf(id).map((d) => DISHES[d].zh).join('、')}
-                </p>
+                  绝配：{partnersOf(id).map((d) => DISHES[d].name).join('、')}
+                </>, <>From: {dish.from}
+                  <br />
+                  Perfect with: {partnersOf(id).map((d) => DISHES[d].name).join(', ')}</>)}</p>
               </details>
             );
           })}
           <details>
             <summary>
-              <b>计分规则</b>
+              <b>{tx('计分规则', 'Scoring')}</b>
             </summary>
             <ul>
-              <li>共 4 关，拿到一颗星就能去下一关。前两关 6 种菜，第 3 关起 9 种。</li>
-              <li>放错了，点一下刚放的菜就收回。</li>
-              <li>菜喂饱上下左右的顾客，叉子是要吃几口才饱，吃一口亮一个。</li>
-              <li>同一道菜，一位顾客只吃一口，吃饱就停。先吃爱吃的和绝配的。</li>
-              <li>发什么菜、给几份（1–{MAX_PORTIONS} 份）看场上顾客的口味，酒也一样。来多少顾客、有多饿，也看桌上够不够吃。</li>
-              <li>左上角的沙漏是还留几轮，算上这一轮，最后一轮变红。</li>
-              <li>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。</li>
-              <li>第 2 关起有酒。红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到菜，也能隔着菜喝到酒。份数不够时，先给爱吃的人。</li>
-              <li>第 3 关起，两盘绝配挨着放会多给小费，中间有爱心。双箭头是有人正隔着这一盘吃到。</li>
-              <li>第 4 关有挑食的顾客，头上有打叉的口味。这种菜放在旁边，他们会浪费一把叉子，每次扣 €{BAD_FINE}。隔着别的盘子不算，能吃饱也不算，图标会变灰。他们入座时会避开这种菜。</li>
-              <li>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</li>
-              <li>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</li>
-              <li>吃到爱吃的加一颗心，每种口味只算一次，之后图标消失。第 3 关起挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</li>
-              <li>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</li>
-              <li>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</li>
+              <li>{tx('共 4 关，拿到一颗星就能去下一关。前两关 6 种菜，第 3 关起 9 种。', 'There are 4 levels; one star opens the next. The first two have 6 dishes, from level 3 there are 9.')}</li>
+              <li>{tx('放错了，点一下刚放的菜就收回。', 'Wrong place? Tap a dish you just put down to take it back.')}</li>
+              <li>{tx('菜喂饱上下左右的顾客，叉子是要吃几口才饱，吃一口亮一个。', 'A dish feeds the guests above, below, left and right. The forks show how many bites a guest needs; each bite lights one.')}</li>
+              <li>{tx('同一道菜，一位顾客只吃一口，吃饱就停。先吃爱吃的和绝配的。', 'A guest takes only one bite of the same dish and stops when full. Dishes they love and perfect pairs go first.')}</li>
+              <li>{tx(<>发什么菜、给几份（1–{MAX_PORTIONS} 份）看场上顾客的口味，酒也一样。来多少顾客、有多饿，也看桌上够不够吃。</>, <>Which dishes you get, and how many portions (1–{MAX_PORTIONS}), depends on the tastes in the room; wines too. How many guests come, and how hungry, depends on the food on the table.</>)}</li>
+              <li>{tx('左上角的沙漏是还留几轮，算上这一轮，最后一轮变红。', 'The hourglass at the top left shows how many rounds are left, counting this one. It turns red in the last round.')}</li>
+              <li>{tx(<>一盘最多留 {TABLE_LIFE} 轮，到时没吃完也收走。</>, <>A plate stays {TABLE_LIFE} rounds at most, then it is cleared even if food is left.</>)}</li>
+              <li>{tx('第 2 关起有酒。红酒配肉，阿尔巴利诺配海鲜，雪莉酒配蔬菜。配对的酒和菜挨着放，顾客能隔着酒吃到菜，也能隔着菜喝到酒。份数不够时，先给爱吃的人。', 'Wines arrive in level 2. Red goes with meat, Albariño with seafood, sherry with vegetables. When a wine stands beside its food, guests can eat across the wine and drink across the food. If there is not enough, those who love it go first.')}</li>
+              <li>{tx('第 3 关起，两盘绝配挨着放会多给小费，中间有爱心。双箭头是有人正隔着这一盘吃到。', 'From level 3, a perfect pair side by side earns extra tips, with a heart between them. A double arrow means someone is eating across that plate.')}</li>
+              <li>{tx(<>第 4 关有挑食的顾客，头上有打叉的口味。这种菜放在旁边，他们会浪费一把叉子，每次扣 €{BAD_FINE}。隔着别的盘子不算，能吃饱也不算，图标会变灰。他们入座时会避开这种菜。</>, <>Level 4 has picky guests, with a crossed-out taste above their head. Next to such a dish they waste a fork, and it costs you €{BAD_FINE} each time. It does not count across another plate, nor if they can still get full; then the icon turns grey. They never sit down next to that dish.</>)}</li>
+              <li>{tx(<>第 {LIST_FROM + 1} 轮起，有人想吃好几样，每样只算一次。</>, <>From round {LIST_FROM + 1}, some guests want several tastes. Each counts once.</>)}</li>
+              <li>{tx(<>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</>, <>A full guest pays €{PRICE_PER_DISH} per dish.</>)}</li>
+              <li>{tx(<>吃到爱吃的加一颗心，每种口味只算一次，之后图标消失。第 3 关起挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</>, <>A loved taste adds a heart, once per taste, then its icon disappears. From level 3 a perfect pair adds another. Each heart is a €{TIP_PER_HEART} tip.</>)}</li>
+              <li>{tx(<>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</>, <>When several guests get full in the same round, each one after the first tips €{CHAIN_TIP} more than the one before.</>)}</li>
+              <li>{tx(<>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</>, <>Guests wait {PATIENCE} rounds at most, then leave without paying if not full. Those who got no bite at all are angry: −€{HUNGRY_FINE}.</>)}</li>
             </ul>
           </details>
         </div>
         <footer>
-          <Button variant="ghost" onClick={onPicture}>
-            图示
-          </Button>
-          <label>
+          <Button variant="ghost" onClick={onPicture}>{tx('图示', 'Pictures')}</Button>
+          <label>{tx(<>
             <input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> 文字提示
-          </label>
-          <label>
+          </>, <><input type="checkbox" checked={hints} onChange={(e) => onHints(e.target.checked)} /> Text tips</>)}</label>
+          <label>{tx(<>
             <input type="checkbox" checked={glow} onChange={(e) => onGlow(e.target.checked)} /> 金光提示
-          </label>
+          </>, <><input type="checkbox" checked={glow} onChange={(e) => onGlow(e.target.checked)} /> Golden hints</>)}</label>
         </footer>
       </div>
     </div>

@@ -30,7 +30,8 @@ vite-plugin-pwa, deployed to GitHub Pages by GitHub Actions. Read these first:
   offline manifest.
 - No hard-coded leading `/` in URLs; use `import.meta.env.BASE_URL` (Pages serves under `/ideas/`).
 - Storage only via `shared/storage.ts` (`ideas:<id>:` keys, `ideas-<id>` IndexedDB).
-- Docs and code comments in English. The language of each app's UI is chosen per app.
+- Docs and code comments in English. Every app's UI is in
+  Chinese and English via `tx()` in `shared/i18n.ts`; the language is switched on the hub.
 - The owner writes in Chinese; reply in the language they use.
 - One PR per app or hub change. After CI passes, merge directly without waiting for the
   owner's approval; they asked for that.
