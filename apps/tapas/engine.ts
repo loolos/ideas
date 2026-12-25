@@ -336,8 +336,11 @@ function deal(game: Game, rng: Rng): Game {
     const list = game.round >= LIST_FROM && spare > 1 && rng() < 0.5;
     const wants = list ? shuffled(tastes, rng).slice(0, spare > 2 && rng() < 0.3 ? 3 : 2) : [pick(tastes, rng)];
     // The very first guest shows what is new.
-    const hates = picky && (nextId === 1 || rng() < PICKY) ? pick(tastes.filter((t) => !wants.includes(t)), rng) : undefined;
-    guests[pick(seats, rng)] = {
+    const dislike = picky && (nextId === 1 || rng() < PICKY) ? pick(tastes.filter((t) => !wants.includes(t)), rng) : undefined;
+    // Nobody sits down next to what they cannot stand; without such a seat they are not picky.
+    const calm = seats.filter((c) => !neighbours(c).some((n) => game.plates[n] && DISHES[game.plates[n].dish].taste === dislike));
+    const hates = calm.length ? dislike : undefined;
+    guests[pick(calm.length ? calm : seats, rng)] = {
       id: nextId,
       wants,
       list,
