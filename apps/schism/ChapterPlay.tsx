@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useState } from 'react';
 import { BRANCH } from './branches';
 import type { ChapterResult } from './engine';
@@ -22,8 +23,8 @@ interface Props {
 
 type Step = 'intro' | 'speech' | 'sort' | 'vote' | 'predict' | 'reveal';
 
-const TAG: Record<Tag, string> = { quote: '原话', gist: '史实大意', legend: '传说', disputed: '争议' };
-const KIND: Record<Chapter['kind'], string> = { split: '分裂', movement: '运动', interlude: '插曲', mixed: '运动 + 分裂' };
+const TAG: Record<Tag, string> = { quote: tx('原话', 'Exact words'), gist: tx('史实大意', 'Gist of the history'), legend: tx('传说', 'Legend'), disputed: tx('争议', 'Disputed') };
+const KIND: Record<Chapter['kind'], string> = { split: tx('分裂', 'Split'), movement: tx('运动', 'Movement'), interlude: tx('插曲', 'Interlude'), mixed: tx('运动 + 分裂', 'Movement + split') };
 
 export function TagChip({ tag }: { tag?: Tag }) {
   if (!tag) return null;
@@ -63,7 +64,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
   const [guess, setGuess] = useState<number | null>(null);
   const [predRight, setPredRight] = useState(0);
 
-  const sideOf = (id: string) => ch.sides.find((s) => s.id === id) ?? { id, name: '旁观者', who: '', color: '#8a8070' };
+  const sideOf = (id: string) => ch.sides.find((s) => s.id === id) ?? { id, name: tx('旁观者', 'Bystander'), who: '', color: '#8a8070' };
   const allCities = [...new Set(ch.speeches.map((s) => s.city))];
   const chosen = vote !== null && vote >= 0 ? ch.vote.options[vote] : null;
 
@@ -85,12 +86,10 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
 
   const top = (
     <div className="sc-chead">
-      <button type="button" className="sc-link" onClick={onExit}>
-        ← 章节
-      </button>
-      <span className="sc-chead__meta">
+      <button type="button" className="sc-link" onClick={onExit}>{tx('← 章节', '← Chapters')}</button>
+      <span className="sc-chead__meta">{tx(<>
         第 {ch.no} 章 · {KIND[ch.kind]}
-      </span>
+      </>, <>Chapter {ch.no} · {KIND[ch.kind]}</>)}</span>
     </div>
   );
 
@@ -116,9 +115,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
             </div>
           ))}
         </div>
-        <button type="button" className="sc-btn sc-btn--main" onClick={() => setStep('speech')}>
-          听各方发言
-        </button>
+        <button type="button" className="sc-btn sc-btn--main" onClick={() => setStep('speech')}>{tx('听各方发言', 'Hear every side')}</button>
       </div>
     );
   }
@@ -128,7 +125,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
     return (
       <div className="sc-panel">
         {top}
-        <h2 className="sc-title">各方发言</h2>
+        <h2 className="sc-title">{tx('各方发言', 'Every side speaks')}</h2>
         <div className="sc-speeches">
           {ch.speeches.slice(0, said).map((s, i) => {
             const side = sideOf(s.side);
@@ -148,7 +145,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
                     {s.text} <TagChip tag={s.tag} />
                     {s.plain && (
                       <div className="sc-plain">
-                        <span className="sc-plain__label">大白话</span>
+                        <span className="sc-plain__label">{tx('大白话', 'In plain words')}</span>
                         {s.plain}
                       </div>
                     )}
@@ -159,7 +156,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
           })}
         </div>
         <button type="button" className="sc-btn sc-btn--main" onClick={() => (last ? setStep('sort') : setSaid(said + 1))}>
-          {last ? '开始给主张站队' : `下一位（${said}/${ch.speeches.length}）`}
+          {last ? tx('开始给主张站队', 'Now sort the claims') : tx(`下一位（${said}/${ch.speeches.length}）`, `Next speaker (${said}/${ch.speeches.length})`)}
         </button>
       </div>
     );
@@ -171,14 +168,14 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
     return (
       <div className="sc-panel">
         {top}
-        <h2 className="sc-title">
+        <h2 className="sc-title">{tx(<>
           这句话是哪一方的？ <span className="sc-count">{claim + 1}/{ch.claims.length}</span>
-        </h2>
+        </>, <>Which side says this? <span className="sc-count">{claim + 1}/{ch.claims.length}</span></>)}</h2>
         <div className="sc-claim">
           “{c.text}”
           {c.plain && (
             <div className="sc-plain">
-              <span className="sc-plain__label">大白话</span>
+              <span className="sc-plain__label">{tx('大白话', 'In plain words')}</span>
               {c.plain}
             </div>
           )}
@@ -206,7 +203,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
         {pick !== null && (
           <>
             <div className={`sc-feedback${pick === c.side ? ' sc-feedback--ok' : ''}`}>
-              <b>{pick === c.side ? '对。' : `是${sideOf(c.side).name}的。`}</b> {c.why}
+              <b>{pick === c.side ? tx('对。', 'Right.') : tx(`是${sideOf(c.side).name}的。`, `It belongs to: ${sideOf(c.side).name}.`)}</b> {c.why}
             </div>
             <button
               type="button"
@@ -217,7 +214,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
                 else setClaim(claim + 1);
               }}
             >
-              {lastClaim ? `分拣完成（${sortRight}/${ch.claims.length}），去投票` : '下一句'}
+              {lastClaim ? tx(`分拣完成（${sortRight}/${ch.claims.length}），去投票`, `All sorted (${sortRight}/${ch.claims.length}). Now vote`) : tx('下一句', 'Next claim')}
             </button>
           </>
         )}
@@ -229,7 +226,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
     return (
       <div className="sc-panel">
         {top}
-        <h2 className="sc-title">你的一票</h2>
+        <h2 className="sc-title">{tx('你的一票', 'Your vote')}</h2>
         <p className="sc-q">{ch.vote.question}</p>
         <div className="sc-stack">
           {ch.vote.options.map((o, i) => (
@@ -237,12 +234,10 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
               {o.label}
             </button>
           ))}
-          <button type="button" className={`sc-btn${vote === -1 ? ' sc-btn--on' : ''}`} onClick={() => setVote(-1)}>
-            说不清
-          </button>
+          <button type="button" className={`sc-btn${vote === -1 ? ' sc-btn--on' : ''}`} onClick={() => setVote(-1)}>{tx('说不清', 'I can’t say')}</button>
         </div>
         <button type="button" className="sc-btn sc-btn--main" disabled={vote === null} onClick={() => setStep(ch.predictions.length ? 'predict' : 'reveal')}>
-          {ch.predictions.length ? '投好了，去地图上预测' : '投好了，揭晓'}
+          {ch.predictions.length ? tx('投好了，去地图上预测', 'Voted. Now predict the map') : tx('投好了，揭晓', 'Voted. Show me what happened')}
         </button>
       </div>
     );
@@ -254,14 +249,14 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
     return (
       <div className="sc-panel">
         {top}
-        <h2 className="sc-title">
+        <h2 className="sc-title">{tx(<>
           地图预测 <span className="sc-count">{pred + 1}/{ch.predictions.length}</span>
-        </h2>
+        </>, <>Predict the map <span className="sc-count">{pred + 1}/{ch.predictions.length}</span></>)}</h2>
         <p className="sc-q">
-          <b>{REGION[p.region].name}</b>：{p.question}
+          <b>{REGION[p.region].name}</b>{tx('：', ': ')}{p.question}
         </p>
         <div className="sc-card">
-          <div className="sc-card__title">地区卡</div>
+          <div className="sc-card__title">{tx('地区卡', 'About this region')}</div>
           <p>{REGION[p.region].info}</p>
           <p>{p.hint}</p>
         </div>
@@ -287,7 +282,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
         {guess !== null && (
           <>
             <div className={`sc-feedback${guess === p.answer ? ' sc-feedback--ok' : ''}`}>
-              <b>{guess === p.answer ? '猜对了。' : '没猜中。'}</b> {p.explain}
+              <b>{guess === p.answer ? tx('猜对了。', 'You guessed it.') : tx('没猜中。', 'Not this time.')}</b> {p.explain}
             </div>
             <button
               type="button"
@@ -298,7 +293,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
                 else setPred(pred + 1);
               }}
             >
-              {lastPred ? '揭晓结果' : '下一个地区'}
+              {lastPred ? tx('揭晓结果', 'Show the result') : tx('下一个地区', 'Next region')}
             </button>
           </>
         )}
@@ -310,28 +305,26 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
   return (
     <div className="sc-panel">
       {top}
-      <h2 className="sc-title">揭晓：后来发生了什么</h2>
+      <h2 className="sc-title">{tx('揭晓：后来发生了什么', 'What happened next')}</h2>
       <div className="sc-card sc-vote-card">
-        <div className="sc-card__title">🗳 你的一票</div>
+        <div className="sc-card__title">{tx('🗳 你的一票', '🗳 Your vote')}</div>
         {chosen ? (
           <>
-            <p>
+            <p>{tx(<>
               你选了“{chosen.label}”。
-            </p>
-            <p>
+            </>, <>You chose “{chosen.label}”.</>)}</p>
+            <p>{tx(<>
               <span className="sc-tag sc-tag--gist">史实</span> 后来：{chosen.fate}
-            </p>
+            </>, <><span className="sc-tag sc-tag--gist">History</span> Afterwards: {chosen.fate}</>)}</p>
           </>
         ) : (
-          <p>你没有选边。</p>
+          <p>{tx('你没有选边。', 'You took no side.')}</p>
         )}
-        <p>
+        <p>{tx(<>
           <span className="sc-tag sc-tag--gist">史实</span> 当时大多数人：{ch.vote.history}
-        </p>
+        </>, <><span className="sc-tag sc-tag--gist">History</span> Most people then: {ch.vote.history}</>)}</p>
         {chosen?.branch && (
-          <button type="button" className="sc-btn" onClick={() => onShowTree(chosen.branch!)}>
-            在树上看这一票
-          </button>
+          <button type="button" className="sc-btn" onClick={() => onShowTree(chosen.branch!)}>{tx('在树上看这一票', 'See this vote on the tree')}</button>
         )}
       </div>
       {ch.reveal.map((p, i) => (
@@ -339,21 +332,24 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
       ))}
       {ch.newBranches.map((id) => (
         <div key={id} className="sc-card sc-card--branch" style={{ borderColor: BRANCH[id].color }}>
-          <div className="sc-card__title">🌿 新枝：{BRANCH[id].name}</div>
+          <div className="sc-card__title">{tx(<>🌿 新枝：{BRANCH[id].name}</>, <>🌿 New branch: {BRANCH[id].name}</>)}</div>
           <p>{BRANCH[id].note}</p>
-          <p className="sc-muted">今天：{BRANCH[id].today}</p>
+          <p className="sc-muted">{tx(<>今天：{BRANCH[id].today}</>, <>Today: {BRANCH[id].today}</>)}</p>
         </div>
       ))}
       {newOrders.map((o) => (
         <div key={o.id} className="sc-card sc-card--order">
-          <div className="sc-card__title">
+          <div className="sc-card__title">{tx(<>
             <span className="sc-badge" style={{ color: o.color }}>
               {o.icon}
             </span>{' '}
             新徽章：{o.name}
-          </div>
+          </>, <><span className="sc-badge" style={{ color: o.color }}>
+              {o.icon}
+            </span>{' '}
+            New badge: {o.name}</>)}</div>
           <p>
-            {o.founded}。{o.habit}。{o.rule}
+            {tx(<>{o.founded}。{o.habit}。{o.rule}</>, <>{o.founded}. {o.habit}. {o.rule}</>)}
           </p>
         </div>
       ))}
@@ -366,9 +362,7 @@ export function ChapterPlay({ chapter: ch, onView, onDone, onExit, onShowTree }:
         onClick={() =>
           onDone({ sortRight, sortTotal: ch.claims.length, predRight, predTotal: ch.predictions.length, vote: vote ?? -1 })
         }
-      >
-        完成本章
-      </button>
+      >{tx('完成本章', 'Finish this chapter')}</button>
     </div>
   );
 }

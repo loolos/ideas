@@ -291,8 +291,13 @@ button {
   justify-content: space-between;
   gap: 8px;
 }
+.sc-chead .sc-link {
+  flex: none;
+  white-space: nowrap;
+}
 .sc-chead__meta {
   font-size: 13px;
+  text-align: right;
   color: var(--sc-muted);
 }
 

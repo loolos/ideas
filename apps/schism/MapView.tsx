@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoMercator, geoPath, type GeoProjection } from 'd3-geo';
 import { select } from 'd3-selection';
@@ -157,7 +158,7 @@ export function MapView({ fills, highlight, pins, dots, orders, focus, inset, on
 
   return (
     <div className="sc-map" ref={boxRef}>
-      <svg ref={svgRef} width={size.width} height={size.height} role="img" aria-label="地图">
+      <svg ref={svgRef} width={size.width} height={size.height} role="img" aria-label={tx("地图", 'Map')}>
         <defs>
           {shapes?.regions.flatMap((r) =>
             r.parts
@@ -238,31 +239,47 @@ export function MapView({ fills, highlight, pins, dots, orders, focus, inset, on
               );
             })}
         {projection &&
-          [...pinSet]
-            .filter((c) => CITIES[c].at[0] < 60)
-            .map((c) => {
-              const [x, y] = t.apply(projection(CITIES[c].at)!);
-              return (
-                <g key={c} className="sc-pin">
-                  <circle cx={x} cy={y} r={5} />
-                  <text x={x} y={y - 10}>
-                    {CITIES[c].name}
-                  </text>
-                </g>
-              );
-            })}
+          placePins(
+            [...pinSet].filter((c) => CITIES[c].at[0] < 60),
+            (at) => t.apply(projection(at)!),
+            size.width,
+            10,
+          ).map(({ c, x, y, lx, ly }) => (
+            <g key={c} className="sc-pin">
+              <circle cx={x} cy={y} r={5} />
+              <text x={lx} y={ly}>
+                {CITIES[c].name}
+              </text>
+            </g>
+          ))}
       </svg>
       {inset && countries && <Inset which={inset} countries={countries} orders={orders} pins={pins} />}
-      <div className="sc-map__hint" aria-hidden="true">
-        双指缩放 · 点地区看介绍
-      </div>
+      <div className="sc-map__hint" aria-hidden="true">{tx('双指缩放 · 点地区看介绍', 'Pinch to zoom · tap a region to read about it')}</div>
     </div>
   );
 }
 
+/** Width of a 12px label: Chinese characters are square, Latin letters about half as wide. */
+const labelWidth = (text: string) => [...text].reduce((w, ch) => w + (ch > '\u2e7f' ? 12 : 5.8), 0);
+
+/** City labels above their pins, moved below, further up or down when they would cover one another. */
+function placePins(cities: string[], at: (lonLat: [number, number]) => [number, number], width: number, gap: number) {
+  const placed: { lx: number; ly: number; w: number }[] = [];
+  return cities.map((c) => {
+    const [x, y] = at(CITIES[c].at);
+    const w = labelWidth(CITIES[c].name);
+    // Pins outside the view keep their place; the others stay inside its edges.
+    const lx = x < 0 || x > width ? x : Math.max(w / 2 + 3, Math.min(width - w / 2 - 3, x));
+    const free = (ly: number) => placed.every((p) => Math.abs(p.ly - ly) >= 13 || Math.abs(p.lx - lx) >= (p.w + w) / 2 + 2);
+    const ly = [y - gap, y + gap + 9, y - gap - 13, y + gap + 22].find(free) ?? y - gap;
+    placed.push({ lx, ly, w });
+    return { c, x, y, lx, ly };
+  });
+}
+
 const INSETS = {
-  china: { label: '中国', code: '156', fit: null as [number, number][] | null, inside: (lon: number) => lon > 60 },
-  america: { label: '美国', code: '840', fit: [[-124, 25], [-67, 49]] as [number, number][], inside: (lon: number) => lon < -30 },
+  china: { label: tx('中国', 'China'), code: '156', fit: null as [number, number][] | null, inside: (lon: number) => lon > 60 },
+  america: { label: tx('美国', 'United States'), code: '840', fit: [[-124, 25], [-67, 49]] as [number, number][], inside: (lon: number) => lon < -30 },
 };
 
 function Inset({ which, countries, orders, pins }: { which: 'china' | 'america'; countries: Map<string, Country>; orders: OrderMark[]; pins: string[] }) {
@@ -285,7 +302,7 @@ function Inset({ which, countries, orders, pins }: { which: 'china' | 'america';
   const marks = orders.filter((o) => cfg.inside(o.at[0]));
   const cityPins = pins.filter((c) => cfg.inside(CITIES[c].at[0]));
   return (
-    <svg className="sc-inset" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${cfg.label}插图`}>
+    <svg className="sc-inset" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tx(`${cfg.label}插图`, `Picture: ${cfg.label}`)}>
       <rect width={W} height={H} className="sc-sea" />
       <path d={d} className="sc-land" strokeWidth={0.6} />
       {marks.map((o) => {
@@ -299,17 +316,14 @@ function Inset({ which, countries, orders, pins }: { which: 'china' | 'america';
           </g>
         );
       })}
-      {cityPins.map((c) => {
-        const [x, y] = projection(CITIES[c].at)!;
-        return (
-          <g key={c} className="sc-pin">
-            <circle cx={x} cy={y} r={3.5} strokeWidth={1.5} />
-            <text x={x} y={y - 6}>
-              {CITIES[c].name}
-            </text>
-          </g>
-        );
-      })}
+      {placePins(cityPins, (at) => projection(at)!, W, 6).map(({ c, x, y, lx, ly }) => (
+        <g key={c} className="sc-pin">
+          <circle cx={x} cy={y} r={3.5} strokeWidth={1.5} />
+          <text x={lx} y={ly}>
+            {CITIES[c].name}
+          </text>
+        </g>
+      ))}
       <text x={6} y={H - 6} className="sc-inset__label">
         {cfg.label}
       </text>

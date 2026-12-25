@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import type { Chapter } from '../types';
 import { ch01 } from './ch01';
 import { ch02 } from './ch02';
@@ -23,11 +24,11 @@ import { ch21 } from './ch21';
 import { ch22 } from './ch22';
 
 export const VOLUMES = [
-  { no: 1, cn: '一', title: '分道与信经' },
-  { no: 2, cn: '二', title: '东与西' },
-  { no: 3, cn: '三', title: '托钵修士与三个教宗' },
-  { no: 4, cn: '四', title: '改革的年代' },
-  { no: 5, cn: '五', title: '远方、英伦与新大陆' },
+  { no: 1, cn: tx('一', '1'), title: tx('分道与信经', 'Partings and creeds') },
+  { no: 2, cn: tx('二', '2'), title: tx('东与西', 'East and West') },
+  { no: 3, cn: tx('三', '3'), title: tx('托钵修士与三个教宗', 'Friars and three popes') },
+  { no: 4, cn: tx('四', '4'), title: tx('改革的年代', 'The age of reform') },
+  { no: 5, cn: tx('五', '5'), title: tx('远方、英伦与新大陆', 'Far lands, Britain and the New World') },
 ];
 
 export const CHAPTERS: Chapter[] = [ch01, ch02, ch03, ch04, ch05, ch06, ch07, ch08, ch09, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17, ch18, ch19, ch20, ch21, ch22];
