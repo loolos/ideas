@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { countryName, formatRange, tripState, visitsByPlace } from './data/derive';
 import type { Place } from './data/places';
 import { Spots } from './Spots';
@@ -16,16 +17,16 @@ export function PlaceSheet({ place, onClose }: Props) {
         <div>
           <h2>{place.name}</h2>
           <p className="fp-muted">
-            {place.en} · {countryName(place.country)}
+            {tx(`${place.en} · `, '')}{countryName(place.country)}
           </p>
         </div>
-        <button type="button" className="fp-icon-btn" onClick={onClose} aria-label="關閉">
+        <button type="button" className="fp-icon-btn" onClick={onClose} aria-label={tx("關閉", 'Close')}>
           ✕
         </button>
       </header>
       <p>{place.intro}</p>
       <Spots spots={place.spots} />
-      <h3 className="fp-sub">到訪紀錄</h3>
+      <h3 className="fp-sub">{tx('到訪紀錄', 'Visits')}</h3>
       <ul className="fp-visits">
         {visits.map(({ trip, stop }, i) => (
           <li key={i}>
@@ -33,7 +34,7 @@ export function PlaceSheet({ place, onClose }: Props) {
               <span>{formatRange(stop.from, stop.to)}</span>
               <span className="fp-muted">
                 {trip.title}
-                {tripState(trip) === 'future' && '（計畫中）'}
+                {tripState(trip) === 'future' && tx('（計畫中）', ' (planned)')}
               </span>
             </a>
           </li>

@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { travelDays, yearColor, yearOf } from './data/derive';
 
 const MONTHS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -15,13 +16,13 @@ export function Calendar({ year }: { year: number }) {
     });
   });
   return (
-    <figure className="fp-cal" aria-label={`${year} 年在路上的日子`}>
-      <figcaption>
+    <figure className="fp-cal" aria-label={tx(`${year} 年在路上的日子`, `Days on the road in ${year}`)}>
+      <figcaption>{tx(<>
         {year} 年在路上 <strong>{count}</strong> 天
-      </figcaption>
+      </>, <><strong>{count}</strong> days on the road in {year}</>)}</figcaption>
       {rows.map((days, m) => (
         <div key={m} className="fp-cal__row">
-          <span className="fp-cal__m">{MONTHS[m]}月</span>
+          <span className="fp-cal__m">{tx(<>{MONTHS[m]}月</>, <>{MONTHS[m]}</>)}</span>
           {days.map((trip, d) => (
             <span
               key={d}

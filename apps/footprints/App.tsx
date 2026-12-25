@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AppShell } from '../../shared/ui';
 import { countries } from './data/countries';
@@ -47,9 +48,9 @@ function useRoute(): Route {
 }
 
 const TABS = [
-  { view: 'map', label: '地圖', icon: '🗺️', href: '#/' },
-  { view: 'timeline', label: '時間線', icon: '🗓️', href: '#/timeline' },
-  { view: 'places', label: '城市', icon: '📍', href: '#/places' },
+  { view: 'map', label: tx('地圖', 'Map'), icon: '🗺️', href: '#/' },
+  { view: 'timeline', label: tx('時間線', 'Timeline'), icon: '🗓️', href: '#/timeline' },
+  { view: 'places', label: tx('城市', 'Places'), icon: '📍', href: '#/places' },
 ] as const;
 
 export function App() {
@@ -63,14 +64,14 @@ export function App() {
   const tab = route.view === 'trip' ? 'timeline' : route.view;
 
   return (
-    <AppShell title="旅跡">
+    <AppShell title={tx("旅跡", 'Footprints')}>
       <div className={'fp-body' + (route.view === 'map' || route.view === 'trip' ? ' fp-body--full' : '')}>
         {route.view === 'map' && <MapView year={year} setYear={setYear} selected={route.place ?? null} />}
         {route.view === 'trip' && <TripPage tripId={route.trip} placeId={route.place ?? null} />}
         {route.view === 'timeline' && <Timeline />}
         {route.view === 'places' && <PlacesList />}
       </div>
-      <nav className="fp-tabs" aria-label="主選單">
+      <nav className="fp-tabs" aria-label={tx("主選單", 'Main menu')}>
         {TABS.map((t) => (
           <a key={t.view} href={t.href} className={'fp-tab' + (tab === t.view ? ' is-active' : '')} aria-current={tab === t.view ? 'page' : undefined}>
             <span aria-hidden="true">{t.icon}</span>
@@ -112,7 +113,7 @@ function MapView({ year, setYear, selected }: { year: number | 'all'; setYear: (
 
   return (
     <div className="fp-mapview">
-      <div className="fp-chips" role="group" aria-label="依年份篩選">
+      <div className="fp-chips" role="group" aria-label={tx("依年份篩選", 'Filter by year')}>
         {(['all', ...tripYears] as const).map((y) => (
           <button
             key={y}
@@ -125,13 +126,13 @@ function MapView({ year, setYear, selected }: { year: number | 'all'; setYear: (
               go('/');
             }}
           >
-            {y === 'all' ? '全部' : y}
+            {y === 'all' ? tx('全部', 'All') : y}
           </button>
         ))}
       </div>
-      <p className="fp-stats">
+      <p className="fp-stats">{tx(<>
         {stats.countries} 國家和地區 · {stats.places} 地 · {stats.days} 天
-      </p>
+      </>, <>{stats.countries} countries · {stats.places} places · {stats.days} days</>)}</p>
       <WorldMap
         dots={dots}
         routes={routes}

@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import type { CSSProperties } from 'react';
 import { Calendar } from './Calendar';
 import { formatRange, placesOfTrip, statsFor, tripDays, tripState, tripYears, yearColor, yearOf } from './data/derive';
@@ -11,10 +12,10 @@ export function Timeline() {
   return (
     <div className="fp-page">
       <dl className="fp-totals">
-        <div><dt>旅程</dt><dd>{all.trips}</dd></div>
-        <div><dt>國家和地區</dt><dd>{all.countries}</dd></div>
-        <div><dt>地方</dt><dd>{all.places}</dd></div>
-        <div><dt>天</dt><dd>{all.days}</dd></div>
+        <div><dt>{tx('旅程', 'Trips')}</dt><dd>{all.trips}</dd></div>
+        <div><dt>{tx('國家和地區', 'Countries')}</dt><dd>{all.countries}</dd></div>
+        <div><dt>{tx('地方', 'Places')}</dt><dd>{all.places}</dd></div>
+        <div><dt>{tx('天', 'Days')}</dt><dd>{all.days}</dd></div>
       </dl>
       {years.map((y) => {
         const list = trips.filter((t) => yearOf(t.from) === y);
@@ -32,12 +33,12 @@ export function Timeline() {
                       <span className="fp-trip__date">{formatRange(t.from, t.to, true)}</span>
                       <span className="fp-trip__title">
                         {t.title}
-                        {state === 'ongoing' && <span className="fp-tag">旅途中</span>}
-                        {state === 'future' && <span className="fp-tag">計畫中</span>}
+                        {state === 'ongoing' && <span className="fp-tag">{tx('旅途中', 'On the way')}</span>}
+                        {state === 'future' && <span className="fp-tag">{tx('計畫中', 'Planned')}</span>}
                       </span>
-                      <span className="fp-trip__meta">
+                      <span className="fp-trip__meta">{tx(<>
                         {tripDays(t)} 天 · {n} 地
-                      </span>
+                      </>, <>{tripDays(t)} days · {n} {n === 1 ? 'place' : 'places'}</>)}</span>
                       <span className="fp-trip__note">{t.note}</span>
                     </a>
                   </li>

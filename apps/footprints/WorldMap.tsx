@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoNaturalEarth1, geoPath, type GeoProjection } from 'd3-geo';
 import { select } from 'd3-selection';
@@ -148,8 +149,8 @@ export function WorldMap({ dots, routes = [], visited, focus, selected, labels, 
 
   return (
     <div className="fp-map" ref={boxRef}>
-      {!projection && <div className="fp-map__loading">地圖載入中…</div>}
-      <svg ref={svgRef} width={size.width} height={size.height} role="img" aria-label="旅行足跡地圖">
+      {!projection && <div className="fp-map__loading">{tx('地圖載入中…', 'Loading map…')}</div>}
+      <svg ref={svgRef} width={size.width} height={size.height} role="img" aria-label={tx("旅行足跡地圖", 'Travel map')}>
         {projection && (
           <g transform={t.toString()}>
             <g className="fp-map__land">
