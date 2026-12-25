@@ -8,7 +8,7 @@ export const meta: AppMeta = {
     zh: '红楼人物命运小游戏：每回三选一，走向原著或架空的结局。',
   },
   icon: new URL('./icon.svg', import.meta.url).href,
-  languages: ['zh'],
+  languages: ['zh', 'en'],
   tags: ['game', 'story'],
   status: 'experimental',
   added: '2026-12-15',

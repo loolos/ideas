@@ -33,7 +33,8 @@ export interface EventCard {
   options: EventOption[];
 }
 
-export type EndingSource = '程高本' | '判词·脂批' | '原著' | '架空';
+/** Shown as a tag: 程高本, 判词·脂批, 原著 or 架空, in the page's language. */
+export type EndingSource = string;
 
 export interface Ending {
   id: string;
