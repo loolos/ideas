@@ -1,7 +1,9 @@
 import { tx } from '../../shared/i18n';
 
-/** The one campaign so far: places, numbers and the history behind them. */
-export type FrontId = 'west' | 'centre' | 'east';
+/** The campaign of 711: places, numbers and the history behind them. */
+export type FrontId = 'strait' | 'west' | 'centre' | 'east';
+/** First the crossing, a short lesson with a single road; then the peninsula with three fronts. */
+export type StageId = 'landing' | 'conquest';
 export type LonLat = [number, number];
 
 export interface City {
@@ -14,25 +16,42 @@ export interface City {
   wall: number;
   /** Siege points needed to take it. */
   need: number;
-  reward: 'die' | 'gold';
+  /** `army`: the rest of the army comes ashore and the next stage begins. */
+  reward: 'die' | 'gold' | 'army';
   year: string;
   /** Shown only when the player unfolds it. */
   story: string;
 }
 
 export interface FrontLine {
-  name: string;
-  /** Bends of the road on the map between the landing and the first city. */
+  /** Where the road starts on the map. */
+  from: LonLat;
+  /** Name of the starting town, when it is on the map. */
+  fromName?: string;
+  /** Bends of the road between the start and the first city. */
   via?: LonLat[];
   cities: City[];
 }
 
-export const FRONT_IDS: FrontId[] = ['west', 'centre', 'east'];
-export const LANDING: LonLat = [-5.45, 36.13];
+export const STAGE_FRONTS: Record<StageId, FrontId[]> = { landing: ['strait'], conquest: ['west', 'centre', 'east'] };
+const LANDING: LonLat = [-5.45, 36.13];
 
 export const FRONTS: Record<FrontId, FrontLine> = {
+  strait: {
+    from: [-5.31, 35.89],
+    fromName: tx('休达', 'Ceuta'),
+    cities: [
+      {
+        id: 'algeciras', name: tx('阿尔赫西拉斯', 'Algeciras'), at: LANDING, road: 2, wall: 2, need: 10, reward: 'army', year: '711',
+        story: tx(
+          '塔里克从休达一带渡海，在直布罗陀的巨岩旁登陆，再到对面的海湾站稳脚跟，等后续人马过来。传说渡船是休达的朱利安伯爵借的，因为他和国王罗德里克有仇。',
+          'Tariq crossed from the area of Ceuta, landed by the rock of Gibraltar and secured the bay beside it while more men came over. Legend says the ships were lent by Count Julian of Ceuta, who had a grudge against King Roderic.',
+        ),
+      },
+    ],
+  },
   west: {
-    name: tx('西线', 'West'),
+    from: LANDING,
     cities: [
       {
         id: 'sevilla', name: tx('塞维利亚', 'Seville'), at: [-5.98, 37.39], road: 2, wall: 1, need: 8, reward: 'gold', year: '712',
@@ -51,7 +70,7 @@ export const FRONTS: Record<FrontId, FrontLine> = {
     ],
   },
   centre: {
-    name: tx('中线', 'Centre'),
+    from: LANDING,
     cities: [
       {
         id: 'cordoba', name: tx('科尔多瓦', 'Córdoba'), at: [-4.78, 37.88], road: 2, wall: 1, need: 8, reward: 'die', year: '711',
@@ -70,7 +89,7 @@ export const FRONTS: Record<FrontId, FrontLine> = {
     ],
   },
   east: {
-    name: tx('东线', 'East'),
+    from: LANDING,
     via: [[-3.6, 37.18]],
     cities: [
       {
@@ -91,7 +110,10 @@ export const FRONTS: Record<FrontId, FrontLine> = {
   },
 };
 
-export const CITIES = FRONT_IDS.flatMap((id) => FRONTS[id].cities);
+export const CITIES: Record<StageId, City[]> = {
+  landing: FRONTS.strait.cities,
+  conquest: STAGE_FRONTS.conquest.flatMap((id) => FRONTS[id].cities),
+};
 
 export const BACKGROUND = tx(
   '711 年，塔里克率几千人渡过海峡，登陆的巨岩从此叫"塔里克山"，也就是直布罗陀。当时西哥特王国正为王位内斗。几年之内，半岛大部分归入倭马亚哈里发国，称为安达卢斯。只有北方山区没有真正归服，后来的基督教王国就从那里长出来。游戏里的一个月只是回合，真实的征服用了好几年。',

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../shared/i18n';
-import { done, inSiege, target, type Game, type Outcome, type Report } from './engine';
-import { FRONT_IDS, FRONTS, LANDING, type FrontId, type FrontLine, type LonLat } from './campaign';
+import { done, frontIds, inSiege, target, type Game, type Outcome, type Report } from './engine';
+import { FRONTS, STAGE_FRONTS, type FrontId, type FrontLine, type LonLat, type StageId } from './campaign';
 import geo from './geo/geo.json';
 
 type XY = [number, number];
@@ -11,12 +11,12 @@ const project = ([lon, lat]: LonLat): XY => [(lon - geo.west) * geo.k, (geo.top 
 
 interface Road {
   pts: XY[];
-  /** How far along the front each point is: 0 at the landing, 1 and 2 at the cities. */
+  /** How far along the front each point is: 0 at the start, 1 and 2 at the cities. */
   at: number[];
 }
 
 function roadOf(line: FrontLine): Road {
-  const first = [LANDING, ...(line.via ?? []), line.cities[0].at].map(project);
+  const first = [line.from, ...(line.via ?? []), line.cities[0].at].map(project);
   const lengths = first.slice(1).map((p, i) => Math.hypot(p[0] - first[i][0], p[1] - first[i][1]));
   const total = lengths.reduce((a, b) => a + b, 0);
   const at = [0];
@@ -48,19 +48,32 @@ function along(road: Road, at: number): XY {
   return [ax + t * (bx - ax), ay + t * (by - ay)];
 }
 
-const roads = Object.fromEntries(FRONT_IDS.map((id) => [id, roadOf(FRONTS[id])])) as Record<FrontId, Road>;
+const roads = Object.fromEntries(Object.entries(FRONTS).map(([id, line]) => [id, roadOf(line)])) as Record<FrontId, Road>;
 
 /** Which front every hexagon belongs to and when it changes hands. */
-const cells = (geo.cells as XY[]).map((c) => {
-  let best: { front: FrontId; dist: number; at: number } = { front: 'west', dist: Infinity, at: 0 };
-  for (const front of FRONT_IDS) {
-    const n = nearest(roads[front], c);
-    if (n.dist < best.dist - 1e-6) best = { front, ...n };
-  }
-  return { x: c[0], y: c[1], front: best.front, at: best.at };
-});
+const layout = (fronts: FrontId[]) =>
+  (geo.cells as XY[]).map((c) => {
+    let best: { front: FrontId; dist: number; at: number } = { front: fronts[0], dist: Infinity, at: 0 };
+    for (const front of fronts) {
+      const n = nearest(roads[front], c);
+      if (n.dist < best.dist - 1e-6) best = { front, ...n };
+    }
+    return { x: c[0], y: c[1], front: best.front, at: best.at };
+  });
 
-/** How far a front has come: 0 at the landing, 1 at the first city. The army camps just short of a city it besieges. */
+/** What the map shows in each stage: the part of it, in map units, and the hexagons. */
+const VIEWS: Record<StageId, { x: number; y: number; w: number; h: number; cells: ReturnType<typeof layout> }> = {
+  landing: { ...strait(), cells: layout(STAGE_FRONTS.landing) },
+  conquest: { x: 0, y: 0, w: geo.width, h: geo.height, cells: layout(STAGE_FRONTS.conquest) },
+};
+
+/** A close-up around the crossing. */
+function strait() {
+  const [x, y] = project([-5.37, 36.02]);
+  return { x: x - 26, y: y - 11, w: 52, h: 22 };
+}
+
+/** How far a front has come: 0 at the start, 1 at the first city. The army camps just short of a city it besieges. */
 function reach(g: Game, id: FrontId): number {
   const city = target(g, id);
   return g.fronts[id].taken + (city ? (g.fronts[id].pos / city.road) * 0.82 : 0);
@@ -72,8 +85,16 @@ const hexPath = (() => {
   return `M0,${-r}L${w},${-r / 2}V${r / 2}L0,${r}L${-w},${r / 2}V${-r / 2}Z`;
 })();
 
+/** The hexagons; drawn again only when a front moves. `reached` lists how far each front has come. */
+const Hexes = memo(function Hexes({ stage, reached }: { stage: StageId; reached: string }) {
+  const by = Object.fromEntries(reached.split(',').map((n, i) => [STAGE_FRONTS[stage][i], Number(n)]));
+  return VIEWS[stage].cells.map((c, i) => (
+    <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.at <= by[c.front] + 0.001 ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
+  ));
+});
+
 /** Where the month's result floats, seen from the army, so that three of them do not collide. */
-const FLOAT: Record<FrontId, XY> = { west: [-30, -14], centre: [0, -30], east: [34, -14] };
+const FLOAT: Record<FrontId, XY> = { strait: [34, -14], west: [-30, -14], centre: [0, -30], east: [34, -14] };
 
 function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'advance') return { text: '▲', good: true };
@@ -98,32 +119,41 @@ export function MapView({ game, report }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  const scale = Math.min(size.w / geo.width, size.h / geo.height);
-  const ox = (size.w - geo.width * scale) / 2;
-  const oy = (size.h - geo.height * scale) / 2;
+  const ids = frontIds(game);
+  const { stage } = game;
+  const view = VIEWS[stage];
+  const scale = Math.min(size.w / view.w, size.h / view.h);
+  const ox = (size.w - view.w * scale) / 2 - view.x * scale;
+  const oy = (size.h - view.h * scale) / 2 - view.y * scale;
   const px = ([x, y]: XY): XY => [ox + x * scale, oy + y * scale];
 
-  const reached = FRONT_IDS.map((id) => reach(game, id)).join();
-  const hexes = useMemo(() => {
-    const [west, centre, east] = reached.split(',').map(Number);
-    const by = { west, centre, east };
-    return cells.map((c, i) => (
-      <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.at <= by[c.front] + 0.001 ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
-    ));
-  }, [reached]);
-
+  const reached = ids.map((id) => reach(game, id)).join();
   return (
     <div className="rq-map" ref={boxRef}>
       <svg width={size.w} height={size.h} role="img" aria-label={tx('伊比利亚半岛战况图', 'Map of the war in Iberia')}>
         <g transform={`translate(${ox},${oy}) scale(${scale})`}>
           <path d={geo.land} className="rq-land" />
-          {hexes}
-          {FRONT_IDS.map((id) => (
+          <Hexes stage={stage} reached={reached} />
+          {ids.map((id) => (
             <path key={id} d={`M${roads[id].pts.map((p) => p.join()).join('L')}`} className="rq-road" />
           ))}
         </g>
         {size.w > 0 &&
-          FRONT_IDS.map((id) =>
+          ids.map((id) => {
+            const name = FRONTS[id].fromName;
+            if (!name) return null;
+            const [x, y] = px(roads[id].pts[0]);
+            return (
+              <g key={id} className="rq-city rq-city--mine" transform={`translate(${x},${y})`}>
+                <path d="M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z" />
+                <text x={11} y={4}>
+                  {name}
+                </text>
+              </g>
+            );
+          })}
+        {size.w > 0 &&
+          ids.map((id) =>
             FRONTS[id].cities.map((city, i) => {
               const [x, y] = px(project(city.at));
               const owned = i < game.fronts[id].taken;
@@ -146,7 +176,7 @@ export function MapView({ game, report }: Props) {
             }),
           )}
         {size.w > 0 &&
-          FRONT_IDS.filter((id) => !done(game, id)).map((id) => {
+          ids.filter((id) => !done(game, id)).map((id) => {
             const at = Math.max(reach(game, id), 0.2);
             const [x, y] = px(along(roads[id], at));
             return (
@@ -158,8 +188,9 @@ export function MapView({ game, report }: Props) {
           })}
         {size.w > 0 &&
           report &&
-          FRONT_IDS.map((id) => {
-            const f = floatText(report.fronts[id]);
+          ids.map((id) => {
+            const o = report.fronts[id];
+            const f = o && floatText(o);
             if (!f) return null;
             const [x, y] = px(along(roads[id], Math.max(reach(game, id), 0.2)));
             return (

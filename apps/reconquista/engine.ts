@@ -4,7 +4,7 @@
  * settled. More than the enemy: one step forward, or siege points before a city. Fewer:
  * one step back. That is all, on purpose.
  */
-import { CITIES, FRONTS, FRONT_IDS, type City, type FrontId } from './campaign';
+import { CITIES, FRONTS, STAGE_FRONTS, type City, type FrontId, type StageId } from './campaign';
 
 export type SlotId = FrontId | 'economy';
 
@@ -15,9 +15,13 @@ export interface Die {
 }
 
 export const MONTHS = 24;
-export const START_DICE = 5;
-export const MAX_DICE = 10;
-export const FOE_DICE = 4;
+/** The dice of each side, and how many the player can have before the shop closes. */
+const DICE: Record<StageId, { mine: number; most: number; foe: number }> = {
+  landing: { mine: 3, most: 4, foe: 1 },
+  conquest: { mine: 5, most: 10, foe: 4 },
+};
+/** The first roll of the lesson is fixed: one die is just enough, the others are to spare. */
+const FIRST_ROLL = { mine: [5, 2, 3], foe: [4] };
 export const REWARD_GOLD = 8;
 /** Win by these months for three and for two stars. */
 export const STARS = [12, 17] as const;
@@ -32,6 +36,7 @@ export interface Front {
 }
 
 export interface Game {
+  stage: StageId;
   month: number;
   gold: number;
   bought: number;
@@ -53,13 +58,14 @@ type Rng = () => number;
 const roll = (rng: Rng) => 1 + Math.floor(rng() * 6);
 const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0);
 
+export const frontIds = (g: Game) => STAGE_FRONTS[g.stage];
 export const target = (g: Game, id: FrontId): City | null => FRONTS[id].cities[g.fronts[id].taken] ?? null;
 export const done = (g: Game, id: FrontId) => target(g, id) === null;
 export const inSiege = (g: Game, id: FrontId) => {
   const city = target(g, id);
   return city !== null && g.fronts[id].pos >= city.road;
 };
-export const citiesTaken = (g: Game) => sum(FRONT_IDS.map((id) => g.fronts[id].taken));
+export const citiesTaken = (g: Game) => sum(frontIds(g).map((id) => g.fronts[id].taken));
 export const price = (g: Game) => 6 + 3 * g.bought;
 
 export const inSlot = (g: Game, slot: SlotId | null) => g.dice.filter((d) => d.slot === slot);
@@ -86,25 +92,33 @@ function rollMonth(g: Game, rng: Rng) {
     d.face = roll(rng);
     d.slot = null;
   }
-  g.enemy = { west: [], centre: [], east: [] };
+  g.enemy = { strait: [], west: [], centre: [], east: [] };
+  if (g.stage === 'landing' && g.month === 1) {
+    g.dice.forEach((d, i) => (d.face = FIRST_ROLL.mine[i]));
+    g.enemy.strait = [...FIRST_ROLL.foe];
+    return;
+  }
   // One die to every open front first, the rest wherever they please. The enemy keeps all
   // its dice when a front closes, so the last fronts are the hardest.
-  const open = FRONT_IDS.filter((id) => !done(g, id));
-  for (let i = 0; i < FOE_DICE; i++) {
+  const open = frontIds(g).filter((id) => !done(g, id));
+  for (let i = 0; i < DICE[g.stage].foe; i++) {
     const id = i < open.length ? open[i] : open[Math.floor(rng() * open.length)];
     g.enemy[id].push(roll(rng));
   }
 }
 
-export function newGame(rng: Rng = Math.random): Game {
+export function newGame(stage: StageId, rng: Rng = Math.random): Game {
+  const count = DICE[stage].mine;
   const g: Game = {
+    stage,
     month: 1,
     gold: 0,
     bought: 0,
-    nextId: START_DICE,
-    dice: Array.from({ length: START_DICE }, (_, id) => ({ id, face: 1, slot: null })),
-    enemy: { west: [], centre: [], east: [] },
+    nextId: count,
+    dice: Array.from({ length: count }, (_, id) => ({ id, face: 1, slot: null })),
+    enemy: { strait: [], west: [], centre: [], east: [] },
     fronts: {
+      strait: { taken: 0, pos: 0, siege: 0 },
       west: { taken: 0, pos: 0, siege: 0 },
       centre: { taken: 0, pos: 0, siege: 0 },
       east: { taken: 0, pos: 0, siege: 0 },
@@ -127,7 +141,8 @@ export function place(g: Game, dieId: number, slot: SlotId | null): Game {
   };
 }
 
-export const canBuy = (g: Game) => g.gold >= price(g) && g.dice.length < MAX_DICE;
+export const isFull = (g: Game) => g.dice.length >= DICE[g.stage].most;
+export const canBuy = (g: Game) => g.gold >= price(g) && !isFull(g);
 
 /** A bought die is rolled at once and can be used the same month. */
 export function buy(g: Game, rng: Rng = Math.random): Game {
@@ -142,19 +157,19 @@ export function buy(g: Game, rng: Rng = Math.random): Game {
 }
 
 export interface Report {
-  fronts: Record<FrontId, Outcome>;
+  fronts: Partial<Record<FrontId, Outcome>>;
   taken: City[];
 }
 
 /** Settles the month and, unless the game is over, rolls the next one. */
 export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
-  const fronts = { west: outcome(before, 'west'), centre: outcome(before, 'centre'), east: outcome(before, 'east') };
-  const report: Report = { fronts, taken: [] };
+  const report: Report = { fronts: {}, taken: [] };
   const g = structuredClone(before);
   g.gold += mine(before, 'economy');
-  for (const id of FRONT_IDS) {
+  for (const id of frontIds(before)) {
     const f = g.fronts[id];
-    const o = fronts[id];
+    const o = outcome(before, id);
+    report.fronts[id] = o;
     if (o.type === 'advance') f.pos += 1;
     if (o.type === 'retreat') f.pos -= 1;
     if (o.type === 'siege') f.siege += o.points;
@@ -163,11 +178,13 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
       report.taken.push(city);
       g.fronts[id] = { taken: f.taken + 1, pos: 0, siege: 0 };
       if (city.reward === 'die') g.dice.push({ id: g.nextId++, face: 1, slot: null });
-      else g.gold += REWARD_GOLD;
+      if (city.reward === 'gold') g.gold += REWARD_GOLD;
     }
   }
-  if (citiesTaken(g) === CITIES.length) g.result = 'won';
-  else if (g.month >= MONTHS) g.result = 'lost';
+  // The lesson has no time limit and leads straight into the campaign, which always starts the same way.
+  if (g.stage === 'landing' && done(g, 'strait')) return { game: newGame('conquest', rng), report };
+  if (citiesTaken(g) === CITIES[g.stage].length) g.result = 'won';
+  else if (g.stage === 'conquest' && g.month >= MONTHS) g.result = 'lost';
   if (!g.result) {
     g.month += 1;
     rollMonth(g, rng);

@@ -71,6 +71,17 @@
   cursor: pointer;
 }
 
+.rq-skip {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  font: 14px var(--ui-font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .rq-coins {
   display: inline-flex;
   align-items: center;
@@ -128,6 +139,7 @@
   stroke-dasharray: 1 5;
   stroke-linecap: round;
   opacity: 0.8;
+  vector-effect: non-scaling-stroke;
 }
 
 .rq-city path {
@@ -392,6 +404,10 @@
   justify-content: center;
   gap: 4px;
   min-height: 84px;
+}
+
+.rq-fronts--one .rq-front__dice {
+  min-height: 44px;
 }
 
 .rq-out,
