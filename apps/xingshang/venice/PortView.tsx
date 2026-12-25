@@ -395,7 +395,7 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
       {extra === 'crew' && <CrewList game={game} />}
       {extra === 'log' && <VoyageLog log={game.log} />}
 
-      <div className="xs-sticky xv-sticky">
+      <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary" disabled={!planOk(game)} onClick={onNext}>
           {p.used > p.cap ? tx('超载了，卖掉一些或修船', 'Overloaded: sell some or repair') : tx('选下一站', 'Choose next port')}
         </button>

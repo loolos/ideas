@@ -1,3 +1,4 @@
+import { toTop } from '../scroll';
 import { tx } from '../../../shared/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
@@ -27,7 +28,7 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
   };
   const commit = (g: Game) => {
     if (g.phase === 'end' && (!best || g.money > best.money)) setBest({ money: g.money, rating: ratingOf(g.money).name });
-    window.scrollTo(0, 0);
+    toTop();
     setGame(g);
   };
 

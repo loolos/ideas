@@ -1,5 +1,5 @@
 import { tx } from '../../shared/i18n';
-import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import {
@@ -97,6 +97,7 @@ import { GoodName, GoodStory } from './GoodStory';
 import { PortraitArt } from './Portrait';
 import { GuideSwitch, useGuides } from './guides';
 import { campGuides, DRAFT_GUIDES, loadGuides, SALE_GUIDES, travelGuides } from './lessons';
+import { toTop } from './scroll';
 import { STORIES } from './stories';
 import './xingshang.css';
 
@@ -161,6 +162,9 @@ function SilkRoad({ tabs, started, setStarted }: { tabs: ReactNode; started: boo
 
   // On the trips with the master, show what to tap once the player hesitates.
   useIdleHint(started && !!game && !!practiceOf(game.trip));
+  const screen = started && game ? `${game.phase} ${game.trip} ${game.dir}` : 'cover';
+  // Before the screen's own effects: a tutorial may scroll to what it points at.
+  useLayoutEffect(toTop, [screen]);
   const commit = (g: Game) => {
     if (g.phase === 'end') {
       const n = net(g);

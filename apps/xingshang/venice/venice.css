@@ -124,10 +124,6 @@
 .xv-quote--top {
   color: var(--xs-ok);
 }
-.xv-sticky {
-  background: var(--xs-bg);
-  border-top: 1px solid var(--xs-line);
-}
 .xv-bio {
   display: flex;
   gap: 10px;
