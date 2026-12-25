@@ -54,14 +54,14 @@ export const FRONTS: Record<FrontId, FrontLine> = {
     from: LANDING,
     cities: [
       {
-        id: 'sevilla', name: tx('塞维利亚', 'Seville'), at: [-5.98, 37.39], road: 2, wall: 1, need: 6, reward: 'purse', year: '712',
+        id: 'sevilla', name: tx('塞维利亚', 'Seville'), at: [-5.98, 37.39], road: 2, wall: 1, need: 5, reward: 'purse', year: '712',
         story: tx(
           '711 年的胜利来得太快，北非总督穆萨第二年亲自带来一支约一万八千人的大军，以阿拉伯人为主。他没有沿塔里克的老路走，而是先取塞维利亚。几年后，安达卢斯的第一个首府就设在这里。',
           'The victory of 711 came so fast that Musa, governor of North Africa, crossed over himself the next year with about 18,000 men, most of them Arabs. Instead of following Tariq’s road he took Seville first. A few years later it became the first capital of al-Andalus.',
         ),
       },
       {
-        id: 'merida', name: tx('梅里达', 'Mérida'), at: [-6.34, 38.92], road: 2, wall: 3, need: 12, reward: 'die', year: '713',
+        id: 'merida', name: tx('梅里达', 'Mérida'), at: [-6.34, 38.92], road: 2, wall: 3, need: 10, reward: 'die', year: '713',
         story: tx(
           '梅里达是罗马时代的大城，城墙坚固，是这场征服里抵抗最久的城市之一。穆萨围了好几个月，城里才谈判投降。多数史书写 713 年，也有写 712 年的。',
           'Mérida had been a great Roman city. Behind its strong walls it resisted longer than almost any other town. Musa besieged it for months before it agreed to surrender. Most accounts say 713, some 712.',
@@ -73,14 +73,14 @@ export const FRONTS: Record<FrontId, FrontLine> = {
     from: LANDING,
     cities: [
       {
-        id: 'cordoba', name: tx('科尔多瓦', 'Córdoba'), at: [-4.78, 37.88], road: 2, wall: 1, need: 6, reward: 'die', year: '711',
+        id: 'cordoba', name: tx('科尔多瓦', 'Córdoba'), at: [-4.78, 37.88], road: 2, wall: 1, need: 5, reward: 'die', year: '711',
         story: tx(
           '711 年 7 月，国王罗德里克战败失踪，西哥特再没有能统一指挥的人。塔里克分兵几路，其中一支骑兵拿下了科尔多瓦。两百多年后，这里成了哈里发的都城，是当时西欧最大的城市之一。',
           'In July 711 King Roderic was beaten and vanished, and no one was left to lead the Visigoths. Tariq split his army, and a troop of horsemen took Córdoba. Two centuries later it was the seat of a caliph and one of the largest cities in western Europe.',
         ),
       },
       {
-        id: 'toledo', name: tx('托莱多', 'Toledo'), at: [-4.02, 39.86], road: 2, wall: 2, need: 8, reward: 'gold', year: '711',
+        id: 'toledo', name: tx('托莱多', 'Toledo'), at: [-4.02, 39.86], road: 2, wall: 2, need: 6, reward: 'gold', year: '711',
         story: tx(
           '托莱多是西哥特王国的首都。塔里克赶到时，许多贵族和教士已经逃走，几乎没有像样的抵抗。首都一丢，各地只能各自谈判或各自守城。',
           'Toledo was the capital of the Visigothic kingdom. When Tariq arrived, many nobles and churchmen had already fled and there was hardly a fight. With the capital gone, every region had to bargain or hold out on its own.',
@@ -93,14 +93,14 @@ export const FRONTS: Record<FrontId, FrontLine> = {
     via: [[-3.6, 37.18]],
     cities: [
       {
-        id: 'orihuela', name: tx('奥里韦拉', 'Orihuela'), at: [-0.94, 38.08], road: 2, wall: 1, need: 6, reward: 'gold', year: '713',
+        id: 'orihuela', name: tx('奥里韦拉', 'Orihuela'), at: [-0.94, 38.08], road: 2, wall: 1, need: 5, reward: 'gold', year: '713',
         story: tx(
           '领主狄奥德米尔没有死守，而是签了一份条约：每年交钱交粮，换取保留领地、人身安全和基督教信仰。条约的文本流传到今天，是了解这场征服最直接的材料之一。',
           'Its lord Theodemir did not fight to the end. He signed a treaty: money and grain every year, in return for his lands, the safety of his people and their Christian faith. The text survives and is one of the most direct sources we have.',
         ),
       },
       {
-        id: 'zaragoza', name: tx('萨拉戈萨', 'Zaragoza'), at: [-0.88, 41.65], road: 2, wall: 2, need: 8, reward: 'die', year: tx('约 714', 'c. 714'),
+        id: 'zaragoza', name: tx('萨拉戈萨', 'Zaragoza'), at: [-0.88, 41.65], road: 2, wall: 2, need: 6, reward: 'die', year: tx('约 714', 'c. 714'),
         story: tx(
           '塔里克和穆萨会合后沿埃布罗河谷北上，拿下萨拉戈萨，此后这里长期是安达卢斯的北方重镇。不久，哈里发把两人都召回了大马士革，他们再也没有回来。',
           'Tariq and Musa joined forces, marched up the Ebro valley and took Zaragoza, for centuries the northern stronghold of al-Andalus. Soon afterwards the caliph called both men back to Damascus. Neither returned.',

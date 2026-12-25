@@ -220,6 +220,7 @@
   font-size: 15px;
   line-height: 1.35;
   text-align: center;
+  text-wrap: balance;
 }
 
 /* Fronts */
@@ -465,6 +466,7 @@
   border: 0;
   border-radius: 8px;
   font: 700 13px/1.15 var(--ui-font);
+  white-space: pre-line;
 }
 
 .rq-out {
@@ -558,15 +560,23 @@
 
 /* Two squares leave no room for the word on the narrowest phones; the coin says it. */
 @media (max-width: 374px) {
-  .rq-purse--two > span {
+  .rq-purse--two > .rq-purse__name {
     display: none;
   }
 }
 
-.rq-purse > b {
+.rq-purse__sum {
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   color: var(--rq-good);
   font-size: 16px;
+  line-height: 1.15;
+}
+
+.rq-purse__cost {
+  color: var(--rq-bad);
 }
 
 .rq-tray {

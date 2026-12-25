@@ -2,7 +2,7 @@
  * Rules of the dice game, without any UI. One turn is a month: both sides roll, the enemy
  * places its dice first and in the open, then the player places theirs and the month is
  * settled. More than the enemy: one step forward, or siege points before a city. Fewer:
- * one step back. That is all, on purpose.
+ * one step back. A siege also eats a little gold. That is all, on purpose.
  */
 import { CITIES, FRONTS, STAGE_FRONTS, type City, type FrontId, type StageId } from './campaign';
 
@@ -17,23 +17,25 @@ export interface Die {
 export const MONTHS = 24;
 /** Dice that fit on a front, for either side. */
 export const FRONT_ROOM = 2;
-/** The player's dice, how many they can have before the shop closes, and the enemy's dice beyond one per open front. */
-const DICE: Record<StageId, { mine: number; most: number; foe: number }> = {
-  landing: { mine: 3, most: 4, foe: 0 },
-  conquest: { mine: 5, most: 10, foe: 1 },
+/** The player's dice, how many they can have before the shop closes, the enemy's dice beyond one per open front, and the first gold. */
+const DICE: Record<StageId, { mine: number; most: number; foe: number; gold: number }> = {
+  landing: { mine: 3, most: 4, foe: 0, gold: 0 },
+  conquest: { mine: 5, most: 10, foe: 1, gold: 4 },
 };
 /** The first roll of the lesson is fixed: one die is just enough, the others are to spare. */
 const FIRST_ROLL = { mine: [5, 2, 3], foe: [4] };
 export const REWARD_GOLD = 8;
+/** Supplies: every siege costs this much a month, whether or not it has dice. */
+export const SUPPLY = 1;
 /** Win by these months for three and for two stars. */
-export const STARS = [14, 18] as const;
+export const STARS = [13, 17] as const;
 
 export interface Front {
   /** Cities taken on this front. */
   taken: number;
   /** Steps gained towards the next city; at its `road` the city is under siege. */
   pos: number;
-  /** Siege points collected. They stay when the army is pushed back. */
+  /** Siege points collected. They stay when the army is pushed back, but not when supplies run out. */
   siege: number;
 }
 
@@ -54,6 +56,8 @@ export type Outcome =
   | { type: 'retreat' }
   | { type: 'hold' }
   | { type: 'siege'; points: number; falls: boolean }
+  /** No gold for the supplies of this siege: it stops and its points are gone. */
+  | { type: 'unpaid'; retreats: boolean }
   | { type: 'done' };
 
 type Rng = () => number;
@@ -75,12 +79,22 @@ export const mine = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.
 /** Everything the enemy has on a front this month: dice, plus the wall during a siege. */
 export const theirs = (g: Game, id: FrontId) => sum(g.enemy[id]) + (inSiege(g, id) ? target(g, id)!.wall : 0);
 
+const sieges = (g: Game) => frontIds(g).filter((id) => inSiege(g, id));
+export const supplies = (g: Game) => sieges(g).length * SUPPLY;
+/** The gold in hand and this month's income pay for the sieges, the one with most to lose first. */
+function isPaid(g: Game, id: FrontId): boolean {
+  const points = (f: FrontId) => g.fronts[f].siege + Math.max(0, mine(g, f) - theirs(g, f));
+  const order = sieges(g).sort((a, b) => points(b) - points(a));
+  return (order.indexOf(id) + 1) * SUPPLY <= g.gold + mine(g, 'economy');
+}
+
 /** What happens on a front if the month ends with the dice as they lie now. */
 export function outcome(g: Game, id: FrontId): Outcome {
   const f = g.fronts[id];
   const city = target(g, id);
   if (!city) return { type: 'done' };
   const diff = mine(g, id) - theirs(g, id);
+  if (inSiege(g, id) && !isPaid(g, id)) return { type: 'unpaid', retreats: diff < 0 };
   if (diff > 0) {
     return inSiege(g, id)
       ? { type: 'siege', points: diff, falls: f.siege + diff >= city.need }
@@ -113,7 +127,7 @@ export function newGame(stage: StageId, rng: Rng = Math.random): Game {
   const g: Game = {
     stage,
     month: 1,
-    gold: 0,
+    gold: DICE[stage].gold,
     bought: 0,
     nextId: count,
     dice: Array.from({ length: count }, (_, id) => ({ id, face: 1, slot: null })),
@@ -179,13 +193,14 @@ export interface Report {
 export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
   const report: Report = { fronts: {}, taken: [] };
   const g = structuredClone(before);
-  g.gold += mine(before, 'economy');
+  g.gold = Math.max(0, g.gold + mine(before, 'economy') - supplies(before));
   for (const id of frontIds(before)) {
     const f = g.fronts[id];
     const o = outcome(before, id);
     report.fronts[id] = o;
     if (o.type === 'advance') f.pos += 1;
-    if (o.type === 'retreat') f.pos -= 1;
+    if (o.type === 'retreat' || (o.type === 'unpaid' && o.retreats)) f.pos -= 1;
+    if (o.type === 'unpaid') f.siege = 0;
     if (o.type === 'siege') f.siege += o.points;
     if (o.type === 'siege' && o.falls) {
       const city = target(before, id)!;

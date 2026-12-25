@@ -24,6 +24,7 @@ import {
   place,
   price,
   room,
+  supplies,
   target,
   theirs,
   type Die,
@@ -67,6 +68,7 @@ export function App() {
   const lesson = game.stage === 'landing';
   const total = CITIES[game.stage].length;
   const income = mine(game, 'economy');
+  const cost = supplies(game);
 
   /** A hint has done its job once the player has done what it says. */
   const change = (next: Game) => {
@@ -239,9 +241,12 @@ export function App() {
           onClick={() => sel !== null && put(sel, 'economy')}
         >
           <Coin />
-          <span>{tx('经济', 'Treasury')}</span>
+          <span className="rq-purse__name">{tx('经济', 'Treasury')}</span>
           {squares('economy')}
-          {income > 0 && <b>+{income}</b>}
+          <span className="rq-purse__sum">
+            {income > 0 && <b>+{income}</b>}
+            {cost > 0 && <b className="rq-purse__cost" role="img" aria-label={tx(`攻城补给 −${cost}`, `Siege supplies −${cost}`)}>−{cost}</b>}
+          </span>
         </div>
         <button type="button" className="rq-btn" disabled={!canBuy(game)} onClick={() => change(buy(game))}>
           {isFull(game) ? (
@@ -273,7 +278,7 @@ export function App() {
         <Sheet onClose={() => setFallen(fallen.slice(1))}>
           <h2>{city.reward === 'army' ? tx('登陆成功', 'Ashore!') : tx(`拿下${city.name}`, `${city.name} is yours`)}</h2>
           <p className="rq-prize">
-            {city.reward === 'army' ? tx('后援上岸，骰子增至 5 颗。金币付了船费。', 'More men land: you now have 5 dice. The gold paid for the ships.') : city.reward === 'die' ? tx('+1 颗骰子', '+1 die') : city.reward === 'purse' ? tx('+1 个经济格', '+1 treasury square') : (
+            {city.reward === 'army' ? tx('后援上岸，重新整编：5 颗骰子，4 金。', 'More men land and the army regroups: 5 dice, 4 coins.') : city.reward === 'die' ? tx('+1 颗骰子', '+1 die') : city.reward === 'purse' ? tx('+1 个经济格', '+1 treasury square') : (
               <>
                 +{REWARD_GOLD} <Coin />
               </>
@@ -316,6 +321,7 @@ export function App() {
             <li>{tx('城名旁的图标是破城奖励：骰子、金币或经济格。', 'The icon beside a city is its prize: a die, coins or a treasury square.')}</li>
             <li>{tx('点数更大：推进 1 步。更小：后退 1 步。', 'More points: 1 step forward. Fewer: 1 step back.')}</li>
             <li>{tx('到了城下，多出的点数攒成攻城点，攒满破城。', 'Before a city, the surplus adds up until it falls.')}</li>
+            <li>{tx('每处攻城每月花 1 金补给。没钱就不能攻城，进度清零。', 'Each siege costs 1 coin a month. Unpaid, it stops and its progress is lost.')}</li>
             <li>{tx('经济骰几点得几金，用来买骰子。', 'The treasury pays the number on its die. Buy dice with it.')}</li>
           </ul>
           <History />
@@ -401,6 +407,8 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
       return { text: tx('后退', 'Retreat'), tone: 'bad' };
     case 'siege':
       return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
+    case 'unpaid':
+      return { text: tx('缺乏后勤\n进度清零', 'No supplies:\nsiege lost'), tone: 'bad' };
     default:
       return { text: tx('不动', 'Hold'), tone: 'flat' };
   }

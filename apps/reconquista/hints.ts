@@ -31,8 +31,13 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'siege',
-    text: tx('到城下了。压过红骰加城墙，多的点数攒满就破城。', 'At the walls. Beat die plus wall; the surplus adds up until the city falls.'),
+    text: tx('压过红骰加城墙，多的点数攒满就破城。', 'At the walls. Beat die plus wall; the surplus adds up until the city falls.'),
     when: (g) => besieging(g) && !canBuy(g),
+  },
+  {
+    id: 'supply',
+    text: tx('攻城每月花 1 金。没钱就缺乏后勤，进度清零。', 'A siege costs 1 coin a month. Unpaid, its progress is lost.'),
+    when: besieging,
   },
   {
     id: 'buy',
