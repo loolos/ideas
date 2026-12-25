@@ -1018,7 +1018,8 @@ export function enterCamp(g0: Game, rng: Rng = Math.random): Game {
   const fit = g.team.filter((p) => !g.recovering!.includes(p));
   // After the trips with the master everyone is free.
   g.away = fit.length && g.trip >= 1 ? fit[Math.floor(rng() * fit.length)] : undefined;
-  g.team = fit.filter((p) => p !== g.away);
+  // Every trip the team is picked afresh.
+  g.team = [];
   return g;
 }
 
@@ -1072,7 +1073,7 @@ export function leaveCamp(g0: Game, team: PersonId[]): Game {
   for (const p of leaving) delete bench[p];
   // The practice trips do not count in the final report.
   const trips = practiceOf(g0.trip) ? [] : g0.trips;
-  return { ...g0, trips, before: snapshot(g0), team, trip: g0.trip + 1, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
+  return { ...g0, trips, before: { ...snapshot(g0), team }, trip: g0.trip + 1, team, dir: 'out', phase: 'load', buyMult: {}, bench, gone: [...(g0.gone ?? []), ...leaving], goneNow: leaving };
 }
 
 /** Old saves have no mode: they were played at the old numbers (start 600, normal odds). */
