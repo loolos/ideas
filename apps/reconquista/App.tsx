@@ -273,7 +273,7 @@ export function App() {
         <Sheet onClose={() => setFallen(fallen.slice(1))}>
           <h2>{city.reward === 'army' ? tx('登陆成功', 'Ashore!') : tx(`拿下${city.name}`, `${city.name} is yours`)}</h2>
           <p className="rq-prize">
-            {city.reward === 'army' ? tx('金币用于渡海，大军共 5 颗骰子', 'The gold paid for the ships. The army has 5 dice.') : city.reward === 'die' ? tx('+1 颗骰子', '+1 die') : city.reward === 'purse' ? tx('+1 个经济格', '+1 treasury square') : (
+            {city.reward === 'army' ? tx('后援上岸，骰子增至 5 颗。金币付了船费。', 'More men land: you now have 5 dice. The gold paid for the ships.') : city.reward === 'die' ? tx('+1 颗骰子', '+1 die') : city.reward === 'purse' ? tx('+1 个经济格', '+1 treasury square') : (
               <>
                 +{REWARD_GOLD} <Coin />
               </>
@@ -313,6 +313,7 @@ export function App() {
           <h2>{tx('玩法', 'How to play')}</h2>
           <ul>
             <li>{tx('双方每条战线最多 2 颗。经济放 1 颗，拿下塞维利亚后 2 颗。', 'Each side fits 2 dice on a front. The treasury takes 1 die, or 2 once Seville is yours.')}</li>
+            <li>{tx('城名旁的图标是破城奖励：骰子、金币或经济格。', 'The icon beside a city is its prize: a die, coins or a treasury square.')}</li>
             <li>{tx('点数更大：推进 1 步。更小：后退 1 步。', 'More points: 1 step forward. Fewer: 1 step back.')}</li>
             <li>{tx('到了城下，多出的点数攒成攻城点，攒满破城。', 'Before a city, the surplus adds up until it falls.')}</li>
             <li>{tx('经济骰几点得几金，用来买骰子。', 'The treasury pays the number on its die. Buy dice with it.')}</li>
@@ -372,6 +373,18 @@ function Coin() {
   );
 }
 
+/** What a city gives, small, beside its name: it helps to choose a front. */
+function Prize({ reward }: { reward: City['reward'] }) {
+  if (reward === 'army') return null;
+  const label = { die: tx('奖励：1 颗骰子', 'Gives 1 die'), gold: tx(`奖励：${REWARD_GOLD} 金币`, `Gives ${REWARD_GOLD} coins`), purse: tx('奖励：1 个经济格', 'Gives 1 treasury square') }[reward];
+  return (
+    <svg className={`rq-gift rq-gift--${reward}`} viewBox="0 0 16 16" role="img" aria-label={label}>
+      {reward !== 'gold' && <rect x="1.5" y="1.5" width="13" height="13" rx="3" />}
+      {reward === 'die' ? <path d="M5 5h.01M11 5h.01M8 8h.01M5 11h.01M11 11h.01" /> : <circle cx="8" cy="8" r={reward === 'gold' ? 6.5 : 3.5} />}
+    </svg>
+  );
+}
+
 function Castle() {
   return (
     <svg viewBox="-7 -6 14 12" aria-hidden="true">
@@ -426,7 +439,10 @@ function Front({ game, id, over, armed, onPut, children }: FrontProps) {
       className={`rq-front${siege ? ' rq-front--siege' : ''}${over ? ' rq-over' : ''}${armed ? ' rq-armed' : ''}`}
       onClick={armed ? onPut : undefined}
     >
-      <h3>{city.name}</h3>
+      <h3>
+        {city.name}
+        <Prize reward={city.reward} />
+      </h3>
       {siege ? (
         <div className="rq-gauge" role="img" aria-label={tx(`攻城点 ${f.siege}，共需 ${city.need}`, `Siege points ${f.siege} of ${city.need}`)}>
           {o.type === 'siege' && <u style={{ width: share(f.siege + o.points) }} />}
