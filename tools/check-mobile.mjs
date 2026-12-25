@@ -46,6 +46,13 @@ function audit(minTarget) {
   if (document.documentElement.scrollWidth > vw + 1) {
     out.push(`page scrolls sideways (${document.documentElement.scrollWidth}px wide in a ${vw}px screen)`);
   }
+  // An app may scroll its own full-width area instead of the page. If that area cannot move sideways, anything wider is cut off.
+  for (const el of document.body.querySelectorAll('*')) {
+    const { overflowX, overflowY } = getComputedStyle(el);
+    if (overflowX === 'hidden' && (overflowY === 'auto' || overflowY === 'scroll') && el.clientWidth >= vw - 1 && el.scrollWidth > el.clientWidth + 1) {
+      out.push(`screen area is wider than the screen (${el.scrollWidth}px wide in a ${el.clientWidth}px area)`);
+    }
+  }
   const describe = (el) => {
     const text = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30);
     const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '';

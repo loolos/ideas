@@ -50,10 +50,39 @@ button {
   color: inherit;
 }
 
-.xs-app {
+/*
+ * The screen area scrolls, not the page. Installed on an iPhone, a scrolling page can keep an old
+ * offset when it gets shorter, which left the sticky button floating over the goods.
+ */
+.ui-shell:has(.xs-app) {
+  height: 100dvh;
+  min-height: 0;
+}
+.ui-shell__main:has(.xs-app) {
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 56px - env(safe-area-inset-top));
+}
+.xs-app {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.xs-app > * {
+  flex-shrink: 0;
+}
+/* The button bar sits at the bottom edge on short screens too, and never moves while scrolling. */
+.xs-app > .xs-page {
+  flex-grow: 1;
+}
+.xs-page:has(> .xs-sticky) {
+  padding-bottom: 0;
+}
+.xs-page > .xs-sticky {
+  margin-top: auto;
 }
 
 .xs-muted {
@@ -138,8 +167,10 @@ button {
 .xs-sticky {
   position: sticky;
   bottom: 0;
-  padding: 10px 0 calc(4px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--xs-bg) 70%, transparent);
+  padding: 10px 0 calc(8px + env(safe-area-inset-bottom));
+  z-index: 4;
+  background: var(--xs-bg);
+  border-top: 1px solid var(--xs-line);
   display: flex;
   flex-direction: column;
 }
@@ -500,7 +531,7 @@ button {
 /* The ship or caravan with all that is aboard, right under the app bar (51px plus its top padding). */
 .xs-hold {
   position: sticky;
-  top: calc(51px + max(10px, env(safe-area-inset-top)));
+  top: 0;
   z-index: 5;
   margin: 0 -14px;
   padding: 6px 14px 4px;
@@ -619,7 +650,6 @@ button {
   flex: 1;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 56px - env(safe-area-inset-top));
   min-height: 460px;
 }
 .xs-strip {
@@ -1630,10 +1660,6 @@ button {
 .xs-lit--one .xv-slot:not(.xs-point) {
   border-color: var(--xs-line);
   animation: none;
-}
-.xs-sticky:has(.xs-watch) {
-  background: var(--xs-bg);
-  border-top: 1px solid var(--xs-line);
 }
 /* The next upgrade sits in the fold of a person's card. */
 .xs-ready {
