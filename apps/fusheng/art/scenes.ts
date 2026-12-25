@@ -4,6 +4,7 @@ import * as empire from './empire';
 import * as levant from './levant';
 import * as macondo from './macondo';
 import * as mansion from './mansion';
+import * as mordor from './mordor';
 import * as nile from './nile';
 import * as pirate from './pirate';
 import * as rome from './rome';
@@ -178,6 +179,22 @@ export const SCENES = {
   'e-soft': levant.TwoCups,
   'e-road': levant.RoadsideInn,
   'e-wordlist': levant.WordList,
+  ungol: mordor.Watchtower,
+  osgiliath: mordor.LastBridge,
+  number: mordor.NumberDesk,
+  web: mordor.LadyshipLarder,
+  morgulhost: mordor.HostLeaving,
+  captains: mordor.TwoCaptains,
+  shirt: mordor.SilverShirt,
+  tracks: mordor.SmallTracks,
+  'march-dark': mordor.ForcedMarch,
+  blackgate: mordor.VoiceGone,
+  nurnen: mordor.LakeField,
+  'e-scarecrow': mordor.NightGardener,
+  'e-gang': mordor.NoBossCave,
+  'e-whip': mordor.NewBoss,
+  'e-tower': mordor.StillOnGuard,
+  'e-east': mordor.EastwardHouse,
 };
 
 export type SceneId = keyof typeof SCENES;
