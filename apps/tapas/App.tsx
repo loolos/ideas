@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HeartIcon, HourglassIcon, PassIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, HourglassIcon, PassIcon, StarIcon, TasteIcon, type Mood } from './art';
 import { DISHES, DRINK_FOR, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
+  BAD_FINE,
   bitesFrom,
   CELLS,
   guidedGame,
@@ -73,7 +74,7 @@ function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
   const worth = () => {
     const s = serve(game, table);
     let sum = s.bills + s.tips - s.fines;
-    for (const step of s.steps) if (step.kind === 'eat') for (const b of step.bites) sum += 1 + b.hearts;
+    for (const step of s.steps) if (step.kind === 'eat') for (const b of step.bites) if (!b.bad) sum += 1 + b.hearts;
     return sum;
   };
   const bestFrom = (k: number): number => {
@@ -119,18 +120,20 @@ const stepTime = ({ serving, at, landed }: Playing) => {
   if (step.kind === 'pay') return 620;
   if (step.kind === 'leave') return 900;
   // A dish somebody loves gets time to be enjoyed; the others pass a little faster.
-  return step.bites.some((b) => b.loved) ? 680 : 520;
+  return step.bites.some((b) => b.loved || b.bad) ? 680 : 520;
 };
 
 /** Guests eat anything (😊) but love what they came for (😍). */
-const FACE = { likes: '😊', loves: '😍' };
+const FACE = { likes: '😊', loves: '😍', hates: '😖' };
+
+const feeling = (bite: Bite): keyof typeof FACE => (bite.bad ? 'hates' : bite.loved ? 'loves' : 'likes');
 
 /** Chain labels grow and turn from gold to red as the chain gets longer. */
 const chainStyle = (n: number) => ({ '--n': Math.min(n, 7) }) as CSSProperties;
 
 export function App() {
   const [game, setGame] = usePersistentState<Game>(storage, 'game-v4', newGame());
-  /** The best evening from before there were levels: it opens them all and counts for the last. */
+  /** The best evening from before there were levels: it opens the first three and counts for the third. */
   const [oldBest] = usePersistentState(storage, 'best', 0);
   const [bests, setBests] = usePersistentState<Partial<Record<LevelId, number>>>(storage, 'bests', {});
   /** The guided first round of level 2 has been served. */
@@ -206,7 +209,7 @@ export function App() {
   const current = playing ? playing.serving.steps[playing.at] : undefined;
   /** Food still on its way across a plate has not been eaten yet. */
   const flying = (step: Step, bite: Bite) => playing !== null && !playing.landed && step === current && bite.via !== undefined;
-  const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : s.kind === 'leave' ? -s.fine : 0), 0);
+  const earned = done.reduce((sum, s) => sum + (s.kind === 'pay' ? s.bill + s.tip : s.kind === 'leave' ? -s.fine : -BAD_FINE * s.bites.filter((b) => b.bad).length), 0);
   const income = Math.max(0, game.bills + game.tips - (game.fines ?? 0) + earned);
   const nextGoal = goals.find((goal) => income < goal);
 
@@ -255,7 +258,7 @@ export function App() {
     if (!playing.landed) playSound('fly');
     else if (step.kind === 'pay') playSound('coin', step.chain);
     else if (step.kind === 'leave') playSound('angry');
-    else playSound(step.bites.some((b) => b.loved) ? 'love' : 'eat');
+    else playSound(step.bites.some((b) => b.bad) ? 'angry' : step.bites.some((b) => b.loved) ? 'love' : 'eat');
   }, [playing]);
 
   const startServing = () => {
@@ -390,6 +393,10 @@ export function App() {
     let loved = false;
     const ticked: Taste[] = [];
     let pay: { bill: number; tip: number; chain: number } | null = null;
+    let bad = guest.bad ?? 0;
+    /** Money lost this round over food they cannot stand, and for leaving with nothing. */
+    let loss = 0;
+    let leaves = false;
     let fine = 0;
     for (const s of steps) {
       if (s.kind === 'eat') {
@@ -398,21 +405,30 @@ export function App() {
           eaten++;
           hearts += b.hearts;
           loved ||= b.loved;
+          if (b.bad) {
+            bad++;
+            loss += BAD_FINE;
+          }
           if (b.loved) ticked.push(b.taste);
         }
       } else if (s.cell !== cell) continue;
       else if (s.kind === 'pay') pay = s;
-      else fine = s.fine;
+      else {
+        leaves = true;
+        fine = s.fine;
+        loss += fine;
+      }
     }
     const bite = current?.kind === 'eat' ? current.bites.find((b) => b.cell === cell && !flying(current, b)) : undefined;
     const paying = current?.kind === 'pay' && current.cell === cell;
     const storming = current?.kind === 'leave' && current.cell === cell;
     // Guests who paid stay, with their number, until the whole chain is done; then they all leave.
-    const gone = playing !== null && (pay !== null || fine > 0) && !current;
+    const gone = playing !== null && (pay !== null || leaves) && !current;
     const hadIt = active !== null && guest.tasted.includes(active.dish);
+    const hates = active !== null && guest.hates === DISHES[active.dish].taste;
     const loves = active !== null && !hadIt && guest.wants.includes(DISHES[active.dish].taste);
     const last = !game.over && guest.patience === 1 && eaten < guest.need;
-    const mood: Mood = fine > 0 ? 'angry' : loved ? 'delighted' : eaten > 0 ? 'pleased' : 'waiting';
+    const mood: Mood = loss > 0 || leaves ? 'angry' : loved ? 'delighted' : eaten > 0 ? 'pleased' : 'waiting';
     // While a dish is held, everybody who could eat it says how they feel about it.
     const biteFrom = (from: number | null | undefined) => {
       const mine = preview.steps.flatMap((s) => (s.kind === 'eat' ? s.bites.filter((b) => b.cell === cell && (s.cell === from || b.via === from)) : []));
@@ -422,9 +438,9 @@ export function App() {
     const taking = over != null ? biteFrom(over) : undefined;
     const reached = taking !== undefined;
     const idle = active === null || over != null || eaten >= guest.need || hadIt;
-    const face = taking ? (taking.loved ? 'loves' : 'likes') : idle ? null : loves ? 'loves' : 'likes';
+    const face = taking ? feeling(taking) : idle ? null : hates ? 'hates' : loves ? 'loves' : 'likes';
     const reaction = !playing && !dragging && placed ? biteFrom(placed.cell) : undefined;
-    const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', storming && 'tp-guest--storms', gone && 'tp-guest--gone', bite && 'tp-guest--eats'];
+    const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', storming && 'tp-guest--storms', gone && 'tp-guest--gone', bite && 'tp-guest--eats', guest.hates && 'tp-guest--picky'];
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
         <GuestArt look={guest.look} mood={mood} />
@@ -437,11 +453,12 @@ export function App() {
         </span>
         <span className="tp-need">
           {Array.from({ length: guest.need }, (_, i) => (
-            <ForkIcon key={i} state={i >= eaten ? 'empty' : playing || i < guest.eaten ? 'eaten' : 'soon'} />
+            <ForkIcon key={i} state={i >= eaten ? 'empty' : i >= eaten - bad ? 'bad' : playing || i < guest.eaten - (guest.bad ?? 0) ? 'eaten' : 'soon'} />
           ))}
         </span>
         {!game.over && <HourglassIcon rounds={guest.patience} last={last} />}
-        {last && !playing && fine > 0 && <span className="tp-last">−€{fine}</span>}
+        {guest.hates && <HateIcon taste={guest.hates} />}
+        {!playing && loss > 0 && <span className={pay ? 'tp-last tp-last--below' : 'tp-last'}>−€{loss}</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
         {hearts > 0 && (
           <span className="tp-tips" key={`t${hearts}`}>
@@ -457,13 +474,14 @@ export function App() {
         )}
         {reaction && (
           <span className="tp-react" key={`r${placed!.turn}`} aria-hidden="true">
-            {FACE[reaction.loved ? 'loves' : 'likes']}
+            {FACE[feeling(reaction)]}
           </span>
         )}
         {bite && (
           <span className="tp-treat" key={`b${playing!.at}`} aria-hidden="true">
             {bite.loved && <HeartIcon />}
-            <span className="tp-treat__face">{FACE[bite.loved ? 'loves' : 'likes']}</span>
+            <span className="tp-treat__face">{FACE[feeling(bite)]}</span>
+            {bite.bad && <b className="tp-treat__loss">−€{BAD_FINE}</b>}
             {Array.from({ length: bite.hearts }, (_, i) => (
               <CoinIcon key={i} />
             ))}
@@ -480,7 +498,7 @@ export function App() {
               😡
             </span>
             <span className="tp-float tp-float--pay tp-float--fine">
-              <b>−€{fine}</b>
+              {fine > 0 && <b>−€{fine}</b>}
             </span>
           </>
         )}
@@ -510,7 +528,7 @@ export function App() {
       reach && 'tp-cell--reach',
     ];
     const label = guest
-      ? `顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道，还等 ${guest.patience} 轮`
+      ? `顾客，${guest.wants.length ? `${guest.list ? '想吃' : '爱吃'}${guest.wants.map((t) => TASTES[t]).join('、')}，` : ''}${guest.hates ? `讨厌${TASTES[guest.hates]}，` : ''}要吃 ${guest.need} 道，已吃 ${guest.eaten} 道，还等 ${guest.patience} 轮`
       : plate
         ? `${DISHES[plate.dish].zh}，还剩 ${plate.portions} 份，${plate.servings === 1 ? '这轮没吃完就收走' : `再过 ${plate.servings} 轮收走`}`
         : mine >= 0
@@ -872,7 +890,7 @@ function Bill({ game, best, onStart, onLevels }: BillProps) {
           <dd>€{game.tips}</dd>
           {!!game.fines && (
             <>
-              <dt>饿着走的顾客</dt>
+              <dt>{LEVELS[level].picky ? '不高兴的顾客' : '饿着走的顾客'}</dt>
               <dd className="tp-loss">−€{game.fines}</dd>
             </>
           )}

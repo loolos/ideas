@@ -1,12 +1,12 @@
 import { Button } from '../../shared/ui';
-import { CoinIcon, DishArt, GuestArt, HeartIcon, PassIcon, StarIcon, TasteIcon } from './art';
+import { CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, PassIcon, StarIcon, TasteIcon } from './art';
 import { DISH_IDS, DISHES, DRINK_FOR, type DishId } from './dishes';
 import { LEVELS, starsFor, type LevelId } from './engine';
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4];
 
 /** What a level is about, as one picture. */
-const LEVEL_ICON: Record<LevelId, DishId> = { 1: 'gambas', 2: 'tinto', 3: 'jamon' };
+const LEVEL_ICON: Record<LevelId, DishId> = { 1: 'gambas', 2: 'tinto', 3: 'jamon', 4: 'padron' };
 
 const DRINKS = DISH_IDS.filter((d) => DRINK_FOR[d]);
 
@@ -14,6 +14,7 @@ const PICTURE_LABEL: Record<LevelId, string> = {
   1: '顾客吃到爱吃的会给小费，别的菜也吃，只是开心',
   2: '酒挨着配对的菜，顾客隔着酒也能吃到',
   3: '绝配的两盘挨着放，旁边的顾客多给小费',
+  4: '打叉的菜放在旁边，顾客浪费一把叉子，还要扣钱',
 };
 
 /** A guest who loves meat, and what they think of the dish that flies to them. */
@@ -47,6 +48,41 @@ function TasteScenes() {
           </span>
         </span>
         <SceneGuest loves={loves} coins={loves ? 1 : 0} />
+        <span className="tp-scene__fly">
+          <DishArt id={dish} />
+        </span>
+      </div>
+    );
+  });
+}
+
+/** Level 4: what a guest crosses out wastes a fork and costs money; anything else is fine. */
+function PickyScenes() {
+  return (['jamon', 'padron'] as const).map((dish) => {
+    const bad = dish === 'padron';
+    return (
+      <div key={dish} className="tp-scene tp-scene--two">
+        <span className="tp-scene__cell">
+          <DishArt id={dish} />
+          <span className="tp-scene__want">
+            <TasteIcon taste={DISHES[dish].taste} />
+          </span>
+        </span>
+        <span className="tp-scene__cell">
+          <GuestArt look={3} mood={bad ? 'angry' : 'pleased'} />
+          <span className="tp-scene__want">
+            <HateIcon taste="veg" />
+          </span>
+          <span className="tp-scene__face">{bad ? '😖' : '😊'}</span>
+          <span className="tp-scene__fork">
+            <ForkIcon state={bad ? 'bad' : 'eaten'} />
+          </span>
+          {bad && (
+            <span className="tp-scene__coins tp-scene__coins--lost">
+              −<CoinIcon />
+            </span>
+          )}
+        </span>
         <span className="tp-scene__fly">
           <DishArt id={dish} />
         </span>
@@ -100,7 +136,7 @@ export function LevelPicture({ level, onClose }: { level: LevelId; onClose: () =
     <div className="tp-veil" role="dialog" aria-modal="true" aria-label={PICTURE_LABEL[level]} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="tp-bill tp-picture">
         <div role="img" aria-label={PICTURE_LABEL[level]}>
-          {level === 1 ? <TasteScenes /> : <PairScene pairs={LEVELS[level].pairs} />}
+          {level === 1 ? <TasteScenes /> : level === 4 ? <PickyScenes /> : <PairScene pairs={LEVELS[level].pairs} />}
         </div>
         <Button variant="primary" className="tp-again" autoFocus aria-label="开始" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -138,6 +174,7 @@ export function LevelPicker({ losing, current, bestOf, isOpen, onPick, onClose }
                 <span className="tp-level__art">
                   <DishArt id={LEVEL_ICON[level]} />
                   {level === 3 && <HeartIcon />}
+                  {level === 4 && <HateIcon taste="veg" />}
                 </span>
                 {open ? (
                   <span className="tp-level__stars" role="img" aria-label={`最高 ${stars} 颗星`}>
