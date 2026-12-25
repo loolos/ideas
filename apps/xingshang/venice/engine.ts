@@ -432,7 +432,7 @@ export function draftTest(g: Game, to: PortId, load: number, posts: Posting = g.
   return { shoal, total: sum, range: [lo, hi], look: lookAt(sum, lo, hi) };
 }
 
-/** Last trip's posts, without anyone who cannot take one now. */
+/** What was set for this trip before going back a page, without anyone who cannot take a post. Arrival clears the posts. */
 export function defaultPosts(g: Game): Posting {
   const open = postsOpen(g.trip).map((p) => p.id);
   const out: Posting = {};
@@ -853,6 +853,8 @@ export function sail(g0: Game): Voyage {
   g.newsHere = g0.news?.[to]?.id;
   g.at = to;
   g.to = undefined;
+  // Every trip the posts are filled afresh.
+  g.posts = {};
   g.trip += 1;
   if (g.trip > TRIPS) finish(g);
   else {
@@ -1047,7 +1049,7 @@ export function rest(g0: Game): Game {
   if (!canRest(g0)) return g0;
   const holder = { seed: g0.seed };
   const r = rng(holder);
-  const g: Game = { ...g0, stats: structuredClone(g0.stats), later: [], streak: {}, weak: [], notes: [], to: undefined, personal: undefined };
+  const g: Game = { ...g0, stats: structuredClone(g0.stats), later: [], posts: {}, streak: {}, weak: [], notes: [], to: undefined, personal: undefined };
   g.notes.push({ tone: 'good', text: g0.weak.length ? tx(`在${PORTS[g.at].name}休整了一趟，${names(g0.weak)}${g0.weak.length > 1 ? '都' : ''}养好了`, `Rested a trip in ${PORTS[g.at].name}; ${names(g0.weak)}${g0.weak.length > 1 ? ' all' : ''} recovered`) : tx(`在${PORTS[g.at].name}休整了一趟，大家都歇足了`, `Rested a trip in ${PORTS[g.at].name}; everyone is fresh`) });
   g.notes.push({ tone: 'note', text: tx('这段日子海上也在变，各条航线的风险和近况都换过了', 'The sea has changed meanwhile: risks and news are new on every route') });
   for (const l of g0.later) {
