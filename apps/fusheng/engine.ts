@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import type { Echo, Ending, Life, Run, Tally } from './types';
 
 export const newRun = (): Run => ({ choices: [], reading: false });
@@ -17,7 +18,7 @@ export function tally(life: Life, choices: number[]): Tally {
 export function echoText(echoes: Echo[] | undefined, flags: string[]): string {
   return (echoes ?? [])
     .filter((e) => e.when.every((f) => flags.includes(f)) && !e.not?.some((f) => flags.includes(f)))
-    .map((e) => e.text)
+    .map((e) => tx('', ' ') + e.text)
     .join('');
 }
 

@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useRef } from 'react';
 import { Picture } from './art/Picture';
 import { echoText, endingOf, isOver, newEndingOptions, tally, turningPoints } from './engine';
@@ -39,11 +40,12 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
   return (
     <div className="fs-page">
       <p className="fs-progress">
-        <span>第 {index + 1} / 10 问</span>
-        <span className="fs-when">
+        <span>{tx(<>第 {index + 1} / 10 问</>, <>Question {index + 1} / 10</>)}</span>
+        <span className="fs-when">{tx(<>
           {q.year} · {q.age} 岁
           {q.place && <span className="fs-place">{q.place}</span>}
-        </span>
+        </>, <>{q.year} · age {q.age}
+          {q.place && <span className="fs-place">{q.place}</span>}</>)}</span>
       </p>
       <Picture id={q.scene} />
       <h2 className="fs-title">{q.title}</h2>
@@ -53,14 +55,14 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
       </p>
       {chosen ? (
         <div aria-live="polite">
-          <p className="fs-chosen">你选了：{chosen.label}</p>
+          <p className="fs-chosen">{tx(<>你选了：{chosen.label}</>, <>You chose: {chosen.label}</>)}</p>
           <p className="fs-text">{chosen.result}</p>
           <aside className="fs-fact">
             <strong>{life.factLabel}</strong>
             {chosen.fact ?? q.fact}
           </aside>
           <button ref={next} type="button" className="fs-btn fs-btn--primary" onClick={() => onChange({ ...run, reading: false })}>
-            {run.choices.length === life.questions.length ? '看这一生的结局' : '往下走'}
+            {run.choices.length === life.questions.length ? tx('看这一生的结局', 'See how this life ends') : tx('往下走', 'Go on')}
           </button>
         </div>
       ) : (
@@ -70,12 +72,12 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
               <li key={o.label}>
                 <button type="button" className="fs-option" onClick={() => onChange({ choices: [...run.choices, i], reading: true })}>
                   {o.label}
-                  {marked?.includes(i) && <span className="fs-new">✦ 通向新结局</span>}
+                  {marked?.includes(i) && <span className="fs-new">{tx('✦ 通向新结局', '✦ Leads to a new ending')}</span>}
                 </button>
               </li>
             ))}
           </ol>
-          {marked?.length === 0 && <p className="fs-note fs-note--after">这条路走不到没见过的结局了。</p>}
+          {marked?.length === 0 && <p className="fs-note fs-note--after">{tx('这条路走不到没见过的结局了。', 'No unseen ending can be reached from here.')}</p>}
         </>
       )}
     </div>
@@ -92,10 +94,10 @@ function EndingPage({ life, run, seen, onRestart, onHome }: Omit<PlayProps, 'onC
   return (
     <div className="fs-page">
       <p className="fs-progress">
-        <span>{life.name}的一生</span>
-        <span>
+        <span>{tx(<>{life.name}的一生</>, <>The life of {life.name}</>)}</span>
+        <span>{tx(<>
           结局 {got} / {life.endings.length}
-        </span>
+        </>, <>Endings {got} / {life.endings.length}</>)}</span>
       </p>
       <Picture id={ending.scene} />
       <h2 className="fs-title fs-title--ending">{ending.title}</h2>
@@ -105,17 +107,17 @@ function EndingPage({ life, run, seen, onRestart, onHome }: Omit<PlayProps, 'onC
       </p>
       {turns.length > 0 && (
         <section className="fs-turns">
-          <h3>差一步，就是另一个结局</h3>
+          <h3>{tx('差一步，就是另一个结局', 'One step away from another ending')}</h3>
           <ul>
             {turns.map(({ question, other }) => {
               const q = life.questions[question];
               return (
                 <li key={question}>
-                  <strong>
+                  <strong>{tx(<>
                     第 {question + 1} 问 · {q.title}
-                  </strong>
-                  <span>你选了「{q.options[run.choices[question]].label}」</span>
-                  <span>若选「{q.options[other].label}」，结局会变</span>
+                  </>, <>Question {question + 1} · {q.title}</>)}</strong>
+                  <span>{tx(<>你选了「{q.options[run.choices[question]].label}」</>, <>You chose “{q.options[run.choices[question]].label}”</>)}</span>
+                  <span>{tx(<>若选「{q.options[other].label}」，结局会变</>, <>With “{q.options[other].label}” the ending would change</>)}</span>
                 </li>
               );
             })}
@@ -123,12 +125,8 @@ function EndingPage({ life, run, seen, onRestart, onHome }: Omit<PlayProps, 'onC
         </section>
       )}
       <div className="fs-actions">
-        <button type="button" className="fs-btn fs-btn--primary" onClick={onRestart}>
-          再活一次
-        </button>
-        <button type="button" className="fs-btn" onClick={onHome}>
-          换个人
-        </button>
+        <button type="button" className="fs-btn fs-btn--primary" onClick={onRestart}>{tx('再活一次', 'Live again')}</button>
+        <button type="button" className="fs-btn" onClick={onHome}>{tx('换个人', 'Someone else')}</button>
       </div>
     </div>
   );
