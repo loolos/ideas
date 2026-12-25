@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoMercator, geoPath, type GeoProjection } from 'd3-geo';
 import { select } from 'd3-selection';
@@ -62,7 +63,8 @@ function placeLabels(labels: Label[], width: number, height: number): Label[] {
   const boxes: [number, number, number, number][] = [];
   const out: Label[] = [];
   for (const l of labels) {
-    const w = l.text.length * 12 + 2;
+    // Rough text width: Chinese characters are square, Latin letters about half as wide.
+    const w = l.text.length * tx(12, 6.4) + 2;
     const box: [number, number, number, number] = [l.x - w / 2, l.y - 11, l.x + w / 2, l.y + 4];
     const offscreen = box[2] < 0 || box[0] > width || box[3] < 0 || box[1] > height;
     if (offscreen) continue;
@@ -213,7 +215,7 @@ export function MapView({ era, selPolity, selEvent, showBorders, onPolity, onEve
 
   return (
     <div className="ib-map" ref={boxRef}>
-      <svg ref={svgRef} width={size.width} height={size.height} role="img" aria-label={`${era.snapshot}的伊比利亚半岛形势图`}>
+      <svg ref={svgRef} width={size.width} height={size.height} role="img" aria-label={tx(`${era.snapshot}的伊比利亚半岛形势图`, `Map of the Iberian Peninsula, ${era.snapshot}`)}>
         <defs>
           <clipPath id="ib-land-clip">
             <path d={base?.land ?? ''} transform={t.toString()} />
@@ -287,7 +289,7 @@ export function MapView({ era, selPolity, selEvent, showBorders, onPolity, onEve
         ))}
       </svg>
       {k > 1.05 && (
-        <button type="button" className="ib-map__reset" onClick={resetZoom} aria-label="还原地图">
+        <button type="button" className="ib-map__reset" onClick={resetZoom} aria-label={tx("还原地图", 'Reset map')}>
           ⤢
         </button>
       )}

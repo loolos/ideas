@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
@@ -40,17 +41,11 @@ function Intro({ onClose }: { onClose: () => void }) {
   return (
     <div className="ib-modal" role="dialog" aria-modal="true" aria-labelledby="ib-intro-title" onClick={onClose}>
       <div className="ib-modal__card" onClick={(e) => e.stopPropagation()}>
-        <h2 id="ib-intro-title">双柱志</h2>
-        <p>
-          古人把直布罗陀海峡两岸的两座山叫作"赫拉克勒斯之柱"：北岸是直布罗陀巨岩，南岸是休达附近的山。双柱之间，是欧洲与非洲、地中海与大西洋相会的地方。
-        </p>
-        <p>
-          这里按时间顺序记下伊比利亚半岛（今西班牙、葡萄牙）和海峡南岸从远古人类到今天的政权、文化与大事。拖动下方的时间轴换一个时代，点地图上的色块看是谁，点圆形编号看那里发生了什么。
-        </p>
-        <p className="ib-muted">地图边界都是示意，许多时期的疆界本来就模糊、多变，史料也有争议。</p>
-        <button type="button" className="ib-btn ib-btn--primary" onClick={onClose}>
-          开卷
-        </button>
+        <h2 id="ib-intro-title">{tx('双柱志', 'Between the Pillars')}</h2>
+        <p>{tx('古人把直布罗陀海峡两岸的两座山叫作"赫拉克勒斯之柱"：北岸是直布罗陀巨岩，南岸是休达附近的山。双柱之间，是欧洲与非洲、地中海与大西洋相会的地方。', 'The ancients called the two mountains on either side of the Strait of Gibraltar the “Pillars of Hercules”: the Rock of Gibraltar in the north, and a mountain near Ceuta in the south. Between the pillars, Europe meets Africa and the Mediterranean meets the Atlantic.')}</p>
+        <p>{tx('这里按时间顺序记下伊比利亚半岛（今西班牙、葡萄牙）和海峡南岸从远古人类到今天的政权、文化与大事。拖动下方的时间轴换一个时代，点地图上的色块看是谁，点圆形编号看那里发生了什么。', 'Here, in order of time, are the states, cultures and events of the Iberian Peninsula (today’s Spain and Portugal) and the southern shore of the Strait, from the first humans to today. Drag the timeline below to change the era, tap a coloured area to see who lived there, and tap a numbered circle to see what happened.')}</p>
+        <p className="ib-muted">{tx('地图边界都是示意，许多时期的疆界本来就模糊、多变，史料也有争议。', 'All borders are sketches. In many periods they were vague and shifting, and the sources disagree.')}</p>
+        <button type="button" className="ib-btn ib-btn--primary" onClick={onClose}>{tx('开卷', 'Begin')}</button>
       </div>
     </div>
   );
@@ -63,8 +58,8 @@ function Timeline({ index, onPick }: { index: number; onPick: (i: number) => voi
     el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }, [index]);
   return (
-    <nav className="ib-time" aria-label="时间轴">
-      <button type="button" className="ib-time__step" onClick={() => onPick(index - 1)} disabled={index === 0} aria-label="上一个时代">
+    <nav className="ib-time" aria-label={tx("时间轴", 'Timeline')}>
+      <button type="button" className="ib-time__step" onClick={() => onPick(index - 1)} disabled={index === 0} aria-label={tx("上一个时代", 'Previous era')}>
         ‹
       </button>
       <div className="ib-time__list" ref={listRef}>
@@ -86,7 +81,7 @@ function Timeline({ index, onPick }: { index: number; onPick: (i: number) => voi
         className="ib-time__step"
         onClick={() => onPick(index + 1)}
         disabled={index === ERAS.length - 1}
-        aria-label="下一个时代"
+        aria-label={tx("下一个时代", 'Next era')}
       >
         ›
       </button>
@@ -152,7 +147,7 @@ export function App() {
 
   return (
     <AppShell
-      title="双柱志"
+      title={tx("双柱志", 'Iberia')}
       actions={
         <>
           <button
@@ -160,10 +155,8 @@ export function App() {
             className={`ib-top${showBorders ? ' ib-top--on' : ''}`}
             onClick={() => setShowBorders((v) => !v)}
             aria-pressed={showBorders}
-          >
-            今日国界
-          </button>
-          <button type="button" className="ib-top" onClick={() => setShowIntro(true)} aria-label="关于双柱志">
+          >{tx('今日国界', 'Borders')}</button>
+          <button type="button" className="ib-top" onClick={() => setShowIntro(true)} aria-label={tx("关于双柱志", 'About Between the Pillars')}>
             ?
           </button>
         </>
@@ -185,22 +178,22 @@ export function App() {
           <div className="ib-panel">
             <p className="ib-span">
               {era.span}
-              <span className="ib-muted"> · 第 {index + 1}/{ERAS.length} 卷</span>
+              <span className="ib-muted">{tx(<> · 第 {index + 1}/{ERAS.length} 卷</>, <> · Chapter {index + 1}/{ERAS.length}</>)}</span>
             </p>
             <h2 className="ib-title">{era.title}</h2>
             <p className="ib-summary">{era.summary}</p>
             <div className="ib-tabs" role="tablist">
               {rows.length > 0 && (
-                <button type="button" role="tab" aria-selected={tab === 'polities'} className="ib-tab" onClick={() => setTab('polities')}>
+                <button type="button" role="tab" aria-selected={tab === 'polities'} className="ib-tab" onClick={() => setTab('polities')}>{tx(<>
                   政权与族群 <span className="ib-count">{rows.length}</span>
-                </button>
+                </>, <>States <span className="ib-count">{rows.length}</span></>)}</button>
               )}
-              <button type="button" role="tab" aria-selected={tab === 'cultures'} className="ib-tab" onClick={() => setTab('cultures')}>
+              <button type="button" role="tab" aria-selected={tab === 'cultures'} className="ib-tab" onClick={() => setTab('cultures')}>{tx(<>
                 文化 <span className="ib-count">{era.cultures.length}</span>
-              </button>
-              <button type="button" role="tab" aria-selected={tab === 'events'} className="ib-tab" onClick={() => setTab('events')}>
+              </>, <>Culture <span className="ib-count">{era.cultures.length}</span></>)}</button>
+              <button type="button" role="tab" aria-selected={tab === 'events'} className="ib-tab" onClick={() => setTab('events')}>{tx(<>
                 大事 <span className="ib-count">{era.events.length}</span>
-              </button>
+              </>, <>Events <span className="ib-count">{era.events.length}</span></>)}</button>
             </div>
 
             {tab === 'polities' && rows.length > 0 && (
@@ -215,9 +208,9 @@ export function App() {
                         <span className="ib-row__body">
                           <span className="ib-row__name">
                             {pol.name}
-                            {pol.kind === 'people' && <span className="ib-tag">族群</span>}
+                            {pol.kind === 'people' && <span className="ib-tag">{tx('族群', 'people')}</span>}
                           </span>
-                          {r.labels.length > 0 && <span className="ib-row__sub">{r.labels.join('、')}</span>}
+                          {r.labels.length > 0 && <span className="ib-row__sub">{r.labels.join(tx('、', ', '))}</span>}
                           <span className="ib-row__text">{pol.desc}</span>
                           {r.notes.map((n) => (
                             <span key={n} className="ib-row__note">
@@ -260,7 +253,7 @@ export function App() {
                         <span className="ib-row__body">
                           <span className="ib-row__year">
                             {e.year}
-                            {e.tag && <span className="ib-tag ib-tag--warn">{e.tag}</span>}
+                            {e.tag && <span className="ib-tag ib-tag--warn">{tx(e.tag, e.tag === '传说' ? 'legend' : 'disputed')}</span>}
                           </span>
                           <span className="ib-row__name">{e.title}</span>
                           <span className="ib-row__text">{e.text}</span>
@@ -275,10 +268,10 @@ export function App() {
 
             <div className="ib-nav">
               <button type="button" className="ib-btn" onClick={() => pick(index - 1)} disabled={index === 0}>
-                ‹ {index > 0 ? ERAS[index - 1].title : '开端'}
+                ‹ {index > 0 ? ERAS[index - 1].title : tx('开端', 'Start')}
               </button>
               <button type="button" className="ib-btn" onClick={() => pick(index + 1)} disabled={index === ERAS.length - 1}>
-                {index < ERAS.length - 1 ? ERAS[index + 1].title : '今天'} ›
+                {index < ERAS.length - 1 ? ERAS[index + 1].title : tx('今天', 'Today')} ›
               </button>
             </div>
           </div>

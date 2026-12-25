@@ -1,3 +1,5 @@
+import { tx } from '../../shared/i18n';
+
 /**
  * Geometry helpers for 双柱志. Political areas are rough [lon, lat] rings drawn in
  * paint order and clipped to the coastline, so a ring may run out to sea freely.
@@ -149,7 +151,7 @@ export function dot([lon, lat]: LonLat, r = 0.06): Ring {
 /** Main rivers, west/source to mouth, simplified. */
 export const RIVERS: { name: string; line: Ring }[] = [
   {
-    name: '埃布罗河',
+    name: tx('埃布罗河', 'Ebro'),
     line: [
       [-4.15, 43.0],
       [-2.95, 42.68],
@@ -163,7 +165,7 @@ export const RIVERS: { name: string; line: Ring }[] = [
     ],
   },
   {
-    name: '杜罗河',
+    name: tx('杜罗河', 'Duero'),
     line: [
       [-2.6, 41.95],
       [-2.47, 41.77],
@@ -178,7 +180,7 @@ export const RIVERS: { name: string; line: Ring }[] = [
     ],
   },
   {
-    name: '塔霍河',
+    name: tx('塔霍河', 'Tagus'),
     line: [
       [-1.9, 40.4],
       [-2.6, 40.3],
@@ -195,7 +197,7 @@ export const RIVERS: { name: string; line: Ring }[] = [
     ],
   },
   {
-    name: '瓜迪亚纳河',
+    name: tx('瓜迪亚纳河', 'Guadiana'),
     line: [
       [-2.9, 39.0],
       [-3.9, 39.0],
@@ -209,7 +211,7 @@ export const RIVERS: { name: string; line: Ring }[] = [
     ],
   },
   {
-    name: '瓜达尔基维尔河',
+    name: tx('瓜达尔基维尔河', 'Guadalquivir'),
     line: [
       [-2.9, 37.9],
       [-3.4, 37.95],
@@ -222,7 +224,7 @@ export const RIVERS: { name: string; line: Ring }[] = [
     ],
   },
   {
-    name: '米尼奥河',
+    name: tx('米尼奥河', 'Minho'),
     line: [
       [-7.55, 43.2],
       [-7.56, 43.0],
