@@ -1,5 +1,5 @@
 import { tx } from '../../shared/i18n';
-import { canBuy, frontIds, inSiege, inSlot, outcome, type Game } from './engine';
+import { canBuy, canPlace, frontIds, inSiege, inSlot, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
@@ -16,7 +16,7 @@ const winning = (g: Game) => frontIds(g).some((id) => outcome(g, id).type === 'a
 export const HINTS: Hint[] = [
   {
     id: 'place',
-    text: tx('把骰子拖上去。点数比红骰大，就推进。', 'Drag a die up. Beat the red die to advance.'),
+    text: tx('把骰子拖进格子。点数比红骰大，就推进。', 'Drag a die to a square. Beat the red die to advance.'),
     when: (g) => lesson(g) && placed(g) === 0 && !besieging(g),
   },
   {
@@ -31,7 +31,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'siege',
-    text: tx('到城下了。压过红骰加城墙，多出的点数攒满就破城。', 'At the walls. Beat die plus wall; the surplus adds up until the city falls.'),
+    text: tx('到城下了。压过红骰加城墙，多的点数攒满就破城。', 'At the walls. Beat die plus wall; the surplus adds up until the city falls.'),
     when: (g) => besieging(g) && !canBuy(g),
   },
   {
@@ -40,8 +40,13 @@ export const HINTS: Hint[] = [
     when: canBuy,
   },
   {
+    id: 'full',
+    text: tx('格子满了。把骰子拖到另一颗上，可以交换。', 'All squares are full. Drop a die on another to swap them.'),
+    when: (g) => inSlot(g, null).length > 0 && !canPlace(g),
+  },
+  {
     id: 'fronts',
-    text: tx('现在有三条战线。顾不过来，可以先放一条。', 'Three fronts now. If it is too much, let one wait.'),
+    text: tx('24 个月拿下六座城。三条战线，可以先放一条。', 'Take six cities in 24 months. One of the three fronts can wait.'),
     when: (g) => !lesson(g) && g.month === 1,
   },
 ];

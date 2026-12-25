@@ -160,7 +160,7 @@ export function MapView({ game, report }: Props) {
               const now = i === game.fronts[id].taken;
               const share = now ? Math.min(1, game.fronts[id].siege / city.need) : 0;
               // Names point away from the middle, where the roads run close together.
-              const left = id === 'west';
+              const left = id === 'west' || id === 'strait';
               const above = id === 'centre';
               return (
                 <g key={city.id} className={`rq-city${owned ? ' rq-city--mine' : ''}${now ? ' rq-city--now' : ''}`} transform={`translate(${x},${y})`}>

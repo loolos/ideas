@@ -347,6 +347,11 @@
   background: #b4482a;
 }
 
+.rq-foe--empty {
+  border: 1.5px dashed color-mix(in srgb, var(--rq-foe-ink) 60%, transparent);
+  background: none;
+}
+
 .rq-foe svg {
   fill: #fff;
 }
@@ -398,20 +403,29 @@
 
 .rq-front__dice {
   display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-content: flex-start;
+  margin-top: auto;
   justify-content: center;
   gap: 4px;
-  min-height: 84px;
+  padding: 3px 0 4px;
 }
 
-.rq-fronts--one .rq-front__dice {
-  min-height: 44px;
+.rq-square {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 2px dashed color-mix(in srgb, var(--ui-muted) 70%, transparent);
+  border-radius: 9px;
+  background: var(--ui-bg);
 }
 
-.rq-out,
-.rq-put {
+.rq-square:enabled {
+  border-color: var(--rq-mine);
+  background: color-mix(in srgb, var(--rq-mine) 22%, var(--ui-surface));
+  cursor: pointer;
+}
+
+.rq-out {
   width: 100%;
   min-height: 34px;
   display: flex;
@@ -421,12 +435,6 @@
   border: 0;
   border-radius: 8px;
   font: 700 13px/1.15 var(--ui-font);
-}
-
-.rq-put {
-  background: var(--rq-mine);
-  color: #fff;
-  cursor: pointer;
 }
 
 .rq-out {
@@ -518,29 +526,17 @@
   font-size: 13px;
 }
 
+/* Two squares leave no room for the word on the narrowest phones; the coin says it. */
+@media (max-width: 374px) {
+  .rq-purse--two > span {
+    display: none;
+  }
+}
+
 .rq-purse > b {
   margin-left: auto;
   color: var(--rq-good);
   font-size: 16px;
-}
-
-.rq-purse__put {
-  margin-left: auto;
-  min-height: 34px;
-  padding: 0 8px;
-  border: 1.5px dashed var(--ui-muted);
-  border-radius: 8px;
-  background: none;
-  color: var(--ui-muted);
-  font: 13px var(--ui-font);
-  white-space: nowrap;
-}
-
-.rq-purse__put:enabled {
-  border: 0;
-  background: var(--rq-mine);
-  color: #fff;
-  cursor: pointer;
 }
 
 .rq-tray {

@@ -15,16 +15,18 @@ export interface Die {
 }
 
 export const MONTHS = 24;
-/** The dice of each side, and how many the player can have before the shop closes. */
+/** Dice that fit on a front, for either side. */
+export const FRONT_ROOM = 2;
+/** The player's dice, how many they can have before the shop closes, and the enemy's dice beyond one per open front. */
 const DICE: Record<StageId, { mine: number; most: number; foe: number }> = {
-  landing: { mine: 3, most: 4, foe: 1 },
-  conquest: { mine: 5, most: 10, foe: 4 },
+  landing: { mine: 3, most: 4, foe: 0 },
+  conquest: { mine: 5, most: 10, foe: 1 },
 };
 /** The first roll of the lesson is fixed: one die is just enough, the others are to spare. */
 const FIRST_ROLL = { mine: [5, 2, 3], foe: [4] };
 export const REWARD_GOLD = 8;
 /** Win by these months for three and for two stars. */
-export const STARS = [12, 17] as const;
+export const STARS = [14, 18] as const;
 
 export interface Front {
   /** Cities taken on this front. */
@@ -66,7 +68,7 @@ export const inSiege = (g: Game, id: FrontId) => {
   return city !== null && g.fronts[id].pos >= city.road;
 };
 export const citiesTaken = (g: Game) => sum(frontIds(g).map((id) => g.fronts[id].taken));
-export const price = (g: Game) => 6 + 3 * g.bought;
+export const price = (g: Game) => 6 + 2 * g.bought;
 
 export const inSlot = (g: Game, slot: SlotId | null) => g.dice.filter((d) => d.slot === slot);
 export const mine = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.face));
@@ -98,12 +100,11 @@ function rollMonth(g: Game, rng: Rng) {
     g.enemy.strait = [...FIRST_ROLL.foe];
     return;
   }
-  // One die to every open front first, the rest wherever they please. The enemy keeps all
-  // its dice when a front closes, so the last fronts are the hardest.
+  // One die to every open front first, the rest wherever there is room.
   const open = frontIds(g).filter((id) => !done(g, id));
-  for (let i = 0; i < DICE[g.stage].foe; i++) {
-    const id = i < open.length ? open[i] : open[Math.floor(rng() * open.length)];
-    g.enemy[id].push(roll(rng));
+  for (let i = 0; i < open.length + DICE[g.stage].foe; i++) {
+    const free = open.filter((id) => g.enemy[id].length < (i < open.length ? 1 : FRONT_ROOM));
+    if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(roll(rng));
   }
 }
 
@@ -129,16 +130,29 @@ export function newGame(stage: StageId, rng: Rng = Math.random): Game {
   return g;
 }
 
-/** Puts a die on a slot, or back in the tray. The economy takes one die; a second swaps it. */
-export function place(g: Game, dieId: number, slot: SlotId | null): Game {
-  if (slot && slot !== 'economy' && done(g, slot)) return g;
-  return {
-    ...g,
-    dice: g.dice.map((d) => {
-      if (d.id === dieId) return { ...d, slot };
-      return slot === 'economy' && d.slot === 'economy' ? { ...d, slot: null } : d;
-    }),
-  };
+/** How many dice fit on a place. The treasury starts with one square; some cities add another. */
+export function room(g: Game, slot: SlotId): number {
+  if (slot !== 'economy') return done(g, slot) ? 0 : FRONT_ROOM;
+  return 1 + frontIds(g).flatMap((id) => FRONTS[id].cities.slice(0, g.fronts[id].taken)).filter((c) => c.reward === 'purse').length;
+}
+/** Whether another die fits there. */
+export const hasRoom = (g: Game, slot: SlotId) => inSlot(g, slot).length < room(g, slot);
+/** Whether a die in the tray can still go somewhere without a swap. */
+export const canPlace = (g: Game) => inSlot(g, null).length > 0 && [...frontIds(g), 'economy' as const].some((slot) => hasRoom(g, slot));
+
+/**
+ * Puts a die on a place, or back in the tray. If the place is full, the die changes places
+ * with the one it was dropped `onto`, or else with the lowest one there.
+ */
+export function place(g: Game, dieId: number, slot: SlotId | null, onto?: number): Game {
+  const die = g.dice.find((d) => d.id === dieId);
+  if (!die || die.slot === slot || (slot && slot !== 'economy' && done(g, slot))) return g;
+  let out: Die | undefined;
+  if (slot && !hasRoom(g, slot)) {
+    const there = inSlot(g, slot);
+    out = there.find((d) => d.id === onto) ?? there.reduce((a, b) => (b.face < a.face ? b : a));
+  }
+  return { ...g, dice: g.dice.map((d) => (d === die ? { ...d, slot } : d === out ? { ...d, slot: die.slot } : d)) };
 }
 
 export const isFull = (g: Game) => g.dice.length >= DICE[g.stage].most;
