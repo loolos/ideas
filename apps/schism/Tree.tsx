@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useRef } from 'react';
 import { BRANCHES, BRANCH } from './branches';
 import { CHAPTERS } from './chapters';
@@ -21,7 +22,7 @@ const ROW = 26;
 const TOP = 52;
 /** Lanes run from -6 (top) to 9 (bottom); the trunk (0) gets extra room for its marks. */
 const Y = (lane: number) => TOP + (lane + 6) * ROW + (lane > 0 ? 14 : 0) + (lane >= 0 ? 14 : 0);
-const WIDTH = END + 190;
+const WIDTH = END + tx(190, 215);
 const HEIGHT = Y(9) + 30;
 
 const forkX = (id: BranchId) => {
@@ -39,17 +40,15 @@ export function Tree({ done, kinds, onBranch, mark }: Props) {
     if (box.current && dot) box.current.scrollLeft = dot.x - box.current.clientWidth / 2;
   }, [dot?.x]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="sc-tree" role="region" aria-label="教派之树" ref={box}>
-      <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="教派之树">
+    <div className="sc-tree" role="region" aria-label={tx("教派之树", 'The tree of churches')} ref={box}>
+      <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={tx("教派之树", 'The tree of churches')}>
         {kinds.map((_, i) => (
           <text key={i} x={X(i + 1)} y={24} className={`sc-tree__no${seen(i + 1) ? '' : ' sc-tree__no--off'}`}>
             {i + 1}
           </text>
         ))}
         <line x1={LEFT} x2={X(1)} y1={trunkY} y2={trunkY} stroke={BRANCH.judaism.color} strokeWidth={4} />
-        <text x={LEFT} y={trunkY + 20} className="sc-tree__root">
-          第二圣殿时期犹太教
-        </text>
+        <text x={LEFT} y={trunkY + 20} className="sc-tree__root">{tx('第二圣殿时期犹太教', 'Second Temple Judaism')}</text>
         <line x1={X(1)} x2={END} y1={trunkY} y2={trunkY} stroke={BRANCH.trunk.color} strokeWidth={4} />
         {BRANCHES.filter((b) => b.id !== 'trunk').map((b) => {
           const on = seen(b.chapter);
@@ -87,9 +86,7 @@ export function Tree({ done, kinds, onBranch, mark }: Props) {
         {dot && mark && (
           <g className="sc-tree__mark-vote">
             <circle cx={dot.x} cy={dot.y} r={7} fill={BRANCH[mark.branch].color} stroke="var(--sc-surface)" strokeWidth={2.5} />
-            <text x={dot.x} y={dot.y - 13} textAnchor="middle" className="sc-tree__bold">
-              你的这一票
-            </text>
+            <text x={dot.x} y={dot.y - 13} textAnchor="middle" className="sc-tree__bold">{tx('你的这一票', 'Your vote')}</text>
           </g>
         )}
       </svg>
@@ -101,9 +98,9 @@ function TreeLabel(props: { x: number; y: number; on: boolean; name: string; bol
   const { x, y, on, name, bold, onClick } = props;
   return (
     <g className="sc-tree__label" onClick={on ? onClick : undefined}>
-      <rect x={x - 4} y={y - 13} width={170} height={26} fill="transparent" />
+      <rect x={x - 4} y={y - 13} width={tx(170, 200)} height={26} fill="transparent" />
       <text x={x} y={y + 4.5} className={`${on ? '' : 'sc-tree__q'}${bold ? ' sc-tree__bold' : ''}`}>
-        {on ? name : '？'}
+        {on ? name : tx('？', '?')}
       </text>
     </g>
   );
