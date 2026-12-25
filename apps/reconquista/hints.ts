@@ -1,5 +1,5 @@
 import { tx } from '../../shared/i18n';
-import { canBuy, canPlace, frontIds, inSiege, inSlot, outcome, type Game } from './engine';
+import { MONTHS, canBuy, canOpen, canPlace, frontIds, inSiege, inSlot, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
@@ -14,6 +14,11 @@ const winning = (g: Game) => frontIds(g).some((id) => outcome(g, id).type === 'a
 
 /** One idea each, shown when its mechanic first comes up and gone once it has been used. The first match wins. */
 export const HINTS: Hint[] = [
+  {
+    id: 'choose',
+    text: tx(`${MONTHS} 个月拿下六座城。先选一条战线，免费。`, `Take six cities in ${MONTHS} months. Choose your first front, free.`),
+    when: (g) => g.open.length === 0,
+  },
   {
     id: 'place',
     text: tx('把骰子拖进格子。点数比红骰大，就推进。', 'Drag a die to a square. Beat the red die to advance.'),
@@ -50,8 +55,8 @@ export const HINTS: Hint[] = [
     when: (g) => inSlot(g, null).length > 0 && !canPlace(g),
   },
   {
-    id: 'fronts',
-    text: tx('24 个月拿下六座城。三条战线，可以先放一条。', 'Take six cities in 24 months. One of the three fronts can wait.'),
-    when: (g) => !lesson(g) && g.month === 1,
+    id: 'more',
+    text: tx('金币也能开辟新战线。骰子够分再开。', 'Coins can also open a new front, once you have dice for it.'),
+    when: (g) => g.open.length > 0 && frontIds(g).some((id) => canOpen(g, id)),
   },
 ];
