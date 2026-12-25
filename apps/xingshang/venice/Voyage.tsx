@@ -5,7 +5,7 @@ import { useGuides } from '../guides';
 import { along } from '../path';
 import { KIND_STAT, PORTS, POSTS, STAT_NAME, TRIPS } from './data';
 import { letThemFight, plan, postOf, type Game, type Voyage as Trip } from './engine';
-import { SEA_GUIDE } from './guides';
+import { MISS_GUIDE, SEA_GUIDE } from './guides';
 import { SeaMap, lane } from './SeaMap';
 import { Face, KindChip, VoyageLog } from './parts';
 
@@ -22,7 +22,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = usePersistentState(storage, 'auto-v1', false);
   const [showLog, setShowLog] = useState(false);
-  const guide = useGuides(storage, [{ ...SEA_GUIDE, when: open }]);
+  const guide = useGuides(storage, [{ ...SEA_GUIDE, when: open }, { ...MISS_GUIDE, when: open && steps[i]?.tier !== undefined }]);
   const paused = showLog || guide.open;
   const [line] = useState(() => lane(game.at, game.to!));
   const tRef = useRef(0);

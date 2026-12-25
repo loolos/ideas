@@ -49,7 +49,34 @@ export interface Shoal {
 }
 export const DEEP_STEP = 2;
 export const DEEP_SPREAD = 3;
-export const DEEP_FEE = 60;
+
+/** What a trouble costs when it is not warded off. */
+export interface Penalty {
+  fee?: number;
+  /** Damaged places on the ship. */
+  damage?: number;
+  /** Units of cargo lost. */
+  lose?: number;
+  /** People laid low. */
+  sick?: number;
+  /** The person at the post is hurt. */
+  hurt?: boolean;
+  /** Share taken off every sale price at the next port. */
+  late?: number;
+}
+/** Points short per step: 1-2 is the first step, 9 or more the last. */
+export const GAP_STEP = 2;
+export const GAP_NAME = [tx('轻微', 'Slight'), tx('较轻', 'Light'), tx('中等', 'Medium'), tx('较重', 'Heavy'), tx('惨重', 'Severe')];
+/** Five steps each, from slight to severe. People are laid low only from the third step, and never more than two at once: losing hands also spoils the next trip. */
+export const PENALTIES: Record<Kind | 'draft', Penalty[]> = {
+  nav: [{ fee: 30 }, { damage: 1 }, { damage: 1, lose: 1 }, { damage: 2, lose: 1 }, { damage: 2, lose: 2 }],
+  bos: [{ fee: 30 }, { lose: 1 }, { sick: 1 }, { sick: 1, lose: 1 }, { sick: 2, lose: 1 }],
+  gun: [{ fee: 40 }, { lose: 1 }, { lose: 2 }, { lose: 3 }, { lose: 3, hurt: true }],
+  scr: [{ fee: 40 }, { fee: 80 }, { fee: 120 }, { fee: 180 }, { fee: 240 }],
+  doc: [{ fee: 30 }, { fee: 60 }, { sick: 1, fee: 60 }, { sick: 1, fee: 120 }, { sick: 2, fee: 120 }],
+  calm: [{ late: 0.04 }, { late: 0.08 }, { late: 0.12 }, { late: 0.15 }, { late: 0.15, lose: 1 }],
+  draft: [{ fee: 30 }, { fee: 60 }, { fee: 60, damage: 1 }, { fee: 60, damage: 1, lose: 1 }, { fee: 60, damage: 2, lose: 2 }],
+};
 export const SHOALS: Partial<Record<PortId, Shoal>> = {
   V: {
     stats: ['mind', 'body'], need: 49, title: tx('潟湖口的沙洲', 'Sandbars at the lagoon'),
