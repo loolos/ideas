@@ -8,7 +8,7 @@ export const meta: AppMeta = {
     zh: '伊比利亚半岛与直布罗陀海峡南岸的时间轴地图：从最早的人类到今天，三十个时代的政权、文化与大事。',
   },
   icon: new URL('./icon.svg', import.meta.url).href,
-  languages: ['zh'],
+  languages: ['zh', 'en'],
   tags: ['history', 'map'],
   status: 'experimental',
   added: '2026-12-21',
