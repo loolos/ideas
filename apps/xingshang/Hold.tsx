@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import type { ReactNode } from 'react';
 
 export interface Aboard {
@@ -69,7 +70,7 @@ export function Hold({ kind, room, money, cap, goods, hint, tip, onTake }: Props
               </button>
             ))
           ) : (
-            <button key={x.id} type="button" className="xs-unit xs-unit--pile" aria-label={`${x.act}，现有 ${x.n}`} disabled={!x.free} onClick={() => onTake(x.id)}>
+            <button key={x.id} type="button" className="xs-unit xs-unit--pile" aria-label={tx(`${x.act}，现有 ${x.n}`, `${x.act}, you have ${x.n}`)} disabled={!x.free} onClick={() => onTake(x.id)}>
               <span aria-hidden>
                 {x.emoji}
                 <b>{x.n}</b>
@@ -78,7 +79,7 @@ export function Hold({ kind, room, money, cap, goods, hint, tip, onTake }: Props
           ),
         )}
         {each && Array.from({ length: Math.max(0, cap - used) }, (_, i) => <span key={i} className="xs-place" />)}
-        {!each && !goods.length && <span className="xs-units__note">还空着</span>}
+        {!each && !goods.length && <span className="xs-units__note">{tx('还空着', 'Still empty')}</span>}
       </div>
       {kind === 'ship' ? <Ship /> : <Camels />}
       {tip || <p className="xs-hold__hint">{hint}</p>}

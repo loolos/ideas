@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useState, type ReactNode } from 'react';
 import type { AppStorage } from '../../shared/storage';
 
@@ -61,19 +62,18 @@ export function useGuides(storage: AppStorage, list: Guide[]) {
         <p className="xs-guide-body">{guide.body}</p>
         {guide.more && (
           <details key={guide.id} className="xs-about">
-            <summary>细则</summary>
+            <summary>{tx('细则', 'Details')}</summary>
             <ul>{guide.more}</ul>
           </details>
         )}
         {!state.off && (
-          <label className="xs-guide-off">
+          <label className="xs-guide-off">{tx(<>
             <input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} />
             以后不再显示任何教程
-          </label>
+          </>, <><input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} />
+            Never show tips again</>)}</label>
         )}
-        <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => finish(guide.id, tick)}>
-          知道了
-        </button>
+        <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => finish(guide.id, tick)}>{tx('知道了', 'Got it')}</button>
       </div>
     </div>
   );
@@ -89,8 +89,8 @@ export function GuideSwitch({ storage }: { storage: AppStorage }) {
     setState(next);
   };
   return (
-    <button type="button" className="xs-btn xs-btn--small xs-guide-switch" role="switch" aria-checked={!state.off} onClick={flip}>
+    <button type="button" className="xs-btn xs-btn--small xs-guide-switch" role="switch" aria-checked={!state.off} onClick={flip}>{tx(<>
       新手教程：{state.off ? '关' : '开'}
-    </button>
+    </>, <>Tips: {state.off ? 'off' : 'on'}</>)}</button>
   );
 }

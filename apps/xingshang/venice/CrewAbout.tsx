@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { CREW, KIND_NAME, KIN_PAY, KIN_PORTS, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
 import { PAIRS, PERSONALS, RESTS, type PairId } from './cards';
 import { mustRest, skill, type Game } from './engine';
@@ -24,7 +25,7 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
           {p.bio}
         </p>
         <div>
-          <b>能力</b>
+          <b>{tx('能力', 'Abilities')}</b>
           <div className="xv-person__stats">
             {STATS.map((s) => (
               <span key={s}>
@@ -32,23 +33,23 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
               </span>
             ))}
           </div>
-          {id === 'joao' && <div>船上有他，货舱多装 1 份。</div>}
+          {id === 'joao' && <div>{tx('船上有他，货舱多装 1 份。', 'With him aboard, the hold takes 1 more.')}</div>}
           {id === 'sofia' && (
-            <div>
+            <div>{tx(<>
               船上有她，{KIN_PORTS.map((k) => PORTS[k].name).join('和')}的卖价 +{KIN_PAY * 100}%，那里有她父亲的熟人。
-            </div>
+            </>, <>With her aboard, sale prices in {KIN_PORTS.map((k) => PORTS[k].name).join(' and ')} are +{KIN_PAY * 100}%: her father had friends there.</>)}</div>
           )}
-          {game.weak.includes(id) && <div className="xs-bad">还没养好，这趟不能上岗，能力各 −1。</div>}
+          {game.weak.includes(id) && <div className="xs-bad">{tx('还没养好，这趟不能上岗，能力各 −1。', 'Not recovered yet: no post this trip, all abilities −1.')}</div>}
         </div>
         <div>
-          <b>岗位熟练</b>
+          <b>{tx('岗位熟练', 'Practice at posts')}</b>
           {POSTS.map((x) => {
             const n = game.exp[id]?.[x.id] ?? 0;
             const { bonus, next } = skill(n);
             return (
               <div key={x.id} className="xv-person__post">
                 <span>
-                  {x.name} <span className="xs-muted">防{KIND_NAME[x.id]}</span>
+                  {x.name} <span className="xs-muted">{tx(<>防{KIND_NAME[x.id]}</>, <>vs {KIND_NAME[x.id]}</>)}</span>
                 </span>
                 <span className="xv-pips" aria-hidden>
                   {[1, 2, 3, 4, 5].map((i) => (
@@ -56,31 +57,31 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
                   ))}
                 </span>
                 <span className={bonus ? 'xs-ok' : 'xs-muted'}>
-                  {bonus > 0 && `合计 +${bonus}`}
-                  {bonus > 0 && next && '，'}
-                  {next ? `再干 ${next - n} 趟 +${bonus + 1}` : '，练到头了'}
+                  {bonus > 0 && tx(`合计 +${bonus}`, `total +${bonus}`)}
+                  {bonus > 0 && next && tx('，', ', ')}
+                  {next ? tx(`再干 ${next - n} 趟 +${bonus + 1}`, `${next - n} more trips: +${bonus + 1}`) : tx('，练到头了', ', fully trained')}
                 </span>
               </div>
             );
           })}
           {streak > 0 && game.trip <= TRIPS && (
-            <div className="xs-muted">{mustRest(game, id) ? `连着上岗 ${REST_AFTER} 趟，这趟要歇。` : '上趟在岗，这趟再上岗，下趟就得歇。'}</div>
+            <div className="xs-muted">{mustRest(game, id) ? tx(`连着上岗 ${REST_AFTER} 趟，这趟要歇。`, `On duty ${REST_AFTER} trips in a row: must rest this trip.`) : tx('上趟在岗，这趟再上岗，下趟就得歇。', 'On duty last trip. If on duty again now, must rest next trip.')}</div>
           )}
         </div>
         <div>
-          <b>经历</b>
+          <b>{tx('经历', 'Story')}</b>
           {lived.map((e) => (
             <div key={e.id}>
-              {e.port ? PORTS[e.port].name : '休整'}：{e.name}
+              {e.port ? PORTS[e.port].name : tx('休整', 'a rest in port')}{tx('：', ': ')}{e.name}
             </div>
           ))}
           {met.map((k) => (
-            <div key={k}>
+            <div key={k}>{tx(<>
               和{CREW[other(k)].name}：{PAIRS[k].name}
-            </div>
+            </>, <>With {CREW[other(k)].name}: {PAIRS[k].name}</>)}</div>
           ))}
-          {ahead.length > 0 && <div className="xs-muted">到{ahead.join('、')}，可能遇上自己的事。</div>}
-          {mates.length > 0 && <div className="xs-muted">和{mates.join('、')}一起出海，可能有故事。</div>}
+          {ahead.length > 0 && <div className="xs-muted">{tx(<>到{ahead.join('、')}，可能遇上自己的事。</>, <>A personal event may come at: {ahead.join(', ')}.</>)}</div>}
+          {mates.length > 0 && <div className="xs-muted">{tx(<>和{mates.join('、')}一起出海，可能有故事。</>, <>A story may come when sailing with {mates.join(', ')}.</>)}</div>}
         </div>
       </div>
     </div>

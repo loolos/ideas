@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { useGuides } from '../guides';
@@ -68,7 +69,7 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
   const pos = along(line, t);
   const seen = steps.slice(0, open ? i + 1 : i);
   const now = seen.length ? seen[seen.length - 1].now : { money: start.money, cargo: start.used, damage: game.damage - game.repair, down: [] };
-  const outcome = card?.ask && fight !== null ? (fight ? '两人打了一架，下一趟不能上岗，能力各 −1，之后体力各 +1' : '你把两个人拉开了，没有变化') : card?.outcome;
+  const outcome = card?.ask && fight !== null ? (fight ? tx('两人打了一架，下一趟不能上岗，能力各 −1，之后体力各 +1', 'The two fought: no post next trip, all abilities −1, then Strength +1 each') : tx('你把两个人拉开了，没有变化', 'You pulled them apart. Nothing changes')) : card?.outcome;
 
   return (
     <div className="xs-travel">
@@ -81,20 +82,20 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
         {card && (
           <div className={`xs-card xs-card--${card.tone}`}>
             <span className="xs-card__head">
-              {card.kind ? <KindChip kind={card.kind} /> : card.stats ? <span className="xs-chip xv-chip--draft">吃水</span> : <span className="xs-chip xs-chip--good">{card.type === 'pair' ? '船上的事' : '好运'}</span>}
+              {card.kind ? <KindChip kind={card.kind} /> : card.stats ? <span className="xs-chip xv-chip--draft">{tx('吃水', 'Draught')}</span> : <span className="xs-chip xs-chip--good">{card.type === 'pair' ? tx('船上的事', 'Aboard') : tx('好运', 'Good luck')}</span>}
               <b>{card.title}</b>
               <span className="xs-muted xs-small">
                 {i + 1}/{steps.length}
               </span>
             </span>
-            {card.wasHidden && <span className="xs-small xs-muted">预报里没探到的那一张</span>}
+            {card.wasHidden && <span className="xs-small xs-muted">{tx('预报里没探到的那一张', 'The one the forecast didn’t show')}</span>}
             <span className="xs-card__text">
               {card.type === 'pair' && card.who?.map((c) => <Face key={c} id={c} size={24} />)} {card.text}
             </span>
             {card.tone === 'bad' && card.need !== undefined && card.total !== undefined && card.total < card.need && (card.kind || card.stats) && (
-              <span className="xv-score">
+              <span className="xv-score">{tx(<>
                 {card.stats ? card.stats.map((s) => STAT_NAME[s]).join('+') : STAT_NAME[KIND_STAT[card.kind!]]}合计 <b>{card.total}</b>，要 <b>{card.need}</b> 才挡得住
-              </span>
+              </>, <>{card.stats ? card.stats.map((s) => STAT_NAME[s]).join('+') : STAT_NAME[KIND_STAT[card.kind!]]} total <b>{card.total}</b>, needs <b>{card.need}</b></>)}</span>
             )}
             {waiting ? (
               <span className="xs-recruits">
@@ -112,22 +113,18 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
                   <span>{outcome}</span>
                 </span>
                 {card.history && <span className="xs-card__hist">{card.history}</span>}
-                <button type="button" className="xs-btn" onClick={turn}>
-                  继续 ▸
-                </button>
+                <button type="button" className="xs-btn" onClick={turn}>{tx('继续 ▸', 'Next ▸')}</button>
               </>
             )}
           </div>
         )}
         {showLog && (
-          <div className="xs-logsheet" role="dialog" aria-label="航海日志">
+          <div className="xs-logsheet" role="dialog" aria-label={tx("航海日志", 'Ship’s log')}>
             <div className="xs-logsheet__head">
-              <b>航海日志</b>
-              <button type="button" className="xs-btn xs-btn--small" onClick={() => setShowLog(false)}>
-                关闭
-              </button>
+              <b>{tx('航海日志', 'Ship’s log')}</b>
+              <button type="button" className="xs-btn xs-btn--small" onClick={() => setShowLog(false)}>{tx('关闭', 'Close')}</button>
             </div>
-            <VoyageLog log={[...game.log, { trip: game.trip, from: game.at, to: game.to!, items: seen.map((s) => ({ tone: s.tone, text: `${s.title}：${s.outcome}` })) }]} />
+            <VoyageLog log={[...game.log, { trip: game.trip, from: game.at, to: game.to!, items: seen.map((s) => ({ tone: s.tone, text: tx(`${s.title}：${s.outcome}`, `${s.title}: ${s.outcome}`) })) }]} />
           </div>
         )}
       </div>
@@ -138,32 +135,30 @@ export function Voyage({ game, make, storage, onDone }: { game: Game; make: (g: 
             const ill = now.down.includes(c);
             return (
               <span key={c} className="xs-member">
-                <Face id={c} size={34} badge={ill ? '病' : game.weak.includes(c) ? '伤' : undefined} />
-                <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : '水手'}</span>
+                <Face id={c} size={34} badge={ill ? tx('病', 'Sick') : game.weak.includes(c) ? tx('伤', 'Hurt') : undefined} />
+                <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : tx('水手', 'Sailor')}</span>
               </span>
             );
           })}
         </div>
         <div className="xs-roster__stats">
-          <span>
+          <span>{tx(<>
             杜卡特 <b>{now.money}</b>
-          </span>
-          <span>
+          </>, <>Ducats <b>{now.money}</b></>)}</span>
+          <span>{tx(<>
             货 <b>{now.cargo}</b> 份
-          </span>
-          {now.damage > 0 && <span className="xs-bad">破损 {now.damage} 处</span>}
-          <span>
+          </>, <>Cargo <b>{now.cargo}</b></>)}</span>
+          {now.damage > 0 && <span className="xs-bad">{tx(<>破损 {now.damage} 处</>, <>Damage {now.damage}</>)}</span>}
+          <span>{tx(<>
             第 {game.trip}/{TRIPS} 趟
-          </span>
+          </>, <>Trip {game.trip}/{TRIPS}</>)}</span>
         </div>
       </div>
       <div className="xs-controls">
-        <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
+        <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>{tx(<>
           自动前进：{auto ? '开' : '关'}
-        </button>
-        <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>
-          日志
-        </button>
+        </>, <>Auto: {auto ? 'on' : 'off'}</>)}</button>
+        <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>{tx('日志', 'Log')}</button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import {
   BASE_CAPACITY,
   LEVY,
@@ -300,7 +301,7 @@ export const farCity = (g: Game) => practiceOf(g.trip)?.dest ?? CITIES.length - 
 
 export function season(month: number): { year: number; name: string } {
   const m = month % 12;
-  return { year: 732 + Math.floor(month / 12), name: ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m] };
+  return { year: 732 + Math.floor(month / 12), name: [tx('冬', 'Winter'), tx('冬', 'Winter'), tx('春', 'Spring'), tx('春', 'Spring'), tx('春', 'Spring'), tx('夏', 'Summer'), tx('夏', 'Summer'), tx('夏', 'Summer'), tx('秋', 'Autumn'), tx('秋', 'Autumn'), tx('秋', 'Autumn'), tx('冬', 'Winter')][m] };
 }
 
 export const legOf = (g: Game) => (g.dir === 'out' ? g.pos + 1 : g.pos);
@@ -366,7 +367,7 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
   if (guide) {
     n--;
     g.shortKey = key;
-    notes.push(`${NAME[guide]}领着抄近路，这段难走的路少碰一件事`);
+    notes.push(tx(`${NAME[guide]}领着抄近路，这段难走的路少碰一件事`, `${NAME[guide]} takes a shortcut: one event fewer on this hard leg`));
   }
   const out: EventCard[] = [];
   for (let i = 0; i < n && pool.length; i++) {
@@ -393,21 +394,21 @@ export function drawCards(g: Game, leg: number, rng: Rng): EventCard[] {
     const old = out[badAt];
     out[badAt] = { ...pickWeighted(pool, (x) => cardWeight(g, x), rng), scouted: old.name };
   }
-  if (awed) notes.push('马贼认得炽俟啜的响箭，这段路没人敢来');
+  if (awed) notes.push(tx('马贼认得炽俟啜的响箭，这段路没人敢来', 'Thieves know Chisi Chuo’s whistling arrow, and no one dares come here'));
   // Dangerous legs of the times: one extra card of that kind of trouble.
   for (const p of perilsOn(g, leg)) {
     if (!calm({ cat: p.cat } as EventCard)) continue;
     const ok = (c: EventCard) => c.cat === p.cat && !c.lux && !c.practice && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && !out.includes(c);
     let more = EVENTS.filter((c) => ok(c) && (!c.legs.length || c.legs.includes(leg)));
     if (!more.length) more = EVENTS.filter(ok);
-    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: `险段，${p.why}` });
+    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: tx(`险段，${p.why}`, `Dangerous stretch: ${p.why}`) });
   }
   // Rough times: a chance of one more bad card of any kind on every leg.
   const rough = situation(g)?.rough ?? 0;
   if (rough && rng() < rough) {
     const ok = (c: EventCard) => calm(c) && c.cat !== 'good' && c.cat !== 'trait' && !c.lux && !c.practice && !c.who && !c.onTrip && (c.fromTrip ?? 0) <= g.trip && (!c.legs.length || c.legs.includes(leg)) && !out.includes(c);
     const more = EVENTS.filter(ok);
-    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: `世道乱，${situation(g).title}` });
+    if (more.length) out.push({ ...pickWeighted(more, (x) => cardWeight(g, x), rng), peril: tx(`世道乱，${situation(g).title}`, `Hard times: ${situation(g).title}`) });
   }
   // A barter is decided by the player after the leg's other cards, so it always comes last.
   out.sort((a, b) => Number(a.good === 'barter') - Number(b.good === 'barter'));
@@ -438,10 +439,10 @@ function recoverLoss(g: Game, cat: Category, had: Cargo, stats: TripStats, parts
   stats.lostCargo -= back;
   if (chaser) {
     g.chased = true;
-    parts.push(`${NAME[chaser]}带人追上去，${back} 驮货全夺回来了`);
+    parts.push(tx(`${NAME[chaser]}带人追上去，${back} 驮货全夺回来了`, `${NAME[chaser]} gives chase and wins back all ${back} load${back === 1 ? '' : 's'}`));
   } else {
     g.recovered = true;
-    parts.push(`走散的骆驼认得路，自己找回来 ${back} 驮`);
+    parts.push(tx(`走散的骆驼认得路，自己找回来 ${back} 驮`, `The stray camels know the way and bring back ${back} load${back === 1 ? '' : 's'}`));
   }
 }
 
@@ -479,15 +480,15 @@ export const LUX_MAX_CHANCE = 0.8;
 
 /** How each helping card stops the next bad one. */
 const CONVOY_TEXT: Record<string, string> = {
-  jieban: '同行的驼队人多，一起挡住了',
-  jiubu: '安西旧部的老兵还在护送，挡住了',
-  baie: '白额领着走旧道，绕开了',
-  jiuzhang: '镇将派来的骑兵护着，挡住了',
-  chishu: '跟着传敕书的官差，没人敢拦',
-  gaijiayun: '大军就在前头，挡住了',
-  jincheng: '吐蕃使团同行，游骑不敢来犯',
-  cefeng: '册使的旌节一亮，没人敢拦',
-  bijian: '张怀义和炽俟啜并肩挡住了',
+  jieban: tx('同行的驼队人多，一起挡住了', 'Two caravans together were enough to stop it'),
+  jiubu: tx('安西旧部的老兵还在护送，挡住了', 'The Anxi veterans are still with you and stopped it'),
+  baie: tx('白额领着走旧道，绕开了', 'White Brow took the old track around it'),
+  jiuzhang: tx('镇将派来的骑兵护着，挡住了', 'The commander’s horsemen stopped it'),
+  chishu: tx('跟着传敕书的官差，没人敢拦', 'With the imperial couriers along, no one dares stop you'),
+  gaijiayun: tx('大军就在前头，挡住了', 'The great army is just ahead and stopped it'),
+  jincheng: tx('吐蕃使团同行，游骑不敢来犯', 'With the Tibetan embassy along, raiders stay away'),
+  cefeng: tx('册使的旌节一亮，没人敢拦', 'One look at the envoys’ banners, and no one dares stop you'),
+  bijian: tx('张怀义和炽俟啜并肩挡住了', 'Zhang Huaiyi and Chisi Chuo stopped it side by side'),
 };
 
 const NAME = Object.fromEntries(PEOPLE.map((p) => [p.id, p.name])) as Record<PersonId, string>;
@@ -500,11 +501,11 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         const paid = amt < 0 ? -Math.min(-amt, Math.max(0, g.money)) : amt;
         g.money += paid;
         if (amt > 0) stats.earned += amt;
-        return { card: card.id, outcome: amt >= 0 ? `得 ${amt} 银钱` : paid ? `罚了 ${-paid} 银钱` : '身上没钱，挨了顿骂', tone: amt >= 0 ? 'good' : 'bad' };
+        return { card: card.id, outcome: amt >= 0 ? tx(`得 ${amt} 银钱`, `Got ${amt} silver`) : paid ? tx(`罚了 ${-paid} 银钱`, `Fined ${-paid} silver`) : tx('身上没钱，挨了顿骂', 'No silver on you, so you only got a scolding'), tone: amt >= 0 ? 'good' : 'bad' };
       }
       case 'convoy':
         g.convoy = card.id;
-        return { card: card.id, outcome: '下一张坏事会自动挡住', tone: 'good' };
+        return { card: card.id, outcome: tx('下一张坏事会自动挡住', 'The next trouble will be blocked by itself'), tone: 'good' };
       case 'heal': {
         const any = Object.values(g.hurt).some((h) => h);
         g.hurt = {};
@@ -512,14 +513,14 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         const charges: Partial<Record<PersonId, number>> = { ...g.charges };
         for (const p of active(g)) charges[p] = Math.min(slots(g, p), chargesLeft(g, p) + Math.ceil(slots(g, p) / 2));
         g.charges = charges;
-        return { card: card.id, outcome: any ? '受伤的人都好了，每人补一半技能格' : '大家睡了个好觉，每人补一半技能格', tone: 'good' };
+        return { card: card.id, outcome: any ? tx('受伤的人都好了，每人补一半技能格', 'All injuries heal, and everyone gets half their skill slots back') : tx('大家睡了个好觉，每人补一半技能格', 'A good sleep: everyone gets half their skill slots back'), tone: 'good' };
       }
       case 'festival':
         g.festival = true;
-        return { card: card.id, outcome: '这一趟终点卖价 +10%', tone: 'good' };
+        return { card: card.id, outcome: tx('这一趟终点卖价 +10%', 'Sale prices +10% at the end of this journey'), tone: 'good' };
       case 'buyer': {
         const have = (Object.keys(g.cargo) as GoodId[]).sort((a, b) => GOOD[b].sell - GOOD[a].sell);
-        if (!have.length) return { card: card.id, outcome: '可惜驮子是空的', tone: 'good' };
+        if (!have.length) return { card: card.id, outcome: tx('可惜驮子是空的', 'A pity, the packs are empty'), tone: 'good' };
         const k = have[0];
         // A buyer on the road pays a little over the usual price, and not always the same.
         const price = Math.round(GOOD[k].sell * (1.05 + rng() * 0.2) * (1 + sellBonus(g)));
@@ -527,34 +528,34 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         if (!g.cargo[k]) delete g.cargo[k];
         g.money += price;
         stats.earned += price;
-        return { card: card.id, outcome: `卖掉 1 驮${GOOD[k].name}，得 ${price} 银钱（平常约 ${GOOD[k].sell}）`, tone: 'good' };
+        return { card: card.id, outcome: tx(`卖掉 1 驮${GOOD[k].name}，得 ${price} 银钱（平常约 ${GOOD[k].sell}）`, `Sold 1 load of ${GOOD[k].name} for ${price} silver (usually about ${GOOD[k].sell})`), tone: 'good' };
       }
       case 'xp': {
         const to = (card.xpTo ?? card.who ?? []).filter((p) => g.team.includes(p));
         for (const p of to) g.xp[p] = (g.xp[p] ?? 0) + (card.amount ?? 1);
-        return { card: card.id, outcome: `${to.map((p) => NAME[p]).join('、')}${to.length > 1 ? '各' : ''} +${card.amount ?? 1} 阅历`, tone: 'good' };
+        return { card: card.id, outcome: tx(`${to.map((p) => NAME[p]).join('、')}${to.length > 1 ? '各' : ''} +${card.amount ?? 1} 阅历`, `${to.map((p) => NAME[p]).join(', ')}${to.length > 1 ? ' each' : ''} +${card.amount ?? 1} XP`), tone: 'good' };
       }
       case 'charge': {
         const to = (card.who ?? []).filter((p) => active(g).includes(p));
         for (const p of to) g.charges = { ...g.charges, [p]: Math.min(slots(g, p), chargesLeft(g, p) + 1) };
-        return { card: card.id, outcome: `${to.map((p) => NAME[p]).join('、')}各补回一格技能`, tone: 'good' };
+        return { card: card.id, outcome: tx(`${to.map((p) => NAME[p]).join('、')}各补回一格技能`, `${to.map((p) => NAME[p]).join(', ')}: one skill slot back each`), tone: 'good' };
       }
       case 'feud': {
         g.feudTrip = g.trip;
         const to = (card.who ?? []).filter((p) => active(g).includes(p));
         for (const p of to) g.charges = { ...g.charges, [p]: Math.max(0, chargesLeft(g, p) - 1) };
-        return { card: card.id, outcome: '两人这一程各少一格技能。下一趟再一起带上，也许能和解', tone: 'bad' };
+        return { card: card.id, outcome: tx('两人这一程各少一格技能。下一趟再一起带上，也许能和解', 'Both have one skill slot fewer this journey. Take them together next trip and they may make peace'), tone: 'bad' };
       }
       case 'duel': {
         g.feudDone = true;
         for (const p of card.who ?? []) if (g.team.includes(p)) g.xp[p] = (g.xp[p] ?? 0) + 1;
         g.convoy = card.id;
-        return { card: card.id, outcome: '两人各 +1 阅历，下一张坏事两人并肩挡住', tone: 'good' };
+        return { card: card.id, outcome: tx('两人各 +1 阅历，下一张坏事两人并肩挡住', 'Both +1 XP, and side by side they block the next trouble'), tone: 'good' };
       }
       case 'barter': {
         const get = card.offers!;
         const have = (Object.keys(g.cargo) as GoodId[]).filter((k) => k !== get && !GOOD[k].tribute && (g.cargo[k] ?? 0) > 0);
-        if (!have.length) return { card: card.id, outcome: '可惜驮子是空的，换不成', tone: 'good' };
+        if (!have.length) return { card: card.id, outcome: tx('可惜驮子是空的，换不成', 'A pity, the packs are empty: nothing to trade'), tone: 'good' };
         const give = have[Math.floor(rng() * have.length)];
         const n = Math.min(g.cargo[give] ?? 0, 1 + Math.floor(rng() * 3));
         // Taken at once (lolo: no need to ask). Worth 1 to 1.5 times what you give, at the usual prices.
@@ -564,7 +565,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
         g.cargo[get] = (g.cargo[get] ?? 0) + m;
         return {
           card: card.id,
-          outcome: `拿 ${n} 驮${GOOD[give].name}（约值 ${n * GOOD[give].sell}）换来 ${m} 驮${GOOD[get].name}（约值 ${m * GOOD[get].sell}）`,
+          outcome: tx(`拿 ${n} 驮${GOOD[give].name}（约值 ${n * GOOD[give].sell}）换来 ${m} 驮${GOOD[get].name}（约值 ${m * GOOD[get].sell}）`, `Gave ${n} load${n === 1 ? '' : 's'} of ${GOOD[give].name} (worth about ${n * GOOD[give].sell}) for ${m} load${m === 1 ? '' : 's'} of ${GOOD[get].name} (about ${m * GOOD[get].sell})`),
           tone: 'good',
         };
       }
@@ -576,12 +577,12 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     const from = g.convoy;
     g.convoy = false;
     stats.blocked++;
-    return { card: card.id, blockedBy: 'convoy', outcome: CONVOY_TEXT[String(from)] ?? '有人帮忙，一起挡住了', tone: 'ok' };
+    return { card: card.id, blockedBy: 'convoy', outcome: CONVOY_TEXT[String(from)] ?? tx('有人帮忙，一起挡住了', 'With help, you stopped it together'), tone: 'ok' };
   }
   // Everyone on the road who can block this kind; slots are shared across all kinds a person blocks.
   if (cat === 'official' && g.favorTrip === g.trip) {
     stats.blocked++;
-    return { card: card.id, blockedBy: 'convoy', outcome: '拿出鸿胪寺的文书，官吏看了便放行', tone: 'ok' };
+    return { card: card.id, blockedBy: 'convoy', outcome: tx('拿出鸿胪寺的文书，官吏看了便放行', 'You show the court’s papers, and the officer waves you on'), tone: 'ok' };
   }
   const able = active(g).filter((p) => statsOf(g, p).blocks.includes(cat));
   // Take turns: whoever has the most slots left steps in, and not the same person twice running when it is a tie.
@@ -602,13 +603,13 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       stats.earned += loot;
       stats.lootBy = { ...stats.lootBy, [who]: (stats.lootBy?.[who] ?? 0) + loot };
     }
-    const lootText = loot ? `，缴获 ${loot} 银钱` : '';
-    return { card: card.id, blockedBy: who, outcome: `${NAME[who]}挡住了${lootText}（${left ? `还能挡 ${left} 次` : '技能格用完了'}）`, tone: 'ok' };
+    const lootText = loot ? tx(`，缴获 ${loot} 银钱`, `, taking ${loot} silver`) : '';
+    return { card: card.id, blockedBy: who, outcome: tx(`${NAME[who]}挡住了${lootText}（${left ? `还能挡 ${left} 次` : '技能格用完了'}）`, `${NAME[who]} blocked it${lootText} (${left ? `${left} blocks left` : 'no skill slots left'})`), tone: 'ok' };
   }
   // On the way with the master the lesson about goods never fails: he has some himself.
   if (cat === 'disease' && practiceOf(g.trip) && !(Object.keys(g.cargo) as GoodId[]).some((k) => GOOD[k].use === cat && (g.cargo[k] ?? 0) > 0)) {
     stats.blocked++;
-    return { card: card.id, blockedBy: 'goods', outcome: '师傅匀出自己的一包麝香，躲过了', tone: 'ok' };
+    return { card: card.id, blockedBy: 'goods', outcome: tx('师傅匀出自己的一包麝香，躲过了', 'Your master gave up a packet of his own musk, and all stayed well'), tone: 'ok' };
   }
   // Once per round trip the Karluk archer calls his kinsmen; after they turn on the Tang at Talas, nobody comes.
   const kinKey = `${g.trip}${g.dir}`;
@@ -617,8 +618,8 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     g.kinTrip = kinKey;
     stats.blocked++;
     stats.blockedBy = { ...stats.blockedBy, [caller]: (stats.blockedBy?.[caller] ?? 0) + 1 };
-    const why = here ? `${NAME[who]}的技能格用完了，` : '';
-    return { card: card.id, blockedBy: caller, outcome: `${why}${NAME[caller]}射出一支响箭，葛逻禄族人从草原上赶来，挡住了`, tone: 'ok' };
+    const why = here ? tx(`${NAME[who]}的技能格用完了，`, `${NAME[who]} has no skill slots left. `) : '';
+    return { card: card.id, blockedBy: caller, outcome: tx(`${why}${NAME[caller]}射出一支响箭，葛逻禄族人从草原上赶来，挡住了`, `${why}${NAME[caller]} shot a whistling arrow, and Karluk kinsmen came off the steppe and stopped it`), tone: 'ok' };
   }
   // Nobody could block it: spend one load of a good that serves against this kind, if any.
   const spare = (Object.keys(g.cargo) as GoodId[]).find((k) => GOOD[k].use === cat && (g.cargo[k] ?? 0) > 0);
@@ -627,19 +628,19 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     if (!g.cargo[spare]) delete g.cargo[spare];
     stats.blocked++;
     stats.goodsUsed = (stats.goodsUsed ?? 0) + 1;
-    const why = here ? `${NAME[who]}的技能格用完了，` : '';
-    return { card: card.id, blockedBy: 'goods', outcome: `${why}用掉 1 驮${GOOD[spare].name}，躲过了`, tone: 'ok' };
+    const why = here ? tx(`${NAME[who]}的技能格用完了，`, `${NAME[who]} has no skill slots left. `) : '';
+    return { card: card.id, blockedBy: 'goods', outcome: tx(`${why}用掉 1 驮${GOOD[spare].name}，躲过了`, `${why}1 load of ${GOOD[spare].name} spent, trouble avoided`), tone: 'ok' };
   }
   stats.hit++;
   const loss = card.loss ?? {};
   const parts: string[] = [];
-  if (here) parts.push(`${NAME[who]}的技能格用完了`);
+  if (here) parts.push(tx(`${NAME[who]}的技能格用完了`, `${NAME[who]} has no skill slots left`));
   let cargoN = loss.cargo ?? 0;
   const mender = onRoad(g, 'weatherSafe') ?? onRoad(g, 'weatherHalf');
   if (cargoN && cat === 'weather' && mender) {
     const before = cargoN;
     cargoN = statsOf(g, mender).weatherSafe ? 0 : Math.floor(cargoN / 2);
-    if (cargoN < before) parts.push(`${NAME[mender]}护住了货，少丢 ${before - cargoN} 驮`);
+    if (cargoN < before) parts.push(tx(`${NAME[mender]}护住了货，少丢 ${before - cargoN} 驮`, `${NAME[mender]} protected the goods: ${before - cargoN} fewer loads lost`));
   }
   const had: Cargo = { ...g.cargo };
   if (loss.lux) {
@@ -656,7 +657,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       }
     }
     stats.lostCargo += lost;
-    if (lost) parts.unshift(`被抢走 ${lost} 驮贵货`);
+    if (lost) parts.unshift(tx(`被抢走 ${lost} 驮贵货`, `${lost} load${lost === 1 ? '' : 's'} of luxury goods stolen`));
   }
   // A card never takes more than half of what is left, so one bad leg cannot wipe the caravan out.
   cargoN = Math.min(cargoN, Math.floor(loadCount(g.cargo) / 2));
@@ -664,17 +665,17 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     const broke = (g.cargo.ci ?? 0) > 0;
     const lost = removeRandomCargo(g.cargo, cargoN, rng);
     stats.lostCargo += lost;
-    if (lost) parts.unshift(broke ? `丢了 ${lost} 驮货（瓷器先碎）` : `丢了 ${lost} 驮货`);
+    if (lost) parts.unshift(broke ? tx(`丢了 ${lost} 驮货（瓷器先碎）`, `Lost ${lost} load${lost === 1 ? '' : 's'} (porcelain broke first)`) : tx(`丢了 ${lost} 驮货`, `Lost ${lost} load${lost === 1 ? '' : 's'}`));
   }
   recoverLoss(g, cat, had, stats, parts);
   // Horses die of bad weather and sickness, unless the camel man is there to look after them.
   if ((cat === 'weather' || cat === 'disease') && (g.cargo.ma ?? 0) > 0) {
-    if (active(g).includes('camel')) parts.push('骨咄禄照看着，马没事');
+    if (active(g).includes('camel')) parts.push(tx('骨咄禄照看着，马没事', 'Kutlug looked after the horses, all safe'));
     else {
       g.cargo.ma = (g.cargo.ma ?? 0) - 1;
       if (!g.cargo.ma) delete g.cargo.ma;
       stats.lostCargo++;
-      parts.push('死了一匹马');
+      parts.push(tx('死了一匹马', 'One horse died'));
     }
   }
   const fine = cat === 'official' && loss.money ? (situation(g).fine ?? 0) : 0;
@@ -682,9 +683,9 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     const half = cat === 'official' ? onRoad(g, 'halfFine') : undefined;
     const ask = half ? Math.ceil((loss.money + fine) / 2) : loss.money + fine;
     const paid = Math.min(ask, Math.max(0, g.money));
-    if (half) parts.push(`${NAME[half]}拿小块玉打点，要价减半`);
+    if (half) parts.push(tx(`${NAME[half]}拿小块玉打点，要价减半`, `${NAME[half]} smoothed things with small jades: demand halved`));
     g.money -= paid;
-    parts.push(paid ? `花掉 ${paid} 银钱` : '身上没钱，只挨了顿骂');
+    parts.push(paid ? tx(`花掉 ${paid} 银钱`, `Paid ${paid} silver`) : tx('身上没钱，只挨了顿骂', 'No silver on you, so you only got a scolding'));
   }
   const rested: PersonId[] = [];
   if (loss.hurt) {
@@ -701,7 +702,7 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
       if (saver) {
         g.rescued = true;
         h = 1;
-        parts.push(`${NAME[p]}差点病倒，${NAME[saver]}把人救了回来`);
+        parts.push(tx(`${NAME[p]}差点病倒，${NAME[saver]}把人救了回来`, `${NAME[p]} nearly fell sick, but ${NAME[saver]} saved them`));
       }
       if (h >= 2) {
         g.resting.push(p);
@@ -719,17 +720,17 @@ function resolve(g: Game, card: EventCard, stats: TripStats, rng: Rng): CardResu
     if (hurtWho.length) {
       const cost = medic ? 0 : Math.min(HURT_COST * hurtWho.length, Math.max(0, g.money));
       g.money -= cost;
-      parts.push(`${hurtWho.map((p) => NAME[p]).join('、')}受了伤${cost ? `，药钱 ${cost}` : ''}`);
+      parts.push(tx(`${hurtWho.map((p) => NAME[p]).join('、')}受了伤${cost ? `，药钱 ${cost}` : ''}`, `${hurtWho.map((p) => NAME[p]).join(', ')} hurt${cost ? `, medicine ${cost}` : ''}`));
     }
-    else parts.push('你咬牙挺过去了');
-    if (lostSlot.length) parts.push(`${lostSlot.map((p) => NAME[p]).join('、')}掉了一格技能`);
-    if (rested.length) parts.push(`${rested.map((p) => NAME[p]).join('、')}病倒离队，下一趟也去不了`);
+    else parts.push(tx('你咬牙挺过去了', 'You gritted your teeth and pulled through'));
+    if (lostSlot.length) parts.push(tx(`${lostSlot.map((p) => NAME[p]).join('、')}掉了一格技能`, `${lostSlot.map((p) => NAME[p]).join(', ')}: one skill slot lost`));
+    if (rested.length) parts.push(tx(`${rested.map((p) => NAME[p]).join('、')}病倒离队，下一趟也去不了`, `${rested.map((p) => NAME[p]).join(', ')} fell sick, left the team and will miss the next trip`));
   }
-  return { card: card.id, outcome: parts.join('；') || '有惊无险', tone: 'bad', rested };
+  return { card: card.id, outcome: parts.join(tx('；', '; ')) || tx('有惊无险', 'A scare, but no harm done'), tone: 'bad', rested };
 }
 
 export function offerText(o: Offer): string {
-  return `想用 ${o.m} 驮${GOOD[o.get].name}（约值 ${o.m * GOOD[o.get].sell}）换你 ${o.n} 驮${GOOD[o.give].name}（约值 ${o.n * GOOD[o.give].sell}）`;
+  return tx(`想用 ${o.m} 驮${GOOD[o.get].name}（约值 ${o.m * GOOD[o.get].sell}）换你 ${o.n} 驮${GOOD[o.give].name}（约值 ${o.n * GOOD[o.give].sell}）`, `Offers ${o.m} load${o.m === 1 ? '' : 's'} of ${GOOD[o.get].name} (worth about ${o.m * GOOD[o.get].sell}) for ${o.n} load${o.n === 1 ? '' : 's'} of your ${GOOD[o.give].name} (about ${o.n * GOOD[o.give].sell})`);
 }
 
 /** How many people may leave Chang'an with the caravan. */
@@ -758,7 +759,7 @@ export function recruit(g0: Game, p: PersonId): Game {
   g.team = [...g.team, p];
   g.level[p] ??= 1;
   g.xp[p] ??= 0;
-  g.log = (g.log ?? []).map((e) => (e.card === 'recruit' ? { ...e, text: `${NAME[p]}入伙了` } : e));
+  g.log = (g.log ?? []).map((e) => (e.card === 'recruit' ? { ...e, text: tx(`${NAME[p]}入伙了`, `${NAME[p]} has joined`) } : e));
   return g;
 }
 
@@ -792,7 +793,7 @@ export function barter(g0: Game, o: Offer): Game {
   if (!g.cargo[o.give]) delete g.cargo[o.give];
   g.cargo[o.get] = (g.cargo[o.get] ?? 0) + o.m;
   const last = g.log?.[g.log.length - 1];
-  g.log = [...(g.log ?? []), { from: last?.from ?? g.pos, to: last?.to ?? g.pos, tone: 'note', text: `换了：${o.n} 驮${GOOD[o.give].name} → ${o.m} 驮${GOOD[o.get].name}` }];
+  g.log = [...(g.log ?? []), { from: last?.from ?? g.pos, to: last?.to ?? g.pos, tone: 'note', text: tx(`换了：${o.n} 驮${GOOD[o.give].name} → ${o.m} 驮${GOOD[o.get].name}`, `Traded: ${o.n} load${o.n === 1 ? '' : 's'} of ${GOOD[o.give].name} → ${o.m} load${o.m === 1 ? '' : 's'} of ${GOOD[o.get].name}`) }];
   return g;
 }
 
@@ -818,7 +819,7 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
   if (hunter) {
     const got = statsOf(g, hunter).perLeg;
     g.money += got;
-    notes.push(`${NAME[hunter]}路上打猎，换得 ${got} 银钱`);
+    notes.push(tx(`${NAME[hunter]}路上打猎，换得 ${got} 银钱`, `${NAME[hunter]} hunted on the way and earned ${got} silver`));
   }
   if (g.money < 0) {
     let got = 0;
@@ -831,16 +832,16 @@ export function runLeg(g0: Game, rng: Rng = Math.random): { result: LegResult; n
       g.money += p;
       got += p;
     }
-    if (got) notes.push(`钱不够买粮水，半价卖货得 ${got} 银钱`);
+    if (got) notes.push(tx(`钱不够买粮水，半价卖货得 ${got} 银钱`, `Not enough silver for food: goods sold at half price for ${got} silver`));
     if (g.money < 0) {
       g.money = 0;
-      notes.push('粮水是赊的，到下一站再说');
+      notes.push(tx('粮水是赊的，到下一站再说', 'Food and water on credit; settle it at the next stop'));
     }
   }
   g.pos = to;
   g.month += 2;
   if (g.trip === RECRUIT_TRIP && g.dir === 'out' && to === RECRUIT_CITY && !g.recruit) {
-    cards.push({ card: 'recruit', outcome: '两个人里挑一个入伙', tone: 'good', recruit: RECRUITS, after: structuredClone({ money: g.money, cargo: g.cargo, hurt: g.hurt, resting: g.resting, charges: g.charges }) });
+    cards.push({ card: 'recruit', outcome: tx('两个人里挑一个入伙', 'Two want to join. Pick one'), tone: 'good', recruit: RECRUITS, after: structuredClone({ money: g.money, cargo: g.cargo, hurt: g.hurt, resting: g.resting, charges: g.charges }) });
   }
   if (to === endCity(g)) {
     g.sale = makeSale(g, rng);
@@ -862,13 +863,13 @@ function makeSale(g: Game, rng: Rng): Sale {
   const market: MarketCard = practiceOf(g.trip) ? pool.find((m) => !m.sell && !m.buy)! : pool[Math.floor(rng() * pool.length)];
   const notes: string[] = [];
   const bonus = sellBonus(g);
-  if (bonus) notes.push(`米娑匐讨价还价，卖价 +${Math.round(bonus * 100)}%`);
-  if (g.festival) notes.push('赛祆神时谈好的买家，卖价 +10%');
-  if (city === 0 && shopIncome(g)) notes.push(`西市铺子这两年的进账 ${SHOP_INCOME} 银钱`);
+  if (bonus) notes.push(tx(`米娑匐讨价还价，卖价 +${Math.round(bonus * 100)}%`, `Mi Suofu’s bargaining: sale prices +${Math.round(bonus * 100)}%`));
+  if (g.festival) notes.push(tx('赛祆神时谈好的买家，卖价 +10%', 'Buyers met at the fire festival: sale prices +10%'));
+  if (city === 0 && shopIncome(g)) notes.push(tx(`西市铺子这两年的进账 ${SHOP_INCOME} 银钱`, `The Western Market shop earned ${SHOP_INCOME} silver while you were away`));
   const carriers = carriersOn(g);
   const cxp = carrierXp(g);
-  if (carriers.length && cxp) notes.push(`平安运到 ${cargoCount(g.cargo)} 驮，${carriers.map((p) => NAME[p]).join('、')}${carriers.length > 1 ? '各' : ''} +${cxp} 阅历`);
-  if (g.cargo.jing && active(g).some((p) => BUDDHISTS.includes(p))) notes.push('队里有佛教徒，写经卖价 +30%');
+  if (carriers.length && cxp) notes.push(tx(`平安运到 ${cargoCount(g.cargo)} 驮，${carriers.map((p) => NAME[p]).join('、')}${carriers.length > 1 ? '各' : ''} +${cxp} 阅历`, `${cargoCount(g.cargo)} load${cargoCount(g.cargo) === 1 ? '' : 's'} delivered: ${carriers.map((p) => NAME[p]).join(', ')}${carriers.length > 1 ? ' each' : ''} +${cxp} XP`));
+  if (g.cargo.jing && active(g).some((p) => BUDDHISTS.includes(p))) notes.push(tx('队里有佛教徒，写经卖价 +30%', 'A Buddhist in the team: copied sutras +30%'));
   const lines: SaleLine[] = [];
   let extra = 0;
   if (city === 0 && g.trip === TRIBUTE.trip) {
@@ -876,10 +877,10 @@ function makeSale(g: Game, rng: Rng): Sale {
     extra = got ? Math.round((TRIBUTE.reward * got) / TRIBUTE.loads) : -TRIBUTE.penalty;
     notes.push(
       got === TRIBUTE.loads
-        ? `康国贡品 ${got} 驮全数送到，鸿胪寺赏 ${extra} 银钱，还发了文书：下一趟官吏不敢刁难`
+        ? tx(`康国贡品 ${got} 驮全数送到，鸿胪寺赏 ${extra} 银钱，还发了文书：下一趟官吏不敢刁难`, `All ${got} load${got === 1 ? '' : 's'} of Kang tribute delivered. The court pays ${extra} silver and gives you papers: no trouble from officials next trip`)
         : got
-          ? `康国贡品只送到 ${got}/${TRIBUTE.loads} 驮，鸿胪寺赏 ${extra} 银钱`
-          : `康国贡品一驮都没送到，鸿胪寺罚 ${TRIBUTE.penalty} 银钱`,
+          ? tx(`康国贡品只送到 ${got}/${TRIBUTE.loads} 驮，鸿胪寺赏 ${extra} 银钱`, `Only ${got}/${TRIBUTE.loads} load${TRIBUTE.loads === 1 ? '' : 's'} of Kang tribute delivered. The court pays ${extra} silver`)
+          : tx(`康国贡品一驮都没送到，鸿胪寺罚 ${TRIBUTE.penalty} 银钱`, `None of the Kang tribute arrived. The court fines you ${TRIBUTE.penalty} silver`),
     );
   }
   for (const k of Object.keys(g.cargo) as GoodId[]) {
@@ -1075,5 +1076,5 @@ export function leaveCamp(g0: Game, team: PersonId[]): Game {
 }
 
 /** Old saves have no mode: they were played at the old numbers (start 600, normal odds). */
-export const modeOf = (g: Game) => (g.mode ? MODES[g.mode] : { name: '寻常', text: '', start: 600, bad: 1 });
+export const modeOf = (g: Game) => (g.mode ? MODES[g.mode] : { name: tx('寻常', 'Ordinary'), text: '', start: 600, bad: 1 });
 export const net = (g: Game) => g.money - modeOf(g).start;

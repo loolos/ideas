@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '../../shared/ui';
 import { createStorage, usePersistentState } from '../../shared/storage';
@@ -103,8 +104,8 @@ const storage = createStorage('xingshang');
 const Venice = lazy(() => import('./venice/Venice'));
 
 const LEVELS = [
-  { id: 1, title: '第一关', name: '开元驼队' },
-  { id: 2, title: '第二关', name: '圣马可商船' },
+  { id: 1, title: tx('第一关', 'Level 1'), name: tx('开元驼队', 'Kaiyuan Caravan') },
+  { id: 2, title: tx('第二关', 'Level 2'), name: tx('圣马可商船', 'Ship of St Mark') },
 ];
 
 interface Best {
@@ -119,7 +120,7 @@ export default function App() {
   const [level, setLevel] = usePersistentState(storage, 'level-v1', 1);
   const [started, setStarted] = useState(false);
   const tabs = (
-    <div className="xs-levels" role="group" aria-label="选关">
+    <div className="xs-levels" role="group" aria-label={tx("选关", 'Choose a level')}>
       {LEVELS.map((l) => (
         <button key={l.id} type="button" className={l.id === level ? 'xs-btn xs-btn--on' : 'xs-btn'} aria-pressed={l.id === level} onClick={() => setLevel(l.id)}>
           <span className="xs-small">{l.title}</span>
@@ -133,18 +134,16 @@ export default function App() {
   const name = LEVELS.find((l) => l.id === level)?.name ?? LEVELS[0].name;
   return (
     <AppShell
-      title={`行商 · ${name}`}
+      title={tx(`行商 · ${name}`, name)}
       actions={
         started && (
-          <button type="button" className="xs-btn xs-btn--small" onClick={() => setStarted(false)}>
-            选关
-          </button>
+          <button type="button" className="xs-btn xs-btn--small" onClick={() => setStarted(false)}>{tx('选关', 'Choose a level')}</button>
         )
       }
     >
       <div className="xs-app">
         {level === 2 ? (
-          <Suspense fallback={<p className="xs-page xs-muted">正在展开海图…</p>}>
+          <Suspense fallback={<p className="xs-page xs-muted">{tx('正在展开海图…', 'Unrolling the sea charts…')}</p>}>
             <Venice storage={storage} tabs={tabs} started={started} setStarted={setStarted} />
           </Suspense>
         ) : (
@@ -218,44 +217,39 @@ function Intro({ tabs, hasGame, best, onNew, onContinue }: { tabs: ReactNode; ha
   return (
     <div className="xs-page xs-intro">
       <div className="xs-hero">
-        <div className="xs-hero__title">行商</div>
-        <div className="xs-hero__sub">第一关 · 开元驼队</div>
+        <div className="xs-hero__title">{tx('行商', 'Caravan')}</div>
+        <div className="xs-hero__sub">{tx('第一关 · 开元驼队', 'Level 1 · Kaiyuan Caravan')}</div>
       </div>
       {tabs}
-      <p>
-        接手师傅的驼队，挑 3 位伙伴，往返撒马尔罕八趟，把钱赚回来。
-      </p>
+      <p>{tx('接手师傅的驼队，挑 3 位伙伴，往返撒马尔罕八趟，把钱赚回来。', 'Take over your master’s camel train, pick 3 companions, and make eight round trips to Samarkand for profit.')}</p>
       <details className="xs-about">
-        <summary>背景与玩法</summary>
-        <p>
+        <summary>{tx('背景与玩法', 'Background and how to play')}</summary>
+        <p>{tx(<>
           唐朝开元、天宝年间，你是粟特人<b>康拂耽延</b>，跟着师傅学做买卖，后来接下他的驼队，成了长安西市的萨宝（萨宝是唐人对粟特商队首领的称呼）。
-        </p>
-        <p>
-          从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。
-        </p>
-        <p>事件牌上标「史实」的是真实历史。</p>
+        </>, <>Tang China, the Kaiyuan and Tianbao eras. You are <b>Kang Fudanyan</b>, a Sogdian who learned trade from your master, took over his camel train and became a sabao in Chang’an’s Western Market (sabao is what the Tang called the head of a Sogdian caravan).</>)}</p>
+        <p>{tx('从 6 位伙伴里挑 3 位，带着驼队从长安到撒马尔罕，往返八趟，第四趟还会在龟兹遇到想入伙的人。路上的盗匪、官府刁难、坏天气和疾病会自动发生，队里有对口的人就能挡住。', 'Pick 3 of 6 companions and lead the caravan from Chang’an to Samarkand and back eight times. On trip 4 you will meet someone in Kucha who wants to join. Bandits, officials, bad weather and disease strike on their own; the right person in the team can block them.')}</p>
+        <p>{tx('事件牌上标「史实」的是真实历史。', '“History” on an event card marks real history.')}</p>
       </details>
       {best && (
-        <p className="xs-muted">
+        <p className="xs-muted">{tx(<>
           最好成绩：纯利 {best.net} 银钱 · {best.rating}
           {best.mode && ` · ${best.mode}`}
-        </p>
+        </>, <>Best: net profit {best.net} silver · {best.rating}
+          {best.mode && ` · ${best.mode}`}</>)}</p>
       )}
       <div className="xs-actions">
         {hasGame && (
-          <button type="button" className="xs-btn xs-btn--primary" onClick={onContinue}>
-            继续这一局
-          </button>
+          <button type="button" className="xs-btn xs-btn--primary" onClick={onContinue}>{tx('继续这一局', 'Continue this game')}</button>
         )}
       </div>
-      <p className="xs-small xs-muted">{modes.length > 1 ? '新开一局，选一个年景：' : '新开一局：'}</p>
+      <p className="xs-small xs-muted">{modes.length > 1 ? tx('新开一局，选一个年景：', 'New game, choose the times:') : tx('新开一局：', 'New game:')}</p>
       <div className="xs-modes">
         {modes.map((m) => (
           <button key={m} type="button" className="xs-btn xs-mode" onClick={() => onNew(m)}>
             <b>{MODES[m].name}</b>
-            <span className="xs-small xs-muted">
+            <span className="xs-small xs-muted">{tx(<>
               {MODES[m].text}{MODES[m].practice ? '自己上路时，' : ''}本钱 {MODES[m].start}。
-            </span>
+            </>, <>{MODES[m].text}{MODES[m].practice ? ' On your own you' : ' You'} start with {MODES[m].start}.</>)}</span>
           </button>
         ))}
       </div>
@@ -294,12 +288,12 @@ function PersonCard({
         <span className="xs-person__text">
           <span className="xs-person__name">
             {p.name} <span className="xs-muted">{p.role}</span>
-            <span className="xs-lv">{l} 级</span>
+            <span className="xs-lv">{tx(<>{l} 级</>, <>Lv {l}</>)}</span>
             {tag && <span className="xs-chip xs-chip--good">{tag}</span>}
           </span>
           {st.blocks.length > 0 && (
             <span className="xs-attr">
-              <span className="xs-attr__k">能挡</span>
+              <span className="xs-attr__k">{tx('能挡', 'Blocks')}</span>
               {st.blocks.map((c) => (
                 <span key={c} className={`xs-chip xs-chip--${c}`}>
                   {CATEGORY_NAME[c]}
@@ -309,21 +303,21 @@ function PersonCard({
           )}
           {st.slots > 0 && (
             <span className="xs-attr">
-              <span className="xs-attr__k">技能格</span>
+              <span className="xs-attr__k">{tx('技能格', 'Skill slots')}</span>
               <Slots game={{ ...game, charges: {} }} id={id} />
-              <span className="xs-muted">能挡 {slots(game, id)} 次</span>
+              <span className="xs-muted">{tx(<>能挡 {slots(game, id)} 次</>, <>Can block {slots(game, id)}×</>)}</span>
             </span>
           )}
           {p.perk && (
             <span className="xs-attr">
-              <span className="xs-attr__k">本事</span>
+              <span className="xs-attr__k">{tx('本事', 'Talent')}</span>
               <span className="xs-person__skill">{p.perk}</span>
             </span>
           )}
           {ups.length > 0 && (
             <span className="xs-attr">
-              <span className="xs-attr__k">已学</span>
-              <span className="xs-person__skill">{ups.map((u) => `${u.name}（${u.text.replace(/（.*）/, '')}）`).join('、')}</span>
+              <span className="xs-attr__k">{tx('已学', 'Learned')}</span>
+              <span className="xs-person__skill">{ups.map((u) => tx(`${u.name}（${u.text.replace(/（.*）/, '')}）`, `${u.name} (${u.text.replace(/ ?\(.*\)/, '')})`)).join(tx('、', ', '))}</span>
             </span>
           )}
         </span>
@@ -332,21 +326,25 @@ function PersonCard({
         </span>
       </button>
       <details className="xs-about xs-about--card">
-        <summary>
+        <summary>{tx(<>
           生平与特质
           {learn?.ready && <b className="xs-ready">（可升级）</b>}
-        </summary>
+        </>, <>Life and traits
+          {learn?.ready && <b className="xs-ready"> (can level up)</b>}</>)}</summary>
         {learn?.body}
         <p>{p.bio}</p>
         <p>
           {p.languages} · {p.culture} · {p.ride}
         </p>
-        <p>
+        <p>{tx(<>
           路上可能遇到：
           {EVENTS.filter((e) => e.who?.includes(id))
             .map((e) => e.name)
             .join('、')}
-        </p>
+        </>, <>May meet on the road:{' '}
+          {EVENTS.filter((e) => e.who?.includes(id))
+            .map((e) => e.name)
+            .join(', ')}</>)}</p>
       </details>
       {extra}
     </div>
@@ -362,8 +360,8 @@ const TROUBLES: BlockCategory[] = ['bandit', 'official', 'weather', 'disease'];
 function remedy(c: BlockCategory, trip: number): string | undefined {
   const fits = GOODS.filter((x) => x.use === c && (x.fromTrip ?? 0) <= trip);
   const out = fits.find((x) => x.from === 'changan');
-  if (out) return `可带${out.name}抵`;
-  return fits.length ? `回程可带${fits[0].name}抵` : undefined;
+  if (out) return tx(`可带${out.name}抵`, `Carry ${out.name}`);
+  return fits.length ? tx(`回程可带${fits[0].name}抵`, `Way back: carry ${fits[0].name}`) : undefined;
 }
 
 /** Every kind of trouble the people picked so far cannot block, the likely ones first. Stays in sight while the list scrolls. */
@@ -373,7 +371,7 @@ function Watch({ game, trip, team }: { game: Game; trip: number; team: PersonId[
   const open = TROUBLES.filter((c) => !team.some((p) => statsOf(game, p).blocks.includes(c))).sort((a, b) => Number(likely(b)) - Number(likely(a)));
   return (
     <div className="xs-watch xs-small" role="status">
-      {open.length ? <b>没人挡</b> : <b className="xs-ok">✓ 四种灾都有人挡</b>}
+      {open.length ? <b>{tx('没人挡', 'No one blocks')}</b> : <b className="xs-ok">{tx('✓ 四种灾都有人挡', '✓ All four kinds of trouble covered')}</b>}
       {open.map((c) => {
         const good = remedy(c, trip);
         return (
@@ -381,9 +379,9 @@ function Watch({ game, trip, team }: { game: Game; trip: number; team: PersonId[
             <span className={`xs-chip xs-chip--${c}`}>{CATEGORY_NAME[c]}</span>
             {(likely(c) || good) && (
               <span className="xs-muted">
-                （{likely(c) && <b className="xs-bad">这趟多见</b>}
-                {likely(c) && good && '，'}
-                {good}）
+                {tx('（', '(')}{likely(c) && <b className="xs-bad">{tx('这趟多见', 'Common this trip')}</b>}
+                {likely(c) && good && tx('，', ', ')}
+                {good}{tx('）', ')')}
               </span>
             )}
           </span>
@@ -400,27 +398,22 @@ function Draft({ game, onDone }: { game: Game; onDone: (team: PersonId[]) => voi
   return (
     <div className="xs-page">
       {guide.node}
-      <h2>挑 3 位伙伴</h2>
+      <h2>{tx('挑 3 位伙伴', 'Pick 3 companions')}</h2>
       <SituationBox trip={1} />
-      <p className="xs-note">
-        拿不准就选标「推荐」的三位：挡天气、挡盗匪，还能多装货。
-      </p>
+      <p className="xs-note">{tx('拿不准就选标「推荐」的三位：挡天气、挡盗匪，还能多装货。', 'Not sure? Take the three marked “Good pick”: they block weather and bandits, and carry extra goods.')}</p>
       <details className="xs-about">
-        <summary>技能格和受伤的规则</summary>
-        <p>
-          卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3
-          个人挡不全，看清时局再押重点。
-        </p>
+        <summary>{tx('技能格和受伤的规则', 'How skill slots and injuries work')}</summary>
+        <p>{tx('卡上写着每人「能挡」哪类坏事，和他有几格「技能格」：每格挡一次，受伤掉一格；到了撒马尔罕补回一格，回到长安补满。受伤的人到站就好；再伤一次就病倒离队，下一趟也去不了。驼夫和工匠不挡灾，本事是多装货。3 个人挡不全，看清时局再押重点。', 'Each card shows which trouble a person blocks and how many skill slots they have. One slot blocks one trouble; an injury costs a slot. Samarkand gives one slot back, Chang’an refills them all. Injuries heal on arrival, but a second one means falling sick, leaving the team and missing the next trip. The camel driver and the craftswoman block nothing; they carry more goods. Three people can’t cover everything, so read the times before you choose.')}</p>
       </details>
       <div className="xs-list">
         {PEOPLE.filter((p) => met(game, p.id)).map((p) => (
-          <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} tag={SUGGESTED.includes(p.id) ? '推荐' : undefined} />
+          <PersonCard key={p.id} game={game} id={p.id} picked={team.includes(p.id)} onToggle={() => toggle(p.id)} tag={SUGGESTED.includes(p.id) ? tx('推荐', 'Good pick') : undefined} />
         ))}
       </div>
       <div className="xs-sticky">
         <Watch game={game} trip={1} team={team} />
         <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== 3} onClick={() => onDone(team)}>
-          {team.length === 3 ? '就是他们了，去装货' : `已选 ${team.length}/3`}
+          {team.length === 3 ? tx('就是他们了，去装货', 'These three, go load up') : tx(`已选 ${team.length}/3`, `${team.length}/3 chosen`)}
         </button>
       </div>
     </div>
@@ -447,49 +440,43 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
   const food = foodCost(game) * farCity(game);
   const add = (k: GoodId, d: number) => setCargo((c) => ({ ...c, [k]: Math.max(0, (c[k] ?? 0) + d) }));
   const tour = useLoadTour(guide, 'load-tap', used + horses > 0, {
-    supplies: '每点一下，就买一驮装上驼队。',
-    aboard: '点一下就拿下来。虚线空格是还能装的驮位。',
+    supplies: tx('每点一下，就买一驮装上驼队。', 'Each tap buys one load and puts it on the camels.'),
+    aboard: tx('点一下就拿下来。虚线空格是还能装的驮位。', 'Tap to take one off. Dashed boxes are free load slots.'),
   });
   const market = MARKETS.find((m) => m.buy && Object.keys(m.buy).some((k) => game.buyMult[k as GoodId]));
   return (
     <div className="xs-page">
       {guide.node}
       {tour.scrim}
-      <h2>
+      <h2>{tx(<>
         在{city.name}装货 <span className="xs-muted">{tripName(game.trip)} · {game.dir === 'out' ? '去程' : '回程'}</span>
-      </h2>
+      </>, <>Loading in {city.name} <span className="xs-muted">{tripName(game.trip)} · {game.dir === 'out' ? 'way out' : 'way back'}</span></>)}</h2>
       {onBack && (
-        <button type="button" className="xs-btn xs-back" onClick={onBack}>
+        <button type="button" className="xs-btn xs-back" onClick={onBack}>{tx(<>
           ← 返回{game.before?.phase === 'draft' ? '挑人' : '整顿'}（装的货不保留）
-        </button>
+        </>, <>← Back to {game.before?.phase === 'draft' ? 'the team' : 'camp'} (loaded goods are not kept)</>)}</button>
       )}
       {lesson && game.dir === 'out' && <SituationBox trip={game.trip} />}
       {onSkip && (
-        <button type="button" className="xs-btn xs-back" onClick={() => setSkipping(true)}>
-          跳过学艺，直接接手驼队
-        </button>
+        <button type="button" className="xs-btn xs-back" onClick={() => setSkipping(true)}>{tx('跳过学艺，直接接手驼队', 'Skip the apprenticeship, take over the caravan')}</button>
       )}
       {skipping && onSkip && (
         <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-skip-title">
           <div className="xs-modal__box">
-            <h3 id="xs-skip-title">跳过学艺？</h3>
-            <p className="xs-guide-body">
+            <h3 id="xs-skip-title">{tx('跳过学艺？', 'Skip the apprenticeship?')}</h3>
+            <p className="xs-guide-body">{tx(<>
               现在的 {game.money} 银钱是师傅的，不带走。接手驼队时，你有自己的本钱 {modeOf(game).start}。
-            </p>
-            <button type="button" className="xs-btn xs-btn--primary" onClick={() => setSkipping(false)}>
-              接着学
-            </button>
-            <button type="button" className="xs-btn" onClick={onSkip}>
-              跳过
-            </button>
+            </>, <>The {game.money} silver you hold is your master’s and stays behind. You take over with your own {modeOf(game).start}.</>)}</p>
+            <button type="button" className="xs-btn xs-btn--primary" onClick={() => setSkipping(false)}>{tx('接着学', 'Keep learning')}</button>
+            <button type="button" className="xs-btn" onClick={onSkip}>{tx('跳过', 'Skip')}</button>
           </div>
         </div>
       )}
-      {market && <p className="xs-note">行情：{market.name}，西货买价涨了三成。</p>}
+      {market && <p className="xs-note">{tx(<>行情：{market.name}，西货买价涨了三成。</>, <>Market: {market.name}. Western goods cost 30% more.</>)}</p>}
       {tribute > 0 && (
         <div className="xs-situ">
           <div className="xs-situ__head">
-            <span className="xs-muted xs-small">第 {game.trip} 趟 · 占 {tribute} 驮位</span>
+            <span className="xs-muted xs-small">{tx(<>第 {game.trip} 趟 · 占 {tribute} 驮位</>, <>Trip {game.trip} · takes {tribute} load slots</>)}</span>
             <b>{TRIBUTE.title}</b>
           </div>
           <div>{TRIBUTE.text}</div>
@@ -497,42 +484,43 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
             <GoodName emoji={GOOD.gong.emoji} name={GOOD.gong.name} open={story === 'gong'} onToggle={() => setStory(story === 'gong' ? null : 'gong')} />
           </div>
           {story === 'gong' && <GoodStory story={STORIES.gong} />}
-          <div className="xs-small xs-muted">史实：{TRIBUTE.history}</div>
+          <div className="xs-small xs-muted">{tx(<>史实：{TRIBUTE.history}</>, <>History: {TRIBUTE.history}</>)}</div>
         </div>
       )}
-      {levyOn(game) === 'slots' && <p className="xs-note xs-bad">安西都护府征调：去程让出 {LEVY.slots} 驮位替官军运粮，回程就空出来了。</p>}
+      {levyOn(game) === 'slots' && <p className="xs-note xs-bad">{tx(<>安西都护府征调：去程让出 {LEVY.slots} 驮位替官军运粮，回程就空出来了。</>, <>The Anxi command calls: on the way out {LEVY.slots} load slots carry army grain. They are free again on the way back.</>)}</p>}
       {!!game.goneNow?.length && (
-        <p className="xs-note xs-bad">
+        <p className="xs-note xs-bad">{tx(<>
           {game.goneNow.map((p) => PERSON[p].name).join('、')}等了几趟都没轮上，另投别家驼队去了。
-        </p>
+        </>, <>{game.goneNow.map((p) => PERSON[p].name).join(', ')} waited several trips without being picked and has joined another caravan.</>)}</p>
       )}
       <Hold
         kind="camels"
         room={
-          <>
+          <>{tx(<>
             驮位 <b>{used + tribute}</b>/{cap + tribute}
             {horses > 0 && ` · 马 ${horses} 匹`}
-          </>
+          </>, <>Loads <b>{used + tribute}</b>/{cap + tribute}
+            {horses > 0 && ` · horses ${horses}`}</>)}</>
         }
         money={
-          <>
+          <>{tx(<>
             银钱 <b>{left}</b>
-          </>
+          </>, <>Silver <b>{left}</b></>)}</>
         }
         cap={cap + tribute}
         goods={[
           ...(tribute ? [{ id: 'gong', emoji: GOOD.gong.emoji, n: tribute, act: GOOD.gong.name, free: false }] : []),
-          ...goods.filter((x) => cargo[x.id]).map((x) => ({ id: x.id, emoji: x.emoji, n: cargo[x.id]!, act: `拿下一驮${x.name}`, free: true, walks: !!x.horse })),
+          ...goods.filter((x) => cargo[x.id]).map((x) => ({ id: x.id, emoji: x.emoji, n: cargo[x.id]!, act: tx(`拿下一驮${x.name}`, `Take off one load of ${x.name}`), free: true, walks: !!x.horse })),
         ]}
-        hint={used + horses ? '点驼队上的货，拿下来' : '点下面的货源，装上驼队'}
+        hint={used + horses ? tx('点驼队上的货，拿下来', 'Tap goods on the camels to take them off') : tx('点下面的货源，装上驼队', 'Tap the goods below to load the camels')}
         tip={tour.aboard}
         onTake={(k) => add(k as GoodId, -1)}
       />
-      <p className="xs-small xs-muted">到{other.name}全部卖掉。单程粮水约 {food} 银钱，记得留一点。</p>
+      <p className="xs-small xs-muted">{tx(<>到{other.name}全部卖掉。单程粮水约 {food} 银钱，记得留一点。</>, <>Everything is sold in {other.name}. Food and water cost about {food} silver one way, so keep some.</>)}</p>
       {luxChance(cargo) > 0 && (
-        <p className="xs-small xs-bad">
+        <p className="xs-small xs-bad">{tx(<>
           这一驮队里贵货占 {Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}%，每段路约 {Math.round(luxChance(cargo, escortOn(game)) * 100)}% 会多来一张招眼牌{escortOn(game) ? '（张怀义押镖，已减半）' : ''}。
-        </p>
+        </>, <>{Math.round((luxChance(cargo) / LUX_MAX_CHANCE) * 100)}% of this load is luxury goods. Each leg has about a {Math.round(luxChance(cargo, escortOn(game)) * 100)}% chance of an extra “showy goods” card{escortOn(game) ? ' (halved by Zhang Huaiyi’s escort)' : ''}.</>)}</p>
       )}
       {tour.supplies}
       <div className={`xs-goods${used + horses ? '' : ' xs-goods--call'}${tour.step === 1 ? ' xs-lit' : ''}`}>
@@ -554,24 +542,24 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
               chips={
                 (x.lux || (x.use && useKnown) || x.fragile || x.buddhist || x.horse) && (
                   <>
-                    {x.lux && <span className="xs-chip xs-chip--lux">招眼</span>}
-                    {x.fragile && <span className="xs-chip xs-chip--lux">易碎</span>}
-                    {x.use && useKnown && <span className={`xs-chip xs-chip--${x.use}`}>可抵{CATEGORY_NAME[x.use]}</span>}
-                    {x.buddhist && <span className="xs-chip xs-chip--good">佛教徒加价</span>}
-                    {x.horse && <span className="xs-chip xs-chip--good">不占驮位</span>}
+                    {x.lux && <span className="xs-chip xs-chip--lux">{tx('招眼', 'Showy')}</span>}
+                    {x.fragile && <span className="xs-chip xs-chip--lux">{tx('易碎', 'Fragile')}</span>}
+                    {x.use && useKnown && <span className={`xs-chip xs-chip--${x.use}`}>{tx(<>可抵{CATEGORY_NAME[x.use]}</>, <>Stops {CATEGORY_NAME[x.use]}</>)}</span>}
+                    {x.buddhist && <span className="xs-chip xs-chip--good">{tx('佛教徒加价', 'Buddhist bonus')}</span>}
+                    {x.horse && <span className="xs-chip xs-chip--good">{tx('不占驮位', 'No load slot')}</span>}
                   </>
                 )
               }
               price={
-                <>
+                <>{tx(<>
                   买 {price} · {other.name}约 <b className="xs-ok">{sellGuess(game, x.id)}</b>
-                </>
+                </>, <>Buy {price} · {other.name} ~<b className="xs-ok">{sellGuess(game, x.id)}</b></>)}</>
               }
               more={
                 <>
-                  {x.use && useKnown && <div className="xs-ok">用途：{x.useText}</div>}
-                  {x.special && <div className="xs-small xs-ok">特点：{x.special}</div>}
-                  {x.lux && <div className="xs-small xs-bad">招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。</div>}
+                  {x.use && useKnown && <div className="xs-ok">{tx(<>用途：{x.useText}</>, <>Use: {x.useText}</>)}</div>}
+                  {x.special && <div className="xs-small xs-ok">{tx(<>特点：{x.special}</>, <>Note: {x.special}</>)}</div>}
+                  {x.lux && <div className="xs-small xs-bad">{tx('招眼：混在普通货里越少越不显眼，占得越多越容易引来盗匪和官府。', 'Showy: a little among plain goods goes unseen. The bigger its share, the more it draws bandits and officials.')}</div>}
                   <div className="xs-muted xs-small">{x.note}</div>
                   <GoodStory story={STORIES[x.id]} />
                 </>
@@ -579,28 +567,24 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
             >
               <Units
                 emoji={x.emoji}
-                name="货源"
+                name={tx("货源", 'Goods for sale')}
                 n={more}
-                act={`多装一驮${x.name}`}
+                act={tx(`多装一驮${x.name}`, `Load one more ${x.name}`)}
                 free={more}
-                empty={sold ? '最多带这些' : full ? '驮位满了' : '钱不够'}
+                empty={sold ? tx('最多带这些', 'That is the most you can take') : full ? tx('驮位满了', 'Load slots full') : tx('钱不够', 'Not enough money')}
                 onMove={() => add(x.id, 1)}
               />
             </GoodTile>
           );
         })}
       </div>
-      {lesson && <p className="xs-small xs-muted">学艺时每样货最多 {PRACTICE_STOCK} 驮。</p>}
-      {!lesson && !luxOpen(game) && <p className="xs-small xs-muted">名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。</p>}
-      {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">第 6 趟起还会有新货上市。</p>}
+      {lesson && <p className="xs-small xs-muted">{tx(<>学艺时每样货最多 {PRACTICE_STOCK} 驮。</>, <>As an apprentice: at most {PRACTICE_STOCK} loads of each.</>)}</p>}
+      {!lesson && !luxOpen(game) && <p className="xs-small xs-muted">{tx('名贵货（织成锦袍、瑟瑟）要到第 3 趟才有人肯卖给你。', 'Luxury goods (tapestry robes, sese gems) are only sold to you from trip 3.')}</p>}
+      {luxOpen(game) && game.trip < 6 && <p className="xs-small xs-muted">{tx('第 6 趟起还会有新货上市。', 'More goods arrive from trip 6.')}</p>}
       {game.team.length > 0 && <TeamBrief game={game} />}
-      <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('load-tap')}>
-        怎么装货？
-      </button>
+      <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('load-tap')}>{tx('怎么装货？', 'How do I load?')}</button>
       {lesson && game.team.length > 0 && game.dir === 'out' && (
-        <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('practice-team')}>
-          这三个人会什么？
-        </button>
+        <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('practice-team')}>{tx('这三个人会什么？', 'What can these three do?')}</button>
       )}
       <div className="xs-sticky">
         <button
@@ -611,7 +595,7 @@ function Load({ game, onDone, onBack, onSkip }: { game: Game; onDone: (g: Game) 
             onDone({ ...game, cargo: clean, money: left, purse: game.money });
           }}
         >
-          {used || horses ? `装 ${used} 驮${horses ? `、带 ${horses} 匹马` : ''}出发` : '不带货，空驮出发'}
+          {used || horses ? tx(`装 ${used} 驮${horses ? `、带 ${horses} 匹马` : ''}出发`, `Set off with ${used} load${used === 1 ? '' : 's'}${horses ? ` and ${horses} horse${horses === 1 ? '' : 's'}` : ''}`) : tx('不带货，空驮出发', 'Set off with no goods')}
         </button>
       </div>
     </div>
@@ -723,12 +707,12 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         <MapView at={pos.at} facing={r.to > r.from ? 1 : -1} camels={Math.max(1, cargoCount(g.cargo))} activeLeg={i} visited={hereIdx} />
         <div className="xs-map__leg">
           {LEG_NAME[i]} · {CITIES[r.from].name} → {CITIES[r.to].name}
-          {perilsOn(g, i + 1).length > 0 && <span className="xs-chip xs-chip--bandit xs-peril">险段</span>}
+          {perilsOn(g, i + 1).length > 0 && <span className="xs-chip xs-chip--bandit xs-peril">{tx('险段', 'Dangerous stretch')}</span>}
         </div>
         {ev && show && show.offer && (
           <div className="xs-card xs-card--good">
             <span className="xs-card__head">
-              <span className="xs-chip xs-chip--good">以货易货</span>
+              <span className="xs-chip xs-chip--good">{tx('以货易货', 'Barter')}</span>
               <b>{ev.name}</b>
               <span className="xs-muted xs-small">
                 {card + 1}/{r.cards.length}
@@ -736,21 +720,17 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
             </span>
             <span className="xs-card__text">{ev.text}</span>
             <span className="xs-card__result">
-              <span>{show.outcome}。{GOOD[show.offer.get].note}到终点照样能卖。</span>
+              <span>{tx(<>{show.outcome}。{GOOD[show.offer.get].note}到终点照样能卖。</>, <>{show.outcome}. {GOOD[show.offer.get].note} It sells at the end of the road like any other goods.</>)}</span>
             </span>
-            <span className="xs-card__hist">史实：{ev.history}</span>
+            <span className="xs-card__hist">{tx(<>史实：{ev.history}</>, <>History: {ev.history}</>)}</span>
             {card in decided ? (
-              <button type="button" className="xs-btn" onClick={() => setCard((c) => c + 1)}>
+              <button type="button" className="xs-btn" onClick={() => setCard((c) => c + 1)}>{tx(<>
                 {decided[card] ? '换了' : '没换'} · 继续 ▸
-              </button>
+              </>, <>{decided[card] ? 'Traded' : 'No trade'} · Next ▸</>)}</button>
             ) : (
               <span className="xs-offer">
-                <button type="button" className="xs-btn xs-btn--primary" onClick={() => answer(true)}>
-                  换
-                </button>
-                <button type="button" className="xs-btn" onClick={() => answer(false)}>
-                  不换
-                </button>
+                <button type="button" className="xs-btn xs-btn--primary" onClick={() => answer(true)}>{tx('换', 'Trade')}</button>
+                <button type="button" className="xs-btn" onClick={() => answer(false)}>{tx('不换', 'No trade')}</button>
               </span>
             )}
           </div>
@@ -758,7 +738,7 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
         {ev && show && show.recruit && (
           <div className="xs-card xs-card--good">
             <span className="xs-card__head">
-              <span className="xs-chip xs-chip--good">入伙</span>
+              <span className="xs-chip xs-chip--good">{tx('入伙', 'Join')}</span>
               <b>{ev.name}</b>
               <span className="xs-muted xs-small">
                 {card + 1}/{r.cards.length}
@@ -769,13 +749,11 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
               <>
                 <span className="xs-card__result">
                   <Portrait id={joined} size={28} />
-                  <span>
+                  <span>{tx(<>
                     {PERSON[joined].name}入伙了。这一趟他是第四个伙伴，以后整顿时也能选他。
-                  </span>
+                  </>, <>{PERSON[joined].name} has joined, as a fourth companion for this trip. From now on you can pick them in camp.</>)}</span>
                 </span>
-                <button type="button" className="xs-btn" onClick={() => setCard((c) => c + 1)}>
-                  继续 ▸
-                </button>
+                <button type="button" className="xs-btn" onClick={() => setCard((c) => c + 1)}>{tx('继续 ▸', 'Next ▸')}</button>
               </>
             ) : (
               <span className="xs-recruits">
@@ -788,15 +766,16 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                       </b>
                     </span>
                     <span className="xs-small">{PERSON[p].pitch}</span>
-                    <span className="xs-small xs-ok">
+                    <span className="xs-small xs-ok">{tx(<>
                       能挡{statsOf(game, p).blocks.map((b) => CATEGORY_NAME[b]).join('、')} · 技能格 {PERSON[p].slots}
                       {PERSON[p].perk ? ` · ${PERSON[p].perk}` : ''}
-                    </span>
+                    </>, <>Blocks {statsOf(game, p).blocks.map((b) => CATEGORY_NAME[b]).join(', ')} · skill slots {PERSON[p].slots}
+                      {PERSON[p].perk ? ` · ${PERSON[p].perk}` : ''}</>)}</span>
                   </button>
                 ))}
               </span>
             )}
-            <span className="xs-card__hist">史实：{ev.history}</span>
+            <span className="xs-card__hist">{tx(<>史实：{ev.history}</>, <>History: {ev.history}</>)}</span>
           </div>
         )}
         {ev && show && !show.offer && !show.recruit && (
@@ -808,8 +787,8 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
                 {card + 1}/{r.cards.length}
               </span>
             </span>
-            {show.peril && <span className="xs-card__why xs-bad">多抽的一张：{show.peril}</span>}
-            {show.scouted && <span className="xs-card__why">猎鹰探路，避开了「{show.scouted}」，重抽到这张</span>}
+            {show.peril && <span className="xs-card__why xs-bad">{tx(<>多抽的一张：{show.peril}</>, <>Extra card: {show.peril}</>)}</span>}
+            {show.scouted && <span className="xs-card__why">{tx(<>猎鹰探路，避开了「{show.scouted}」，重抽到这张</>, <>The falcon scouted ahead: “{show.scouted}” avoided, this card drawn instead</>)}</span>}
             {ev.who && ev.why && (
               <span className="xs-card__why">
                 {ev.who.filter((p) => g.team.includes(p)).map((p) => (
@@ -825,26 +804,22 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
             {tale && (
               <>
                 <span className="xs-card__text">{ev.text}</span>
-                <span className="xs-card__hist">史实：{ev.history}</span>
+                <span className="xs-card__hist">{tx(<>史实：{ev.history}</>, <>History: {ev.history}</>)}</span>
               </>
             )}
             <span className="xs-card__row">
               <button type="button" className="xs-btn" aria-expanded={tale} onClick={() => setTale((v) => !v)}>
-                {tale ? '收起故事 ▴' : '故事 ▾'}
+                {tale ? tx('收起故事 ▴', 'Close story ▴') : tx('故事 ▾', 'Story ▾')}
               </button>
-              <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => setCard((c) => c + 1)}>
-                继续 ▸
-              </button>
+              <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => setCard((c) => c + 1)}>{tx('继续 ▸', 'Next ▸')}</button>
             </span>
           </div>
         )}
         {showLog && (
-          <div className="xs-logsheet" role="dialog" aria-label="路上日志">
+          <div className="xs-logsheet" role="dialog" aria-label={tx("路上日志", 'Road log')}>
             <div className="xs-logsheet__head">
-              <b>这一程的路上</b>
-              <button type="button" className="xs-btn xs-btn--small" onClick={() => setShowLog(false)}>
-                关闭
-              </button>
+              <b>{tx('这一程的路上', 'This journey')}</b>
+              <button type="button" className="xs-btn xs-btn--small" onClick={() => setShowLog(false)}>{tx('关闭', 'Close')}</button>
             </div>
             <TripLog entries={[...(g.log ?? []), ...r.cards.slice(0, Math.max(0, Math.min(card + 1, r.cards.length))).map((c) => ({ from: r.from, to: r.to, card: c.card, tone: c.tone, text: c.outcome }))]} />
           </div>
@@ -852,19 +827,17 @@ function Travel({ game, onDone }: { game: Game; onDone: (g: Game) => void }) {
       </div>
       <Roster game={shown >= 0 && r.cards[shown]?.after ? { ...g, ...r.cards[shown].after } : g} season={s.name} />
       <div className="xs-controls">
-        <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
+        <button type="button" className={auto ? 'xs-btn xs-btn--on' : 'xs-btn'} onClick={() => setAuto((a) => !a)} aria-pressed={auto}>{tx(<>
           自动前进：{auto ? '开' : '关'}
-        </button>
-        <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>
-          日志
-        </button>
+        </>, <>Auto: {auto ? 'on' : 'off'}</>)}</button>
+        <button type="button" className="xs-btn" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}>{tx('日志', 'Log')}</button>
       </div>
     </div>
   );
 }
 
 function TripLog({ entries, done }: { entries: LogEntry[]; done?: boolean }) {
-  if (!entries.length) return <p className="xs-muted xs-small">{done ? '一路平安，什么事也没有。' : '还没有遇到什么事。'}</p>;
+  if (!entries.length) return <p className="xs-muted xs-small">{done ? tx('一路平安，什么事也没有。', 'A quiet road. Nothing happened.') : tx('还没有遇到什么事。', 'Nothing has happened yet.')}</p>;
   const groups: { key: string; title: string; items: LogEntry[] }[] = [];
   for (const e of entries) {
     const key = `${e.from}-${e.to}`;
@@ -887,7 +860,7 @@ function TripLog({ entries, done }: { entries: LogEntry[]; done?: boolean }) {
                 <li key={k} className={`xs-log__item xs-log__item--${e.tone}`}>
                   {ev && <span className={`xs-chip xs-chip--${ev.cat}`}>{CATEGORY_NAME[ev.cat]}</span>}
                   <span>
-                    {ev && <b>{ev.name}：</b>}
+                    {ev && <b>{ev.name}{tx('：', ': ')}</b>}
                     {e.text}
                   </span>
                 </li>
@@ -909,7 +882,7 @@ function Strip({ from, to, t }: { from: number; to: number; t: number }) {
       {CITIES.map((c, i) => (
         <span key={c.id} className="xs-strip__city" style={{ left: `${x(i)}%` }}>
           <i />
-          {c.id === 'samarkand' ? '撒城' : c.name}
+          {c.id === 'samarkand' ? tx('撒城', 'Sam.') : c.name}
         </span>
       ))}
     </div>
@@ -921,7 +894,7 @@ function Slots({ game, id, full }: { game: Game; id: PersonId; full?: boolean })
   if (!total) return null;
   const left = full ? total : Math.min(total, chargesLeft(game, id));
   return (
-    <span className="xs-slots" aria-label={`技能格 ${left}/${total}`}>
+    <span className="xs-slots" aria-label={tx(`技能格 ${left}/${total}`, `Skill slots ${left}/${total}`)}>
       {Array.from({ length: total }, (_, i) => (
         <i key={i} className={i < left ? 'xs-slot xs-slot--on' : 'xs-slot'} />
       ))}
@@ -935,7 +908,7 @@ function TeamBrief({ game }: { game: Game }) {
   const out = game.dir === 'out';
   return (
     <div className="xs-brief">
-      <span className="xs-small xs-muted">{out ? '队伍 · 都歇好了' : '队伍 · 伤已养好，各多挡 1 次'}</span>
+      <span className="xs-small xs-muted">{out ? tx('队伍 · 都歇好了', 'Team · all rested') : tx('队伍 · 伤已养好，各多挡 1 次', 'Team · injuries healed, 1 more block each')}</span>
       <div className="xs-brief__row">
         {game.team.map((p) => {
           const sick = !act.includes(p);
@@ -945,11 +918,11 @@ function TeamBrief({ game }: { game: Game }) {
               <span className="xs-small">
                 {PERSON[p].name}
                 <br />
-                {sick ? <span className="xs-bad">病倒离队</span> : slots(game, p) ? (
+                {sick ? <span className="xs-bad">{tx('病倒离队', 'Sick, left team')}</span> : slots(game, p) ? (
                   <>
-                    <Slots game={game} id={p} full={out} /> <span className="xs-muted">还能挡 {out ? slots(game, p) : chargesLeft(game, p)} 次</span>
+                    <Slots game={game} id={p} full={out} /> <span className="xs-muted">{tx(<>还能挡 {out ? slots(game, p) : chargesLeft(game, p)} 次</>, <>{out ? slots(game, p) : chargesLeft(game, p)} blocks left</>)}</span>
                   </>
-                ) : <span className="xs-muted">驮位 +{statsOf(game, p).cargo}</span>}
+                ) : <span className="xs-muted">{tx(<>驮位 +{statsOf(game, p).cargo}</>, <>Loads +{statsOf(game, p).cargo}</>)}</span>}
               </span>
             </span>
           );
@@ -966,12 +939,12 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
       <div className="xs-roster__faces">
         <span className="xs-member">
           <Portrait id="leader" size={40} />
-          <b className="xs-ok">我</b>
+          <b className="xs-ok">{tx('我', 'Me')}</b>
         </span>
         {practiceOf(game.trip) && (
           <span className="xs-member">
             <Portrait id="master" size={40} />
-            <span>师傅</span>
+            <span>{tx('师傅', 'Master')}</span>
           </span>
         )}
         {game.team.map((p) => {
@@ -981,24 +954,24 @@ function Roster({ game, season: when }: { game: Game; season: string }) {
             <span key={p} className={resting ? 'xs-member xs-member--rest' : hurt ? 'xs-member xs-member--hurt' : 'xs-member'}>
               <span className="xs-member__face">
                 <Portrait id={p} size={40} dim={resting} />
-                {hurt && <span className="xs-badge xs-badge--hurt">伤</span>}
-                {resting && <span className="xs-badge xs-badge--rest">病</span>}
+                {hurt && <span className="xs-badge xs-badge--hurt">{tx('伤', 'Hurt')}</span>}
+                {resting && <span className="xs-badge xs-badge--rest">{tx('病', 'Sick')}</span>}
               </span>
-              <span>{resting ? '病倒离队' : hurt ? '受伤·再伤就病倒' : PERSON[p].role}</span>
+              <span>{resting ? tx('病倒离队', 'Sick, left team') : hurt ? tx('受伤·再伤就病倒', 'Hurt; once more means sick') : PERSON[p].role}</span>
               {!resting && <Slots game={game} id={p} />}
             </span>
           );
         })}
       </div>
       <div className="xs-roster__stats">
-        <span>
+        <span>{tx(<>
           银钱 <b>{game.money}</b>
-        </span>
-        <span>
+        </>, <>Silver <b>{game.money}</b></>)}</span>
+        <span>{tx(<>
           货 <b>{cargoCount(game.cargo)}</b> 驮
-        </span>
+        </>, <>Goods <b>{cargoCount(game.cargo)}</b> loads</>)}</span>
         <span>
-          {game.trip < 1 ? tripName(game.trip) : `第 ${game.trip}/${TRIPS} 趟`}
+          {game.trip < 1 ? tripName(game.trip) : tx(`第 ${game.trip}/${TRIPS} 趟`, `Trip ${game.trip}/${TRIPS}`)}
         </span>
         <span>{when}</span>
       </div>
@@ -1012,36 +985,37 @@ function SituationBox({ trip }: { trip: number }) {
   return (
     <div className="xs-situ">
       <div className="xs-situ__head">
-        <span className="xs-muted xs-small">{lesson ? tripName(trip) : `第 ${trip} 趟时局`}</span>
+        <span className="xs-muted xs-small">{lesson ? tripName(trip) : tx(`第 ${trip} 趟时局`, `Trip ${trip}: the times`)}</span>
         <b>{s.title}</b>
       </div>
       <div>{s.text}</div>
       {s.expect.length > 0 && (
         <div className="xs-situ__expect">
-          {lesson ? '会碰上：' : '多见：'}
+          {lesson ? tx('会碰上：', 'You will meet:') : tx('多见：', 'Common:')}
           {s.expect.map((c) => (
             <span key={c} className={`xs-chip xs-chip--${c}`}>
               {CATEGORY_NAME[c]}
             </span>
           ))}
-          {!lesson && <span className="xs-small xs-muted">别的灾也会来</span>}
-          {s.fine ? <span className="xs-small">官府罚钱每次多 {s.fine}</span> : null}
+          {!lesson && <span className="xs-small xs-muted">{tx('别的灾也会来', 'Other trouble may come too')}</span>}
+          {s.fine ? <span className="xs-small">{tx(<>官府罚钱每次多 {s.fine}</>, <>Official fines +{s.fine} each</>)}</span> : null}
         </div>
       )}
       {s.backText && <div className="xs-small xs-bad">{s.backText}</div>}
-      {s.rough ? <div className="xs-small xs-bad">世道乱：每段路有 {Math.round(s.rough * 10)} 成可能多一件坏事。</div> : null}
+      {s.rough ? <div className="xs-small xs-bad">{tx(<>世道乱：每段路有 {Math.round(s.rough * 10)} 成可能多一件坏事。</>, <>Hard times: each leg has a {Math.round(s.rough * 10) * 10}% chance of one more trouble.</>)}</div> : null}
       {s.perils && (
         <ul className="xs-perils xs-small">
           {s.perils.map((p) => (
-            <li key={p.legs.join() + p.cat + (p.dir ?? '')}>
+            <li key={p.legs.join() + p.cat + (p.dir ?? '')}>{tx(<>
               <b>险段</b> {p.legs.map((l) => LEG_NAME[l - 1]).join('、')}
               {p.dir ? (p.dir === 'out' ? '（去程）' : '（回程）') : ''}：每段多抽一张{CATEGORY_NAME[p.cat]}牌。{p.why}。
-            </li>
+            </>, <><b>Dangerous stretch</b> {p.legs.map((l) => LEG_NAME[l - 1]).join(', ')}
+              {p.dir ? (p.dir === 'out' ? ' (way out)' : ' (way back)') : ''}: one extra {CATEGORY_NAME[p.cat]} card per leg. {p.why}.</>)}</li>
           ))}
         </ul>
       )}
       <details className="xs-about">
-        <summary>史实</summary>
+        <summary>{tx('史实', 'History')}</summary>
         <p>{s.history}</p>
       </details>
     </div>
@@ -1061,27 +1035,27 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
   return (
     <div className="xs-page">
       {guide.node}
-      <h2>
+      <h2>{tx(<>
         到了{city.name} <span className="xs-muted">{city.sub}</span>
-      </h2>
+      </>, <>Arrived in {city.name} <span className="xs-muted">{city.sub}</span></>)}</h2>
       <p className="xs-muted">{city.note}</p>
       <details className="xs-logbox" open>
-        <summary>这一程的路上（{(game.log ?? []).filter((e) => e.card).length} 件事）</summary>
+        <summary>{tx(<>这一程的路上（{(game.log ?? []).filter((e) => e.card).length} 件事）</>, <>This journey ({(game.log ?? []).filter((e) => e.card).length} events)</>)}</summary>
         <TripLog entries={game.log ?? []} done />
       </details>
       <div className="xs-market">
-        <b>行情：{market.name}</b>
+        <b>{tx(<>行情：{market.name}</>, <>Market: {market.name}</>)}</b>
         <div>{market.text}</div>
-        {market.history && <div className="xs-small xs-muted">史实：{market.history}</div>}
+        {market.history && <div className="xs-small xs-muted">{tx(<>史实：{market.history}</>, <>History: {market.history}</>)}</div>}
       </div>
       {sale.lines.length ? (
         <table className="xs-table">
           <thead>
             <tr>
-              <th>货</th>
-              <th>驮</th>
-              <th>单价</th>
-              <th>小计</th>
+              <th>{tx('货', 'Goods')}</th>
+              <th>{tx('驮', 'Loads')}</th>
+              <th>{tx('单价', 'Each')}</th>
+              <th>{tx('小计', 'Total')}</th>
             </tr>
           </thead>
           <tbody>
@@ -1107,7 +1081,7 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
           </tbody>
         </table>
       ) : (
-        <p>驮子是空的，这一程没有货可卖。</p>
+        <p>{tx('驮子是空的，这一程没有货可卖。', 'The packs are empty. Nothing to sell this time.')}</p>
       )}
       {sale.notes.map((n) => (
         <p key={n} className="xs-note">
@@ -1115,29 +1089,29 @@ function SaleView({ game, onDone }: { game: Game; onDone: () => void }) {
         </p>
       ))}
       <div className="xs-stats">
-        <span>
+        <span>{tx(<>
           卖得 <b>{sale.total}</b>
-        </span>
+        </>, <>Sold for <b>{sale.total}</b></>)}</span>
         {gain !== undefined && (
-          <span className={gain >= 0 ? 'xs-ok' : 'xs-bad'}>
+          <span className={gain >= 0 ? 'xs-ok' : 'xs-bad'}>{tx(<>
             这一程{gain >= 0 ? '净赚' : '净亏'} <b>{Math.abs(gain)}</b>
-          </span>
+          </>, <>{gain >= 0 ? 'Profit' : 'Loss'} this journey <b>{Math.abs(gain)}</b></>)}</span>
         )}
-        <span>
+        <span>{tx(<>
           现有银钱 <b>{purse}</b>
-        </span>
+        </>, <>Silver now <b>{purse}</b></>)}</span>
       </div>
       {mine && (
         <div className="xs-note xs-brief__p">
           <Portrait id="master" size={40} />
-          <span>
+          <span>{tx(<>
             师傅说：「买卖和人都交给你了。」他收回自己的本钱，留给你铺子和 {mine.start} 银钱{mine.share > 0 && `，这趟学艺再分你 ${mine.share}`}。
-          </span>
+          </>, <>Your master says, “The trade and the people are yours now.” He takes back his own capital and leaves you the shop and {mine.start} silver{mine.share > 0 && `, plus ${mine.share} as your share of the apprentice trips`}.</>)}</span>
         </div>
       )}
       <div className="xs-sticky">
         <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={onDone}>
-          {sale.city !== 0 ? '装西货回长安' : last ? '看八趟的结果' : mine ? '接手铺子和驼队' : game.trip < 1 ? '跟师傅再走一趟' : '回铺子整顿'}
+          {sale.city !== 0 ? tx('装西货回长安', 'Load western goods for Chang’an') : last ? tx('看八趟的结果', 'See the results of eight trips') : mine ? tx('接手铺子和驼队', 'Take over the shop and caravan') : game.trip < 1 ? tx('跟师傅再走一趟', 'One more trip with master') : tx('回铺子整顿', 'Back to the shop')}
         </button>
       </div>
     </div>
@@ -1188,96 +1162,92 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
   };
   return (
     <div className="xs-page">
-      <h2>回到长安，整顿驼队</h2>
+      <h2>{tx('回到长安，整顿驼队', 'Back in Chang’an: camp')}</h2>
       {guide.node}
       {!guide.open && !riskSeen && atRisk(g).length > 0 && (
         <div className="xs-modal" role="dialog" aria-modal="true" aria-labelledby="xs-risk-title">
           <div className="xs-modal__box">
-            <h3 id="xs-risk-title">有人等不下去了</h3>
+            <h3 id="xs-risk-title">{tx('有人等不下去了', 'Someone is tired of waiting')}</h3>
             {atRisk(g).map((p) => (
               <p key={p} className="xs-brief__p">
                 <Portrait id={p} size={32} />
-                <span>
+                <span>{tx(<>
                   {PERSON[p].name}已经连续 {g.bench?.[p] ?? BENCH_LIMIT} 趟没被带上了。这一趟再不带，{PERSON[p].name}就另投别家驼队，不回来了。
-                </span>
+                </>, <>{PERSON[p].name} has been left behind {g.bench?.[p] ?? BENCH_LIMIT} trips in a row. Leave {PERSON[p].name} out once more and they will join another caravan for good.</>)}</span>
               </p>
             ))}
-            <button type="button" className="xs-btn xs-btn--primary" onClick={() => setRiskSeen(true)}>
-              知道了
-            </button>
+            <button type="button" className="xs-btn xs-btn--primary" onClick={() => setRiskSeen(true)}>{tx('知道了', 'Got it')}</button>
           </div>
         </div>
       )}
       {g.away && (
         <div className="xs-situ">
           <div className="xs-situ__head">
-            <span className="xs-muted xs-small">家里有事 · {PERSON[g.away].name}这一趟去不了</span>
+            <span className="xs-muted xs-small">{tx(<>家里有事 · {PERSON[g.away].name}这一趟去不了</>, <>Family matters · {PERSON[g.away].name} can’t come this trip</>)}</span>
             <b>{AWAY[g.away].title}</b>
           </div>
           <div>{AWAY[g.away].text}</div>
-          <div className="xs-small xs-muted">史实：{AWAY[g.away].history}</div>
+          <div className="xs-small xs-muted">{tx(<>史实：{AWAY[g.away].history}</>, <>History: {AWAY[g.away].history}</>)}</div>
         </div>
       )}
       <div className="xs-stats">
-        <span>
+        <span>{tx(<>
           {tripName(game.trip)}挡住 <b>{trip?.blocked ?? 0}</b> 次
-        </span>
-        <span>
+        </>, <>{tripName(game.trip)}: blocked <b>{trip?.blocked ?? 0}</b></>)}</span>
+        <span>{tx(<>
           吃亏 <b>{trip?.hit ?? 0}</b> 次
-        </span>
-        <span>
+        </>, <>Hit <b>{trip?.hit ?? 0}</b></>)}</span>
+        <span>{tx(<>
           丢货 <b>{trip?.lostCargo ?? 0}</b> 驮
-        </span>
+        </>, <>Lost <b>{trip?.lostCargo ?? 0}</b> loads</>)}</span>
       </div>
       <div className="xs-stats">
-        <span>
+        <span>{tx(<>
           银钱 <b>{g.money}</b>
-        </span>
-        <span>{g.recovering?.length ? `${g.recovering.map((p) => PERSON[p].name).join('、')}在养病，这一趟去不了` : '大家都好好的'}</span>
+        </>, <>Silver <b>{g.money}</b></>)}</span>
+        <span>{g.recovering?.length ? tx(`${g.recovering.map((p) => PERSON[p].name).join('、')}在养病，这一趟去不了`, `${g.recovering.map((p) => PERSON[p].name).join(', ')} sick, resting this trip`) : tx('大家都好好的', 'Everyone is well')}</span>
       </div>
       <SituationBox trip={game.trip + 1} />
       {needLevy && (
         <div className="xs-situ">
           <div className="xs-situ__head">
-            <span className="xs-muted xs-small">第 {LEVY.trip} 趟出发前要选</span>
+            <span className="xs-muted xs-small">{tx(<>第 {LEVY.trip} 趟出发前要选</>, <>Choose before trip {LEVY.trip}</>)}</span>
             <b>{LEVY.title}</b>
           </div>
           <div>{LEVY.text}</div>
           <div className="xs-levy">
-            <button type="button" className={g.levy === 'slots' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'slots'} onClick={() => pickLevy('slots')}>
+            <button type="button" className={g.levy === 'slots' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'slots'} onClick={() => pickLevy('slots')}>{tx(<>
               去程让出 {LEVY.slots} 驮位
-            </button>
-            <button type="button" className={g.levy === 'person' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'person'} onClick={() => pickLevy('person')}>
-              派一人随军
-            </button>
+            </>, <>Give {LEVY.slots} load slots on the way out</>)}</button>
+            <button type="button" className={g.levy === 'person' ? 'xs-btn xs-btn--primary' : 'xs-btn'} aria-pressed={g.levy === 'person'} onClick={() => pickLevy('person')}>{tx('派一人随军', 'Send one person with the army')}</button>
           </div>
-          <div className="xs-small xs-muted">史实：{LEVY.history}</div>
+          <div className="xs-small xs-muted">{tx(<>史实：{LEVY.history}</>, <>History: {LEVY.history}</>)}</div>
         </div>
       )}
       {game.trip >= SEAT_FROM_TRIP && (
         <div className="xs-pool">
           {g.seat ? (
-            <span>
+            <span>{tx(<>
               <b>添了一峰骆驼</b>：驼队从此能带 4 个人，还多装 {SEAT_CARGO} 驮。
-            </span>
+            </>, <><b>Extra camel bought</b>: the caravan now takes 4 people and {SEAT_CARGO} more loads.</>)}</span>
           ) : (
             <>
-              <span>
+              <span>{tx(<>
                 <b>添一峰骆驼</b> · {SEAT_COST} 银钱
-              </span>
-              <span className="xs-small xs-muted">买一峰好骆驼，配齐鞍具、水囊和帐篷，驼队从此多带一个人，骆驼本身还能多驮 {SEAT_CARGO} 驮货（只能买一次）。买了就少了本钱装货。</span>
+              </>, <><b>Buy a camel</b> · {SEAT_COST} silver</>)}</span>
+              <span className="xs-small xs-muted">{tx(<>买一峰好骆驼，配齐鞍具、水囊和帐篷，驼队从此多带一个人，骆驼本身还能多驮 {SEAT_CARGO} 驮货（只能买一次）。买了就少了本钱装货。</>, <>A good camel with saddle, waterskins and tent: from now on one more person can come, and the camel carries {SEAT_CARGO} more loads (once only). It leaves you less silver for goods.</>)}</span>
               <button type="button" className="xs-btn" disabled={!canBuySeat(g)} onClick={doBuySeat}>
-                {canBuySeat(g) ? `花 ${SEAT_COST} 买下` : `钱不够，还差 ${SEAT_COST - g.money}`}
+                {canBuySeat(g) ? tx(`花 ${SEAT_COST} 买下`, `Buy for ${SEAT_COST}`) : tx(`钱不够，还差 ${SEAT_COST - g.money}`, `${SEAT_COST - g.money} silver short`)}
               </button>
             </>
           )}
         </div>
       )}
       <div className="xs-pool">
-        <span>
+        <span>{tx(<>
           公共阅历 <b>{g.pool}</b>
-        </span>
-        <span className="xs-small xs-muted">谁都能用。升级先花本人的阅历，不够再从这里补。</span>
+        </>, <>Shared XP <b>{g.pool}</b></>)}</span>
+        <span className="xs-small xs-muted">{tx('谁都能用。升级先花本人的阅历，不够再从这里补。', 'Anyone can use it. Levelling up spends the person’s own XP first, then this.')}</span>
         {upgradedInCamp(g) && (
           <button
             type="button"
@@ -1287,16 +1257,14 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               setG(next);
               onChange(next);
             }}
-          >
-            重置这次的升级
-          </button>
+          >{tx('重置这次的升级', 'Undo this camp’s level-ups')}</button>
         )}
       </div>
       <details className="xs-about">
-        <summary>换人和阅历的规则</summary>
-        <p>
+        <summary>{tx('换人和阅历的规则', 'How swapping and XP work')}</summary>
+        <p>{tx(<>
           可以换人（换下的人保留等级和阅历）。升级时二选一；离开长安之前，可以「重置这次的升级」重新分配。每走完一个来回，公共阅历 +{POOL_PER_TRIP}，同行的人各 +{MEMBER_XP}；谁挡住一次坏事，谁再 +1；驼夫、工匠每个单程平安运到 {CARRY_XP_LOADS} 驮货 +1。升满级的人再得的阅历归公共。
-        </p>
+        </>, <>You can swap people (those left out keep level and XP). Each level-up is a choice of two; until you leave Chang’an you can undo this camp’s level-ups. Each round trip gives shared XP +{POOL_PER_TRIP} and +{MEMBER_XP} to each companion. Blocking a trouble gives that person +1; the camel driver and craftswoman get +1 for every {CARRY_XP_LOADS} loads delivered per journey. XP earned at top level goes to the shared pool.</>)}</p>
       </details>
       <div className={novice ? 'xs-list xs-list--learn' : 'xs-list'}>
         {PEOPLE.filter((p) => met(g, p.id)).map((p) => {
@@ -1308,13 +1276,13 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
               id={p.id}
               picked={team.includes(p.id)}
               onToggle={() => toggle(p.id)}
-              tag={game.trip < 1 && SUGGESTED.includes(p.id) ? '推荐' : undefined}
+              tag={game.trip < 1 && SUGGESTED.includes(p.id) ? tx('推荐', 'Good pick') : undefined}
               disabled={unavailable(g).includes(p.id)}
               extra={
                 <>
-                  {g.recovering?.includes(p.id) && <div className="xs-person__warn xs-small xs-bad">养病中，这一趟不能同行（可以照样升级）</div>}
-                  {g.away === p.id && <div className="xs-person__warn xs-small xs-bad">{AWAY[p.id].title}，这一趟不能同行（可以照样升级）</div>}
-                  {atRisk(g).includes(p.id) && <div className="xs-person__warn xs-small xs-bad">连续 {g.bench?.[p.id]} 趟没被带上，这一趟再不带就走了</div>}
+                  {g.recovering?.includes(p.id) && <div className="xs-person__warn xs-small xs-bad">{tx('养病中，这一趟不能同行（可以照样升级）', 'Sick, can’t come this trip (can still level up)')}</div>}
+                  {g.away === p.id && <div className="xs-person__warn xs-small xs-bad">{tx(<>{AWAY[p.id].title}，这一趟不能同行（可以照样升级）</>, <>{AWAY[p.id].title}: can’t come this trip (can still level up)</>)}</div>}
+                  {atRisk(g).includes(p.id) && <div className="xs-person__warn xs-small xs-bad">{tx(<>连续 {g.bench?.[p.id]} 趟没被带上，这一趟再不带就走了</>, <>Left behind {g.bench?.[p.id]} trips in a row. Once more and they leave</>)}</div>}
                 </>
               }
               learn={{
@@ -1322,9 +1290,9 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
                 body: (
                   <div className="xs-up">
                     <div className="xs-up__head">
-                      <span className="xs-small">本人阅历 {g.xp[p.id]}</span>
+                      <span className="xs-small">{tx(<>本人阅历 {g.xp[p.id]}</>, <>Own XP {g.xp[p.id]}</>)}</span>
                       <span className="xs-small xs-muted">
-                        {u.cost ? `升 ${g.level[p.id] + 1} 级要 ${u.cost} 阅历，二选一：` : '已满级'}
+                        {u.cost ? tx(`升 ${g.level[p.id] + 1} 级要 ${u.cost} 阅历，二选一：`, `Level ${g.level[p.id] + 1} costs ${u.cost} XP. Choose one:`) : tx('已满级', 'Top level')}
                       </span>
                     </div>
                     {u.options?.map((o) => (
@@ -1343,7 +1311,7 @@ function Camp({ game, onChange, onDone }: { game: Game; onChange: (g: Game) => v
       <div className="xs-sticky">
         <Watch game={g} trip={game.trip + 1} team={team} />
         <button type="button" className="xs-btn xs-btn--primary" disabled={team.length !== size || (needLevy && !g.levy)} onClick={() => onDone(g, team)}>
-          {needLevy && !g.levy ? '先回应安西的征调' : team.length === size ? `第 ${game.trip + 1} 趟，去装货` : team.length > size ? `多了 ${team.length - size} 人，只能带 ${size} 个` : `已选 ${team.length}/${size}`}
+          {needLevy && !g.levy ? tx('先回应安西的征调', 'Answer the Anxi levy first') : team.length === size ? tx(`第 ${game.trip + 1} 趟，去装货`, `Trip ${game.trip + 1}: load up`) : team.length > size ? tx(`多了 ${team.length - size} 人，只能带 ${size} 个`, `${team.length - size} too many, only ${size} can come`) : tx(`已选 ${team.length}/${size}`, `${team.length}/${size} chosen`)}
         </button>
       </div>
     </div>
@@ -1369,12 +1337,12 @@ function endAwards(game: Game): { title: string; who: PersonId; value: string; n
   const add = (title: string, r: { who: PersonId; n: number } | undefined, value: (n: number) => string, note: string) => {
     if (r) list.push({ title, who: r.who, value: value(r.n), note });
   };
-  add('老资格', top(trips), (n) => `跟了 ${n} 趟`, '出勤最多，驼铃一响就在');
+  add(tx('老资格', 'Old hand'), top(trips), (n) => tx(`跟了 ${n} 趟`, `${n} trips`), tx('出勤最多，驼铃一响就在', 'Most trips; there whenever the camel bells rang'));
   const lv = top(level);
-  if (lv && game.level[lv.who] > 1) add('阅历最深', { who: lv.who, n: game.level[lv.who] }, (n) => `升到 ${n} 级`, '走得越久，懂得越多');
-  add('倒霉蛋', top(sum((t) => t.hurtBy)), (n) => `受伤 ${n} 次`, '坏事总爱找上他');
-  add('招财', top(sum((t) => t.lootBy)), (n) => `缴获 ${n} 银钱`, '挡灾还顺手捞一笔');
-  add('故事最多', top(sum((t) => t.storyBy)), (n) => `碰上 ${n} 件自己的事`, '一路上总有人认得他');
+  if (lv && game.level[lv.who] > 1) add(tx('阅历最深', 'Most seasoned'), { who: lv.who, n: game.level[lv.who] }, (n) => tx(`升到 ${n} 级`, `Reached level ${n}`), tx('走得越久，懂得越多', 'The longer the road, the more you know'));
+  add(tx('倒霉蛋', 'Unlucky one'), top(sum((t) => t.hurtBy)), (n) => tx(`受伤 ${n} 次`, `Hurt ${n}×`), tx('坏事总爱找上他', 'Trouble always finds its way here'));
+  add(tx('招财', 'Rainmaker'), top(sum((t) => t.lootBy)), (n) => tx(`缴获 ${n} 银钱`, `Took ${n} silver`), tx('挡灾还顺手捞一笔', 'Stops trouble and makes money from it'));
+  add(tx('故事最多', 'Most stories'), top(sum((t) => t.storyBy)), (n) => tx(`碰上 ${n} 件自己的事`, `${n} personal events`), tx('一路上总有人认得他', 'Someone on the road always knows this face'));
   return list;
 }
 
@@ -1400,22 +1368,22 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">八趟走完 · {mode.name}</div>
+        <div className="xs-hero__sub">{tx(<>八趟走完 · {mode.name}</>, <>Eight trips done · {mode.name}</>)}</div>
         <div className="xs-hero__title">{r.name}</div>
       </div>
       <p>{r.text}</p>
       <div className="xs-stats">
-        <span>
+        <span>{tx(<>
           本钱 <b>{mode.start}</b>
-        </span>
-        <span>
+        </>, <>Start <b>{mode.start}</b></>)}</span>
+        <span>{tx(<>
           现在 <b>{game.money}</b>
-        </span>
-        <span>
+        </>, <>Now <b>{game.money}</b></>)}</span>
+        <span>{tx(<>
           纯利 <b>{n}</b>
-        </span>
+        </>, <>Net <b>{n}</b></>)}</span>
       </div>
-      <h3>每一趟</h3>
+      <h3>{tx('每一趟', 'Every trip')}</h3>
       <div className="xs-report">
         {game.trips.map((t, i) => {
           const p = profits[i];
@@ -1423,38 +1391,41 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
           return (
             <div key={i} className={i === bestI ? 'xs-report__trip xs-report__trip--best' : i === worstI ? 'xs-report__trip xs-report__trip--worst' : 'xs-report__trip'}>
               <div className="xs-report__head">
-                <b>第 {i + 1} 趟</b>
+                <b>{tx(<>第 {i + 1} 趟</>, <>Trip {i + 1}</>)}</b>
                 <span className="xs-small xs-muted">{sit.title}</span>
                 {p !== undefined && <b className={p >= 0 ? 'xs-ok' : 'xs-bad'}>{p >= 0 ? `+${p}` : p}</b>}
               </div>
-              <div className="xs-small">
+              <div className="xs-small">{tx(<>
                 {t.team && <span className="xs-muted">{t.team.map((x) => PERSON[x].name).join('、')} · </span>}
                 挡住 {t.blocked} · 吃亏 {t.hit} · 丢货 {t.lostCargo} 驮
                 {i === bestI && <span className="xs-ok"> · 最赚</span>}
                 {i === worstI && i !== bestI && <span className="xs-bad"> · 最亏</span>}
-              </div>
+              </>, <>{t.team && <span className="xs-muted">{t.team.map((x) => PERSON[x].name).join(', ')} · </span>}
+                blocked {t.blocked} · hit {t.hit} · lost {t.lostCargo} loads
+                {i === bestI && <span className="xs-ok"> · best</span>}
+                {i === worstI && i !== bestI && <span className="xs-bad"> · worst</span>}</>)}</div>
             </div>
           );
         })}
       </div>
-      <h3>谁出力最多</h3>
+      <h3>{tx('谁出力最多', 'Who did the most')}</h3>
       <div className="xs-report">
         {ranks.map((p) => (
           <div key={p} className="xs-report__who">
             <Portrait id={p} size={28} />
             <span>{PERSON[p].name}</span>
-            <span className="xs-muted xs-small">挡住 {byWho[p]} 次</span>
+            <span className="xs-muted xs-small">{tx(<>挡住 {byWho[p]} 次</>, <>blocked {byWho[p]}</>)}</span>
           </div>
         ))}
-        {goods > 0 && <p className="xs-small xs-muted">货物抵灾 {goods} 次。</p>}
-        {!ranks.length && <p className="xs-small xs-muted">这一局没有记下谁挡了灾（旧存档）。</p>}
-        <p className="xs-small xs-muted">
+        {goods > 0 && <p className="xs-small xs-muted">{tx(<>货物抵灾 {goods} 次。</>, <>Goods stopped trouble {goods}×.</>)}</p>}
+        {!ranks.length && <p className="xs-small xs-muted">{tx('这一局没有记下谁挡了灾（旧存档）。', 'This game did not record who blocked what (old save).')}</p>}
+        <p className="xs-small xs-muted">{tx(<>
           八趟一共吃亏 {hit} 次，丢货 {lost} 驮。
-        </p>
+        </>, <>Eight trips: hit {hit}×, {lost} loads lost.</>)}</p>
       </div>
       {awards.length > 0 && (
         <>
-          <h3>驼队评选</h3>
+          <h3>{tx('驼队评选', 'Caravan awards')}</h3>
           <div className="xs-awards">
             {awards.map((a) => (
               <div key={a.title} className="xs-award">
@@ -1471,23 +1442,22 @@ function End({ game, best, onRestart, onPickMode }: { game: Game; best: Best | n
           </div>
         </>
       )}
-      <p className="xs-muted">
+      <p className="xs-muted">{tx(<>
         最后一趟的队伍：{game.team.map((p) => PERSON[p].name).join('、')}。
         {best && ` 最好成绩：纯利 ${best.net}（${best.rating}${best.mode ? ` · ${best.mode}` : ''}）。`}
-      </p>
-      <p className="xs-muted">评级：纯利 35000 以上萨宝之首，15000 以上大贾，赚了钱是行商，亏本是折本客。</p>
+      </>, <>Last team: {game.team.map((p) => PERSON[p].name).join(', ')}.
+        {best && ` Best: net ${best.net} (${best.rating}${best.mode ? ` · ${best.mode}` : ''}).`}</>)}</p>
+      <p className="xs-muted">{tx('评级：纯利 35000 以上萨宝之首，15000 以上大贾，赚了钱是行商，亏本是折本客。', 'Ratings by net profit: 35000+ First Sabao, 15000+ Great merchant, any profit Trader, a loss Broken trader.')}</p>
       {(game.mode ?? 'peace') === 'peace' && (
-        <p className="xs-ok">
+        <p className="xs-ok">{tx(<>
           「乱世」开放了：本钱只有 {MODES.chaos.start}，路上更险。点「换个年景」去试试。
-        </p>
+        </>, <>“Troubled times” is open: only {MODES.chaos.start} silver and a harder road. Tap “Other times” to try it.</>)}</p>
       )}
       <div className="xs-actions">
-        <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
+        <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>{tx(<>
           再走一局（{mode.name}）
-        </button>
-        <button type="button" className="xs-btn" onClick={onPickMode}>
-          换个年景
-        </button>
+        </>, <>Play again ({mode.name})</>)}</button>
+        <button type="button" className="xs-btn" onClick={onPickMode}>{tx('换个年景', 'Other times')}</button>
       </div>
     </div>
   );

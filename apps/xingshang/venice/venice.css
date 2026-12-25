@@ -650,3 +650,25 @@
 .xv-stat--idle {
   opacity: 0.7;
 }
+
+/* English words are longer: one ability per line, and forecasts may wrap. */
+.xv-hand .xv-stats:lang(en) {
+  grid-template-columns: 1fr;
+}
+.xv-hand .xv-stats:lang(en) > * {
+  display: flex;
+  justify-content: space-between;
+}
+.xv-risk:lang(en) {
+  font-size: 13px;
+  white-space: normal;
+  text-align: center;
+}
+.xv-slot:lang(en) {
+  line-height: 1.25;
+}
+
+.xv-hand__head:lang(en) {
+  gap: 3px;
+  font-size: 12px;
+}

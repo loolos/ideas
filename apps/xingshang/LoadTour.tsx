@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { useGuides } from './guides';
 
@@ -18,27 +19,21 @@ export function useLoadTour(guide: ReturnType<typeof useGuides>, id: string, loa
     supplies: step === 1 && (
       <div ref={tip} className="xs-tip" role="status">
         <span>
-          <b>① 点亮着的货源</b> ▾ {words.supplies}
+          <b>{tx('① 点亮着的货源', '① Tap the lit goods')}</b> ▾ {words.supplies}
         </span>
         <span className="xs-tip__row">
-          <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.finish(id)}>
-            跳过
-          </button>
-          <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.finish(id, true)}>
-            不再显示任何教程
-          </button>
+          <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.finish(id)}>{tx('跳过', 'Skip')}</button>
+          <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.finish(id, true)}>{tx('不再显示任何教程', 'Never show tips again')}</button>
         </span>
       </div>
     ),
     aboard: step === 2 && (
       <div className="xs-tip" role="status">
         <span>
-          <b>② 装好的货在这里</b> ▴ {words.aboard}
+          <b>{tx('② 装好的货在这里', '② Loaded goods are here')}</b> ▴ {words.aboard}
         </span>
         <span className="xs-tip__row">
-          <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => guide.finish(id)}>
-            知道了
-          </button>
+          <button type="button" className="xs-btn xs-btn--primary xs-next" onClick={() => guide.finish(id)}>{tx('知道了', 'Got it')}</button>
         </span>
       </div>
     ),

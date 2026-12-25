@@ -1,6 +1,8 @@
+import { tx } from '../../shared/i18n';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
+import { PLACE_EN } from './geo/names-en';
 import terrainData from './geo/terrain.json';
 import { CITIES, LEG_VIA } from './data';
 
@@ -25,15 +27,16 @@ interface Terrain {
 }
 // Natural Earth 1:10m, public domain. Built by geo/make-terrain.mjs.
 const T = terrainData as unknown as Terrain;
+const place = (zh: string) => tx(zh, PLACE_EN[zh] ?? zh);
 
 /** Who held which land around 732; drawn as big faint words. */
 const POWERS: { name: string; at: [number, number] }[] = [
-  { name: '唐', at: [106.5, 37.2] },
-  { name: '吐蕃', at: [90, 33.5] },
-  { name: '突骑施', at: [76.5, 44.2] },
-  { name: '粟特', at: [66.8, 40.9] },
-  { name: '大食', at: [61.5, 37.6] },
-  { name: '后突厥', at: [100, 45.5] },
+  { name: tx('唐', 'Tang'), at: [106.5, 37.2] },
+  { name: tx('吐蕃', 'Tibet'), at: [90, 33.5] },
+  { name: tx('突骑施', 'Türgesh'), at: [76.5, 44.2] },
+  { name: tx('粟特', 'Sogdiana'), at: [66.8, 40.9] },
+  { name: tx('大食', 'Caliphate'), at: [61.5, 37.6] },
+  { name: tx('后突厥', 'Second Turks'), at: [100, 45.5] },
 ];
 
 const Ground = memo(function Ground() {
@@ -73,7 +76,7 @@ function Labels({ k, z }: { k: number; z: number }) {
       {T.regions.map((r, i) =>
         r.r <= (z < 0.5 ? 2 : z < 1 ? 3 : z < 1.8 ? 4 : 9) ? (
           <text key={i} transform={at(r.at[0], r.at[1])} className={`xs-tlabel xs-tlabel--${r.k}`} style={{ fontSize: r.k === 'range' ? 12 : 13 }}>
-            {r.n}
+            {place(r.n)}
           </text>
         ) : null,
       )}
@@ -83,7 +86,7 @@ function Labels({ k, z }: { k: number; z: number }) {
           seen.add(r.n);
           return (
             <text key={i} transform={at(r.at[0], r.at[1])} className="xs-wlabel" style={{ fontSize: 12 }}>
-              {r.n}
+              {place(r.n)}
             </text>
           );
         })}
@@ -91,7 +94,7 @@ function Labels({ k, z }: { k: number; z: number }) {
         T.lakes.map((l, i) =>
           l.n && l.at ? (
             <text key={i} transform={at(l.at[0], l.at[1])} className="xs-wlabel" style={{ fontSize: 12 }}>
-              {l.n}
+              {place(l.n)}
             </text>
           ) : null,
         )}
@@ -102,7 +105,7 @@ function Labels({ k, z }: { k: number; z: number }) {
             <g key={i} transform={`translate(${p.at[0]},${p.at[1]}) scale(${1 / k})`} className="xs-peak">
               <path d="M-5,4L0,-5L5,4Z" />
               <text y={16} style={{ fontSize: 12 }}>
-                {p.n} {p.e > 0 ? `${p.e}m` : ''}
+                {place(p.n)} {p.e > 0 ? `${p.e}m` : ''}
               </text>
             </g>
           ))}
@@ -211,7 +214,7 @@ export function MapView({ at, facing, camels, activeLeg, visited }: Props) {
 
   return (
     <div className="xs-mapbox" ref={box}>
-      <svg ref={svg} className="xs-mapsvg" width={size.w} height={size.h} role="img" aria-label="丝路地图，可拖动和缩放">
+      <svg ref={svg} className="xs-mapsvg" width={size.w} height={size.h} role="img" aria-label={tx("丝路地图，可拖动和缩放", 'Silk Road map, drag and zoom')}>
         <g transform={`translate(${tf.x},${tf.y}) scale(${k})`}>
           <Ground />
           {activeLeg !== null && <polyline points={legPoints(activeLeg).map((p) => p.join(',')).join(' ')} className="xs-road xs-road--on" />}
@@ -225,19 +228,17 @@ export function MapView({ at, facing, camels, activeLeg, visited }: Props) {
         </g>
       </svg>
       <div className="xs-zoom">
-        <button type="button" aria-label="放大" onClick={() => zoomBy(1.6)}>
+        <button type="button" aria-label={tx("放大", 'Zoom in')} onClick={() => zoomBy(1.6)}>
           +
         </button>
-        <button type="button" aria-label="缩小" onClick={() => zoomBy(1 / 1.6)}>
+        <button type="button" aria-label={tx("缩小", 'Zoom out')} onClick={() => zoomBy(1 / 1.6)}>
           −
         </button>
         {!follow && (
-          <button type="button" className="xs-zoom__follow" onClick={() => setFollow(true)}>
-            跟随
-          </button>
+          <button type="button" className="xs-zoom__follow" onClick={() => setFollow(true)}>{tx('跟随', 'Follow')}</button>
         )}
       </div>
-      <div className="xs-credit">地图数据 Natural Earth</div>
+      <div className="xs-credit">{tx('地图数据 Natural Earth', 'Map data: Natural Earth')}</div>
     </div>
   );
 }

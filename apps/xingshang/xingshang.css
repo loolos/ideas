@@ -203,6 +203,7 @@ button {
   font-size: 14px;
 }
 .xs-lv {
+  white-space: nowrap;
   margin-left: 6px;
   font-size: 12px;
   font-weight: 400;
@@ -1644,8 +1645,25 @@ button {
 .xs-person__warn {
   padding: 0 10px 10px 64px;
 }
+.xs-watch__one:lang(en) .xs-chip {
+  margin-right: 4px;
+}
 .xs-watch__one {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+}
+
+/* English city names are longer: every other one sits a line lower. */
+.xs-strip:lang(en) {
+  height: 54px;
+}
+.xs-strip__city:nth-of-type(even):lang(en) {
+  line-height: 1.2;
+}
+.xs-strip__city:nth-of-type(even):lang(en) i {
+  margin-bottom: 16px;
+}
+.xs-strip__city:first-of-type:lang(en) {
+  margin-left: -6px;
 }
