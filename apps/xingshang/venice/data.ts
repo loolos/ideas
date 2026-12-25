@@ -152,6 +152,8 @@ export interface Risky {
   why: string;
 }
 export const RISKY_EASE = 3;
+/** A light ship is easier to tow and to bail out: every empty unit in the hold lowers 无风漏水 by this much. */
+export const CALM_EASE = 3;
 export const RISKY_STEP = 2;
 /** Risky goods come in small lots. */
 export const MAX_RISKY = 3;

@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import type { Guide } from '../guides';
-import { DEEP_LOAD, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES } from './data';
+import { CALM_EASE, DEEP_LOAD, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES } from './data';
 
 /*
  * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
@@ -153,7 +153,7 @@ export const PERSONAL_GUIDE: Guide = {
 };
 
 /** Tutorials for posting. `example` is one worked case. */
-export const postsGuides = (at: { trip: number; draft: boolean; example: string }): Guide[] => [
+export const postsGuides = (at: { trip: number; draft: boolean; calm: boolean; example: string }): Guide[] => [
   {
     id: 'v-posts',
     title: tx('怎么派岗', 'How posts work'),
@@ -195,6 +195,12 @@ export const postsGuides = (at: { trip: number; draft: boolean; example: string 
         </>, <><b>Take turns</b>: after two trips on duty in a row a person must rest one as a sailor. Anyone marked “On duty last trip” who serves again now rests next trip.</>)}</li>
       </>
     ),
+  },
+  {
+    id: 'v-calm',
+    title: tx('无风漏水，靠空舱', 'Calms and leaks: sail light'),
+    when: at.calm,
+    body: tx(`无风漏水没有岗位能防。少装点货，船舱每空一格，难度 −${CALM_EASE}。`, `No post guards against calms and leaks. Load less: each empty space in the hold makes them ${CALM_EASE} easier.`),
   },
   {
     id: 'v-draft',
