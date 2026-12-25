@@ -1,4 +1,5 @@
-import { afterResult, choose } from './engine';
+import { useMemo } from 'react';
+import { afterResult, choose, newEndingOptions } from './engine';
 import type { CharacterDef, RunState } from './types';
 
 interface PlayProps {
@@ -11,6 +12,8 @@ interface PlayProps {
 }
 
 export function Play({ def, run, seen, onChange, onHome, onRestart }: PlayProps) {
+  const marked = useMemo(() => newEndingOptions(def, run, seen), [def, run, seen]);
+
   if (run.phase === 'ending') {
     const ending = def.endings.find((e) => e.id === run.endingId) ?? def.endings[0];
     const got = def.endings.filter((e) => seen.includes(`${def.id}:${e.id}`)).length;
@@ -63,11 +66,14 @@ export function Play({ def, run, seen, onChange, onHome, onRestart }: PlayProps)
                 <button type="button" className="hl-option" onClick={() => onChange(choose(def, run, i))}>
                   {o.label}
                   {o.canon && <span className="hl-canon">原作</span>}
+                  {marked?.includes(i) && <span className="hl-new">✦ 通向新结局</span>}
                 </button>
               </li>
             ))}
           </ol>
         )}
+
+        {marked?.length === 0 && <p className="hl-dead-end">这条路走不到没见过的结局了。</p>}
 
         {phase !== 'event' && run.choice !== undefined && (
           <div className="hl-result">

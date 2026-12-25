@@ -376,6 +376,19 @@ body {
   white-space: nowrap;
 }
 
+/* Marks the options that lead to an ending not seen yet. */
+.hl-new {
+  display: block;
+  margin-top: 2px;
+  color: var(--hl-green);
+  font-size: 0.88rem;
+}
+.hl-dead-end {
+  margin: 12px 0 0;
+  color: var(--hl-ink-soft);
+  font-size: 0.9rem;
+}
+
 /* Endings gallery. */
 .hl-gallery__char {
   display: flex;
