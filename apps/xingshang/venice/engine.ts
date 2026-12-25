@@ -1,4 +1,5 @@
 // Rules of level 2. Pure functions; all chance comes from `seed` inside the game, so a reload replays the same voyage.
+import { tx } from '../../../shared/i18n';
 import {
   CREW, STAT_NAME, DEEP_FEE, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
   HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
@@ -169,10 +170,10 @@ export const eraOf = (trip: number) => ERAS[Math.min(trip, ERAS.length) - 1];
 
 /** Why a port cannot be the next stop, or null when it can. */
 export function closedReason(g: Game, p: PortId): string | null {
-  if (p === g.at) return '你在这里';
-  if (p === 'T' && g.trip < TUNIS_FROM) return `第 ${TUNIS_FROM} 趟起开放`;
-  if (p === 'K' && g.trip === 6) return '城破封港，下一趟重开';
-  if (p === 'K' && g.trip >= WAR.from && g.trip < WAR.reopen) return `两国开战，第 ${WAR.reopen} 趟起重开`;
+  if (p === g.at) return tx('你在这里', 'You are here');
+  if (p === 'T' && g.trip < TUNIS_FROM) return tx(`第 ${TUNIS_FROM} 趟起开放`, `Opens on trip ${TUNIS_FROM}`);
+  if (p === 'K' && g.trip === 6) return tx('城破封港，下一趟重开', 'Fallen and closed; reopens next trip');
+  if (p === 'K' && g.trip >= WAR.from && g.trip < WAR.reopen) return tx(`两国开战，第 ${WAR.reopen} 趟起重开`, `At war; reopens on trip ${WAR.reopen}`);
   return null;
 }
 export const openPorts = (g: Game) => PORT_IDS.filter((p) => !closedReason(g, p));
@@ -285,7 +286,7 @@ function rollDrift(g: Game, r: () => number) {
 
 /** What awaits on each route on the trip about to start, after a voyage and after a rest alike. */
 function lookAhead(g: Game, r: () => number) {
-  for (const k of GOOD_IDS) if (GOODS[k].risky?.since === g.trip) g.notes.push({ tone: 'note', text: `听说${PORTS[GOODS[k].from].name}开始有人卖${GOODS[k].name}，利润高，也有风险` });
+  for (const k of GOOD_IDS) if (GOODS[k].risky?.since === g.trip) g.notes.push({ tone: 'note', text: tx(`听说${PORTS[GOODS[k].from].name}开始有人卖${GOODS[k].name}，利润高，也有风险`, `They say ${PORTS[GOODS[k].from].name} now sells ${GOODS[k].name}: good profit, some risk`) });
   rollNews(g, r);
   rollDrift(g, r);
   g.forecast = makeForecasts(g, r);
@@ -574,7 +575,7 @@ export interface Voyage {
   next: Game;
 }
 
-const names = (cs: CrewId[]) => cs.map((c) => CREW[c].name).join('、');
+const names = (cs: CrewId[]) => cs.map((c) => CREW[c].name).join(tx('、', ', '));
 
 function pairFor(g: Game, r: () => number): PairId | null {
   if (g.trip < 3) return null;
@@ -626,7 +627,7 @@ export function sail(g0: Game): Voyage {
       if (!g.cargo[k]) delete g.cargo[k];
     }
     rec.lost += gone;
-    return gone ? `丢了 ${gone} 份货` : '舱里没货可丢';
+    return gone ? tx(`丢了 ${gone} 份货`, `Lost ${gone} of the cargo`) : tx('舱里没货可丢', 'No cargo to lose');
   };
   const pay = (n: number) => {
     const real = Math.min(n, g.money);
@@ -657,37 +658,37 @@ export function sail(g0: Game): Voyage {
     switch (id) {
       case 'mates':
         g.mates = true;
-        return push({ ...base, outcome: '以后马诺利领航、卢卡当水手长时，暗礁和风暴合计各 +1' });
+        return push({ ...base, outcome: tx('以后马诺利领航、卢卡当水手长时，暗礁和风暴合计各 +1', 'From now on, with Manoli as Pilot and Luka as Bosun, reef and storm totals +1 each') });
       case 'knots':
         raise('bene', 'body');
-        return push({ ...base, outcome: '贝内代托体力 +1' });
+        return push({ ...base, outcome: tx('贝内代托体力 +1', 'Benedetto’s Strength +1') });
       case 'wrestle':
         wrestle = true;
-        return push({ ...base, outcome: '', ask: ['劝开。没有变化', '让他们打一架。两人下一趟不能上岗，能力各 −1，之后体力各 +1'] });
+        return push({ ...base, outcome: '', ask: [tx('劝开。没有变化', 'Pull them apart. Nothing changes'), tx('让他们打一架。两人下一趟不能上岗，能力各 −1，之后体力各 +1', 'Let them fight. No post for either next trip, all abilities −1, then Strength +1 each')] });
       case 'speech':
         raise('bene', 'tongue');
-        return push({ ...base, outcome: '贝内代托口才 +1' });
+        return push({ ...base, outcome: tx('贝内代托口才 +1', 'Benedetto’s Speech +1') });
       case 'stars': {
         const learner: CrewId = g.posts.nav === 'manoli' ? 'sofia' : 'manoli';
         raise(learner, 'mind');
-        return push({ ...base, outcome: `${CREW[learner].name}知识 +1` });
+        return push({ ...base, outcome: tx(`${CREW[learner].name}知识 +1`, `${CREW[learner].name}’s Knowledge +1`) });
       }
       case 'recipe':
         g.recipe = true;
-        return push({ ...base, outcome: '以后疫病合计 +2' });
+        return push({ ...base, outcome: tx('以后疫病合计 +2', 'Disease total +2 from now on') });
       case 'contest': {
         const winner: CrewId = r() < 0.5 ? 'joao' : 'stefan';
         raise(winner, 'nerve');
-        return push({ ...base, outcome: `${CREW[winner].name}赢了，胆识 +1` });
+        return push({ ...base, outcome: tx(`${CREW[winner].name}赢了，胆识 +1`, `${CREW[winner].name} wins: Nerve +1`) });
       }
       case 'africa':
         navExtra = 2;
         g.later.push({ who: 'joao', stat: 'mind' });
-        return push({ ...base, outcome: '这趟暗礁更难。吵完和好，到港后若昂知识 +1' });
+        return push({ ...base, outcome: tx('这趟暗礁更难。吵完和好，到港后若昂知识 +1', 'Reefs are harder this trip. They make up, and on arrival João’s Knowledge +1') });
       case 'herbs':
         ill.forEach((c) => down.delete(c));
         ill.clear();
-        return push({ ...base, outcome: '生病和晕船的人都好了' });
+        return push({ ...base, outcome: tx('生病和晕船的人都好了', 'The sick and seasick have all recovered') });
     }
   };
 
@@ -701,26 +702,26 @@ export function sail(g0: Game): Voyage {
     let outcome: string;
     if (id === 'wind') {
       here.all *= 1.08;
-      outcome = '货新鲜，下一站卖价 +8%';
+      outcome = tx('货新鲜，下一站卖价 +8%', 'Fresh goods: sale prices +8% at the next stop');
     } else if (id === 'friend' || id === 'letters') {
       const n = id === 'friend' ? 40 : 30;
       g.money += n;
-      outcome = `得 ${n} 杜卡特`;
+      outcome = tx(`得 ${n} 杜卡特`, `Got ${n} ducats`);
     } else if (id === 'short') {
       here.good = pickOne(r, held);
       here.goodMult = 1.25;
-      outcome = `${PORTS[to].name}的${GOODS[here.good].name}卖价 +25%`;
+      outcome = tx(`${PORTS[to].name}的${GOODS[here.good].name}卖价 +25%`, `${GOODS[here.good].name} sells for 25% more in ${PORTS[to].name}`);
     } else if (id === 'elmo') {
       down.clear();
       ill.clear();
-      outcome = '船上的伤病全好了';
+      outcome = tx('船上的伤病全好了', 'Everyone aboard has recovered');
     } else if (count(g.cargo) < capacity(g)) {
       const k = pickOne(r, (['cheese', 'wine', 'fur', 'incense', 'leather'] as GoodId[]).filter((x) => GOODS[x].from !== to));
       g.cargo[k] = (g.cargo[k] ?? 0) + 1;
-      outcome = `捞到 1 份${GOODS[k].name}`;
+      outcome = tx(`捞到 1 份${GOODS[k].name}`, `Fished up 1 ${GOODS[k].name}`);
     } else {
       g.money += 25;
-      outcome = '舱满了，就地转卖，得 25 杜卡特';
+      outcome = tx('舱满了，就地转卖，得 25 杜卡特', 'The hold is full, so you sold it on the spot for 25 ducats');
     }
     push({ type: 'luck', id, tone: 'good', title: LUCK[id].name, text: LUCK[id].text, history: LUCK[id].history, outcome });
   };
@@ -736,7 +737,7 @@ export function sail(g0: Game): Voyage {
       if (med) g.medicine = false;
       else g.letter = false;
       rec.blocked += 1;
-      return push({ ...base, tone: 'ok', who: ['jacob'], outcome: med ? '老师给的药派上了用场，挡住了' : '港务官的信递上去，直接放行' });
+      return push({ ...base, tone: 'ok', who: ['jacob'], outcome: med ? tx('老师给的药派上了用场，挡住了', 'The teacher’s medicine did its work: blocked') : tx('港务官的信递上去，直接放行', 'You showed the harbour master’s letter and were waved through') });
     }
     const extra = f.kind === 'nav' ? navExtra : 0;
     // What was loaded counts to the end, even if some of it is lost on the way.
@@ -749,8 +750,8 @@ export function sail(g0: Game): Voyage {
     const score = { total: t, need, range: [lo + extra, hi + extra] as [number, number], who };
     if (t >= need) {
       rec.blocked += 1;
-      const line = post ? `${CREW[post].name}${GOOD_LINES[f.kind]}` : f.kind === 'calm' ? '大家轮流干活，没有耽误' : '没人在岗，靠大家一起扛住了';
-      return push({ ...base, ...score, tone: 'ok', outcome: `挡住了。${line}` });
+      const line = post ? `${CREW[post].name}${tx('', ' ')}${GOOD_LINES[f.kind]}` : f.kind === 'calm' ? tx('大家轮流干活，没有耽误', 'Everyone took turns, and no time was lost') : tx('没人在岗，靠大家一起扛住了', 'No one at the post, but together you held out');
+      return push({ ...base, ...score, tone: 'ok', outcome: tx(`挡住了。${line}`, `Blocked. ${line}`) });
     }
     rec.hit += 1;
     const big = need - t >= 5;
@@ -758,34 +759,34 @@ export function sail(g0: Game): Voyage {
     if (f.kind === 'nav') {
       const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
       g.damage += n;
-      parts.push(n ? `船破损 ${n} 处` : '船已经破得不能再破');
+      parts.push(n ? tx(`船破损 ${n} 处`, `Ship damaged: ${n}`) : tx('船已经破得不能再破', 'The ship can’t get any more broken'));
       parts.push(lose(big ? 2 : 1));
     } else if (f.kind === 'bos') {
-      parts.push(`${names(strike(big ? 3 : 2)) || '没有别的人'}晕船`);
+      parts.push(tx(`${names(strike(big ? 3 : 2)) || '没有别的人'}晕船`, `${names(strike(big ? 3 : 2)) || 'No one else'} seasick`));
       parts.push(lose(big ? 2 : 1));
     } else if (f.kind === 'gun') {
       parts.push(lose(big ? 3 : 2));
       if (big && post) {
         down.add(post);
-        parts.push(`${CREW[post].name}受伤`);
+        parts.push(tx(`${CREW[post].name}受伤`, `${CREW[post].name} was hurt`));
       }
     } else if (f.kind === 'scr') {
-      parts.push(`罚了 ${pay(big ? 240 : 120)} 杜卡特`);
+      parts.push(tx(`罚了 ${pay(big ? 240 : 120)} 杜卡特`, `Fined ${pay(big ? 240 : 120)} ducats`));
     } else if (f.kind === 'doc') {
-      parts.push(`${names(strike(big ? 3 : 2)) || '没有别的人'}生病`);
-      parts.push(`药费 ${pay(big ? 160 : 80)} 杜卡特`);
+      parts.push(tx(`${names(strike(big ? 3 : 2)) || '没有别的人'}生病`, `${names(strike(big ? 3 : 2)) || 'No one else'} fell sick`));
+      parts.push(tx(`药费 ${pay(big ? 160 : 80)} 杜卡特`, `Medicine: ${pay(big ? 160 : 80)} ducats`));
     } else {
       here.all *= 0.85;
-      parts.push('晚到了，下一站卖价 −15%');
+      parts.push(tx('晚到了，下一站卖价 −15%', 'Late: sale prices −15% at the next stop'));
       if (big) parts.push(lose(1));
     }
     const good = GOOD_IDS.find((k) => CARGO_RISKS[k]?.id === card.id);
     if (good && g.cargo[good]) {
-      parts.push(`${g.cargo[good]} 份${GOODS[good].name}全没了`);
+      parts.push(tx(`${g.cargo[good]} 份${GOODS[good].name}全没了`, `All ${g.cargo[good]} ${GOODS[good].name} lost`));
       rec.lost += g.cargo[good]!;
       delete g.cargo[good];
     }
-    push({ ...base, ...score, tone: 'bad', outcome: `差 ${need - t}。${parts.join('，')}` });
+    push({ ...base, ...score, tone: 'bad', outcome: tx(`差 ${need - t}。${parts.join('，')}`, `${need - t} short. ${parts.join(', ')}`) });
   });
   if (luckAt === forecast.length) runLuck();
   if (!pair && g.trip >= 3 && ill.size && !g.donePairs.includes('herbs')) runPair('herbs');
@@ -799,16 +800,16 @@ export function sail(g0: Game): Voyage {
     const base = { type: 'risk' as const, id: 'draft', title: shoal.title, text: shoal.text, history: shoal.history, stats: shoal.stats, total: draft.total, need, range: span, who };
     if (draft.total >= need) {
       rec.blocked += 1;
-      push({ ...base, tone: 'ok', outcome: `过关了。${shoal.ok}` });
+      push({ ...base, tone: 'ok', outcome: tx(`过关了。${shoal.ok}`, `Made it. ${shoal.ok}`) });
     } else {
       rec.hit += 1;
       const short = need - draft.total;
       const big = short >= 5;
       const n = Math.min(big ? 2 : 1, MAX_DAMAGE - g.damage);
       g.damage += n;
-      const parts = [n ? `船底蹭坏 ${n} 处` : '船底又蹭了一回', `雇小船帮忙，花了 ${pay(DEEP_FEE)} 杜卡特`];
+      const parts = [n ? tx(`船底蹭坏 ${n} 处`, `Hull scraped: ${n} damage`) : tx('船底又蹭了一回', 'The hull was scraped again'), tx(`雇小船帮忙，花了 ${pay(DEEP_FEE)} 杜卡特`, `Hired small boats for ${pay(DEEP_FEE)} ducats`)];
       if (big) parts.push(lose(2));
-      push({ ...base, tone: 'bad', outcome: `差 ${short}。${parts.join('，')}` });
+      push({ ...base, tone: 'bad', outcome: tx(`差 ${short}。${parts.join('，')}`, `${short} short. ${parts.join(', ')}`) });
     }
   }
 
@@ -816,38 +817,38 @@ export function sail(g0: Game): Voyage {
   for (const [post, c] of Object.entries(g.posts) as [Post, CrewId][]) {
     const e = (g.exp[c] ??= {});
     e[post] = (e[post] ?? 0) + 1;
-    if (e[post] === 2 || e[post] === 5) g.notes.push({ tone: 'good', who: [c], text: `${CREW[c].name}当${POSTS.find((x) => x.id === post)!.name}越来越熟，以后在这个岗位合计 +${e[post] === 2 ? 1 : 2}` });
+    if (e[post] === 2 || e[post] === 5) g.notes.push({ tone: 'good', who: [c], text: tx(`${CREW[c].name}当${POSTS.find((x) => x.id === post)!.name}越来越熟，以后在这个岗位合计 +${e[post] === 2 ? 1 : 2}`, `${CREW[c].name} is getting better as ${POSTS.find((x) => x.id === post)!.name}: total +${e[post] === 2 ? 1 : 2} at this post from now on`) });
   }
   if (g.trip >= REST_FROM) {
     g.streak = Object.fromEntries(g.team.map((c) => [c, postOf(g.posts, c) ? (g0.streak?.[c] ?? 0) + 1 : 0]));
     const tired = g.team.filter((c) => mustRest(g, c));
-    if (tired.length && g.trip < TRIPS) g.notes.push({ tone: 'note', who: tired, text: `${names(tired)}连着上岗两趟，下一趟歇一趟，只当水手` });
+    if (tired.length && g.trip < TRIPS) g.notes.push({ tone: 'note', who: tired, text: tx(`${names(tired)}连着上岗两趟，下一趟歇一趟，只当水手`, `${names(tired)}: on duty two trips running, rest next trip as sailors`) });
   }
   for (const l of [...g0.later, ...g.later]) {
     if (l.stat === 'all') {
       g.wisdom += 1;
-      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，还带着大家读那包旧纸。全船知识合计 +1` });
+      g.notes.push({ tone: 'good', who: [l.who], text: tx(`${CREW[l.who].name}缓过来了，还带着大家读那包旧纸。全船知识合计 +1`, `${CREW[l.who].name} is better and reads the old papers with everyone. The whole crew’s Knowledge total +1`) });
     } else {
       g.stats[l.who][l.stat] += 1;
-      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，${{ body: '体力', mind: '知识', nerve: '胆识', tongue: '口才' }[l.stat]} +1` });
+      g.notes.push({ tone: 'good', who: [l.who], text: tx(`${CREW[l.who].name}缓过来了，${{ body: '体力', mind: '知识', nerve: '胆识', tongue: '口才' }[l.stat]} +1`, `${CREW[l.who].name} is better: ${{ body: 'Strength', mind: 'Knowledge', nerve: 'Nerve', tongue: 'Speech' }[l.stat]} +1`) });
     }
   }
   g.later = [];
   g.money += SHOP_INCOME;
   if (to === 'C' && (g.damage || down.size)) {
-    g.notes.push({ tone: 'good', text: '坎迪亚的船坞免费修好了船，伤病的人也养好了' });
+    g.notes.push({ tone: 'good', text: tx('坎迪亚的船坞免费修好了船，伤病的人也养好了', 'The yard in Candia repaired the ship for free, and the sick and hurt recovered') });
     g.damage = 0;
     down.clear();
   }
   g.weak = [...down];
-  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: `${names(g.weak)}还没恢复，下一趟不能上岗，能力各 −1` });
+  if (g.weak.length && g.trip < TRIPS) g.notes.push({ tone: 'bad', who: g.weak, text: tx(`${names(g.weak)}还没恢复，下一趟不能上岗，能力各 −1`, `${names(g.weak)} not recovered: no post next trip, all abilities −1`) });
   g.here = here;
   g.roughHere = roughPay(g, to);
   g.deal = undefined;
   for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
   g.market = g.nextMarket;
   g.nextMarket = rollMarket(r);
-  g.log = [...g0.log, { trip: g.trip, from: g.at, to, items: steps.map((s) => ({ tone: s.tone, text: `${s.title}：${s.outcome}`, who: s.who })) }];
+  g.log = [...g0.log, { trip: g.trip, from: g.at, to, items: steps.map((s) => ({ tone: s.tone, text: tx(`${s.title}：${s.outcome}`, `${s.title}: ${s.outcome}`), who: s.who })) }];
   g.trips = [...g0.trips, rec];
   g.newsHere = g0.news?.[to]?.id;
   g.at = to;
@@ -862,11 +863,11 @@ export function sail(g0: Game): Voyage {
     g.phase = g.trip === 4 ? 'recruit' : g.personal ? 'personal' : 'port';
   }
   g.seed = holder.seed;
-  if (wrestle) steps.find((s) => s.id === 'wrestle')!.outcome = '你把两个人拉开了';
+  if (wrestle) steps.find((s) => s.id === 'wrestle')!.outcome = tx('你把两个人拉开了', 'You pulled them apart');
   return { steps, next: g };
 }
 const GOOD_LINES: Record<Kind, string> = {
-  nav: '提前看出了水色不对', bos: '带人抢在风前收好了帆', gun: '让弩手排在船舷，对方掉头走了', scr: '三言两语说通了', doc: '早早把病人隔开了', calm: '',
+  nav: tx('提前看出了水色不对', 'saw in time that the water had changed colour'), bos: tx('带人抢在风前收好了帆', 'got the sails in before the wind came'), gun: tx('让弩手排在船舷，对方掉头走了', 'lined up the crossbowmen, and they turned away'), scr: tx('三言两语说通了', 'talked it over in a few words'), doc: tx('早早把病人隔开了', 'kept the sick apart early on'), calm: '',
 };
 
 /** The player let 斯特凡 and 卢卡 fight it out; applied to the game on arrival. */
@@ -877,8 +878,8 @@ export function letThemFight(g: Game): Game {
     ...g,
     weak: [...new Set<CrewId>([...g.weak, 'stefan', 'luka'])],
     later: [...g.later, { who: 'stefan', stat: 'body' }, { who: 'luka', stat: 'body' }],
-    log: g.log.map((l, i) => (i < g.log.length - 1 ? l : { ...l, items: l.items.map((n) => (n.text.startsWith(PAIRS.wrestle.name) ? { ...n, text: `${PAIRS.wrestle.name}：两人打了一架` } : n)) })),
-    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: '斯特凡和卢卡鼻青脸肿，下一趟不能上岗，能力各 −1，之后体力各 +1' }],
+    log: g.log.map((l, i) => (i < g.log.length - 1 ? l : { ...l, items: l.items.map((n) => (n.text.startsWith(PAIRS.wrestle.name) ? { ...n, text: tx(`${PAIRS.wrestle.name}：两人打了一架`, `${PAIRS.wrestle.name}: the two had a fight`) } : n)) })),
+    notes: [...g.notes, { tone: 'bad', who: ['stefan', 'luka'], text: tx('斯特凡和卢卡鼻青脸肿，下一趟不能上岗，能力各 −1，之后体力各 +1', 'Stefan and Luka are black and blue: no post next trip, all abilities −1, then Strength +1 each') }],
   };
 }
 
@@ -889,15 +890,15 @@ function finish(g: Game) {
     sum += GOODS[k].sell[g.at] ? sellTotal(g, k, n) : Math.round((GOODS[k].buy * n) / 2);
   }
   g.money += sum;
-  g.notes.push({ tone: 'good', text: `最后一批货卖得 ${sum} 杜卡特` });
+  g.notes.push({ tone: 'good', text: tx(`最后一批货卖得 ${sum} 杜卡特`, `The last cargo sold for ${sum} ducats`) });
   if (g.at === 'V') {
     g.money += HOME_BONUS;
-    g.notes.push({ tone: 'good', text: `回到威尼斯，街坊凑了 ${HOME_BONUS} 杜卡特的贺礼` });
+    g.notes.push({ tone: 'good', text: tx(`回到威尼斯，街坊凑了 ${HOME_BONUS} 杜卡特的贺礼`, `Back in Venice, the neighbours collected ${HOME_BONUS} ducats as a gift`) });
   }
   if (g.loan) {
     const back = Math.min(g.loan, g.money);
     g.money -= back;
-    g.notes.push({ tone: 'note', text: `还清行会的 ${back} 杜卡特` });
+    g.notes.push({ tone: 'note', text: tx(`还清行会的 ${back} 杜卡特`, `Paid back the guild’s ${back} ducats`) });
     g.loan = 0;
   }
   g.cargo = {};
@@ -1047,16 +1048,16 @@ export function rest(g0: Game): Game {
   const holder = { seed: g0.seed };
   const r = rng(holder);
   const g: Game = { ...g0, stats: structuredClone(g0.stats), later: [], streak: {}, weak: [], notes: [], to: undefined, personal: undefined };
-  g.notes.push({ tone: 'good', text: g0.weak.length ? `在${PORTS[g.at].name}休整了一趟，${names(g0.weak)}${g0.weak.length > 1 ? '都' : ''}养好了` : `在${PORTS[g.at].name}休整了一趟，大家都歇足了` });
-  g.notes.push({ tone: 'note', text: '这段日子海上也在变，各条航线的风险和近况都换过了' });
+  g.notes.push({ tone: 'good', text: g0.weak.length ? tx(`在${PORTS[g.at].name}休整了一趟，${names(g0.weak)}${g0.weak.length > 1 ? '都' : ''}养好了`, `Rested a trip in ${PORTS[g.at].name}; ${names(g0.weak)}${g0.weak.length > 1 ? ' all' : ''} recovered`) : tx(`在${PORTS[g.at].name}休整了一趟，大家都歇足了`, `Rested a trip in ${PORTS[g.at].name}; everyone is fresh`) });
+  g.notes.push({ tone: 'note', text: tx('这段日子海上也在变，各条航线的风险和近况都换过了', 'The sea has changed meanwhile: risks and news are new on every route') });
   for (const l of g0.later) {
     const raised = l.stat === 'all' ? null : l.stat;
     if (raised) {
       g.stats[l.who][raised] += 1;
-      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，${STAT_NAME[raised]} +1` });
+      g.notes.push({ tone: 'good', who: [l.who], text: tx(`${CREW[l.who].name}缓过来了，${STAT_NAME[raised]} +1`, `${CREW[l.who].name} is better: ${STAT_NAME[raised]} +1`) });
     } else {
       g.wisdom += 1;
-      g.notes.push({ tone: 'good', who: [l.who], text: `${CREW[l.who].name}缓过来了，还带着大家读那包旧纸。全船知识合计 +1` });
+      g.notes.push({ tone: 'good', who: [l.who], text: tx(`${CREW[l.who].name}缓过来了，还带着大家读那包旧纸。全船知识合计 +1`, `${CREW[l.who].name} is better and reads the old papers with everyone. The whole crew’s Knowledge total +1`) });
     }
   }
   g.money += SHOP_INCOME;

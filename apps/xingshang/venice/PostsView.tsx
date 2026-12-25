@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES } from './data';
@@ -11,18 +12,18 @@ import { Face, HardTag, StatLine } from './parts';
 
 const postName = (id: Post) => POSTS.find((p) => p.id === id)!.name;
 const MARK = { safe: '✓', likely: '○', even: '?', risky: '△', lost: '✕' } as const;
-const LOOK = { safe: '稳过', likely: '较稳', even: '看运气', risky: '很悬', lost: '过不了' } as const;
+const LOOK = { safe: tx('稳过', 'Safe'), likely: tx('较稳', 'Likely'), even: tx('看运气', 'Even odds'), risky: tx('很悬', 'Unlikely'), lost: tx('过不了', 'Will fail') } as const;
 
 /** Something aboard that settles this kind of trouble whatever the total. */
-const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? '有老师给的药' : f.kind === 'scr' && game.letter ? '有港务官的信' : undefined);
+const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? tx('有老师给的药', 'teacher’s medicine') : f.kind === 'scr' && game.letter ? tx('有港务官的信', 'harbour master’s letter') : undefined);
 
 function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
   if (f.hidden) {
     const likely = mainRisks(game.trip, game.at, game.to!);
     return (
       <div className="xv-fore xv-fore--hidden">
-        <span className="xv-fore__kind">？ 没探到</span>
-        <span className="xv-fore__need">多半是{likely.map((k) => KIND_NAME[k]).join('、')}</span>
+        <span className="xv-fore__kind">{tx('？ 没探到', '? Unknown')}</span>
+        <span className="xv-fore__need">{tx(<>多半是{likely.map((k) => KIND_NAME[k]).join('、')}</>, <>probably {likely.map((k) => KIND_NAME[k]).join(', ')}</>)}</span>
       </div>
     );
   }
@@ -35,7 +36,7 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
         {level && <HardTag level={level} />}
       </span>
       <span className="xv-fore__need">
-        {freePass(game, f) ?? `看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`}
+        {freePass(game, f) ?? tx(`看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`, `Uses the whole crew’s ${STAT_NAME[KIND_STAT[f.kind]]}; no post can help`)}
       </span>
     </div>
   );
@@ -57,9 +58,9 @@ function DraftChip({ d, load }: { d: Draft; load: number }) {
   const less = Math.min(Math.ceil((d.range[1] - d.total) / DEEP_STEP), load - DEEP_LOAD + 1);
   return (
     <div className={`xv-fore xv-fore--wide xv-fore--${d.look}`}>
-      <span className="xv-fore__kind">进港吃水 · {LOOK[d.look]}</span>
+      <span className="xv-fore__kind">{tx(<>进港吃水 · {LOOK[d.look]}</>, <>Shallow harbour · {LOOK[d.look]}</>)}</span>
       <span className="xv-fore__need">
-        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${STAT_NAME[s]}×${POST_TIMES}`).join('，')}。{d.look !== 'safe' && `少装 ${less} 份就稳过。`}
+        {d.shoal.stats.map((s) => `${POSTS.find((p) => p.id === STAT_POST[s])!.name}${tx('', ' ')}${STAT_NAME[s]}×${POST_TIMES}`).join(tx('，', ', '))}{tx('。', '. ')}{d.look !== 'safe' && tx(`少装 ${less} 份就稳过。`, `Load ${less} less to be safe.`)}
       </span>
     </div>
   );
@@ -75,11 +76,11 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
   return (
     <div className="xs-good xv-about" id="xv-post-about">
       <div className="xv-about__rule">
-        <b>
+        <b>{tx(<>
           {p.name}：对抗{kind}时，{stat}×{POST_TIMES}
-        </b>
-        <span>遇到{kind}，全船{stat}相加，在这个岗位上的人{stat}×{POST_TIMES}。遇到别的风险没有加成。</span>
-        <span>
+        </>, <>{p.name}: against {kind}, {stat} ×{POST_TIMES}</>)}</b>
+        <span>{tx(<>遇到{kind}，全船{stat}相加，在这个岗位上的人{stat}×{POST_TIMES}。遇到别的风险没有加成。</>, <>Against {kind}, the whole crew’s {stat} is added up, and the person at this post counts ×{POST_TIMES}. No bonus against other risks.</>)}</span>
+        <span>{tx(<>
           全船{stat} {total(game, post, {})}，
           {c ? (
             <>
@@ -89,7 +90,15 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
             `现在空着，没人×${POST_TIMES}`
           )}
           。
-        </span>
+        </>, <>Whole crew’s {stat} {total(game, post, {})};{' '}
+          {c ? (
+            <>
+              with {CREW[c].name} at the post{bonus > 0 && ` (practice +${bonus})`}, {kind} total <b>{total(game, post)}</b>
+            </>
+          ) : (
+            `empty now, so no one counts ×${POST_TIMES}`
+          )}
+          .</>)}</span>
       </div>
       <GoodStory story={POST_STORIES[post]} heads={POST_HEADS} />
     </div>
@@ -136,7 +145,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const guide = useGuides(storage, postsGuides({
     trip: game.trip,
     draft: !!draft,
-    example: `卢卡体力 ${game.stats.luka.body}，让他当水手长，体力合计就从 ${total(game, 'bos', {})} 变成 ${total(game, 'bos', { bos: 'luka' })}。`,
+    example: tx(`卢卡体力 ${game.stats.luka.body}，让他当水手长，体力合计就从 ${total(game, 'bos', {})} 变成 ${total(game, 'bos', { bos: 'luka' })}。`, `Luka has Strength ${game.stats.luka.body}. As Bosun he lifts the total from ${total(game, 'bos', {})} to ${total(game, 'bos', { bos: 'luka' })}.`),
   }));
 
   // The first time, light up one part of the screen after another: a person, a post, the forecast.
@@ -157,11 +166,11 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const tapHand = (c: CrewId) => {
     if (game.weak.includes(c)) {
       setSel(null);
-      return setHint(`${CREW[c].name}还没养好，这趟不能上岗，只当水手，能力各 −1。`);
+      return setHint(tx(`${CREW[c].name}还没养好，这趟不能上岗，只当水手，能力各 −1。`, `${CREW[c].name} hasn’t recovered: no post this trip, sailor only, all abilities −1.`));
     }
     if (mustRest(game, c)) {
       setSel(null);
-      return setHint(`${CREW[c].name}连着上岗两趟，这趟歇着，只当水手。`);
+      return setHint(tx(`${CREW[c].name}连着上岗两趟，这趟歇着，只当水手。`, `${CREW[c].name} was on duty two trips running and rests this trip as a sailor.`));
     }
     setSel(sel === c ? null : c);
     setHint('');
@@ -170,7 +179,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
     const holder = game.posts[p];
     if (sel && holder !== sel) {
       const posts = assign(game, p, sel);
-      if (!posts) return setHint(`最多派 ${max} 个人上岗，先撤下一个。`);
+      if (!posts) return setHint(tx(`最多派 ${max} 个人上岗，先撤下一个。`, `At most ${max} people on duty. Take someone off first.`));
       onChange({ ...game, posts });
       setSel(null);
       if (step) setPlaced(p);
@@ -181,9 +190,9 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       delete posts[p];
       onChange({ ...game, posts });
       setSel(null);
-      return setHint(`${CREW[holder].name}回去当水手了。`);
+      return setHint(tx(`${CREW[holder].name}回去当水手了。`, `${CREW[holder].name} is back among the sailors.`));
     }
-    setHint('先点下面的一个人，再点岗位。');
+    setHint(tx('先点下面的一个人，再点岗位。', 'Tap a person below first, then a post.'));
   };
 
   return (
@@ -191,15 +200,13 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       {guide.node}
       {step > 0 && <div className="xs-scrim" aria-hidden />}
       <div className="xv-head">
-        <button type="button" className="xs-btn xs-btn--small" onClick={onBack}>
-          ← 换目的地
-        </button>
+        <button type="button" className="xs-btn xs-btn--small" onClick={onBack}>{tx('← 换目的地', '← Change port')}</button>
         <b>
           {PORTS[game.at].name} → {PORTS[game.to!].name}
         </b>
       </div>
       {(loose.length > 0 || draft) && (
-        <div className="xv-fores" aria-label="没有岗位能防，或没探到的事">
+        <div className="xv-fores" aria-label={tx("没有岗位能防，或没探到的事", 'Risks no post covers, or not yet known')}>
           {loose.map((f, i) => (
             <ForecastChip key={i} game={game} f={f} />
           ))}
@@ -208,7 +215,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
       )}
       {placed && step === 3 && (
         <div ref={tip} className="xs-tip" role="status">
-          <span>
+          <span>{tx(<>
             <b>{CREW[game.posts[placed]!].name}</b>当{postName(placed)}，
             {teach && teach.post === placed && teach.who === game.posts[placed] ? (
               <>
@@ -220,11 +227,19 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
               `可这趟没有${KIND_NAME[placed]}，帮不上忙。${teach ? `再派${CREW[teach.who].name}当${postName(teach.post)}试试。` : ''}`
             )}
             {n < max && !(teach && teach.post !== placed) && `还能再派 ${max - n} 人。`}
-          </span>
+          </>, <><b>{CREW[game.posts[placed]!].name}</b> is {postName(placed)}.{' '}
+            {teach && teach.post === placed && teach.who === game.posts[placed] ? (
+              <>
+                {KIND_NAME[placed]} goes from “{LOOK[teach.from]}” to <b className="xs-ok">“{LOOK[teach.to]}”</b>.
+              </>
+            ) : list.some((f) => !f.hidden && f.kind === placed) ? (
+              `Against ${KIND_NAME[placed]}, ${STAT_NAME[KIND_STAT[placed]]} ×${POST_TIMES}.`
+            ) : (
+              `But there is no ${KIND_NAME[placed]} this trip, so it doesn’t help. ${teach ? `Try ${CREW[teach.who].name} as ${postName(teach.post)}.` : ''}`
+            )}{' '}
+            {n < max && !(teach && teach.post !== placed) && `You can post ${max - n} more.`}</>)}</span>
           <span className="xs-tip__row">
-            <button type="button" className="xs-btn xs-btn--primary" onClick={() => doneTour()}>
-              知道了
-            </button>
+            <button type="button" className="xs-btn xs-btn--primary" onClick={() => doneTour()}>{tx('知道了', 'Got it')}</button>
           </span>
         </div>
       )}
@@ -241,14 +256,15 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
             const risks = list.filter((f) => !f.hidden && f.kind === p.id);
             return (
               <div key={p.id} className="xv-berth">
-                <button type="button" className={`xv-slot${c ? ' xv-slot--on' : sel ? ' xv-slot--ready' : ''}${step === 2 && teach?.post === p.id ? ' xs-point' : ''}`} onClick={() => tapPost(p.id)} aria-label={`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${hard[p.id] ? `这趟${HARD[hard[p.id]!].name}，` : ''}${c ? CREW[c].name : '空着'}`}>
+                <button type="button" className={`xv-slot${c ? ' xv-slot--on' : sel ? ' xv-slot--ready' : ''}${step === 2 && teach?.post === p.id ? ' xs-point' : ''}`} onClick={() => tapPost(p.id)} aria-label={tx(`${p.name}，防${KIND_NAME[p.id]}，靠${STAT_NAME[p.stat]}，${hard[p.id] ? `这趟${HARD[hard[p.id]!].name}，` : ''}${c ? CREW[c].name : '空着'}`, `${p.name}, against ${KIND_NAME[p.id]}, uses ${STAT_NAME[p.stat]}, ${hard[p.id] ? `${HARD[hard[p.id]!].name} this trip, ` : ''}${c ? CREW[c].name : 'empty'}`)}>
                   <span className="xv-slot__name">
                     {p.name}
                   </span>
-                  <span className="xv-slot__guard">
+                  <span className="xv-slot__guard">{tx(<>
                     靠<b>{STAT_NAME[p.stat]}</b>防{KIND_NAME[p.id]}
                     {hard[p.id] && <HardTag level={hard[p.id]!} />}
-                  </span>
+                  </>, <><b>{STAT_NAME[p.stat]}</b> vs {KIND_NAME[p.id]}
+                    {hard[p.id] && <HardTag level={hard[p.id]!} />}</>)}</span>
                   <span className="xv-slot__who">
                     {c ? (
                       <>
@@ -256,7 +272,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                         {bonus > 0 && <b className="xs-ok">+{bonus}</b>}
                       </>
                     ) : (
-                      <span className="xs-muted">空着</span>
+                      <span className="xs-muted">{tx('空着', 'Empty')}</span>
                     )}
                   </span>
                 </button>
@@ -264,11 +280,11 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                   {risks.length ? (
                     risks.map((f, i) => <PostRisk key={i} game={game} f={f} />)
                   ) : (
-                    <span className="xv-risk xs-muted">{unseen.includes(p.id) ? `${KIND_NAME[p.id]} ? 可能有` : `没有${KIND_NAME[p.id]}`}</span>
+                    <span className="xv-risk xs-muted">{unseen.includes(p.id) ? tx(`${KIND_NAME[p.id]} ? 可能有`, `${KIND_NAME[p.id]}? maybe`) : tx(`没有${KIND_NAME[p.id]}`, `No ${KIND_NAME[p.id]}`)}</span>
                   )}
                 </div>
-                <button type="button" className="xv-berth__more" aria-expanded={about === p.id} aria-controls="xv-post-about" aria-label={`${p.name}的介绍`} onClick={() => setAbout(about === p.id ? null : p.id)}>
-                  {about === p.id ? '收起 ▴' : '介绍 ▾'}
+                <button type="button" className="xv-berth__more" aria-expanded={about === p.id} aria-controls="xv-post-about" aria-label={tx(`${p.name}的介绍`, `About ${p.name}`)} onClick={() => setAbout(about === p.id ? null : p.id)}>
+                  {about === p.id ? tx('收起 ▴', 'Close ▴') : tx('介绍 ▾', 'About ▾')}
                 </button>
               </div>
             );
@@ -281,28 +297,24 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           <span>
             {step === 1 ? (
               <>
-                <b>① 先点{teach ? CREW[teach.who].name : '一个人'}</b> ▾{' '}
-                {teach ? `这趟有${KIND_NAME[teach.kind]}，看${STAT_NAME[KIND_STAT[teach.kind]]}，${CREW[teach.who].name}最高。` : `${open.map((p) => `${KIND_NAME[p.id]}看${STAT_NAME[p.stat]}`).join('，')}。`}
+                <b>{tx(<>① 先点{teach ? CREW[teach.who].name : '一个人'}</>, <>① Tap {teach ? CREW[teach.who].name : 'a person'}</>)}</b> ▾{' '}
+                {teach ? tx(`这趟有${KIND_NAME[teach.kind]}，看${STAT_NAME[KIND_STAT[teach.kind]]}，${CREW[teach.who].name}最高。`, `There is ${KIND_NAME[teach.kind]} this trip. It needs ${STAT_NAME[KIND_STAT[teach.kind]]}, and ${CREW[teach.who].name} has the most.`) : tx(`${open.map((p) => `${KIND_NAME[p.id]}看${STAT_NAME[p.stat]}`).join('，')}。`, `${open.map((p) => `${KIND_NAME[p.id]} needs ${STAT_NAME[p.stat]}`).join(', ')}.`)}
               </>
             ) : (
               <>
-                <b>② 再点{teach ? postName(teach.post) : '一个岗位'}</b> ▴ {teach ? `遇到${KIND_NAME[teach.kind]}，${CREW[sel!].name}的${STAT_NAME[KIND_STAT[teach.kind]]}×${POST_TIMES}。` : `遇到这个岗位防的风险，${CREW[sel!].name}的能力×${POST_TIMES}。`}
+                <b>{tx(<>② 再点{teach ? postName(teach.post) : '一个岗位'}</>, <>② Tap {teach ? postName(teach.post) : 'a post'}</>)}</b> ▴ {teach ? tx(`遇到${KIND_NAME[teach.kind]}，${CREW[sel!].name}的${STAT_NAME[KIND_STAT[teach.kind]]}×${POST_TIMES}。`, `Against ${KIND_NAME[teach.kind]}, ${CREW[sel!].name}’s ${STAT_NAME[KIND_STAT[teach.kind]]} counts ×${POST_TIMES}.`) : tx(`遇到这个岗位防的风险，${CREW[sel!].name}的能力×${POST_TIMES}。`, `Against that post’s risk, ${CREW[sel!].name} counts ×${POST_TIMES}.`)}
               </>
             )}
             {hint && <span className="xs-bad"> {hint}</span>}
           </span>
           <span className="xs-tip__row">
-            <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour()}>
-              跳过
-            </button>
-            <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour(true)}>
-              不再显示任何教程
-            </button>
+            <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour()}>{tx('跳过', 'Skip')}</button>
+            <button type="button" className="xs-btn xs-btn--small" onClick={() => doneTour(true)}>{tx('不再显示任何教程', 'Never show tips again')}</button>
           </span>
         </div>
       ) : (
         <p className="xv-hint xs-small" role="status">
-          {hint || (sel ? `把${CREW[sel].name}放到哪个岗位？` : `全船能力相加。遇到岗位防的风险，在岗的人能力×${POST_TIMES}。`)}
+          {hint || (sel ? tx(`把${CREW[sel].name}放到哪个岗位？`, `Which post for ${CREW[sel].name}?`) : tx(`全船能力相加。遇到岗位防的风险，在岗的人能力×${POST_TIMES}。`, `The whole crew’s abilities add up. Against a post’s risk, the person there counts ×${POST_TIMES}.`))}
         </p>
       )}
       <div className={lit(1, 'xv-crew')}>
@@ -316,10 +328,10 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
               <div className="xv-berth">
                 <button type="button" className={`xv-hand${sel === c ? ' xv-hand--sel' : post ? ' xv-hand--on' : rest ? ' xv-hand--rest' : ''}${step === 1 && teach?.who === c ? ' xs-point' : ''}`} aria-pressed={sel === c} onClick={() => tapHand(c)}>
                   <span className="xv-hand__head">
-                    <Face id={c} size={26} badge={weak ? '伤' : undefined} />
+                    <Face id={c} size={26} badge={weak ? tx('伤', 'Hurt') : undefined} />
                     <span>
                       <b>{CREW[c].name}</b>
-                      <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : weak ? '养伤病' : rest ? '这趟歇' : '水手'}</span>
+                      <span className={post ? 'xs-ok' : 'xs-muted'}>{post ? POSTS.find((x) => x.id === post)!.name : weak ? tx('养伤病', 'Recovering') : rest ? tx('这趟歇', 'Resting') : tx('水手', 'Sailor')}</span>
                     </span>
                   </span>
                   <StatLine stats={game.stats[c]} weak={weak} use={useful} base={CREW[c].stats} />
@@ -328,10 +340,10 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                       {x.name} <b>+{expBonus(game, c, x.id)}</b>
                     </span>
                   ))}
-                  {second && <span className="xv-hand__streak">上趟在岗</span>}
+                  {second && <span className="xv-hand__streak">{tx('上趟在岗', 'On duty last trip')}</span>}
                 </button>
-                <button type="button" className="xv-berth__more" aria-expanded={person === c} aria-controls="xv-crew-about" aria-label={`${CREW[c].name}的详情`} onClick={() => setPerson(person === c ? null : c)}>
-                  {person === c ? '收起 ▴' : '详情 ▾'}
+                <button type="button" className="xv-berth__more" aria-expanded={person === c} aria-controls="xv-crew-about" aria-label={tx(`${CREW[c].name}的详情`, `About ${CREW[c].name}`)} onClick={() => setPerson(person === c ? null : c)}>
+                  {person === c ? tx('收起 ▴', 'Close ▴') : tx('详情 ▾', 'More ▾')}
                 </button>
               </div>
               {i === panelAfter && person && <CrewAbout game={game} id={person} />}
@@ -339,16 +351,14 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           );
         })}
       </div>
-      {game.trip > 1 && <p className="xs-small xs-muted">在同一个岗位干满 2 趟，以后在这个岗位合计 +1，满 5 趟 +2。绿色数字是涨过的能力。</p>}
-      {game.trip > REST_FROM && <p className="xs-small xs-muted">连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。</p>}
-      {game.weak.length > 0 && <p className="xs-small xs-muted">标「伤」的人还没养好，这趟不能上岗，只当水手，能力各 −1（红字已经减过）。</p>}
-      <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('v-posts')}>
-        怎么派岗？
-      </button>
+      {game.trip > 1 && <p className="xs-small xs-muted">{tx('在同一个岗位干满 2 趟，以后在这个岗位合计 +1，满 5 趟 +2。绿色数字是涨过的能力。', 'After 2 trips at the same post a person adds +1 to its total, after 5 trips +2. Green numbers are abilities that have grown.')}</p>}
+      {game.trip > REST_FROM && <p className="xs-small xs-muted">{tx('连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。', 'After two trips on duty in a row a person rests the next one as a sailor. Anyone marked “On duty last trip” who serves again now must rest next trip.')}</p>}
+      {game.weak.length > 0 && <p className="xs-small xs-muted">{tx('标「伤」的人还没养好，这趟不能上岗，只当水手，能力各 −1（红字已经减过）。', 'Anyone marked “Hurt” hasn’t recovered: no post this trip, sailor only, all abilities −1 (red numbers already include it).')}</p>}
+      <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('v-posts')}>{tx('怎么派岗？', 'How do posts work?')}</button>
       <div className="xs-sticky">
-        <button type="button" className="xs-btn xs-btn--primary" onClick={onSail}>
+        <button type="button" className="xs-btn xs-btn--primary" onClick={onSail}>{tx(<>
           出航（上岗 {n}/{max}）
-        </button>
+        </>, <>Set sail (on duty {n}/{max})</>)}</button>
       </div>
     </div>
   );

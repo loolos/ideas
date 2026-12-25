@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { RATINGS, START_MONEY, TRIPS, POST_TIMES } from './data';
@@ -55,41 +56,39 @@ function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game:
   return (
     <div className="xs-page xs-intro">
       <div className="xs-hero">
-        <div className="xs-hero__title">行商</div>
-        <div className="xs-hero__sub">第二关 · 圣马可商船</div>
+        <div className="xs-hero__title">{tx('行商', 'Caravan')}</div>
+        <div className="xs-hero__sub">{tx('第二关 · 圣马可商船', 'Level 2 · Ship of St Mark')}</div>
       </div>
       {tabs}
-      <p>
+      <p>{tx(<>
         你是威尼斯商人，有一条圆帆船和 {START_MONEY} 杜卡特。跑 {TRIPS} 趟，每趟自己选港口，再决定<b>谁站哪个岗位</b>。
-      </p>
+      </>, <>You are a Venetian merchant with a round ship and {START_MONEY} ducats. Make {TRIPS} trips, choosing each port and <b>who takes which post</b>.</>)}</p>
       <details className="xs-about">
-        <summary>背景与玩法</summary>
-        <p>
+        <summary>{tx('背景与玩法', 'Background and how to play')}</summary>
+        <p>{tx(<>
           十五世纪中叶的地中海。你是威尼斯平民商人<b>马林·丰塔纳</b>，有一条自己的圆帆船。
-        </p>
-        <p>
+        </>, <>The Mediterranean in the mid-15th century. You are <b>Marin Fontana</b>, a commoner merchant of Venice with a round ship of your own.</>)}</p>
+        <p>{tx(<>
           带着 {START_MONEY} 杜卡特跑 {TRIPS} 趟单程，每次自己选下一个港口。船上的人始终是那几个，要紧的是每趟<b>谁站哪个岗位</b>：全船的能力加在一起抗风险，站对岗位的人能力×{POST_TIMES}。
-        </p>
-        <p>事件牌上标「史实」的是真实历史。</p>
+        </>, <>Start with {START_MONEY} ducats and sail {TRIPS} one-way trips, choosing the next port each time. The crew stays the same; what counts is <b>who takes which post</b>. The whole crew’s abilities add up against each risk, and the right person at the right post counts ×{POST_TIMES}.</>)}</p>
+        <p>{tx('事件牌上标「史实」的是真实历史。', '“History” on an event card marks real history.')}</p>
       </details>
       {best && (
-        <p className="xs-muted">
+        <p className="xs-muted">{tx(<>
           最好成绩：{best.money} 杜卡特 · {best.rating}
-        </p>
+        </>, <>Best: {best.money} ducats · {best.rating}</>)}</p>
       )}
       <div className="xs-actions">
         {going && (
-          <button type="button" className="xs-btn xs-btn--primary" onClick={onContinue}>
+          <button type="button" className="xs-btn xs-btn--primary" onClick={onContinue}>{tx(<>
             继续这一局（第 {game.trip} 趟）
-          </button>
+          </>, <>Continue this game (trip {game.trip})</>)}</button>
         )}
         {going && !sure ? (
-          <button type="button" className="xs-btn" onClick={() => setSure(true)}>
-            重新开始
-          </button>
+          <button type="button" className="xs-btn" onClick={() => setSure(true)}>{tx('重新开始', 'Start over')}</button>
         ) : (
           <button type="button" className={going ? 'xs-btn' : 'xs-btn xs-btn--primary'} onClick={onNew}>
-            {going ? '确定重新开始，放弃这一局' : '出海'}
+            {going ? tx('确定重新开始，放弃这一局', 'Yes, start over and drop this game') : tx('出海', 'Set out')}
           </button>
         )}
       </div>

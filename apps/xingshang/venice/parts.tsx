@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { PortraitArt } from '../Portrait';
 import { CREW, GOODS, HARD, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Hard, type Kind, type Stat } from './data';
 import type { Game, Note } from './engine';
@@ -39,15 +40,15 @@ export function HardList({ kinds }: { kinds: Partial<Record<Kind, Hard>> }) {
 export function NewsBox({ news, hard = 1 }: { news: News; hard?: Hard }) {
   const pc = (m: number) => `${m > 1 ? '+' : '−'}${Math.abs(Math.round((m - 1) * 100))}%`;
   const fx: { text: string; good: boolean }[] = [];
-  if (news.sell) fx.push({ text: `${GOODS[news.sell[0]].emoji} ${GOODS[news.sell[0]].name}卖价 ${pc(news.sell[1])}`, good: news.sell[1] > 1 });
-  if (news.buy) fx.push({ text: `${GOODS[news.buy[0]].emoji} ${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, good: news.buy[1] < 1 });
-  if (news.all) fx.push({ text: news.all > 1 ? `所有卖价 ${pc(news.all)}` : `关税加重，所有卖价 ${pc(news.all)}`, good: news.all > 1 });
-  if (news.rare) fx.push({ text: `珍稀货：${GOODS[news.rare].emoji} ${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, good: true });
-  if (news.risk) fx.push({ text: `去的路上${KIND_NAME[news.risk]}${HARD[hard].name}，一定会碰到`, good: false });
+  if (news.sell) fx.push({ text: tx(`${GOODS[news.sell[0]].emoji} ${GOODS[news.sell[0]].name}卖价 ${pc(news.sell[1])}`, `${GOODS[news.sell[0]].emoji} ${GOODS[news.sell[0]].name} sells ${pc(news.sell[1])}`), good: news.sell[1] > 1 });
+  if (news.buy) fx.push({ text: tx(`${GOODS[news.buy[0]].emoji} ${GOODS[news.buy[0]].name}买价 ${pc(news.buy[1])}`, `${GOODS[news.buy[0]].emoji} ${GOODS[news.buy[0]].name} costs ${pc(news.buy[1])}`), good: news.buy[1] < 1 });
+  if (news.all) fx.push({ text: news.all > 1 ? tx(`所有卖价 ${pc(news.all)}`, `All sale prices ${pc(news.all)}`) : tx(`关税加重，所有卖价 ${pc(news.all)}`, `Higher duties: all sale prices ${pc(news.all)}`), good: news.all > 1 });
+  if (news.rare) fx.push({ text: tx(`珍稀货：${GOODS[news.rare].emoji} ${GOODS[news.rare].name}，买价 ${GOODS[news.rare].buy}`, `Rare: ${GOODS[news.rare].emoji} ${GOODS[news.rare].name}, costs ${GOODS[news.rare].buy}`), good: true });
+  if (news.risk) fx.push({ text: tx(`去的路上${KIND_NAME[news.risk]}${HARD[hard].name}，一定会碰到`, `On the way: ${KIND_NAME[news.risk]} ${HARD[hard].name}, certain to come`), good: false });
   return (
     <span className="xv-news">
       <span>
-        <b>近况</b> {news.text}
+        <b>{tx('近况', 'News')}</b> {news.text}
       </span>
       {fx.map((f) => (
         <span key={f.text} className={f.good ? 'xs-ok' : 'xs-bad'}>
@@ -65,7 +66,7 @@ export function StatLine({ stats, weak, use, base }: { stats: Record<Stat, numbe
       {STATS.map((s) => (
         <span key={s} className={`xv-stat${use ? (use.includes(s) ? ' xv-stat--on' : ' xv-stat--idle') : ''}${base && stats[s] > base[s] ? ' xv-stat--up' : ''}`}>
           {STAT_NAME[s]} <b>{Math.max(0, stats[s] - (weak ? 1 : 0))}</b>
-          {base && stats[s] > base[s] && <span className="xv-stat__up" aria-label={`涨了 ${stats[s] - base[s]}`}>↑{stats[s] - base[s] > 1 ? stats[s] - base[s] : ''}</span>}
+          {base && stats[s] > base[s] && <span className="xv-stat__up" aria-label={tx(`涨了 ${stats[s] - base[s]}`, `up ${stats[s] - base[s]}`)}>↑{stats[s] - base[s] > 1 ? stats[s] - base[s] : ''}</span>}
         </span>
       ))}
     </span>
@@ -87,13 +88,13 @@ export function Notes({ notes }: { notes: Note[] }) {
 }
 
 const LegTitle = ({ l }: { l: Game['log'][number] }) => (
-  <div className="xs-log__leg">
+  <div className="xs-log__leg">{tx(<>
     第 {l.trip} 趟 {PORTS[l.from].name} → {PORTS[l.to].name}
-  </div>
+  </>, <>Trip {l.trip} {PORTS[l.from].name} → {PORTS[l.to].name}</>)}</div>
 );
 
 export function VoyageLog({ log }: { log: Game['log'] }) {
-  if (!log.length) return <p className="xs-muted xs-small">还没有出过海。</p>;
+  if (!log.length) return <p className="xs-muted xs-small">{tx('还没有出过海。', 'Not been to sea yet.')}</p>;
   return (
     <ol className="xs-log">
       {[...log].reverse().map((l) => (
@@ -105,7 +106,7 @@ export function VoyageLog({ log }: { log: Game['log'] }) {
                 <span>{n.text}</span>
               </li>
             ))}
-            {!l.items.length && <li className="xs-log__item xs-log__item--note">还没遇到什么事。</li>}
+            {!l.items.length && <li className="xs-log__item xs-log__item--note">{tx('还没遇到什么事。', 'Nothing has happened yet.')}</li>}
           </ul>
         </li>
       ))}

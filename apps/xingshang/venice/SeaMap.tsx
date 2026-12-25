@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { memo, useEffect, useRef, useState } from 'react';
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
@@ -21,17 +22,17 @@ export function lane(from: PortId, to: PortId): [number, number][] {
 const pointsOf = (l: [number, number][]) => l.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
 
 const SEAS: [string, number, number][] = [
-  ['亚得里亚海', 16.1, 42.75],
-  ['爱奥尼亚海', 18.6, 37.6],
-  ['爱琴海', 25, 38.3],
-  ['地中海', 22.5, 33.9],
-  ['黑海', 32, 43.2],
+  [tx('亚得里亚海', 'Adriatic'), 16.1, 42.75],
+  [tx('爱奥尼亚海', 'Ionian Sea'), 18.6, 37.6],
+  [tx('爱琴海', 'Aegean'), 25, 38.3],
+  [tx('地中海', 'Mediterranean'), 22.5, 33.9],
+  [tx('黑海', 'Black Sea'), 32, 43.2],
 ];
 const LANDS: [string, number, number][] = [
-  ['意大利', 13.4, 42.6],
-  ['奥斯曼', 31.5, 39.3],
-  ['马穆鲁克', 30.6, 29.4],
-  ['哈夫斯', 9.4, 34.6],
+  [tx('意大利', 'Italy'), 13.4, 42.6],
+  [tx('奥斯曼', 'Ottomans'), 31.5, 39.3],
+  [tx('马穆鲁克', 'Mamluks'), 30.6, 29.4],
+  [tx('哈夫斯', 'Hafsids'), 9.4, 34.6],
 ];
 
 const Ground = memo(function Ground() {
@@ -131,7 +132,7 @@ export function SeaMap({ here, lanes, active, ship, still, trip = 1, closed = []
   const k = tf.k;
   return (
     <div className={still ? 'xs-mapbox xv-still' : 'xs-mapbox'} ref={box}>
-      <svg ref={svg} className="xs-mapsvg" width={size.w} height={size.h} role="img" aria-label={still ? '地中海航线图' : '地中海地图，可拖动和缩放'}>
+      <svg ref={svg} className="xs-mapsvg" width={size.w} height={size.h} role="img" aria-label={still ? tx('地中海航线图', 'Map of Mediterranean routes') : tx('地中海地图，可拖动和缩放', 'Mediterranean map, drag and zoom')}>
         <g transform={`translate(${tf.x},${tf.y}) scale(${k})`}>
           <Ground />
           {lanes.map(([a, b]) => (
@@ -170,20 +171,18 @@ export function SeaMap({ here, lanes, active, ship, still, trip = 1, closed = []
       </svg>
       {!still && (
         <div className="xs-zoom">
-          <button type="button" aria-label="放大" onClick={() => zoomBy(1.6)}>
+          <button type="button" aria-label={tx("放大", 'Zoom in')} onClick={() => zoomBy(1.6)}>
             +
           </button>
-          <button type="button" aria-label="缩小" onClick={() => zoomBy(1 / 1.6)}>
+          <button type="button" aria-label={tx("缩小", 'Zoom out')} onClick={() => zoomBy(1 / 1.6)}>
             −
           </button>
           {!follow && (
-            <button type="button" className="xs-zoom__follow" onClick={() => setFollow(true)}>
-              跟随
-            </button>
+            <button type="button" className="xs-zoom__follow" onClick={() => setFollow(true)}>{tx('跟随', 'Follow')}</button>
           )}
         </div>
       )}
-      <div className="xs-credit">地图数据 Natural Earth</div>
+      <div className="xs-credit">{tx('地图数据 Natural Earth', 'Map data: Natural Earth')}</div>
     </div>
   );
 }

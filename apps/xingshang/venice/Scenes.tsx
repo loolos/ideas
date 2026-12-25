@@ -1,3 +1,4 @@
+import { tx } from '../../../shared/i18n';
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { useGuides } from '../guides';
@@ -13,11 +14,11 @@ export function Recruit({ game, storage, onPick }: { game: Game; storage: AppSto
   return (
     <div className="xs-page">
       {guide.node}
-      <h2>两个人想上船</h2>
+      <h2>{tx('两个人想上船', 'Two want to come aboard')}</h2>
       <Notes notes={game.notes} />
-      <p>
+      <p>{tx(<>
         {PORTS[game.at].name}的码头上，有两个人都想跟你走，铺位只剩一个。选中的人会留到最后，另一个不会再来。
-      </p>
+      </>, <>On the quay in {PORTS[game.at].name} two people want to sail with you, but there is one bunk. The one you choose stays to the end; the other won’t come again.</>)}</p>
       <div className="xs-list">
         {RECRUITS.map((c) => (
           <button key={c} type="button" className="xs-recruit" onClick={() => onPick(c)}>
@@ -33,7 +34,7 @@ export function Recruit({ game, storage, onPick }: { game: Game; storage: AppSto
           </button>
         ))}
       </div>
-      <p className="xs-small xs-muted">从这一趟起，书记和船医的岗位也开了。</p>
+      <p className="xs-small xs-muted">{tx('从这一趟起，书记和船医的岗位也开了。', 'From this trip the Scribe and Surgeon posts are open too.')}</p>
     </div>
   );
 }
@@ -50,9 +51,9 @@ export function PersonalView({ game, storage, onDone }: { game: Game; storage: A
         <span className="xs-recruit__head">
           <Face id={e.who} size={44} />
           <span>
-            <span className="xs-muted xs-small">
+            <span className="xs-muted xs-small">{tx(<>
               {e.port ? PORTS[e.port].name : `在${PORTS[game.at].name}休整`} · {CREW[e.who].name}的事
-            </span>
+            </>, <>{e.port ? PORTS[e.port].name : `Resting in ${PORTS[game.at].name}`} · about {CREW[e.who].name}</>)}</span>
             <br />
             <b>{e.name}</b>
           </span>
@@ -66,19 +67,17 @@ export function PersonalView({ game, storage, onDone }: { game: Game; storage: A
           <>
             <button type="button" className="xs-btn" disabled={poor} onClick={() => onDone(0)}>
               {e.options[0]}
-              {poor && '（钱不够）'}
+              {poor && tx('（钱不够）', ' (not enough money)')}
             </button>
             <button type="button" className="xs-btn" onClick={() => onDone(1)}>
               {e.options[1]}
             </button>
           </>
         ) : (
-          <button type="button" className="xs-btn xs-btn--primary" onClick={() => onDone(0)}>
-            继续
-          </button>
+          <button type="button" className="xs-btn xs-btn--primary" onClick={() => onDone(0)}>{tx('继续', 'Continue')}</button>
         )}
       </div>
-      <p className="xs-small xs-muted">手头有 {game.money} 杜卡特。</p>
+      <p className="xs-small xs-muted">{tx(<>手头有 {game.money} 杜卡特。</>, <>You have {game.money} ducats.</>)}</p>
     </div>
   );
 }
@@ -91,26 +90,26 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">{game.trips.length} 趟走完 · 停在{PORTS[game.at].name}</div>
+        <div className="xs-hero__sub">{tx(<>{game.trips.length} 趟走完 · 停在{PORTS[game.at].name}</>, <>{game.trips.length} trips done · ended in {PORTS[game.at].name}</>)}</div>
         <div className="xs-hero__title xv-rating">{rating.name}</div>
       </div>
       <p>{rating.text}</p>
       <div className="xs-stats">
-        <span>
+        <span>{tx(<>
           最后身家 <b>{game.money}</b> 杜卡特
-        </span>
-        <span>
+        </>, <>Final worth <b>{game.money}</b> ducats</>)}</span>
+        <span>{tx(<>
           挡住 <b>{sum((t) => t.blocked)}</b> 次
-        </span>
-        <span>
+        </>, <>Blocked <b>{sum((t) => t.blocked)}</b></>)}</span>
+        <span>{tx(<>
           吃亏 <b>{sum((t) => t.hit)}</b> 次
-        </span>
-        <span>
+        </>, <>Hit <b>{sum((t) => t.hit)}</b></>)}</span>
+        <span>{tx(<>
           丢货 <b>{sum((t) => t.lost)}</b> 份
-        </span>
+        </>, <>Cargo lost <b>{sum((t) => t.lost)}</b></>)}</span>
       </div>
       <Notes notes={game.notes} />
-      <h3>每一趟</h3>
+      <h3>{tx('每一趟', 'Every trip')}</h3>
       <div className="xs-report">
         {game.trips.map((t, i) => (
           <div key={i} className={t.hit ? 'xs-report__trip' : 'xs-report__trip xs-report__trip--best'}>
@@ -120,16 +119,19 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
               </b>
               <span className="xs-small xs-muted">{eraOf(i + 1).title}</span>
             </div>
-            <div className="xs-small">
+            <div className="xs-small">{tx(<>
               <span className="xs-muted">
                 {(Object.entries(t.posts) as [Post, CrewId][]).map(([p, c]) => `${CREW[c].name}防${KIND_NAME[p]}`).join('、') || '没派岗位'} ·{' '}
               </span>
               挡住 {t.blocked} · 吃亏 {t.hit} · 丢货 {t.lost} 份
-            </div>
+            </>, <><span className="xs-muted">
+                {(Object.entries(t.posts) as [Post, CrewId][]).map(([p, c]) => `${CREW[c].name} vs ${KIND_NAME[p]}`).join(', ') || 'No one on duty'} ·{' '}
+              </span>
+              blocked {t.blocked} · hit {t.hit} · lost {t.lost}</>)}</div>
           </div>
         ))}
       </div>
-      <h3>船上的人</h3>
+      <h3>{tx('船上的人', 'The people aboard')}</h3>
       <div className="xs-list">
         {game.team.map((c) => {
           const p = top(c);
@@ -138,7 +140,7 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
               <Face id={c} size={36} />
               <span>
                 <b>{CREW[c].name}</b>{' '}
-                <span className="xs-muted xs-small">{p ? `当得最多的是${POSTS.find((x) => x.id === p[0])!.name}，${p[1]} 趟` : '一直当水手'}</span>
+                <span className="xs-muted xs-small">{p ? tx(`当得最多的是${POSTS.find((x) => x.id === p[0])!.name}，${p[1]} 趟`, `Mostly ${POSTS.find((x) => x.id === p[0])!.name}, ${p[1]} trips`) : tx('一直当水手', 'Always a sailor')}</span>
                 <StatLine stats={game.stats[c]} />
               </span>
             </div>
@@ -146,39 +148,33 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
         })}
       </div>
       <div className="xs-situ">
-        <b>后来</b>
-        <div>
-          将近二十年以后，葡萄牙人达·伽马绕过非洲到了印度，胡椒多了一条不经过亚历山大港的路。威尼斯的商船还在跑，只是地中海不再是唯一的路了。
-        </div>
+        <b>{tx('后来', 'Later')}</b>
+        <div>{tx('将近二十年以后，葡萄牙人达·伽马绕过非洲到了印度，胡椒多了一条不经过亚历山大港的路。威尼斯的商船还在跑，只是地中海不再是唯一的路了。', 'Almost twenty years later the Portuguese Vasco da Gama sailed around Africa to India, and pepper had a road that did not pass through Alexandria. Venetian ships still sailed, but the Mediterranean was no longer the only way.')}</div>
         {game.team.includes('joao') && (
           <div>
             {game.clue
-              ? '若昂没活到那一天。他画的那张豆子海岸图，在里斯本传过好几个人的手。'
-              : '若昂没活到那一天。他一直说，南边还有路。'}
+              ? tx('若昂没活到那一天。他画的那张豆子海岸图，在里斯本传过好几个人的手。', 'João did not live to see the day. His chart of the coast, once laid out in beans, passed through many hands in Lisbon.')
+              : tx('若昂没活到那一天。他一直说，南边还有路。', 'João did not live to see the day. He always said the way south went on.')}
           </div>
         )}
-        {game.team.includes('sofia') && <div>索菲亚那箱抄本留在了威尼斯。后来有人照着它们排版，印成了书。</div>}
-        <div className="xs-small xs-muted">史实：达·伽马的船队绕过好望角到达印度。</div>
+        {game.team.includes('sofia') && <div>{tx('索菲亚那箱抄本留在了威尼斯。后来有人照着它们排版，印成了书。', 'Sofia’s chest of manuscripts stayed in Venice. Later someone set them in type and printed them.')}</div>}
+        <div className="xs-small xs-muted">{tx('史实：达·伽马的船队绕过好望角到达印度。', 'History: da Gama’s fleet rounded the Cape of Good Hope and reached India.')}</div>
       </div>
       <button type="button" className="xs-btn" onClick={() => setLog((v) => !v)} aria-expanded={log}>
-        {log ? '收起航海日志' : '航海日志'}
+        {log ? tx('收起航海日志', 'Close the ship’s log') : tx('航海日志', 'Ship’s log')}
       </button>
       {log && <VoyageLog log={game.log} />}
       {best && (
-        <p className="xs-muted">
+        <p className="xs-muted">{tx(<>
           最好成绩：{best.money} 杜卡特（{best.rating}）。
-        </p>
+        </>, <>Best: {best.money} ducats ({best.rating}).</>)}</p>
       )}
-      <p className="xs-muted">
+      <p className="xs-muted">{tx(<>
         评级：{RATINGS.filter((r) => r.min).map((r) => `${r.min} 以上${r.name}`).join('，')}。最后停在威尼斯多得 {HOME_BONUS}。
-      </p>
+      </>, <>Ratings: {RATINGS.filter((r) => r.min).map((r) => `${r.min}+ ${r.name}`).join(', ')}. Ending in Venice gives {HOME_BONUS} more.</>)}</p>
       <div className="xs-actions">
-        <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>
-          再跑一局
-        </button>
-        <button type="button" className="xs-btn" onClick={onHome}>
-          回到选关
-        </button>
+        <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>{tx('再跑一局', 'Play again')}</button>
+        <button type="button" className="xs-btn" onClick={onHome}>{tx('回到选关', 'Back to levels')}</button>
       </div>
     </div>
   );

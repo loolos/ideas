@@ -1,3 +1,4 @@
+import { tx } from '../../shared/i18n';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -29,8 +30,8 @@ export function GoodTile({ emoji, name, open, onToggle, chips, price, children, 
       </div>
       {children}
       {open && <div className="xs-tile__more">{more}</div>}
-      <button type="button" className="xs-tile__toggle" aria-expanded={open} aria-label={`${name}的介绍`} onClick={onToggle}>
-        {open ? '收起 ▴' : '介绍 ▾'}
+      <button type="button" className="xs-tile__toggle" aria-expanded={open} aria-label={tx(`${name}的介绍`, `About ${name}`)} onClick={onToggle}>
+        {open ? tx('收起 ▴', 'Close ▴') : tx('介绍 ▾', 'About ▾')}
       </button>
     </div>
   );
