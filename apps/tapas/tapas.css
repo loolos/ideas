@@ -349,9 +349,12 @@ body {
   display: none;
 }
 
-/* A shopping list: one bubble per taste, and each bubble pops once it is eaten. */
+/*
+ * A shopping list: one bubble per taste, and each bubble pops once it is eaten. The width is spelled
+ * out, because Safari stretches the bar across the board when it has to work it out from the icons.
+ */
 .tp-wants--list {
-  width: auto;
+  width: calc(var(--n) * (32% - 5px) + 5px);
   aspect-ratio: auto;
   height: 32%;
   display: flex;
@@ -362,8 +365,9 @@ body {
 }
 
 .tp-wants--list > span {
+  flex: 1 1 0;
+  min-width: 0;
   height: 100%;
-  aspect-ratio: 1;
 }
 
 .tp-wants--list > span + span {
@@ -385,8 +389,13 @@ body {
   opacity: 0.35;
 }
 
-.tp-wants--list .tp-want--gone {
-  width: 0;
+.tp-wants--list > .tp-want--gone {
+  flex-grow: 0;
+  margin-left: 0;
+}
+
+.tp-wants--list > .tp-want--gone:first-child + span {
+  margin-left: 0;
 }
 
 .tp-wants--list:not(:has(> :not(.tp-want--gone))) {
@@ -448,6 +457,11 @@ body {
 .tp-hate {
   position: relative;
   display: block;
+}
+
+.tp-hate--off {
+  filter: grayscale(1);
+  opacity: 0.6;
 }
 
 .tp-hate > svg {

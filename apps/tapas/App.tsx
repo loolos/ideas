@@ -440,19 +440,21 @@ export function App() {
     const idle = active === null || over != null || eaten >= guest.need || hadIt;
     const face = taking ? feeling(taking) : idle ? null : hates ? 'hates' : loves ? 'loves' : 'likes';
     const reaction = !playing && !dragging && placed ? biteFrom(placed.cell) : undefined;
+    const bubbles = guest.wants.filter((t) => !playing || !ticked.includes(t)).length;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', storming && 'tp-guest--storms', gone && 'tp-guest--gone', bite && 'tp-guest--eats', guest.hates && 'tp-guest--picky'];
     return (
       <span key={guest.id} className={cls.filter(Boolean).join(' ')}>
         <GuestArt look={guest.look} mood={mood} />
         <span className="tp-tastes">
-          <span className={guest.list ? 'tp-wants tp-wants--list' : 'tp-wants'}>
+          <span className={guest.list ? 'tp-wants tp-wants--list' : 'tp-wants'} style={{ '--n': bubbles } as CSSProperties}>
             {guest.wants.map((t) => (
               <span key={t} className={!ticked.includes(t) ? undefined : playing ? 'tp-want--gone' : 'tp-want--soon'}>
                 <TasteIcon taste={t} />
               </span>
             ))}
           </span>
-          {guest.hates && <HateIcon taste={guest.hates} />}
+          {/* Full without it: the dish they cannot stand does no harm any more. */}
+          {guest.hates && <HateIcon taste={guest.hates} off={eaten >= guest.need && loss === 0} />}
         </span>
         <span className="tp-need">
           {Array.from({ length: guest.need }, (_, i) => (
