@@ -488,9 +488,9 @@ export function HourglassIcon({ rounds, last }: { rounds: number; last: boolean 
 
 /** One bite a guest needs: dark until eaten, blinking while it is only a preview. */
 /** A taste somebody cannot stand, crossed out. */
-export function HateIcon({ taste }: { taste: Taste }) {
+export function HateIcon({ taste, off }: { taste: Taste; off?: boolean }) {
   return (
-    <span className="tp-hate">
+    <span className={off ? 'tp-hate tp-hate--off' : 'tp-hate'}>
       <TasteIcon taste={taste} />
       <svg viewBox="-20 -20 40 40" aria-hidden="true">
         <circle r="16.5" fill="none" stroke="#e0261a" strokeWidth="5" />
