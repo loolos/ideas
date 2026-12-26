@@ -29,20 +29,26 @@ interface Props {
   roll: boolean;
   /** Just won: it shines for a moment. */
   fresh?: boolean;
+  /** Upgraded: it has a gold edge. */
+  bond?: boolean;
+  /** What its upgrade adds right now. */
+  plus?: number;
+  /** While a die is chosen for an upgrade: whether this one can be. */
+  pick?: boolean;
   /** Place in the row: the dice stop rolling one after the other. */
   order: number;
   onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
   onClick: () => void;
 }
 
-export function DieButton({ id, face, selected, dragging, roll, fresh, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, fresh, bond, plus, pick, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : ''}${plus ? ' rq-die--plus' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
-      aria-label={tx(`骰子 ${face}`, `Die ${face}`)}
+      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
       onPointerDown={onPointerDown}
       onClick={(e) => {
@@ -51,15 +57,16 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, order, on
       }}
     >
       <Face face={face} />
+      {plus !== undefined && <em>+{plus}</em>}
     </button>
   );
 }
 
 /** The die in the air. It starts at x, y; the drag then moves the element itself, which is smoother than rendering. */
-export function GhostDie({ ref, face, x, y }: { ref: Ref<HTMLDivElement>; face: number; x: number; y: number }) {
+export function GhostDie({ ref, face, bond, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; x: number; y: number }) {
   return (
     <div ref={ref} className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
-      <span className="rq-die">
+      <span className={bond ? 'rq-die rq-die--bond' : 'rq-die'}>
         <Face face={face} />
       </span>
     </div>
