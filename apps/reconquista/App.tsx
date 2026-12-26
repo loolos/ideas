@@ -356,17 +356,19 @@ export function App() {
 
   if (cover) {
     const fresh = lesson && game.month === 1;
+    const enter = (stage?: StageId) => {
+      if (sound) unlockSound();
+      hear('roll');
+      if (stage) start(stage);
+      setRolling('all');
+      setCover(false);
+    };
     return (
       <Cover
         action={game.result ? tx('再来一局', 'Play again') : fresh ? tx('开始', 'Start') : tx('继续', 'Continue')}
         progress={lesson || game.result ? undefined : tx(`第 ${game.month} 月，拿下 ${citiesTaken(game)}/${total} 城`, `Month ${game.month}, ${citiesTaken(game)} of ${total} cities taken`)}
-        onGo={() => {
-          if (sound) unlockSound();
-          hear('roll');
-          if (game.result) start('conquest');
-          setRolling('all');
-          setCover(false);
-        }}
+        onGo={() => enter(game.result ? 'conquest' : undefined)}
+        onRestart={fresh || game.result ? undefined : () => enter(game.stage)}
       />
     );
   }

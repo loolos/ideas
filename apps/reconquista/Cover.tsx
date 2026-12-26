@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { tx } from '../../shared/i18n';
 
 interface Props {
@@ -6,10 +7,13 @@ interface Props {
   /** How far a saved game is. */
   progress?: string;
   onGo: () => void;
+  /** Throws the saved game away; there is none to throw away without it. */
+  onRestart?: () => void;
 }
 
 /** The first screen: a picture of the crossing, the time and place in two sentences, one button. */
-export function Cover({ action, progress, onGo }: Props) {
+export function Cover({ action, progress, onGo, onRestart }: Props) {
+  const [sure, setSure] = useState(false);
   return (
     <div className="rq-cover">
       <Crossing />
@@ -30,6 +34,11 @@ export function Cover({ action, progress, onGo }: Props) {
           {action}
         </button>
         {progress && <small>{progress}</small>}
+        {onRestart && (
+          <button type="button" className="rq-cover__again" onClick={() => (sure ? onRestart() : setSure(true))} onBlur={() => setSure(false)}>
+            {sure ? tx('进度会清空，再点一次重开', 'This clears your game. Tap again') : tx('重新开始', 'Start over')}
+          </button>
+        )}
       </div>
     </div>
   );
