@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../shared/i18n';
 import { isActive, frontIds, inSiege, target, type Game, type Outcome, type Report } from './engine';
-import { FRONTS, STAGE_FRONTS, type FrontId, type FrontLine, type LonLat, type StageId } from './campaign';
+import { ASTURIAS, FRONTS, STAGE_FRONTS, type FrontId, type FrontLine, type LonLat, type StageId } from './campaign';
 import geo from './geo/geo.json';
 
 type XY = [number, number];
@@ -50,6 +50,11 @@ function along(road: Road, at: number): XY {
 
 const roads = Object.fromEntries(Object.entries(FRONTS).map(([id, line]) => [id, roadOf(line)])) as Record<FrontId, Road>;
 
+/** Whether a hexagon lies in the mountains that are never conquered. */
+const [westEnd, southEnd] = project([ASTURIAS.west, ASTURIAS.south]);
+const [eastEnd] = project([ASTURIAS.east, ASTURIAS.south]);
+const isFree = ([x, y]: XY) => x > westEnd && x < eastEnd && y < southEnd;
+
 /** Which front every hexagon belongs to and when it changes hands. */
 const layout = (fronts: FrontId[]) =>
   (geo.cells as XY[]).map((c) => {
@@ -58,7 +63,7 @@ const layout = (fronts: FrontId[]) =>
       const n = nearest(roads[front], c);
       if (n.dist < best.dist - 1e-6) best = { front, ...n };
     }
-    return { x: c[0], y: c[1], front: best.front, at: best.at };
+    return { x: c[0], y: c[1], front: best.front, at: best.at, free: isFree(c) };
   });
 
 /** What the map shows in each stage: the part of it, in map units, and the hexagons. */
@@ -97,7 +102,7 @@ const Hexes = memo(function Hexes({ stage, reached }: { stage: StageId; reached:
   const least = stage === 'conquest' ? 0.12 : 0;
   const by = Object.fromEntries(reached.split(',').map((n, i) => [STAGE_FRONTS[stage][i], Math.max(least, Number(n))]));
   return VIEWS[stage].cells.map((c, i) => (
-    <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.at <= by[c.front] + 0.001 ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
+    <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.free ? 'rq-hex rq-hex--free' : c.at <= by[c.front] + 0.001 ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
   ));
 });
 
@@ -177,6 +182,13 @@ export function MapView({ game, results }: Props) {
           <Hexes stage={stage} reached={reached} />
         </g>
         {size.w > 0 && ids.map((id) => <Steps key={id} game={game} id={id} px={px} />)}
+        {size.w > 0 && stage === 'conquest' && (
+          <g className="rq-city" transform={`translate(${px(project(ASTURIAS.at)).join()})`}>
+            <text y={4} textAnchor="middle">
+              {ASTURIAS.name}
+            </text>
+          </g>
+        )}
         {size.w > 0 && stage === 'conquest' && <Home at={px(roads.centre.pts[0])} bottom={size.h} />}
         {size.w > 0 &&
           ids.map((id) => {

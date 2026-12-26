@@ -116,6 +116,20 @@ export const CITIES: Record<StageId, City[]> = {
   conquest: STAGE_FRONTS.conquest.flatMap((id) => FRONTS[id].cities),
 };
 
+/** The mountains of the north, inside `west`..`east` and north of `south`. Nobody takes them for good, so they never change colour on the map. */
+export const ASTURIAS = {
+  name: tx('阿斯图里亚斯', 'Asturias'),
+  year: tx('约 714—722', 'c. 714–722'),
+  west: -7.1,
+  east: -3.3,
+  south: 42.95,
+  at: [-5.2, 43.22] as LonLat,
+  story: tx(
+    '穆萨的军队约在 714 年到过这里，在希洪留下少量守军，但没能站稳。佩拉约起兵反抗，在科瓦东加获胜，一般认为是 718 年或 722 年，阿斯图里亚斯王国由此开始。所以地图上这片山区始终不会变绿。',
+    'Musa’s army passed through around 714 and left a small garrison in Gijón, but it did not last. Pelayo rose against it and won at Covadonga, usually dated 718 or 722, and the kingdom of Asturias began. That is why these mountains never turn green on the map.',
+  ),
+};
+
 export const BACKGROUND = tx(
   '711 年，塔里克率几千人渡过海峡，登陆的巨岩从此叫"塔里克山"，也就是直布罗陀。当时西哥特王国正为王位内斗。几年之内，半岛大部分归入倭马亚哈里发国，称为安达卢斯。只有北方山区没有真正归服，后来的基督教王国就从那里长出来。游戏里的一个月只是回合，真实的征服用了好几年。',
   'In 711 Tariq crossed the Strait with a few thousand men. The rock where he landed is still called “Tariq’s Mountain”: Gibraltar. The Visigothic kingdom was torn by a fight for its throne. Within a few years most of the peninsula belonged to the Umayyad Caliphate, as al-Andalus. Only the mountains of the north never really submitted, and the later Christian kingdoms grew from there. A month here is only a turn: the real conquest took years.',

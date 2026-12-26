@@ -4,6 +4,7 @@
   --rq-foe: #c8683f;
   --rq-foe-ink: #a34a24;
   --rq-taken: #72b566;
+  --rq-free: #8d86a8;
   --rq-mine: #3f6fa8;
   --rq-mine-ink: #2b558a;
   --rq-gold: #d9a521;
@@ -18,6 +19,7 @@
     --rq-foe: #a4522f;
     --rq-foe-ink: #ee9a75;
     --rq-taken: #5b9f5a;
+    --rq-free: #6d678a;
     --rq-mine: #4478b5;
     --rq-mine-ink: #93bdf0;
     --rq-good: #6cc78f;
@@ -230,6 +232,10 @@
   fill: var(--rq-foe);
   opacity: 0.8;
   transition: fill 0.7s;
+}
+
+.rq-hex--free {
+  fill: var(--rq-free);
 }
 
 .rq-hex--mine {
