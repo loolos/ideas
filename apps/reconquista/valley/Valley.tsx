@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
 import { HillMark, DieButton, Face, FoeDie, GhostDie } from '../DieView';
-import { Castle, Coin, Gear, Sheet, Stars, Switch } from '../parts';
+import { Castle, Coin, Gear, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
 import { useDice } from '../useDice';
@@ -602,6 +602,7 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
         <div className={`rq-gauge${siege ? '' : ' rq-gauge--foe'}`} role="img" aria-label={tx(`${gauge.points}，满 ${gauge.need} 破城`, `${gauge.points} of ${gauge.need} until it falls`)}>
           {more > 0 && <u style={{ width: `${Math.min(100, ((gauge.points + more) / gauge.need) * 100)}%` }} />}
           <i style={{ width: `${Math.min(100, (gauge.points / gauge.need) * 100)}%` }} />
+          <SiegeMark held={!siege} />
           <span>
             {gauge.label} {Math.min(gauge.points, gauge.need)}/{gauge.need}
           </span>

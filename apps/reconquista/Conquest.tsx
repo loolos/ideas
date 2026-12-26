@@ -41,7 +41,7 @@ import {
 } from './engine';
 import { HINTS } from './hints';
 import { Demo } from './Demo';
-import { Castle, Coin, Gear, Sheet, Stars, Switch } from './parts';
+import { Castle, Coin, Gear, Sheet, SiegeMark, Stars, Switch } from './parts';
 import { useDice } from './useDice';
 import { MapView } from './MapView';
 import { shown, summary, tell, type Play } from './settle';
@@ -546,6 +546,7 @@ function Front({ game, id, phase, after, over, armed, onPut, children }: FrontPr
         <div className="rq-gauge" role="img" aria-label={tx(`攻城点 ${points}，共需 ${city.need}`, `Siege points ${points} of ${city.need}`)}>
           {o.type === 'siege' && !after && <u style={{ width: share(f.siege + o.points) }} />}
           <i style={{ width: share(points) }} />
+          <SiegeMark />
           <span>
             {points}/{city.need}
           </span>
@@ -554,6 +555,7 @@ function Front({ game, id, phase, after, over, armed, onPut, children }: FrontPr
         <div className="rq-gauge rq-gauge--foe" role="img" aria-label={tx(`${held.name}被围 ${threat}，满 ${held.need} 失守`, `${held.name} besieged: ${threat} of ${held.need}`)}>
           {o.type === 'besieged' && !after && <u style={{ width: `${Math.min(100, ((threat + o.points) / held.need) * 100)}%` }} />}
           <i style={{ width: `${(Math.min(threat, held.need) / held.need) * 100}%` }} />
+          <SiegeMark held />
           <span>
             {tx('守城', 'Hold')} {threat}/{held.need}
           </span>
