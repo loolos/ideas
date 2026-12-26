@@ -48,6 +48,23 @@ export function Castle() {
   );
 }
 
+/** On a siege bar: a catapult when the player besieges, a shield when the player is besieged. */
+export function SiegeMark({ held }: { held?: boolean }) {
+  return held ? (
+    <svg className="rq-gauge__mark" viewBox="0 0 20 16" aria-hidden="true">
+      <path d="M10,1L16,3V8C16,12 13,14 10,15.5C7,14 4,12 4,8V3Z" />
+    </svg>
+  ) : (
+    <svg className="rq-gauge__mark" viewBox="0 0 20 16" aria-hidden="true">
+      <circle cx="3.4" cy="3" r="2.6" />
+      <path d="M5,3.6L16,8.4M1.5,12H18.5M7,12L11,6L14.5,12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <circle cx="5" cy="13.6" r="2" />
+      <circle cx="15" cy="13.6" r="2" />
+      <path d="M14.5,7H18.5V11H14.5Z" />
+    </svg>
+  );
+}
+
 export function Sheet({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
   useEffect(() => {
     if (!onClose) return;
