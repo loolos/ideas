@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import { Castle, Sheet } from '../parts';
-import { AMAYA, GARRISON, HILL, MONTHS, WIDTH } from './engine';
+import { AMAYA, DIE_PRICE, GARRISON, HILL, MONTHS, WIDTH } from './engine';
 
 export function Flag() {
   return (
@@ -32,7 +32,7 @@ export function Goal({ onClose }: { onClose: () => void }) {
       <ul>
         <li>{tx(`先别硬攻：希洪城上能放 ${GARRISON} 颗红骰，你只能放 ${WIDTH.plain} 颗。`, `Do not rush: ${GARRISON} red dice fit on Gijón’s wall, but only ${WIDTH.plain} of yours.`)}</li>
         <li>{tx('西路先后退，引敌人进山伏击，打掉红骰再反攻。', 'Lure them into the mountains and ambush them, then strike back.')}</li>
-        <li>{tx(`早点升级山地骰，伏击时 +${HILL}。`, `Get a mountain die early: +${HILL} for ambushes.`)}</li>
+        <li>{tx(`先攒 ${DIE_PRICE.first} 金买第三颗骰子，再升级山地骰，伏击 +${HILL}。`, `Buy a third die for ${DIE_PRICE.first} coins, then a mountain die: +${HILL} for ambushes.`)}</li>
         <li>{tx(`打下右下的阿马亚，得 ${AMAYA.gold} 金，敌人不再增援。`, `Taking Amaya gives ${AMAYA.gold} coins and stops new red dice.`)}</li>
       </ul>
       <button type="button" className="rq-btn rq-btn--main" onClick={onClose}>
