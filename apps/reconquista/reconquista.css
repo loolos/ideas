@@ -1277,6 +1277,33 @@
   gap: 10px;
 }
 
+.rq-foes__relief {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.rq-foes__relief svg {
+  stroke: #fff;
+  stroke-width: 1.6;
+  fill: none;
+}
+
+.rq-foes__relief svg:first-child {
+  height: 18px;
+}
+
+.rq-foes__relief path + path {
+  fill: #ffd75e;
+  stroke: none;
+}
+
+.rq-foes__relief .rq-foe {
+  margin-left: 2px;
+  stroke-width: 3;
+}
+
 .rq-foes__bench {
   display: flex;
   align-items: center;

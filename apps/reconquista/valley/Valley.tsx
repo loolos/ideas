@@ -478,7 +478,18 @@ function Foes({ game, shining }: { game: Game; shining: boolean }) {
           {tx('上不来', 'No room')}
         </span>
       )}
-      {game.relief !== null && <span>{tx(`${game.relief} 月后 +1`, `+1 in ${game.relief} mo`)}</span>}
+      {game.relief !== null && (
+        <span className="rq-foes__relief" role="img" aria-label={tx(`${game.relief} 个月后敌人多一颗骰子`, `One more enemy die in ${game.relief} months`)}>
+          <svg viewBox="0 0 16 20" aria-hidden="true">
+            <path d="M1,1H15M1,19H15M3,1C3,7 7,8 7,10C7,12 3,13 3,19M13,1C13,7 9,8 9,10C9,12 13,13 13,19" />
+            <path d="M4.6,18L8,13.4L11.4,18ZM5,5H11L8,8.6Z" />
+          </svg>
+          {game.relief}
+          <svg className="rq-foe" viewBox="0 0 22 22" aria-hidden="true">
+            <path d="M11,5V17M5,11H17" />
+          </svg>
+        </span>
+      )}
     </div>
   );
 }
