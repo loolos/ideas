@@ -68,12 +68,15 @@ import { scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 import { ValleyMap } from './ValleyMap';
 
-export const VALLEY_SAVE = 'valley-v3';
+/** Each difficulty keeps its own game. */
+export const valleySave = (hard: boolean) => (hard ? 'valley-hard-v1' : 'valley-v3');
+/** Set by the first victory, which opens the hard game. */
+export const VALLEY_WON = 'valley-won';
 export const VALLEY_HINTS = 'valley-hints-v1';
 
 /** The second level: hold the mountains with few dice, then break out and take Gijón. */
-export function Valley({ onHome }: { onHome: () => void }) {
-  const [saved, setGame] = usePersistentState<Game>(storage, VALLEY_SAVE, newGame());
+export function Valley({ hard, onHome, onHard }: { hard: boolean; onHome: () => void; onHard: () => void }) {
+  const [saved, setGame] = usePersistentState<Game>(storage, valleySave(hard), newGame(hard));
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   const [seen, setSeen] = usePersistentState<string[]>(storage, VALLEY_HINTS, []);
   /** The month being settled on screen. The saved game is already in the next month. */
@@ -121,6 +124,8 @@ export function Valley({ onHome }: { onHome: () => void }) {
     setRolling('all');
   };
 
+  /** The normal game is won: offer the hard one. */
+  const harder = game.result === 'won' && !hard;
   const late = game.result === 'lost' && game.cave < CAVE.need;
   const step = play?.steps[play.at];
   const told = (id: RoadId) => play?.steps.slice(0, play.at + 1).some((s) => s.kind === 'result' && s.road === id) ?? false;
@@ -192,6 +197,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
     setSel(null);
     setPicking(null);
     setGame(next.game);
+    if (next.game.result === 'won') storage.set(VALLEY_WON, true);
     if (settings.motion) setPlay(story);
     else {
       hear(summary(story));
@@ -207,7 +213,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
   };
 
   const start = () => {
-    setGame(newGame());
+    setGame(newGame(hard));
     setRolling('all');
     setResults(null);
     setPlay(null);
@@ -321,7 +327,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
 
       {!play && game.result && (
         <Sheet>
-          <h2>{game.result === 'won' ? tx('拿下希洪', 'Gijón is yours') : late ? tx('时间到了', 'Out of time') : tx('科瓦东加失守', 'Covadonga has fallen')}</h2>
+          <h2>{game.result === 'won' ? (hard ? tx('困难：拿下希洪！', 'Hard: Gijón is yours!') : tx('拿下希洪', 'Gijón is yours')) : late ? tx('时间到了', 'Out of time') : tx('科瓦东加失守', 'Covadonga has fallen')}</h2>
           {game.result === 'won' && (
             <p>
               <Stars month={game.month} limits={STARS} /> {tx(`${game.month} 个月`, `${game.month} months`)}
@@ -350,9 +356,14 @@ export function Valley({ onHome }: { onHome: () => void }) {
           <button type="button" className="rq-btn" onClick={onHome}>
             {tx('选关', 'Choose a level')}
           </button>
-          <button type="button" className="rq-btn rq-btn--main" onClick={start}>
+          <button type="button" className={`rq-btn${harder ? '' : ' rq-btn--main'}`} onClick={start}>
             {tx('再来一局', 'Play again')}
           </button>
+          {harder && (
+            <button type="button" className="rq-btn rq-btn--main" onClick={onHard}>
+              {tx(`挑战困难：开局 ${DICE.hard} 颗骰子`, `Try hard: start with ${DICE.hard} dice`)}
+            </button>
+          )}
         </Sheet>
       )}
 
@@ -412,7 +423,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
         </Sheet>
       )}
 
-      {goal && <Goal onClose={() => setGoal(false)} />}
+      {goal && <Goal hard={hard} onClose={() => setGoal(false)} />}
 
       {help && (
         <Sheet onClose={() => setHelp(false)}>

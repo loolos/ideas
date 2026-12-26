@@ -167,6 +167,11 @@
   touch-action: manipulation;
 }
 
+.rq-cover__levels button:disabled {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
 .rq-cover__levels [aria-pressed='true'] {
   border-color: #ffe08a;
   background: rgb(255 224 138 / 0.22);

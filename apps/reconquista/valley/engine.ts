@@ -22,13 +22,14 @@ export interface Die {
   hill?: boolean;
 }
 
-/** The player's dice at the start and at most. */
-export const DICE = { first: 2, most: 6 };
+/** The player's dice at the start, on normal and on hard, and at most. */
+export const DICE = { normal: 3, hard: 2, most: 6 };
 /** The enemy's dice at the start and at most. */
 export const FOES = { first: 5, most: 7 };
 /** Months between two new enemy dice. */
 export const RELIEF = 7;
-export const DIE_PRICE = { first: 4, step: 4 };
+/** The first die bought is cheaper on hard, where the player has one less. Each one after it costs a step more. */
+export const DIE_PRICE = { normal: 6, hard: 4, step: 4 };
 /** For either upgrade. */
 export const UPGRADE_PRICE = 6;
 /** What an upgraded die adds when it matches the other die on its road. */
@@ -71,6 +72,8 @@ export const MONTHS = 36;
 export const STARS = [20, 28] as const;
 
 export interface Game {
+  /** On hard the player starts with one die less. */
+  hard?: boolean;
   month: number;
   gold: number;
   nextId: number;
@@ -219,12 +222,14 @@ function rollMonth(g: Game, rng: Rng) {
   });
 }
 
-export function newGame(rng: Rng = Math.random): Game {
+export function newGame(hard = false, rng: Rng = Math.random): Game {
+  const first = hard ? DICE.hard : DICE.normal;
   const g: Game = {
+    hard,
     month: 1,
     gold: 0,
-    nextId: DICE.first,
-    dice: Array.from({ length: DICE.first }, (_, id) => ({ id, face: 1, slot: null })),
+    nextId: first,
+    dice: Array.from({ length: first }, (_, id) => ({ id, face: 1, slot: null })),
     enemy: { west: [], south: [] },
     bench: [],
     foes: FOES.first,
@@ -259,7 +264,10 @@ export function place(g: Game, dieId: number, slot: SlotId | null, onto?: number
   return { ...g, dice: g.dice.map((d) => (d === die ? { ...d, slot } : d === out ? { ...d, slot: die.slot } : d)) };
 }
 
-export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * Math.max(0, g.dice.length - DICE.first);
+export const price = (g: Game) => {
+  const level = g.hard ? 'hard' : 'normal';
+  return DIE_PRICE[level] + DIE_PRICE.step * Math.max(0, g.dice.length - DICE[level]);
+};
 export const isFull = (g: Game) => g.dice.length >= DICE.most;
 export const canBuy = (g: Game) => !isFull(g) && g.gold >= price(g);
 export const isUpgraded = (d: Die) => !!(d.bond || d.hill);
