@@ -120,11 +120,11 @@ function Home({ at: [x, y], bottom }: { at: XY; bottom: number }) {
 
 interface Props {
   game: Game;
-  /** The month that was just settled; its results float over the fronts. */
-  report?: Report | null;
+  /** Results that float over the fronts, and the month they belong to. */
+  results?: { month: number; fronts: Report['fronts'] } | null;
 }
 
-export function MapView({ game, report }: Props) {
+export function MapView({ game, results }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -203,14 +203,14 @@ export function MapView({ game, report }: Props) {
             );
           })}
         {size.w > 0 &&
-          report &&
+          results &&
           ids.map((id) => {
-            const o = report.fronts[id];
+            const o = results.fronts[id];
             const f = o && floatText(o);
             if (!f) return null;
             const [x, y] = px(along(roads[id], Math.max(reach(game, id), 0.2)));
             return (
-              <g key={`${id}-${game.month}`} transform={`translate(${Math.min(Math.max(x + FLOAT[id][0], 44), size.w - 44)},${Math.max(y + FLOAT[id][1], 26)})`}>
+              <g key={`${id}-${results.month}`} transform={`translate(${Math.min(Math.max(x + FLOAT[id][0], 44), size.w - 44)},${Math.max(y + FLOAT[id][1], 26)})`}>
                 <text className={`rq-float${f.good ? '' : ' rq-float--bad'}`}>{f.text}</text>
               </g>
             );

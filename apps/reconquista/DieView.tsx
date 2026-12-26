@@ -27,18 +27,20 @@ interface Props {
   dragging?: boolean;
   /** Comes in rolling. */
   roll: boolean;
+  /** Just won: it shines for a moment. */
+  fresh?: boolean;
   /** Place in the row: the dice stop rolling one after the other. */
   order: number;
   onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
   onClick: () => void;
 }
 
-export function DieButton({ id, face, selected, dragging, roll, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, fresh, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
       aria-label={tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
