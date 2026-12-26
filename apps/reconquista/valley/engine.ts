@@ -52,8 +52,7 @@ const START = { west: 11, south: 6 };
 /** Steps of the south road from the town, at 0, to Amaya. */
 export const SOUTH = 12;
 /**
- * Winning by this much is an ambush: the loser has a die less for good. In the gorge it takes whichever side loses;
- * on the wider slope only the enemy, or letting him in would cost the player dice.
+ * Winning by this much is an ambush: the loser, whichever side it is, has a die less for good.
  */
 export const AMBUSH: Record<Ground, number> = { gorge: 3, slope: 5, plain: Infinity };
 
@@ -101,7 +100,7 @@ export interface Game {
 
 export type Outcome =
   | { type: 'advance'; steps: number; kill: boolean; arrives: boolean }
-  /** `loses`: the die the player loses for good, beaten badly in the gorge. */
+  /** `loses`: the die the player loses for good, beaten badly in the gorge or on the slope. */
   | { type: 'retreat'; steps: number; loses?: number }
   | { type: 'hold' }
   /** The player besieges Gijón or Amaya. */
@@ -154,9 +153,9 @@ export const supplies = (g: Game) => SUPPLY * ROADS.filter((id) => besieging(g, 
 /** Whether there is gold for a siege. When it is only enough for one, Gijón comes first. */
 const paid = (g: Game, id: RoadId) => g.gold + dicePoints(g, 'economy') >= (id === 'west' ? SUPPLY : supplies(g));
 
-/** The die that is lost when the enemy wins the gorge by enough: the one that fought there, or the lowest if nobody did. The last die stays. */
+/** The die that is lost when the enemy wins the gorge or the slope by enough: the lowest that fought there, or the lowest if nobody did. The last die stays. */
 function loss(g: Game, id: RoadId, diff: number): number | undefined {
-  if (id !== 'west' || groundAt(g.west) !== 'gorge' || diff > -AMBUSH.gorge || g.dice.length < 2) return undefined;
+  if (id !== 'west' || diff > -AMBUSH[groundAt(g.west)] || g.dice.length < 2) return undefined;
   const there = inSlot(g, 'west');
   return (there.length ? there : g.dice).reduce((a, b) => (b.face < a.face ? b : a)).id;
 }
