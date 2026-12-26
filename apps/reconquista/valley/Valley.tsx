@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { DieButton, FoeDie, GhostDie } from '../DieView';
+import { DieButton, Face, FoeDie, GhostDie } from '../DieView';
 import { Castle, Coin, Gear, Sheet, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
 import { useDice } from '../useDice';
 import {
+  AMAYA,
   AMBUSH,
   BOND,
   BOND_PRICE,
@@ -17,9 +18,11 @@ import {
   GIJON,
   RELIEF,
   ROAD,
+  SOUTH,
   STARS,
   SUPPLY,
   TOWN,
+  atTown,
   besieging,
   bond,
   buy,
@@ -53,7 +56,7 @@ import { scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 import { ValleyMap } from './ValleyMap';
 
-export const VALLEY_SAVE = 'valley-v1';
+export const VALLEY_SAVE = 'valley-v2';
 export const VALLEY_HINTS = 'valley-hints-v1';
 
 /** The second level: hold the mountains with few dice, then break out and take Gijón. */
@@ -68,6 +71,8 @@ export function Valley({ onHome }: { onHome: () => void }) {
   const now = play ? scene(play) : saved;
   const [results, setResults] = useState<{ month: number; roads: Report['roads'] } | null>(null);
   const [help, setHelp] = useState(false);
+  /** The menu of what gold can buy. */
+  const [shop, setShop] = useState(false);
   /** The next die that is tapped gets the upgrade. */
   const [picking, setPicking] = useState(false);
 
@@ -114,10 +119,11 @@ export function Valley({ onHome }: { onHome: () => void }) {
     setPicking(false);
   };
   const startPicking = () => {
+    setShop(false);
     const die = game.dice.find((d) => d.id === sel);
     setSel(null);
     if (die && !die.bond) upgrade(die);
-    else setPicking(!picking);
+    else setPicking(true);
   };
 
   const dice = (slot: SlotId | null) =>
@@ -168,7 +174,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
   const buyDie = () => {
     hear('buy');
     setRolling(game.nextId);
-    setPicking(false);
+    setShop(false);
     setGame(buy(game));
   };
 
@@ -233,7 +239,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
         {card('south')}
       </div>
 
-      <div className="rq-econ rq-econ--three">
+      <div className="rq-econ">
         <div
           data-slot="economy"
           className={`rq-purse${drag?.over === 'economy' ? ' rq-over' : ''}${sel !== null ? ' rq-armed' : ''}`}
@@ -248,13 +254,14 @@ export function Valley({ onHome }: { onHome: () => void }) {
             {cost > 0 && <b className="rq-purse__cost" role="img" aria-label={tx(`攻城补给 −${cost}`, `Siege supplies −${cost}`)}>−{cost}</b>}
           </span>
         </div>
-        <button type="button" className="rq-btn" disabled={!canBuy(game)} onClick={buyDie}>
-          {tx('买骰子', 'Buy die')}
-          <Price full={isFull(game)} n={price(game)} />
-        </button>
-        <button type="button" className={`rq-btn${picking ? ' rq-btn--ready' : ''}`} disabled={!canBond(game)} aria-pressed={picking} onClick={startPicking}>
-          {tx('升级', 'Upgrade')}
-          <Price full={game.dice.every((d) => d.bond)} n={BOND_PRICE} />
+        <button
+          type="button"
+          className={`rq-btn${picking || (!play && (canBuy(game) || canBond(game))) ? ' rq-btn--ready' : ''}`}
+          disabled={!!play}
+          aria-haspopup={picking ? undefined : 'dialog'}
+          onClick={() => (picking ? setPicking(false) : setShop(true))}
+        >
+          {picking ? tx('取消', 'Cancel') : tx('花钱', 'Spend')}
         </button>
       </div>
 
@@ -306,6 +313,48 @@ export function Valley({ onHome }: { onHome: () => void }) {
         </Sheet>
       )}
 
+      {shop && (
+        <Sheet onClose={() => setShop(false)}>
+          <h2 className="rq-shop__head">
+            {tx('花钱', 'Spend')}
+            <span className="rq-coins">
+              <Coin /> {game.gold}
+            </span>
+          </h2>
+          <button type="button" className="rq-offer" disabled={!canBuy(game)} onClick={buyDie}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die">
+                <Face face={5} />
+              </span>
+            </span>
+            <span>
+              <b>{tx('买骰子', 'Buy a die')}</b>
+              <small>{tx(`多一颗，这个月就能用。最多 ${DICE.most} 颗。`, `One more die, ready this month. ${DICE.most} at most.`)}</small>
+            </span>
+            <Price full={isFull(game)} n={price(game)} />
+          </button>
+          <button type="button" className="rq-offer" disabled={!canBond(game)} onClick={startPicking}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die rq-die--bond">
+                <Face face={3} />
+              </span>
+              <span className="rq-die">
+                <Face face={3} />
+              </span>
+              <em>+{BOND}</em>
+            </span>
+            <span>
+              <b>{tx('升级一颗', 'Upgrade a die')}</b>
+              <small>{tx(`和同一处的骰子点数相同时 +${BOND}。`, `+${BOND} when it matches another die in the same place.`)}</small>
+            </span>
+            <Price full={game.dice.every((d) => d.bond)} n={BOND_PRICE} />
+          </button>
+          <button type="button" className="rq-btn" onClick={() => setShop(false)}>
+            {tx('关闭', 'Close')}
+          </button>
+        </Sheet>
+      )}
+
       {help && (
         <Sheet onClose={() => setHelp(false)}>
           <h2>{tx('设置', 'Settings')}</h2>
@@ -319,13 +368,14 @@ export function Valley({ onHome }: { onHome: () => void }) {
             <summary>{tx('玩法', 'How to play')}</summary>
             <ul>
               <li>{tx('拿下希洪就赢，科瓦东加失守就输。', 'Take Gijón to win. If Covadonga falls, you lose.')}</li>
-              <li>{tx('西路多几点就推进几步，少几点就后退几步。', 'In the west, win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
-              <li>{tx(`双方在平地各放 3 颗，山坡 2 颗，峡谷 1 颗。山坡给你 +${BONUS.slope}，峡谷 +${BONUS.gorge}。`, `Each side fits 3 dice on the plain, 2 on the slope, 1 in the gorge. The slope gives you +${BONUS.slope}, the gorge +${BONUS.gorge}.`)}</li>
+              <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
+              <li>{tx(`双方在平地各放 3 颗，山坡 2 颗，峡谷 1 颗。你熟悉山地，在峡谷 +${BONUS.gorge}。`, `Each side fits 3 dice on the plain, 2 on the slope, 1 in the gorge. You know the mountains: +${BONUS.gorge} in the gorge.`)}</li>
               <li>{tx(`在峡谷赢 ${AMBUSH} 点以上就是伏击，敌人永久少一颗骰子。`, `Win by ${AMBUSH} or more in the gorge: an ambush, and the enemy loses a die for good.`)}</li>
               <li>{tx(`敌人最多 ${FOES} 颗。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most. When some are lost, one arrives every ${RELIEF} months.`)}</li>
-              <li>{tx(`南路的城给你 +${TOWN.wall}。敌人多出的点数攒满 ${TOWN.need} 就破城，你赢一次就清零。`, `The town in the south gives you +${TOWN.wall}. The enemy’s surplus adds up to ${TOWN.need} and it falls; one win empties it.`)}</li>
-              <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose.`)}</li>
-              <li>{tx(`希洪有城墙 +${GIJON.wall}，多出的点数攒满 ${GIJON.need} 破城，每月花 ${SUPPLY} 金。没钱就清零。`, `Gijón has a wall of +${GIJON.wall} and falls at ${GIJON.need} points, at ${SUPPLY} coin a month. Unpaid, the siege starts again.`)}</li>
+              <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你赢一次就清零。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; one win empties it.`)}</li>
+              <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
+              <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points. After that no more dice arrive and the south is safe.`)}</li>
+              <li>{tx(`希洪有城墙 +${GIJON.wall}，多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，没钱就清零。`, `Gijón has a wall of +${GIJON.wall} and falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Unpaid, the siege starts again.`)}</li>
               <li>{tx(`骰子最多 ${DICE.most} 颗。升级过的骰子和同一处的骰子点数相同时 +${BOND}，每颗升一次。`, `You can have ${DICE.most} dice. An upgraded die gives +${BOND} when it matches another in the same place; once per die.`)}</li>
             </ul>
           </details>
@@ -418,14 +468,19 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
       return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
     case 'besieged':
       return { text: o.falls ? tx('失守！', 'Lost!') : tx(`被围 +${o.points}`, `Besieged +${o.points}`), tone: 'bad' };
-    case 'relieved':
-      return { text: tx('解围', 'Driven off'), tone: 'good' };
+    case 'regain':
+      return { text: o.done ? tx('夺回！', 'Won back!') : tx(`夺回 ${o.points}`, `Win back ${o.points}`), tone: 'good' };
+    case 'done':
+      return { text: tx('南路已平', 'South is safe'), tone: 'good' };
     case 'unpaid':
       return { text: tx('缺乏后勤，进度清零', 'No supplies: siege lost'), tone: 'bad' };
     default:
       return { text: o.type === 'hold' ? tx('守住', 'Hold') : '', tone: 'flat' };
   }
 }
+
+/** The name of the stretch where the armies stand. */
+const GROUND = { gorge: tx('西路 · 峡谷', 'West · gorge'), slope: tx('西路 · 山坡', 'West · slope'), plain: tx('西路 · 平地', 'West · plain') };
 
 interface RoadProps {
   /** The month with the dice as they lie. */
@@ -448,24 +503,26 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
   const foe = theirs(game, id);
   const help = ground(game, id);
   const west = id === 'west';
-  const siege = west && besieging(game);
-  const cave = west ? o.type === 'besieged' : !game.townStands;
+  const city = west ? GIJON : AMAYA;
+  const siege = besieging(game, id);
+  const cave = west ? o.type === 'besieged' : !game.townStands && o.type !== 'regain';
+  const length = west ? ROAD : SOUTH;
   const gauge = siege
-    ? { points: now.siege, need: GIJON.need, label: '' }
+    ? { points: west ? now.siege : now.amaya, need: city.need, label: '' }
     : cave
       ? { points: now.cave, need: CAVE.need, label: '' }
-      : west
-        ? null
-        : { points: told && o.type === 'besieged' && o.falls ? TOWN.need : now.town, need: TOWN.need, label: tx('守城', 'Hold') };
+      : !west && (atTown(game) || !game.townStands)
+        ? { points: now.town, need: TOWN.need, label: game.townStands ? tx('守城', 'Hold') : tx('失守', 'Lost') }
+        : null;
   const more = !told && ((siege && o.type === 'siege') || (!siege && o.type === 'besieged')) ? o.points : 0;
-  const seats = west ? 3 : 2;
+  const seats = west ? 3 : room(game, id);
   return (
     <section
       data-slot={id}
       className={`rq-front${siege ? ' rq-front--siege' : ''}${phase ? ` rq-front--${phase} rq-front--${out.tone}` : ''}${over ? ' rq-over' : ''}${armed ? ' rq-armed' : ''}`}
       onClick={armed ? onPut : undefined}
     >
-      <h3>{cave ? tx('科瓦东加', 'Covadonga') : west ? tx('西路 · 希洪', 'West · Gijón') : tx('南路 · 利埃瓦纳', 'South · Liébana')}</h3>
+      <h3>{cave ? tx('科瓦东加', 'Covadonga') : west ? (siege ? tx('西路 · 希洪', 'West · Gijón') : GROUND[groundAt(game.west)]) : siege || game.amayaTaken ? tx('南路 · 阿马亚', 'South · Amaya') : atTown(game) || !game.townStands ? tx('南路 · 利埃瓦纳', 'South · Liébana') : tx('南路 · 山道', 'South · pass')}</h3>
       {gauge ? (
         <div className={`rq-gauge${siege ? '' : ' rq-gauge--foe'}`} role="img" aria-label={tx(`${gauge.points}，满 ${gauge.need} 破城`, `${gauge.points} of ${gauge.need} until it falls`)}>
           {more > 0 && <u style={{ width: `${Math.min(100, ((gauge.points + more) / gauge.need) * 100)}%` }} />}
@@ -475,9 +532,9 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
           </span>
         </div>
       ) : (
-        <div className="rq-steps rq-steps--hills" role="img" aria-label={tx(`离希洪还有 ${ROAD - now.west} 步`, `${ROAD - now.west} steps to Gijón`)}>
-          {Array.from({ length: ROAD }, (_, i) => (
-            <i key={i} className={`${groundAt(i + 1)}${i < now.west ? ' on' : o.type === 'advance' && !told && i < now.west + o.steps ? ' next' : ''}`} />
+        <div className="rq-steps rq-steps--road" role="img" aria-label={west ? tx(`离希洪还有 ${length - now.west} 步`, `${length - now.west} steps to Gijón`) : tx(`离阿马亚还有 ${length - now.south} 步`, `${length - now.south} steps to Amaya`)}>
+          {Array.from({ length }, (_, i) => (
+            <i key={i} className={`${west ? groundAt(i + 1) : 'slope'}${i < now[id] ? ' on' : o.type === 'advance' && !told && i < now[id] + o.steps ? ' next' : ''}`} />
           ))}
           <Castle />
         </div>
@@ -493,8 +550,8 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
           <Rock key={`rock-${i}`} small />
         ))}
         {siege && (
-          <span className="rq-wall" role="img" aria-label={tx(`城墙 +${GIJON.wall}`, `Wall +${GIJON.wall}`)}>
-            <Castle />+{GIJON.wall}
+          <span className="rq-wall" role="img" aria-label={tx(`城墙 +${city.wall}`, `Wall +${city.wall}`)}>
+            <Castle />+{city.wall}
           </span>
         )}
       </div>

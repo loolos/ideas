@@ -19,14 +19,16 @@ function soundOf(o: Outcome): SoundId {
   if (o.type === 'siege') return o.falls ? 'fall' : 'siege';
   if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
   if (o.type === 'advance') return o.kill ? 'fall' : 'advance';
-  return o.type === 'relieved' ? 'advance' : o.type;
+  if (o.type === 'regain') return o.done ? 'fall' : 'advance';
+  return o.type === 'done' ? 'hold' : o.type;
 }
 
 export function tell(before: Game, report: Report): Play {
   const steps: Step[] = [];
   for (const road of ROADS) {
     const o = report.roads[road];
-    const big = (o.type === 'advance' && o.kill) || ((o.type === 'siege' || o.type === 'besieged') && o.falls);
+    if (o.type === 'done') continue;
+    const big = (o.type === 'regain' && o.done) || (o.type === 'advance' && o.kill) || ((o.type === 'siege' || o.type === 'besieged') && o.falls);
     steps.push({ kind: 'clash', road, ms: 430, sound: 'clash' });
     steps.push({ kind: 'result', road, ms: big ? 1000 : o.type === 'hold' ? 260 : 560, sound: soundOf(o) });
   }
@@ -46,7 +48,7 @@ export function scene({ before, report, steps, at }: Play): Game {
   return {
     ...before,
     ...(west && { west: after.west, siege: after.siege, foes: after.foes - Number(report.relief && !relief), relief: after.relief }),
-    ...(south && { town: after.town, townStands: after.townStands, cave: after.cave }),
+    ...(south && { south: after.south, amaya: after.amaya, amayaTaken: after.amayaTaken, town: after.town, townStands: after.townStands, cave: after.cave }),
     ...(has((s) => s.kind === 'gold') && { gold: after.gold }),
   };
 }

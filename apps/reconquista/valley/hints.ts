@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { AMBUSH, BOND, RELIEF, besieging, canBond, canBuy, groundAt, outcome, type Game } from './engine';
+import { AMBUSH, RELIEF, SOUTH, TOWN, atTown, besieging, canBond, canBuy, groundAt, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
@@ -11,7 +11,7 @@ export interface Hint {
 export const HINTS: Hint[] = [
   {
     id: 'start',
-    text: tx('敌多我少。西路先别硬拼，放他进山；南路靠城墙守。', 'You are few. Let them into the western hills; hold the south behind its wall.'),
+    text: tx('敌多我少。西路先别硬拼，放他进山；南路拖住他。', 'You are few. Let them into the western hills and hold them up in the south.'),
     when: (g) => g.month === 1,
   },
   {
@@ -21,6 +21,11 @@ export const HINTS: Hint[] = [
       const o = outcome(g, id);
       return o.type === 'besieged' && o.what === 'cave';
     }),
+  },
+  {
+    id: 'town',
+    text: tx(`敌人到了城下，城墙给你 +${TOWN.wall}。红条满了城就破，赢一次就推开他。`, `They are at the town. Its wall gives you +${TOWN.wall}. A full red bar and it falls; one win drives them off.`),
+    when: atTown,
   },
   {
     id: 'gorge',
@@ -35,7 +40,12 @@ export const HINTS: Hint[] = [
   {
     id: 'siege',
     text: tx('到希洪了。多出的点数攒满就赢，每月花 1 金。', 'Gijón! The surplus adds up until it falls, at 1 coin a month.'),
-    when: besieging,
+    when: (g) => besieging(g, 'west'),
+  },
+  {
+    id: 'amaya',
+    text: tx('援军从阿马亚来。拿下它，红骰不再增加，南路也不用守了。', 'Their new dice come from Amaya. Take it and they stop, and the south is safe.'),
+    when: (g) => g.townStands && !g.amayaTaken && g.south >= SOUTH - 2,
   },
   {
     id: 'relief',
@@ -44,12 +54,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'bond',
-    text: tx(`金币也能升级骰子：和同一处的骰子点数相同时 +${BOND}。`, `Coins also upgrade a die: +${BOND} beside a die with the same number.`),
+    text: tx('金币够了。点“花钱”，可以买新骰子，或升级一颗旧的。', 'You have enough coins. Tap Spend to buy a new die or upgrade an old one.'),
     when: (g) => canBond(g) || canBuy(g),
-  },
-  {
-    id: 'town',
-    text: tx('红条满了城就破。不用每月都守，赢一次就清零。', 'A full red bar and the town falls. One win empties it.'),
-    when: (g) => g.townStands && g.town >= 4,
   },
 ];
