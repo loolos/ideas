@@ -1,6 +1,6 @@
 // Every sound is made from a few notes and bits of noise, so there are no audio files to load.
 
-export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'unpaid' | 'coin' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost';
+export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'breach' | 'unpaid' | 'coin' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost';
 
 interface Shape {
   at?: number;
@@ -79,6 +79,11 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, t: number, id: S
       noises(500, { length: 0.6, volume: 1.6, to: 120 });
       drum(0, 1);
       return [392, 523, 659, 784].forEach((f, i) => tones(f, { at: 0.18 + i * 0.1, length: i === 3 ? 0.7 : 0.2, volume: 0.28, type: 'triangle' }));
+    case 'breach':
+      // The wall comes down on the wrong side.
+      noises(420, { length: 0.6, volume: 1.6, to: 110 });
+      drum(0, 1);
+      return [392, 311, 233].forEach((f, i) => tones(f, { at: 0.15 + i * 0.17, length: i === 2 ? 0.6 : 0.22, volume: 0.28, type: 'triangle' }));
     case 'unpaid':
       tones(150, { length: 0.16, volume: 0.25, type: 'sawtooth' });
       return tones(120, { at: 0.2, length: 0.28, volume: 0.25, type: 'sawtooth' });

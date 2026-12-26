@@ -102,6 +102,7 @@ function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'advance') return { text: '▲', good: true };
   if (o.type === 'retreat') return { text: '▼', good: false };
   if (o.type === 'unpaid') return { text: '✕', good: false };
+  if (o.type === 'besieged') return { text: `−${o.points}`, good: false };
   if (o.type === 'siege') return { text: `+${o.points}`, good: true };
   return null;
 }
@@ -175,14 +176,17 @@ export function MapView({ game, results }: Props) {
               const owned = i < game.fronts[id].taken;
               const now = i === game.fronts[id].taken;
               const share = now ? Math.min(1, game.fronts[id].siege / city.need) : 0;
+              const threat = i === game.fronts[id].taken - 1 ? Math.min(1, (game.fronts[id].threat ?? 0) / city.need) : 0;
               // Names point away from the middle, where the roads run close together.
               const left = id === 'west' || id === 'strait';
-              const above = id === 'centre';
+              // Those of the centre stand above their city, or beside it once it is taken: the army's flag is above.
+              const above = id === 'centre' && !owned;
               return (
                 <g key={city.id} className={`rq-city${owned ? ' rq-city--mine' : ''}${now ? ' rq-city--now' : ''}`} transform={`translate(${x},${y})`}>
                   {share > 0 && <circle r={10} className="rq-city__ring" pathLength={1} strokeDasharray={`${share} 1`} transform="rotate(-90)" />}
+                  {threat > 0 && <circle r={10} className="rq-city__ring rq-city__ring--foe" pathLength={1} strokeDasharray={`${threat} 1`} transform="rotate(-90)" />}
                   <path d="M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z" />
-                  {now && (game.open.length === 0 || game.open.includes(id)) && (
+                  {((now && (game.open.length === 0 || game.open.includes(id))) || owned) && (
                     <text x={above ? 0 : left ? -11 : 11} y={above ? -10 : 4} textAnchor={above ? 'middle' : left ? 'end' : 'start'}>
                       {city.name}
                     </text>

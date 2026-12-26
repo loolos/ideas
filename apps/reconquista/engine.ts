@@ -2,7 +2,8 @@
  * Rules of the dice game, without any UI. One turn is a month: both sides roll, the enemy
  * places its dice first and in the open, then the player places theirs and the month is
  * settled. More than the enemy: one step forward, or siege points before a city. Fewer:
- * one step back. A siege also eats a little gold. That is all, on purpose.
+ * one step back, or, for an army still in the city it has just taken, points of an enemy
+ * siege that can take the city back. A siege also eats a little gold. That is all, on purpose.
  */
 import { CITIES, FRONTS, STAGE_FRONTS, type City, type FrontId, type StageId } from './campaign';
 
@@ -43,6 +44,8 @@ export interface Front {
   pos: number;
   /** Siege points collected. They stay when the army is pushed back, but not when supplies run out. */
   siege: number;
+  /** Points of the enemy's siege of the last city taken, while the army is still there. It takes as many as the player needed. A step forward ends it. */
+  threat?: number;
 }
 
 export interface Game {
@@ -56,6 +59,8 @@ export interface Game {
   fronts: Record<FrontId, Front>;
   /** The fronts opened so far, finished ones included. */
   open: FrontId[];
+  /** Cities whose prize has been paid; taking one again pays nothing. Missing in older saved games. */
+  prizes?: string[];
   result: 'won' | 'lost' | null;
 }
 
@@ -64,6 +69,8 @@ export type Outcome =
   | { type: 'retreat' }
   | { type: 'hold' }
   | { type: 'siege'; points: number; falls: boolean }
+  /** The enemy besieges the city taken last. */
+  | { type: 'besieged'; points: number; falls: boolean }
   /** No gold for the supplies of this siege: it stops and its points are gone. */
   | { type: 'unpaid'; retreats: boolean }
   /** Finished, or not open yet. */
@@ -82,6 +89,10 @@ export const inSiege = (g: Game, id: FrontId) => {
   const city = target(g, id);
   return city !== null && g.fronts[id].pos >= city.road;
 };
+/** The city the army is still in: taken, and not a step beyond it. The enemy can besiege it. The main city is safe. */
+export const exposed = (g: Game, id: FrontId): City | null => (isActive(g, id) && g.fronts[id].pos === 0 && FRONTS[id].cities[g.fronts[id].taken - 1]) || null;
+/** What a city still gives: dice and coins only the first time, a treasury square every time. */
+export const prize = (g: Game, city: City): City['reward'] => (city.reward !== 'purse' && g.prizes?.includes(city.id) ? 'none' : city.reward);
 export const citiesTaken = (g: Game) => sum(frontIds(g).map((id) => g.fronts[id].taken));
 export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * g.bought;
 
@@ -111,6 +122,8 @@ export function outcome(g: Game, id: FrontId): Outcome {
       ? { type: 'siege', points: diff, falls: f.siege + diff >= city.need }
       : { type: 'advance', arrives: f.pos + 1 >= city.road };
   }
+  const held = exposed(g, id);
+  if (diff < 0 && held) return { type: 'besieged', points: -diff, falls: (f.threat ?? 0) - diff >= held.need };
   return diff < 0 && f.pos > 0 ? { type: 'retreat' } : { type: 'hold' };
 }
 
@@ -215,29 +228,46 @@ export interface Report {
   after: Partial<Record<FrontId, Front>>;
   /** The gold once income and supplies are settled, before any prize. */
   gold: number;
+  /** Cities taken this month. */
   taken: City[];
+  /** Cities lost this month. */
+  lost: City[];
 }
 
 /** Settles the month and, unless the game is over, rolls the next one. */
 export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
-  const report: Report = { fronts: {}, after: {}, gold: 0, taken: [] };
+  const report: Report = { fronts: {}, after: {}, gold: 0, taken: [], lost: [] };
   const g = structuredClone(before);
+  const prizes = (g.prizes ??= frontIds(g).flatMap((id) => FRONTS[id].cities.slice(0, g.fronts[id].taken)).map((c) => c.id));
   g.gold = Math.max(0, g.gold + mine(before, 'economy') - supplies(before));
   report.gold = g.gold;
   for (const id of frontIds(before)) {
     const f = g.fronts[id];
     const o = outcome(before, id);
     report.fronts[id] = o;
-    if (o.type === 'advance') f.pos += 1;
+    if (o.type === 'advance') {
+      f.pos += 1;
+      f.threat = 0;
+    }
+    if (o.type === 'besieged') {
+      f.threat = (f.threat ?? 0) + o.points;
+      if (o.falls) {
+        report.lost.push(exposed(before, id)!);
+        // The army falls back to one step before the city.
+        g.fronts[id] = { taken: f.taken - 1, pos: FRONTS[id].cities[f.taken - 1].road - 1, siege: 0 };
+      }
+    }
     if (o.type === 'retreat' || (o.type === 'unpaid' && o.retreats)) f.pos -= 1;
     if (o.type === 'unpaid') f.siege = 0;
     if (o.type === 'siege') f.siege += o.points;
     if (o.type === 'siege' && o.falls) {
       const city = target(before, id)!;
-      report.taken.push(city);
+      const reward = prize(g, city);
+      report.taken.push({ ...city, reward });
       g.fronts[id] = { taken: f.taken + 1, pos: 0, siege: 0 };
-      if (city.reward === 'die') g.dice.push({ id: g.nextId++, face: 1, slot: null });
-      if (city.reward === 'gold') g.gold += REWARD_GOLD;
+      if (!prizes.includes(city.id)) prizes.push(city.id);
+      if (reward === 'die') g.dice.push({ id: g.nextId++, face: 1, slot: null });
+      if (reward === 'gold') g.gold += REWARD_GOLD;
     }
     report.after[id] = { ...g.fronts[id] };
   }

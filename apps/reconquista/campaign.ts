@@ -17,7 +17,8 @@ export interface City {
   /** Siege points needed to take it. */
   need: number;
   /** `army`: the rest of the army comes ashore and the next stage begins. */
-  reward: 'die' | 'gold' | 'purse' | 'army';
+  /** `none`: a city taken again; its prize has been paid. */
+  reward: 'die' | 'gold' | 'purse' | 'army' | 'none';
   year: string;
   /** Shown only when the player unfolds it. */
   story: string;
