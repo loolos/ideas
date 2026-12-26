@@ -17,8 +17,9 @@ export interface Play {
 
 function soundOf(o: Outcome): SoundId {
   if (o.type === 'siege') return o.falls ? 'fall' : 'siege';
+  if ((o.type === 'retreat' || o.type === 'besieged') && o.loses !== undefined) return 'ambushed';
   if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
-  if (o.type === 'advance') return o.kill ? 'fall' : 'advance';
+  if (o.type === 'advance') return o.kill ? 'ambush' : 'advance';
   if (o.type === 'regain') return o.done ? 'fall' : 'advance';
   if (o.type === 'ease') return o.foe ? 'advance' : 'retreat';
   return o.type === 'done' ? 'hold' : o.type;
@@ -29,9 +30,10 @@ export function tell(before: Game, report: Report): Play {
   for (const road of ROADS) {
     const o = report.roads[road];
     if (o.type === 'done') continue;
-    const big = (o.type === 'regain' && o.done) || (o.type === 'advance' && o.kill) || ((o.type === 'siege' || o.type === 'besieged') && o.falls);
+    const ambush = (o.type === 'advance' && o.kill) || ((o.type === 'retreat' || o.type === 'besieged') && o.loses !== undefined);
+    const big = (o.type === 'regain' && o.done) || ((o.type === 'siege' || o.type === 'besieged') && o.falls);
     steps.push({ kind: 'clash', road, ms: 430, sound: 'clash' });
-    steps.push({ kind: 'result', road, ms: big ? 1000 : o.type === 'hold' ? 260 : 560, sound: soundOf(o) });
+    steps.push({ kind: 'result', road, ms: ambush ? 1700 : big ? 1000 : o.type === 'hold' ? 260 : 560, sound: soundOf(o) });
   }
   if (report.after.gold !== before.gold) steps.push({ kind: 'gold', ms: 380, sound: 'coin' });
   if (report.relief) steps.push({ kind: 'relief', ms: 650, sound: 'retreat' });
@@ -58,5 +60,5 @@ export function scene({ before, report, steps, at }: Play): Game {
 export function summary(play: Play): SoundId {
   if (play.last !== 'roll') return play.last;
   const heard = play.steps.map((s) => s.sound);
-  return (['fall', 'breach', 'unpaid', 'siege', 'advance', 'retreat'] as const).find((id) => heard.includes(id)) ?? 'roll';
+  return (['fall', 'breach', 'ambushed', 'ambush', 'unpaid', 'siege', 'advance', 'retreat'] as const).find((id) => heard.includes(id)) ?? 'roll';
 }

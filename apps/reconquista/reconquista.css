@@ -1258,25 +1258,153 @@
   line-height: 1;
 }
 
-.rq-foes i {
-  width: 13px;
-  height: 13px;
-  border: 1.5px dashed rgb(255 255 255 / 0.45);
-  border-radius: 3px;
+.rq-foes {
+  gap: 10px;
 }
 
-.rq-foes i.on {
-  border: 0;
-  background: #e0553a;
+.rq-foes__bench {
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
 
-/* This die has no room on the road. */
-.rq-foes i.wait {
-  border: 1.5px solid #e0553a;
+.rq-foes__bench .rq-foe {
+  background: #7d8086;
 }
 
-.rq-foes span {
-  margin-left: 5px;
+.rq-foes__bench .rq-foe:last-of-type {
+  margin-right: 3px;
+}
+
+/* An ambush in the gorge: arrows from both sides, and the die breaks in two. */
+.rq-ambush {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: rgb(24 20 20 / 0.62);
+  animation: rq-dim 0.18s ease-out;
+}
+
+.rq-ambush__rocks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #57514a;
+}
+
+.rq-ambush__die,
+.rq-ambush__arrow {
+  position: absolute;
+  top: calc(50% - 14px);
+  left: 50%;
+}
+
+.rq-ambush__die {
+  width: 52px;
+  height: 52px;
+  translate: -50% -50%;
+  animation: rq-shake 0.3s 0.3s 2;
+}
+
+.rq-ambush__die span {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  background: #b4482a;
+  clip-path: polygon(0 0, 62% 0, 42% 48%, 58% 100%, 0 100%);
+  animation: rq-split-left 0.75s 0.68s cubic-bezier(0.3, 0, 0.8, 0.6) forwards;
+}
+
+.rq-ambush__die span + span {
+  clip-path: polygon(62% 0, 100% 0, 100% 100%, 58% 100%, 42% 48%);
+  animation-name: rq-split-right;
+}
+
+.rq-ambush__die svg {
+  width: 100%;
+  height: 100%;
+  fill: #fff;
+}
+
+.rq-ambush--own .rq-ambush__die span {
+  background: #fffaf0;
+}
+
+.rq-ambush--own .rq-ambush__die svg {
+  fill: #262a31;
+}
+
+.rq-ambush__arrow {
+  width: 34px;
+  margin: -5px 0 0 -17px;
+  overflow: visible;
+  fill: #f3e3b8;
+  stroke: #f3e3b8;
+  stroke-width: 1.6;
+  opacity: 0;
+  animation:
+    rq-arrow 0.2s var(--wait) ease-in forwards,
+    rq-fade 0.25s 0.72s forwards;
+}
+
+.rq-ambush b {
+  position: absolute;
+  inset: auto 0 10px;
+  color: #ffd75e;
+  font-size: 22px;
+  text-align: center;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.7);
+  animation: rq-banner 0.3s 0.75s ease-out backwards;
+}
+
+.rq-ambush--own b {
+  color: #ff9c80;
+}
+
+@keyframes rq-banner {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes rq-dim {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rq-arrow {
+  from {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 1.7), calc(var(--y) * 1.7)) rotate(var(--turn));
+  }
+  to {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.3), calc(var(--y) * 0.3)) rotate(var(--turn));
+  }
+}
+
+@keyframes rq-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rq-split-left {
+  to {
+    opacity: 0;
+    transform: translate(-34px, 46px) rotate(-55deg);
+  }
+}
+
+@keyframes rq-split-right {
+  to {
+    opacity: 0;
+    transform: translate(34px, 46px) rotate(55deg);
+  }
 }
 
 .rq-fronts--two {
@@ -1429,6 +1557,11 @@
 
 .rq-die--bond {
   border: 3px solid var(--rq-gold);
+}
+
+.rq-die--doomed {
+  outline: 3px solid var(--rq-foe-ink);
+  outline-offset: 1px;
 }
 
 .rq-die--plus {

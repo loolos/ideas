@@ -31,6 +31,8 @@ interface Props {
   fresh?: boolean;
   /** Upgraded: it has a gold edge. */
   bond?: boolean;
+  /** It will be lost at the end of the month. */
+  doomed?: boolean;
   /** What its upgrade adds right now. */
   plus?: number;
   /** While a die is chosen for an upgrade: whether this one can be. */
@@ -41,12 +43,12 @@ interface Props {
   onClick: () => void;
 }
 
-export function DieButton({ id, face, selected, dragging, roll, fresh, bond, plus, pick, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, fresh, bond, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : ''}${plus ? ' rq-die--plus' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : ''}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
       aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
