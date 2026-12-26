@@ -127,6 +127,7 @@ function Place({ at: [x, y], name, mine, share, foe, side }: { at: XY; name: str
 
 function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'advance') return { text: o.kill ? tx('伏击！', 'Ambush!') : `▲${o.steps}`, good: true };
+  if ((o.type === 'retreat' || o.type === 'besieged') && o.loses !== undefined) return { text: tx('骰子 −1', '−1 die'), good: false };
   if (o.type === 'retreat') return { text: `▼${o.steps}`, good: false };
   if (o.type === 'ease') return { text: o.foe ? `+${o.points}` : `−${o.points}`, good: o.foe };
   if (o.type === 'unpaid') return { text: '✕', good: false };

@@ -21,9 +21,9 @@ export interface Die {
 /** The player's dice at the start and at most. */
 export const DICE = { first: 3, most: 6 };
 /** The enemy's dice at the start; it never has more. */
-export const FOES = 6;
+export const FOES = 5;
 /** Months until a lost enemy die is replaced. */
-export const RELIEF = 5;
+export const RELIEF = 7;
 export const DIE_PRICE = { first: 6, step: 4 };
 export const BOND_PRICE = 6;
 /** What an upgraded die adds when it matches the other die on its road. */
@@ -44,13 +44,13 @@ export const groundAt = (step: number): Ground => (step <= GORGE ? 'gorge' : ste
 const START = { west: 11, south: 6 };
 /** Steps of the south road from the town, at 0, to Amaya. */
 export const SOUTH = 12;
-/** Winning by this much in the gorge is an ambush. */
+/** Winning by this much in the gorge is an ambush: the loser, whichever side it is, has a die less for good. */
 export const AMBUSH = 3;
 
 export const TOWN = { wall: 3, need: 10 };
 export const CAVE = { need: 10 };
 /** The wall of Gijón grows by this much with every die the enemy has left, wherever it is. */
-export const GARRISON = 2;
+export const GARRISON = 3;
 export const GIJON = { need: 10 };
 export const AMAYA = { wall: 3, need: 10 };
 /** Gold a month for each siege. */
@@ -58,7 +58,7 @@ export const SUPPLY = 1;
 /** The last month to take Gijón. */
 export const MONTHS = 36;
 /** Win by these months for three and for two stars. */
-export const STARS = [17, 26] as const;
+export const STARS = [20, 28] as const;
 
 export interface Game {
   month: number;
@@ -66,6 +66,8 @@ export interface Game {
   nextId: number;
   dice: Die[];
   enemy: Record<RoadId, number[]>;
+  /** Enemy dice without room on a road this month. Missing in older saved games. */
+  bench?: number[];
   foes: number;
   /** Months until the next enemy die arrives; null while none is missing. */
   relief: number | null;
@@ -87,13 +89,14 @@ export interface Game {
 
 export type Outcome =
   | { type: 'advance'; steps: number; kill: boolean; arrives: boolean }
-  | { type: 'retreat'; steps: number }
+  /** `loses`: the die the player loses for good, beaten badly in the gorge. */
+  | { type: 'retreat'; steps: number; loses?: number }
   | { type: 'hold' }
   /** The player besieges Gijón or Amaya. */
   | { type: 'siege'; points: number; falls: boolean }
   | { type: 'unpaid'; steps: number }
   /** The enemy besieges the town or Covadonga. */
-  | { type: 'besieged'; what: 'town' | 'cave'; points: number; falls: boolean }
+  | { type: 'besieged'; what: 'town' | 'cave'; points: number; falls: boolean; loses?: number }
   /** A siege loses points because its defender won the month. `foe`: it is the enemy's siege. */
   | { type: 'ease'; points: number; foe: boolean }
   /** The player wins the lost town back, bit by bit. */
@@ -136,6 +139,13 @@ export const supplies = (g: Game) => SUPPLY * ROADS.filter((id) => besieging(g, 
 /** Whether there is gold for a siege. When it is only enough for one, Gijón comes first. */
 const paid = (g: Game, id: RoadId) => g.gold + dicePoints(g, 'economy') >= (id === 'west' ? SUPPLY : supplies(g));
 
+/** The die that is lost when the enemy wins the gorge by enough: the one that fought there, or the lowest if nobody did. The last die stays. */
+function loss(g: Game, id: RoadId, diff: number): number | undefined {
+  if (id !== 'west' || groundAt(g.west) !== 'gorge' || diff > -AMBUSH || g.dice.length < 2) return undefined;
+  const there = inSlot(g, 'west');
+  return (there.length ? there : g.dice).reduce((a, b) => (b.face < a.face ? b : a)).id;
+}
+
 /** What happens on a road if the month ends with the dice as they lie now. */
 export function outcome(g: Game, id: RoadId): Outcome {
   if (id === 'south' && g.amayaTaken) return { type: 'done' };
@@ -167,9 +177,10 @@ export function outcome(g: Game, id: RoadId): Outcome {
     return { type: 'advance', steps: Math.min(steps, end - pos), kill, arrives: pos + steps >= end };
   }
   if (diff >= 0) return { type: 'hold' };
-  if (pos > 0) return { type: 'retreat', steps: Math.min(-diff, pos) };
+  const loses = loss(g, id, diff);
+  if (pos > 0) return { type: 'retreat', steps: Math.min(-diff, pos), loses };
   const what = id === 'west' ? 'cave' : 'town';
-  return { type: 'besieged', what, points: -diff, falls: g[what] - diff >= (what === 'town' ? TOWN : CAVE).need };
+  return { type: 'besieged', what, points: -diff, falls: g[what] - diff >= (what === 'town' ? TOWN : CAVE).need, loses };
 }
 
 function rollMonth(g: Game, rng: Rng) {
@@ -179,11 +190,14 @@ function rollMonth(g: Game, rng: Rng) {
   }
   g.enemy = { west: [], south: [] };
   const open = ROADS.filter((id) => id === 'west' || !g.amayaTaken);
-  for (let i = 0; i < g.foes; i++) {
-    // One on each road first, then wherever there is room.
+  const bench: number[] = (g.bench = []);
+  // The enemy sends its best dice: one to each road first, then wherever there is room.
+  const faces = Array.from({ length: g.foes }, () => roll(rng)).sort((a, b) => b - a);
+  faces.forEach((face, i) => {
     const free = open.filter((id) => g.enemy[id].length < (i < open.length ? 1 : room(g, id)));
-    if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(roll(rng));
-  }
+    if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(face);
+    else bench.push(face);
+  });
 }
 
 export function newGame(rng: Rng = Math.random): Game {
@@ -193,6 +207,7 @@ export function newGame(rng: Rng = Math.random): Game {
     nextId: DICE.first,
     dice: Array.from({ length: DICE.first }, (_, id) => ({ id, face: 1, slot: null })),
     enemy: { west: [], south: [] },
+    bench: [],
     foes: FOES,
     relief: null,
     west: START.west,
@@ -225,7 +240,7 @@ export function place(g: Game, dieId: number, slot: SlotId | null, onto?: number
   return { ...g, dice: g.dice.map((d) => (d === die ? { ...d, slot } : d === out ? { ...d, slot: die.slot } : d)) };
 }
 
-export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * (g.dice.length - DICE.first);
+export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * Math.max(0, g.dice.length - DICE.first);
 export const isFull = (g: Game) => g.dice.length >= DICE.most;
 export const canBuy = (g: Game) => !isFull(g) && g.gold >= price(g);
 export const canBond = (g: Game) => g.gold >= BOND_PRICE && g.dice.some((d) => !d.bond);
@@ -258,6 +273,7 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
       }
       if (o.kill) g.foes -= 1;
     }
+    if ((o.type === 'retreat' || o.type === 'besieged') && o.loses !== undefined) g.dice = g.dice.filter((d) => d.id !== o.loses);
     if (o.type === 'retreat' || o.type === 'unpaid') g[id] -= o.steps;
     // Pushed back or without supplies, an army has to start its siege again.
     if (o.type === 'retreat' || o.type === 'unpaid') g[id === 'west' ? 'siege' : 'amaya'] = 0;

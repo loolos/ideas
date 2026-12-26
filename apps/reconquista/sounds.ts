@@ -1,6 +1,6 @@
 // Every sound is made from a few notes and bits of noise, so there are no audio files to load.
 
-export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'breach' | 'unpaid' | 'coin' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost';
+export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'breach' | 'unpaid' | 'coin' | 'ambush' | 'ambushed' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost';
 
 interface Shape {
   at?: number;
@@ -84,6 +84,17 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, t: number, id: S
       noises(420, { length: 0.6, volume: 1.6, to: 110 });
       drum(0, 1);
       return [392, 311, 233].forEach((f, i) => tones(f, { at: 0.15 + i * 0.17, length: i === 2 ? 0.6 : 0.22, volume: 0.28, type: 'triangle' }));
+    case 'ambush':
+    case 'ambushed':
+      // Arrows whistle down, then the die cracks.
+      [0, 0.07, 0.15, 0.21, 0.28, 0.33].forEach((at) => {
+        noises(3600, { at, length: 0.16, volume: 0.5, to: 1500 });
+        noises(900, { at: at + 0.16, length: 0.05, volume: 0.9 });
+      });
+      noises(2600, { at: 0.62, length: 0.09, volume: 1.4 });
+      noises(700, { at: 0.64, length: 0.4, volume: 1.4, to: 160 });
+      tones(150, { at: 0.62, length: 0.2, volume: 0.9, to: 55 });
+      return (id === 'ambush' ? [523, 659, 784] : [330, 277, 208]).forEach((f, i) => tones(f, { at: 0.82 + i * 0.12, length: i === 2 ? 0.55 : 0.18, volume: 0.28, type: 'triangle' }));
     case 'unpaid':
       tones(150, { length: 0.16, volume: 0.25, type: 'sawtooth' });
       return tones(120, { at: 0.2, length: 0.28, volume: 0.25, type: 'sawtooth' });

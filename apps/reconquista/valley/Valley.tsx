@@ -54,6 +54,7 @@ import {
   type RoadId,
   type SlotId,
 } from './engine';
+import { Ambush } from './Ambush';
 import { HINTS } from './hints';
 import { scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
@@ -130,6 +131,18 @@ export function Valley({ onHome }: { onHome: () => void }) {
     else setPicking(true);
   };
 
+  const west = outcome(game, 'west');
+  /** The die that is gone if the month ends now. */
+  const doomed = west.type === 'retreat' || west.type === 'besieged' ? west.loses : undefined;
+
+  /** While an ambush is told: the die it breaks. */
+  const ambushed = (() => {
+    if (step?.kind !== 'result' || step.road !== 'west') return null;
+    if (west.type === 'advance' && west.kill) return { face: game.enemy.west[0], own: false };
+    const die = game.dice.find((d) => d.id === doomed);
+    return die ? { face: die.face, own: true } : null;
+  })();
+
   const dice = (slot: SlotId | null) =>
     inSlot(game, slot).map((die, i) => (
       <DieButton
@@ -142,6 +155,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
         roll={!play && (rolling === 'all' || rolling === die.id)}
         dragging={drag?.id === die.id}
         bond={die.bond}
+        doomed={die.id === doomed}
         plus={matches(game, die) ? BOND : undefined}
         pick={picking ? !die.bond : undefined}
         onPointerDown={picking ? () => {} : startDrag(die)}
@@ -237,6 +251,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
             {picking ? tx(`点一颗骰子升级：和同一处的骰子点数相同时 +${BOND}。`, `Tap a die to upgrade it: +${BOND} when it matches another die in the same place.`) : hint!.text}
           </p>
         )}
+        {ambushed && <Ambush {...ambushed} />}
         <Foes game={now} shining={step?.kind === 'relief'} />
       </div>
 
@@ -378,8 +393,8 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <li>{tx(`${MONTHS} 个月内拿下希洪就赢，科瓦东加失守就输。`, `Take Gijón within ${MONTHS} months to win. If Covadonga falls, you lose.`)}</li>
               <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
               <li>{tx(`双方在平地各放 3 颗，山坡 2 颗，峡谷 1 颗。你熟悉山地，在峡谷 +${BONUS.gorge}。`, `Each side fits 3 dice on the plain, 2 on the slope, 1 in the gorge. You know the mountains: +${BONUS.gorge} in the gorge.`)}</li>
-              <li>{tx(`在峡谷赢 ${AMBUSH} 点以上就是伏击，敌人永久少一颗骰子。`, `Win by ${AMBUSH} or more in the gorge: an ambush, and the enemy loses a die for good.`)}</li>
-              <li>{tx(`敌人最多 ${FOES} 颗。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most. When some are lost, one arrives every ${RELIEF} months.`)}</li>
+              <li>{tx(`在峡谷赢 ${AMBUSH} 点以上，敌人永久少一颗骰子；输 ${AMBUSH} 点以上，你也少一颗：峡谷里那颗，没放就丢最小的。`, `Win by ${AMBUSH} or more in the gorge and the enemy loses a die for good. Lose by ${AMBUSH} and you do: the one in the gorge, or your lowest if you put none there.`)}</li>
+              <li>{tx(`敌人最多 ${FOES} 颗，先派点数大的上场。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most and sends the highest first. When some are lost, one arrives every ${RELIEF} months.`)}</li>
               <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你多几点就掉几点。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; win by 3 and it drops by 3.`)}</li>
               <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
               <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points. After that no more dice arrive and the south is safe.`)}</li>
@@ -445,28 +460,31 @@ function Rock({ small }: { small?: boolean }) {
   );
 }
 
-/** All enemy dice: those that found room this month, those that did not, and when the next one arrives. */
+/** The enemy dice that found no room this month, and when the next one arrives. */
 function Foes({ game, shining }: { game: Game; shining: boolean }) {
-  const used = Math.min(game.foes, game.enemy.west.length + game.enemy.south.length);
-  const waiting = game.foes - used;
+  const bench = game.bench ?? [];
+  if (!bench.length && game.relief === null) return null;
   return (
-    <div
-      className={`rq-foes${shining ? ' rq-pop' : ''}`}
-      role="img"
-      aria-label={tx(
-        `敌人 ${game.foes} 颗骰子，${waiting} 颗上不来${game.relief ? `，援军 ${game.relief} 个月后到` : ''}`,
-        `The enemy has ${game.foes} dice, ${waiting} without room${game.relief ? `; another in ${game.relief} months` : ''}`,
+    <div className={`rq-foes${shining ? ' rq-pop' : ''}`}>
+      {bench.length > 0 && (
+        <span className="rq-foes__bench" role="img" aria-label={tx(`敌人有 ${bench.length} 颗骰子放不下`, `${bench.length} enemy dice have no room`)}>
+          {bench.map((face, i) => (
+            <span key={i} className="rq-foe">
+              <Face face={face} />
+            </span>
+          ))}
+          {tx('上不来', 'No room')}
+        </span>
       )}
-    >
-      {Array.from({ length: FOES }, (_, i) => (
-        <i key={i} className={i < used ? 'on' : i < game.foes ? 'wait' : ''} />
-      ))}
       {game.relief !== null && <span>{tx(`${game.relief} 月后 +1`, `+1 in ${game.relief} mo`)}</span>}
     </div>
   );
 }
 
 function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' } {
+  if ((o.type === 'retreat' || o.type === 'besieged') && o.loses !== undefined) {
+    return { text: o.type === 'retreat' ? tx(`骰子 −1\n后退 ${o.steps}`, `−1 die\nRetreat ${o.steps}`) : tx(`骰子 −1\n被围 +${o.points}`, `−1 die\nBesieged +${o.points}`), tone: 'bad' };
+  }
   switch (o.type) {
     case 'advance':
       return { text: o.kill ? tx('伏击！红骰 −1', 'Ambush!\n−1 red die') : tx(`推进 ${o.steps}`, `Advance ${o.steps}`), tone: 'good' };

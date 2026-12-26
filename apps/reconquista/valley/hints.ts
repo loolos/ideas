@@ -29,7 +29,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'gorge',
-    text: tx(`敌人进了峡谷，只上得来 1 颗。赢 ${AMBUSH} 点就是伏击，他永久少一颗。`, `In the gorge only 1 die fits. Win by ${AMBUSH} to ambush: they lose a die for good.`),
+    text: tx(`峡谷里各放 1 颗。赢 ${AMBUSH} 点，他永久少一颗；输 ${AMBUSH} 点，你也少一颗。`, `In the gorge 1 die fits. Win by ${AMBUSH} and they lose a die for good; lose by ${AMBUSH} and you do.`),
     when: (g) => groundAt(g.west) === 'gorge',
   },
   {
