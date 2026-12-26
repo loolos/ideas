@@ -260,7 +260,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
       <div className="rq-stage">
         <ValleyMap game={now} results={floats} />
         {(picking || hint) && !play && !game.result && (
-          <p className="rq-hint" role="status">
+          <p className={`rq-hint${hint?.picture && !picking ? '' : ' rq-hint--below'}`} role="status">
             {picking === 'hill'
               ? tx(`点一颗骰子升级：在西路峡谷和山坡 +${HILL}。`, `Tap a die to upgrade it: +${HILL} in the western gorge and on the slope.`)
               : picking
@@ -502,6 +502,7 @@ function Foes({ game, shining }: { game: Game; shining: boolean }) {
   if (!bench.length && game.relief === null) return null;
   return (
     <div className={`rq-foes${shining ? ' rq-pop' : ''}`}>
+      <small>{tx('敌方', 'Enemy')}</small>
       {bench.length > 0 && (
         <span className="rq-foes__bench" role="img" aria-label={tx(`敌人有 ${bench.length} 颗骰子放不下`, `${bench.length} enemy dice have no room`)}>
           {bench.map((face, i) => (
@@ -509,7 +510,6 @@ function Foes({ game, shining }: { game: Game; shining: boolean }) {
               <Face face={face} />
             </span>
           ))}
-          {tx('上不来', 'No room')}
         </span>
       )}
       {game.relief !== null && (

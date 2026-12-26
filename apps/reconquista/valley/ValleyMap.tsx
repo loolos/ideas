@@ -151,6 +151,9 @@ interface Props {
   results: { month: number; roads: Partial<Report['roads']> } | null;
 }
 
+/** Height of the enemy's dice in the top corner; the roads stay below them. */
+const TOP = 30;
+
 /** A close-up of the mountains: Gijón on the coast, Covadonga in the gorge, the walled town behind the peaks, Amaya beyond. */
 export function ValleyMap({ game, results }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -162,9 +165,9 @@ export function ValleyMap({ game, results }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  const scale = Math.min(size.w / VIEW.w, size.h / VIEW.h);
+  const scale = Math.min(size.w / VIEW.w, (size.h - TOP) / VIEW.h);
   const ox = (size.w - VIEW.w * scale) / 2 - VIEW.x * scale;
-  const oy = (size.h - VIEW.h * scale) / 2 - VIEW.y * scale;
+  const oy = Math.max(TOP, (size.h - VIEW.h * scale) / 2) - VIEW.y * scale;
   const px = ([x, y]: XY): XY => [ox + x * scale, oy + y * scale];
 
   const atGijon = besieging(game, 'west');

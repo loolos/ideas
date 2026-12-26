@@ -1261,11 +1261,12 @@
 .rq-foes {
   position: absolute;
   left: 6px;
-  bottom: 6px;
+  top: 6px;
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 5px 8px;
+  gap: 8px;
+  min-height: 30px;
+  padding: 3px 8px;
   border-radius: 10px;
   background: rgb(24 20 20 / 0.72);
   color: #fff;
@@ -1274,8 +1275,13 @@
   line-height: 1;
 }
 
-.rq-foes {
-  gap: 10px;
+.rq-foes small {
+  font-size: 12px;
+}
+
+/* Under the enemy's dice, which stay in the corner */
+.rq-hint--below {
+  top: 40px;
 }
 
 .rq-foes__relief {
@@ -1312,11 +1318,7 @@
 }
 
 .rq-foes__bench .rq-foe {
-  background: #7d8086;
-}
-
-.rq-foes__bench .rq-foe:last-of-type {
-  margin-right: 3px;
+  background: #8f6860;
 }
 
 /* An ambush in the gorge: arrows from both sides, and the die breaks in two. */
