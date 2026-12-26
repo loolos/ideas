@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { AMAYA, AMBUSH, GARRISON, HILL, WIDTH, RELIEF, ROAD, SOUTH, TOWN, UPGRADE_PRICE, atTown, besieging, canBuy, canUpgrade, groundAt, isStuck, outcome, type Game } from './engine';
+import { AMAYA, AMBUSH, FOES, GARRISON, HILL, WIDTH, RELIEF, ROAD, SOUTH, TOWN, UPGRADE_PRICE, atTown, besieging, canBuy, canUpgrade, groundAt, isStuck, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
@@ -64,9 +64,9 @@ export const HINTS: Hint[] = [
     when: (g) => g.townStands && !g.amayaTaken && g.south >= SOUTH - 3,
   },
   {
-    id: 'relief',
-    text: tx(`红骰少一颗，希洪就好打一点。${RELIEF} 个月后会补一颗，抓紧。`, `With fewer red dice Gijón is easier to take. One is replaced in ${RELIEF} months, so hurry.`),
-    when: (g) => g.relief !== null,
+    id: 'relief-7',
+    text: tx(`敌人每 ${RELIEF} 个月多一颗红骰，最多 ${FOES.most} 颗。勤伏击，别拖太久。`, `The enemy gets a red die every ${RELIEF} months, up to ${FOES.most}. Keep ambushing and do not wait too long.`),
+    when: (g) => g.relief !== null && g.relief <= 3,
   },
   {
     id: 'hill',
