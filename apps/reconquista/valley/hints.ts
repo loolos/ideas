@@ -41,8 +41,8 @@ export const HINTS: Hint[] = [
     when: (g) => groundAt(g.west) === 'gorge',
   },
   {
-    id: 'slope-ambush',
-    text: tx(`山坡各放 2 颗。赢 ${AMBUSH.slope} 点也算伏击，他两颗里死一颗。`, `On the slope 2 dice fit. Win by ${AMBUSH.slope} and it is an ambush too: one of theirs is gone.`),
+    id: 'slope-both',
+    text: tx(`山坡各放 2 颗，也能伏击：谁输 ${AMBUSH.slope} 点，谁永久少一颗。别空着。`, `On the slope 2 dice fit. Whoever loses by ${AMBUSH.slope} has a die less for good, so do not leave it empty.`),
     when: (g) => groundAt(g.west) === 'slope',
   },
   {
