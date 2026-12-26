@@ -42,9 +42,9 @@ export interface Front {
   taken: number;
   /** Steps gained towards the next city; at its `road` the city is under siege. */
   pos: number;
-  /** Siege points collected. They stay when the army is pushed back, but not when supplies run out. */
+  /** Siege points collected. A lost month takes away as many as it was lost by; what is left over pushes the army back. All are gone when supplies run out. */
   siege: number;
-  /** Points of the enemy's siege of the last city taken, while the army is still there. It takes as many as the player needed. A step forward ends it. */
+  /** Points of the enemy's siege of the last city taken, while the army is still there. It takes as many as the player needed, and a month the player wins takes points away in the same way. */
   threat?: number;
 }
 
@@ -71,6 +71,8 @@ export type Outcome =
   | { type: 'siege'; points: number; falls: boolean }
   /** The enemy besieges the city taken last. */
   | { type: 'besieged'; points: number; falls: boolean }
+  /** A siege loses points because its defender won the month. `foe`: it is the enemy's siege. */
+  | { type: 'ease'; points: number; foe: boolean }
   /** No gold for the supplies of this siege: it stops and its points are gone. */
   | { type: 'unpaid'; steps: number }
   /** Finished, or not open yet. */
@@ -118,13 +120,20 @@ export function outcome(g: Game, id: FrontId): Outcome {
   const diff = mine(g, id) - theirs(g, id);
   /** An army never goes back beyond the city it came from, nor forward past the next one. */
   const back = Math.min(f.pos, Math.max(0, -diff));
+  const held = exposed(g, id);
   if (inSiege(g, id) && !isPaid(g, id)) return { type: 'unpaid', steps: back };
+  // Whoever is besieged first has to work off the siege points.
+  if (diff < 0 && inSiege(g, id) && f.siege > 0) {
+    return -diff <= f.siege ? { type: 'ease', points: -diff, foe: false } : { type: 'retreat', steps: Math.min(f.pos, -diff - f.siege) };
+  }
   if (diff > 0) {
+    const threat = (held && f.threat) || 0;
+    if (threat > 0 && diff <= threat) return { type: 'ease', points: diff, foe: true };
+    const steps = diff - threat;
     return inSiege(g, id)
       ? { type: 'siege', points: diff, falls: f.siege + diff >= city.need }
-      : { type: 'advance', steps: Math.min(diff, city.road - f.pos), arrives: f.pos + diff >= city.road };
+      : { type: 'advance', steps: Math.min(steps, city.road - f.pos), arrives: f.pos + steps >= city.road };
   }
-  const held = exposed(g, id);
   if (diff < 0 && held) return { type: 'besieged', points: -diff, falls: (f.threat ?? 0) - diff >= held.need };
   return back > 0 ? { type: 'retreat', steps: back } : { type: 'hold' };
 }
@@ -260,8 +269,12 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
         g.fronts[id] = { taken: f.taken - 1, pos: Math.max(0, FRONTS[id].cities[f.taken - 1].road - o.points), siege: 0 };
       }
     }
-    if (o.type === 'retreat' || o.type === 'unpaid') f.pos -= o.steps;
-    if (o.type === 'unpaid') f.siege = 0;
+    if (o.type === 'ease' && o.foe) f.threat = (f.threat ?? 0) - o.points;
+    if (o.type === 'ease' && !o.foe) f.siege -= o.points;
+    if (o.type === 'retreat' || o.type === 'unpaid') {
+      f.pos -= o.steps;
+      f.siege = 0;
+    }
     if (o.type === 'siege') f.siege += o.points;
     if (o.type === 'siege' && o.falls) {
       const city = target(before, id)!;

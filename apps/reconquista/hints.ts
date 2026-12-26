@@ -43,7 +43,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'guard',
-    text: tx('刚拿下的城会被反攻，攒满就丢。往前推一步就解围。', 'The enemy can win back a city you just took. One step forward ends its siege.'),
+    text: tx('刚拿下的城会被反攻，攒满就丢。你多几点，红条就掉几点。', 'The enemy can win back a city you just took. Win by 3 and its bar drops by 3.'),
     when: (g) => frontIds(g).some((id) => outcome(g, id).type === 'besieged'),
   },
   {

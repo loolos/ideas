@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { AMBUSH, RELIEF, SOUTH, TOWN, atTown, besieging, canBond, canBuy, groundAt, outcome, type Game } from './engine';
+import { AMBUSH, GARRISON, RELIEF, ROAD, SOUTH, TOWN, atTown, besieging, canBond, canBuy, groundAt, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
@@ -16,7 +16,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'cave',
-    text: tx('科瓦东加被围！红条满了就输，赢一次才能解围。', 'Covadonga is under siege! A full red bar is the end. Win once to drive them off.'),
+    text: tx('科瓦东加被围！红条满了就输，你多几点就掉几点。', 'Covadonga is under siege! A full red bar is the end. Win by 3 and it drops by 3.'),
     when: (g) => (['west', 'south'] as const).some((id) => {
       const o = outcome(g, id);
       return o.type === 'besieged' && o.what === 'cave';
@@ -24,7 +24,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'town',
-    text: tx(`敌人到了城下，城墙给你 +${TOWN.wall}。红条满了城就破，赢一次就推开他。`, `They are at the town. Its wall gives you +${TOWN.wall}. A full red bar and it falls; one win drives them off.`),
+    text: tx(`敌人到了城下，城墙给你 +${TOWN.wall}。红条满了城就破，你多几点就掉几点。`, `They are at the town. Its wall gives you +${TOWN.wall}. A full red bar and it falls; win by 3 and it drops by 3.`),
     when: atTown,
   },
   {
@@ -38,18 +38,23 @@ export const HINTS: Hint[] = [
     when: (g) => groundAt(g.west) === 'slope',
   },
   {
+    id: 'wall',
+    text: tx(`红骰越多，希洪城墙越高，每颗 +${GARRISON}。先在峡谷打掉几颗。`, `Each red die adds ${GARRISON} to Gijón’s wall. Ambush a few in the gorge first.`),
+    when: (g) => g.west >= ROAD - 4 && g.foes >= 5,
+  },
+  {
     id: 'siege',
-    text: tx('到希洪了。多出的点数攒满就赢，每月花 1 金。', 'Gijón! The surplus adds up until it falls, at 1 coin a month.'),
+    text: tx('到希洪了。多出的点数攒满就赢；守军多几点，进度就掉几点。', 'Gijón! The surplus adds up until it falls. Lose by 3 and it drops by 3.'),
     when: (g) => besieging(g, 'west'),
   },
   {
     id: 'amaya',
     text: tx('援军从阿马亚来。拿下它，红骰不再增加，南路也不用守了。', 'Their new dice come from Amaya. Take it and they stop, and the south is safe.'),
-    when: (g) => g.townStands && !g.amayaTaken && g.south >= SOUTH - 2,
+    when: (g) => g.townStands && !g.amayaTaken && g.south >= SOUTH - 3,
   },
   {
     id: 'relief',
-    text: tx(`打掉的红骰 ${RELIEF} 个月补一颗。趁他人少，冲出去打希洪。`, `A lost red die is replaced in ${RELIEF} months. Break out to Gijón before that.`),
+    text: tx(`红骰少一颗，希洪的城墙就矮 ${GARRISON}。${RELIEF} 个月后会补一颗，抓紧。`, `Each red die lost lowers Gijón’s wall by ${GARRISON}. One is replaced in ${RELIEF} months, so hurry.`),
     when: (g) => g.relief !== null,
   },
   {

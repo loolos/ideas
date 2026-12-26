@@ -19,6 +19,7 @@ export interface Play {
 function soundOf(o: Outcome): SoundId {
   if (o.type === 'siege') return o.falls ? 'fall' : 'siege';
   if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
+  if (o.type === 'ease') return o.foe ? 'advance' : 'retreat';
   return o.type === 'done' ? 'hold' : o.type;
 }
 

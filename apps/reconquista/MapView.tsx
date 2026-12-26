@@ -112,6 +112,7 @@ const FLOAT: Record<FrontId, XY> = { strait: [34, -14], west: [-30, -14], centre
 function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'advance') return { text: `▲${o.steps}`, good: true };
   if (o.type === 'retreat') return { text: `▼${o.steps}`, good: false };
+  if (o.type === 'ease') return { text: o.foe ? `+${o.points}` : `−${o.points}`, good: o.foe };
   if (o.type === 'unpaid') return { text: '✕', good: false };
   if (o.type === 'besieged') return { text: `−${o.points}`, good: false };
   if (o.type === 'siege') return { text: `+${o.points}`, good: true };

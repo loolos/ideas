@@ -20,6 +20,7 @@ function soundOf(o: Outcome): SoundId {
   if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
   if (o.type === 'advance') return o.kill ? 'fall' : 'advance';
   if (o.type === 'regain') return o.done ? 'fall' : 'advance';
+  if (o.type === 'ease') return o.foe ? 'advance' : 'retreat';
   return o.type === 'done' ? 'hold' : o.type;
 }
 

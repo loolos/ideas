@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../../shared/i18n';
 import geo from '../geo/north.json';
-import { AMAYA, CAVE, GIJON, ROAD, SOUTH, TOWN, WIDTH, atTown, besieging, groundAt, type Game, type Outcome, type Report } from './engine';
+import { AMAYA, CAVE, GIJON, GORGE, ROAD, SLOPE, SOUTH, TOWN, WIDTH, atTown, besieging, groundAt, type Game, type Outcome, type Report } from './engine';
 
 type XY = [number, number];
 
@@ -62,9 +62,9 @@ const REACH = 24;
 
 /** The stretches of the roads, from step to step, and the dice that fit there. */
 const STRETCHES = [
-  { road: WEST, steps: ROAD, ground: 'gorge', from: 0, to: 3, dice: WIDTH.gorge },
-  { road: WEST, steps: ROAD, ground: 'slope', from: 3, to: 6, dice: WIDTH.slope },
-  { road: WEST, steps: ROAD, ground: 'plain', from: 6, to: ROAD, dice: WIDTH.plain },
+  { road: WEST, steps: ROAD, ground: 'gorge', from: 0, to: GORGE, dice: WIDTH.gorge },
+  { road: WEST, steps: ROAD, ground: 'slope', from: GORGE, to: SLOPE, dice: WIDTH.slope },
+  { road: WEST, steps: ROAD, ground: 'plain', from: SLOPE, to: ROAD, dice: WIDTH.plain },
   { road: DOWN, steps: SOUTH, ground: 'slope', from: 0, to: SOUTH, dice: 2 },
 ] as const;
 
@@ -128,6 +128,7 @@ function Place({ at: [x, y], name, mine, share, foe, side }: { at: XY; name: str
 function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'advance') return { text: o.kill ? tx('伏击！', 'Ambush!') : `▲${o.steps}`, good: true };
   if (o.type === 'retreat') return { text: `▼${o.steps}`, good: false };
+  if (o.type === 'ease') return { text: o.foe ? `+${o.points}` : `−${o.points}`, good: o.foe };
   if (o.type === 'unpaid') return { text: '✕', good: false };
   if (o.type === 'besieged') return { text: `−${o.points}`, good: false };
   if (o.type === 'regain') return { text: o.done ? tx('夺回！', 'Won back!') : `+${o.points}`, good: true };

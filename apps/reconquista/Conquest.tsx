@@ -462,6 +462,8 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
       return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
     case 'besieged':
       return { text: o.falls ? tx('失守！', 'City lost!') : tx(`被围 +${o.points}`, `Besieged +${o.points}`), tone: 'bad' };
+    case 'ease':
+      return { text: o.foe ? tx(`解围 −${o.points}`, `Siege −${o.points}`) : tx(`进度 −${o.points}`, `Progress −${o.points}`), tone: o.foe ? 'good' : 'bad' };
     case 'unpaid':
       return { text: tx('缺乏后勤\n进度清零', 'No supplies:\nsiege lost'), tone: 'bad' };
     default:

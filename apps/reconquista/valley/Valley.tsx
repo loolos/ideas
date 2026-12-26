@@ -15,7 +15,9 @@ import {
   CAVE,
   DICE,
   FOES,
+  GARRISON,
   GIJON,
+  MONTHS,
   RELIEF,
   ROAD,
   SOUTH,
@@ -44,6 +46,7 @@ import {
   room,
   supplies,
   theirs,
+  wall,
   type Die,
   type Game,
   type Outcome,
@@ -56,7 +59,7 @@ import { scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 import { ValleyMap } from './ValleyMap';
 
-export const VALLEY_SAVE = 'valley-v2';
+export const VALLEY_SAVE = 'valley-v3';
 export const VALLEY_HINTS = 'valley-hints-v1';
 
 /** The second level: hold the mountains with few dice, then break out and take Gijón. */
@@ -108,6 +111,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
     setRolling('all');
   };
 
+  const late = game.result === 'lost' && game.cave < CAVE.need;
   const step = play?.steps[play.at];
   const told = (id: RoadId) => play?.steps.slice(0, play.at + 1).some((s) => s.kind === 'result' && s.road === id) ?? false;
   const floats = play ? { month: game.month, roads: { west: told('west') ? play.report.roads.west : undefined, south: told('south') ? play.report.roads.south : undefined } } : results;
@@ -214,7 +218,9 @@ export function Valley({ onHome }: { onHome: () => void }) {
             <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
         </a>
-        <b>{tx(`第 ${game.month} 月`, `Month ${game.month}`)}</b>
+        <span>
+          <b>{tx(`第 ${game.month} 月`, `Month ${game.month}`)}</b>/{MONTHS}
+        </span>
         <span className="rq-bar__goal">
           {tx('骰子 ', 'Dice ')}
           <b>{game.dice.length}</b>/{DICE.most}
@@ -280,7 +286,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
 
       {!play && game.result && (
         <Sheet>
-          <h2>{game.result === 'won' ? tx('拿下希洪', 'Gijón is yours') : tx('科瓦东加失守', 'Covadonga has fallen')}</h2>
+          <h2>{game.result === 'won' ? tx('拿下希洪', 'Gijón is yours') : late ? tx('时间到了', 'Out of time') : tx('科瓦东加失守', 'Covadonga has fallen')}</h2>
           {game.result === 'won' && (
             <p>
               <Stars month={game.month} limits={STARS} /> {tx(`${game.month} 个月`, `${game.month} months`)}
@@ -299,7 +305,9 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <p>
                 {game.result === 'won'
                   ? tx('先让敌人走进峡谷，连着伏击几次；红骰剩一两颗就冲出去，别等援军。', 'Let them into the gorge first and ambush them a few times. With one or two red dice left, break out before more arrive.')
-                  : tx('敌人到了洞口，每月放一颗好骰子，赢一次就把他赶走。南路的城也别丢。', 'When they reach the cave, keep a good die there: one win drives them off. And do not lose the town in the south.')}
+                  : late
+                    ? tx(`希洪的城墙随红骰变高，每颗 +${GARRISON}。先在峡谷伏击，打掉几颗再去攻城。`, `Each red die adds ${GARRISON} to Gijón’s wall. Ambush a few in the gorge before you attack the city.`)
+                    : tx('敌人到了洞口，每月放一颗好骰子，多几点就把红条压下几点。南路的城也别丢。', 'When they reach the cave, keep a good die there: what you win by comes off their bar. And do not lose the town in the south.')}
               </p>
             </div>
           )}
@@ -367,15 +375,15 @@ export function Valley({ onHome }: { onHome: () => void }) {
           <details>
             <summary>{tx('玩法', 'How to play')}</summary>
             <ul>
-              <li>{tx('拿下希洪就赢，科瓦东加失守就输。', 'Take Gijón to win. If Covadonga falls, you lose.')}</li>
+              <li>{tx(`${MONTHS} 个月内拿下希洪就赢，科瓦东加失守就输。`, `Take Gijón within ${MONTHS} months to win. If Covadonga falls, you lose.`)}</li>
               <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
               <li>{tx(`双方在平地各放 3 颗，山坡 2 颗，峡谷 1 颗。你熟悉山地，在峡谷 +${BONUS.gorge}。`, `Each side fits 3 dice on the plain, 2 on the slope, 1 in the gorge. You know the mountains: +${BONUS.gorge} in the gorge.`)}</li>
               <li>{tx(`在峡谷赢 ${AMBUSH} 点以上就是伏击，敌人永久少一颗骰子。`, `Win by ${AMBUSH} or more in the gorge: an ambush, and the enemy loses a die for good.`)}</li>
               <li>{tx(`敌人最多 ${FOES} 颗。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most. When some are lost, one arrives every ${RELIEF} months.`)}</li>
-              <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你赢一次就清零。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; one win empties it.`)}</li>
+              <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你多几点就掉几点。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; win by 3 and it drops by 3.`)}</li>
               <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
               <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points. After that no more dice arrive and the south is safe.`)}</li>
-              <li>{tx(`希洪有城墙 +${GIJON.wall}，多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，没钱就清零。`, `Gijón has a wall of +${GIJON.wall} and falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Unpaid, the siege starts again.`)}</li>
+              <li>{tx(`敌人每有一颗骰子，希洪的城墙就 +${GARRISON}。多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，守军多几点，进度就掉几点，掉光才被推回去；没钱就清零。`, `Every die the enemy has adds ${GARRISON} to Gijón’s wall. It falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Lose by 3 and it drops by 3; only when it is empty are you pushed back. Unpaid, it starts again.`)}</li>
               <li>{tx(`骰子最多 ${DICE.most} 颗。升级过的骰子和同一处的骰子点数相同时 +${BOND}，每颗升一次。`, `You can have ${DICE.most} dice. An upgraded die gives +${BOND} when it matches another in the same place; once per die.`)}</li>
             </ul>
           </details>
@@ -472,6 +480,8 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
       return { text: o.done ? tx('夺回！', 'Won back!') : tx(`夺回 ${o.points}`, `Win back ${o.points}`), tone: 'good' };
     case 'done':
       return { text: tx('南路已平', 'South is safe'), tone: 'good' };
+    case 'ease':
+      return { text: o.foe ? tx(`解围 −${o.points}`, `Siege −${o.points}`) : tx(`进度 −${o.points}`, `Progress −${o.points}`), tone: o.foe ? 'good' : 'bad' };
     case 'unpaid':
       return { text: tx('缺乏后勤，进度清零', 'No supplies: siege lost'), tone: 'bad' };
     default:
@@ -505,7 +515,7 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
   const west = id === 'west';
   const city = west ? GIJON : AMAYA;
   const siege = besieging(game, id);
-  const cave = west ? o.type === 'besieged' : !game.townStands && o.type !== 'regain';
+  const cave = west ? o.type === 'besieged' || (game.west === 0 && game.cave > 0) : !game.townStands && o.type !== 'regain';
   const length = west ? ROAD : SOUTH;
   const gauge = siege
     ? { points: west ? now.siege : now.amaya, need: city.need, label: '' }
@@ -537,6 +547,7 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
             <i key={i} className={`${west ? groundAt(i + 1) : 'slope'}${i < now[id] ? ' on' : o.type === 'advance' && !told && i < now[id] + o.steps ? ' next' : ''}`} />
           ))}
           <Castle />
+          {!now.amayaTaken || west ? <b key={wall(now, id)}>{wall(now, id)}</b> : null}
         </div>
       )}
       <div className="rq-front__foe">
@@ -550,8 +561,8 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
           <Rock key={`rock-${i}`} small />
         ))}
         {siege && (
-          <span className="rq-wall" role="img" aria-label={tx(`城墙 +${city.wall}`, `Wall +${city.wall}`)}>
-            <Castle />+{city.wall}
+          <span className="rq-wall" role="img" aria-label={tx(`城墙 +${wall(game, id)}`, `Wall +${wall(game, id)}`)}>
+            <Castle />+{wall(game, id)}
           </span>
         )}
       </div>

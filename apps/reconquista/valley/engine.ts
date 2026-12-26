@@ -31,25 +31,32 @@ export const BOND = 2;
 
 export type Ground = 'gorge' | 'slope' | 'plain';
 /** Steps of the west road from Covadonga, at 0, to Gijón. */
-export const ROAD = 12;
+export const ROAD = 18;
+/** The last steps of the gorge and of the slope. */
+export const GORGE = 5;
+export const SLOPE = 10;
 /** Points the ground gives the player. */
 export const BONUS: Record<Ground, number> = { gorge: 1, slope: 0, plain: 0 };
 /** Dice that fit there, for either side. */
 export const WIDTH: Record<Ground, number> = { gorge: 1, slope: 2, plain: 3 };
-export const groundAt = (step: number): Ground => (step <= 3 ? 'gorge' : step <= 6 ? 'slope' : 'plain');
+export const groundAt = (step: number): Ground => (step <= GORGE ? 'gorge' : step <= SLOPE ? 'slope' : 'plain');
 /** Where the two armies stand at first. */
-const START = { west: 7, south: 4 };
+const START = { west: 11, south: 6 };
 /** Steps of the south road from the town, at 0, to Amaya. */
-export const SOUTH = 8;
+export const SOUTH = 12;
 /** Winning by this much in the gorge is an ambush. */
 export const AMBUSH = 3;
 
 export const TOWN = { wall: 3, need: 10 };
 export const CAVE = { need: 10 };
-export const GIJON = { wall: 5, need: 12 };
+/** The wall of Gijón grows by this much with every die the enemy has left, wherever it is. */
+export const GARRISON = 2;
+export const GIJON = { need: 10 };
 export const AMAYA = { wall: 3, need: 10 };
 /** Gold a month for each siege. */
 export const SUPPLY = 1;
+/** The last month to take Gijón. */
+export const MONTHS = 36;
 /** Win by these months for three and for two stars. */
 export const STARS = [17, 26] as const;
 
@@ -87,6 +94,8 @@ export type Outcome =
   | { type: 'unpaid'; steps: number }
   /** The enemy besieges the town or Covadonga. */
   | { type: 'besieged'; what: 'town' | 'cave'; points: number; falls: boolean }
+  /** A siege loses points because its defender won the month. `foe`: it is the enemy's siege. */
+  | { type: 'ease'; points: number; foe: boolean }
   /** The player wins the lost town back, bit by bit. */
   | { type: 'regain'; points: number; done: boolean }
   /** Nothing is left to fight for on this road. */
@@ -120,7 +129,9 @@ export const atTown = (g: Game) => g.townStands && g.south === 0;
 export const ground = (g: Game, id: RoadId) => (id === 'south' ? (atTown(g) ? TOWN.wall : 0) : besieging(g, 'west') ? 0 : BONUS[groundAt(g.west)]);
 export const dicePoints = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.face)) + bonded(g, slot);
 export const mine = (g: Game, id: RoadId) => dicePoints(g, id) + ground(g, id);
-export const theirs = (g: Game, id: RoadId) => sum(g.enemy[id]) + (besieging(g, id) ? (id === 'west' ? GIJON : AMAYA).wall : 0);
+/** The wall of the enemy city on a road. */
+export const wall = (g: Game, id: RoadId) => (id === 'west' ? GARRISON * g.foes : AMAYA.wall);
+export const theirs = (g: Game, id: RoadId) => sum(g.enemy[id]) + (besieging(g, id) ? wall(g, id) : 0);
 export const supplies = (g: Game) => SUPPLY * ROADS.filter((id) => besieging(g, id)).length;
 /** Whether there is gold for a siege. When it is only enough for one, Gijón comes first. */
 const paid = (g: Game, id: RoadId) => g.gold + dicePoints(g, 'economy') >= (id === 'west' ? SUPPLY : supplies(g));
@@ -132,19 +143,28 @@ export function outcome(g: Game, id: RoadId): Outcome {
   const pos = g[id];
   if (id === 'south' && !g.townStands) {
     if (diff < 0) return { type: 'besieged', what: 'cave', points: -diff, falls: g.cave - diff >= CAVE.need };
-    return diff > 0 && inSlot(g, id).length ? { type: 'regain', points: diff, done: diff >= g.town } : { type: 'hold' };
+    if (diff === 0 || !inSlot(g, id).length) return { type: 'hold' };
+    // First the siege of Covadonga has to go, then the town can be won back.
+    const rest = diff - g.cave;
+    return rest > 0 ? { type: 'regain', points: rest, done: rest >= g.town } : { type: 'ease', points: diff, foe: true };
   }
   if (besieging(g, id)) {
     const steps = Math.min(Math.max(0, -diff), pos);
     if (!paid(g, id)) return { type: 'unpaid', steps };
     if (diff > 0) return { type: 'siege', points: diff, falls: (id === 'west' ? g.siege + diff >= GIJON.need : g.amaya + diff >= AMAYA.need) };
-    return steps ? { type: 'retreat', steps } : { type: 'hold' };
+    const points = id === 'west' ? g.siege : g.amaya;
+    if (diff < 0 && -diff <= points) return { type: 'ease', points: -diff, foe: false };
+    return diff < 0 ? { type: 'retreat', steps: Math.min(-diff - points, pos) } : { type: 'hold' };
   }
   // An army only gains ground where it has dice; the mountains or a wall alone just hold.
   if (diff > 0 && inSlot(g, id).length) {
     const end = id === 'west' ? ROAD : SOUTH;
     const kill = id === 'west' && groundAt(pos) === 'gorge' && diff >= AMBUSH && g.enemy.west.length > 0;
-    return { type: 'advance', steps: Math.min(diff, end - pos), kill, arrives: pos + diff >= end };
+    // Whoever is besieged first has to work off the siege points.
+    const siege = pos > 0 ? 0 : id === 'south' ? g.town : g.cave;
+    if (siege > 0 && diff <= siege && !kill) return { type: 'ease', points: diff, foe: true };
+    const steps = Math.max(0, diff - siege);
+    return { type: 'advance', steps: Math.min(steps, end - pos), kill, arrives: pos + steps >= end };
   }
   if (diff >= 0) return { type: 'hold' };
   if (pos > 0) return { type: 'retreat', steps: Math.min(-diff, pos) };
@@ -231,13 +251,16 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
     const o = roads[id];
     if (o.type === 'advance') {
       g[id] += o.steps;
-      // Driven off, the enemy has to start its siege again.
-      if (id === 'south') g.town = 0;
-      else if (g.townStands) g.cave = 0;
+      // An ambush that does not free Covadonga still weakens the siege.
+      if (before[id] === 0) {
+        const what = id === 'south' ? 'town' : 'cave';
+        g[what] = Math.max(0, g[what] - (mine(before, id) - theirs(before, id)));
+      }
       if (o.kill) g.foes -= 1;
     }
     if (o.type === 'retreat' || o.type === 'unpaid') g[id] -= o.steps;
-    if (o.type === 'unpaid') g[id === 'west' ? 'siege' : 'amaya'] = 0;
+    // Pushed back or without supplies, an army has to start its siege again.
+    if (o.type === 'retreat' || o.type === 'unpaid') g[id === 'west' ? 'siege' : 'amaya'] = 0;
     if (o.type === 'siege') {
       g[id === 'west' ? 'siege' : 'amaya'] += o.points;
       if (o.falls && id === 'west') g.result = 'won';
@@ -247,6 +270,10 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
       g[o.what] = Math.min(o.what === 'town' ? TOWN.need : CAVE.need, g[o.what] + o.points);
       if (o.falls && o.what === 'town') g.townStands = false;
     }
+    if (o.type === 'ease') {
+      const what = o.foe ? (id === 'south' && g.townStands ? 'town' : 'cave') : id === 'west' ? 'siege' : 'amaya';
+      g[what] = Math.max(0, g[what] - o.points);
+    }
     if (o.type === 'regain') {
       g.town = Math.max(0, g.town - o.points);
       g.cave = 0;
@@ -254,7 +281,7 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
     }
   }
   // Losing Covadonga is the end, even in the month Gijón falls.
-  if (g.cave >= CAVE.need) g.result = 'lost';
+  if (g.cave >= CAVE.need || (!g.result && g.month >= MONTHS)) g.result = 'lost';
   let relief = false;
   // The new dice come by way of Amaya.
   if (g.foes >= FOES || g.amayaTaken) g.relief = null;
