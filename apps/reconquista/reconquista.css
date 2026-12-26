@@ -1647,3 +1647,67 @@
 .rq-die--off {
   opacity: 0.45;
 }
+
+/* The ambush as a picture, in the hint of the first month */
+.rq-lesson {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 100px;
+  margin: 0 auto;
+}
+
+.rq-lesson__road {
+  fill: #dcc18c;
+}
+
+.rq-lesson__peak {
+  fill: #6f6a63;
+  stroke: #fff8e2;
+}
+
+.rq-lesson__die rect {
+  fill: #fffdf7;
+  stroke: #33291a;
+  stroke-width: 1.4;
+}
+
+.rq-lesson__die circle {
+  fill: #262a31;
+}
+
+.rq-lesson__die.foe rect {
+  fill: #b4482a;
+  stroke: none;
+}
+
+.rq-lesson__die.foe circle {
+  fill: #fff;
+}
+
+.rq-lesson__arrow {
+  fill: none;
+  stroke: #b4482a;
+  stroke-width: 3;
+}
+
+.rq-lesson__broken {
+  fill: #b4482a;
+}
+
+.rq-lesson text {
+  fill: #2c7a3c;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.rq-lesson__die,
+.rq-lesson__win {
+  animation: rq-dim 0.4s backwards;
+}
+
+.rq-city .rq-city__gold circle {
+  fill: #f0b92c;
+  stroke: #7a5a10;
+  stroke-width: 1.5;
+}

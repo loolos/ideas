@@ -61,7 +61,8 @@ export const CAVE = { need: 10 };
 /** Up on the wall of Gijón the enemy has room for more dice than the player has below it. */
 export const GARRISON = 5;
 export const GIJON = { wall: 2, need: 15 };
-export const AMAYA = { wall: 3, need: 10 };
+/** Taking it brings gold, besides ending the reinforcements. */
+export const AMAYA = { wall: 3, need: 10, gold: 15 };
 /** Gold a month for each siege. */
 export const SUPPLY = 1;
 /** The last month to take Gijón. */
@@ -104,7 +105,7 @@ export type Outcome =
   | { type: 'retreat'; steps: number; loses?: number }
   | { type: 'hold' }
   /** The player besieges Gijón or Amaya. */
-  | { type: 'siege'; points: number; falls: boolean }
+  | { type: 'siege'; points: number; falls: boolean; gold: number }
   | { type: 'unpaid'; steps: number }
   /** The enemy besieges the town or Covadonga. */
   | { type: 'besieged'; what: 'town' | 'cave'; points: number; falls: boolean; loses?: number }
@@ -175,7 +176,10 @@ export function outcome(g: Game, id: RoadId): Outcome {
   if (besieging(g, id)) {
     const steps = Math.min(Math.max(0, -diff), pos);
     if (!paid(g, id)) return { type: 'unpaid', steps };
-    if (diff > 0) return { type: 'siege', points: diff, falls: (id === 'west' ? g.siege + diff >= GIJON.need : g.amaya + diff >= AMAYA.need) };
+    if (diff > 0) {
+      const falls = id === 'west' ? g.siege + diff >= GIJON.need : g.amaya + diff >= AMAYA.need;
+      return { type: 'siege', points: diff, falls, gold: falls && id === 'south' ? AMAYA.gold : 0 };
+    }
     const points = id === 'west' ? g.siege : g.amaya;
     if (diff < 0 && -diff <= points) return { type: 'ease', points: -diff, foe: false };
     return diff < 0 ? { type: 'retreat', steps: Math.min(-diff - points, pos) } : { type: 'hold' };
@@ -299,6 +303,7 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
     if (o.type === 'retreat' || o.type === 'unpaid') g[id === 'west' ? 'siege' : 'amaya'] = 0;
     if (o.type === 'siege') {
       g[id === 'west' ? 'siege' : 'amaya'] += o.points;
+      g.gold += o.gold;
       if (o.falls && id === 'west') g.result = 'won';
       if (o.falls && id === 'south') g.amayaTaken = true;
     }
