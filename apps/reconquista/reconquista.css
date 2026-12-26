@@ -3,6 +3,7 @@
   --rq-land: #e4dfd2;
   --rq-foe: #c8683f;
   --rq-foe-ink: #a34a24;
+  --rq-taken: #72b566;
   --rq-mine: #3f6fa8;
   --rq-mine-ink: #2b558a;
   --rq-gold: #d9a521;
@@ -16,6 +17,7 @@
     --rq-land: #2c3136;
     --rq-foe: #a4522f;
     --rq-foe-ink: #ee9a75;
+    --rq-taken: #5b9f5a;
     --rq-mine: #4478b5;
     --rq-mine-ink: #93bdf0;
     --rq-good: #6cc78f;
@@ -161,6 +163,18 @@
   opacity: 0.85;
 }
 
+.rq-cover__again {
+  min-height: 44px;
+  margin: -4px 0 -10px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 15px var(--ui-font);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 .rq-cover__ship {
   animation: rq-sail 5s ease-in-out infinite alternate;
 }
@@ -219,7 +233,7 @@
 }
 
 .rq-hex--mine {
-  fill: var(--rq-mine);
+  fill: var(--rq-taken);
 }
 
 .rq-road {
@@ -240,7 +254,7 @@
 }
 
 .rq-city--mine path {
-  fill: #1b3a62;
+  fill: #1c4a2b;
 }
 
 .rq-home path {
@@ -274,7 +288,7 @@
 .rq-army circle,
 .rq-army path {
   fill: #fff8ea;
-  stroke: #1b3a62;
+  stroke: #1c4a2b;
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -458,7 +472,7 @@
 }
 
 .rq-steps i.on {
-  background: var(--rq-mine);
+  background: var(--rq-taken);
 }
 
 .rq-steps svg {
