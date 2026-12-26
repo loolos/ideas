@@ -8,6 +8,8 @@ interface Props {
   levels: { id: number; name: string }[];
   level: number;
   onLevel: (id: number) => void;
+  /** Difficulties. One that cannot be picked yet has no onPick. */
+  modes?: { id: string; name: string; on: boolean; onPick?: () => void }[];
   /** What the button does: "Start", "Continue"... */
   action: string;
   /** How far a saved game is. */
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** The first screen: a picture, the level, the time and place in two sentences, one button. */
-export function Cover({ art, children, levels, level, onLevel, action, progress, onGo, onRestart }: Props) {
+export function Cover({ art, children, levels, level, onLevel, modes, action, progress, onGo, onRestart }: Props) {
   const [sure, setSure] = useState(false);
   return (
     <div className="rq-cover">
@@ -38,6 +40,15 @@ export function Cover({ art, children, levels, level, onLevel, action, progress,
           ))}
         </div>
         <p>{children}</p>
+        {modes && (
+          <div className="rq-cover__levels">
+            {modes.map((m) => (
+              <button key={m.id} type="button" aria-pressed={m.on} disabled={!m.onPick} onClick={m.onPick}>
+                {m.name}
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className="rq-btn rq-btn--main" onClick={onGo}>
           {action}
         </button>
