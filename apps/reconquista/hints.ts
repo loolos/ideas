@@ -16,7 +16,7 @@ const winning = (g: Game) => frontIds(g).some((id) => outcome(g, id).type === 'a
 export const HINTS: Hint[] = [
   {
     id: 'choose',
-    text: tx(`${MONTHS} 个月拿下六座城。先选一条战线，免费。`, `Take six cities in ${MONTHS} months. Choose your first front, free.`),
+    text: tx(`${MONTHS} 个月拿下六座城。选一条战线，图标是破城奖励。`, `Take six cities in ${MONTHS} months. Choose a front; the icons are the prizes.`),
     when: (g) => g.open.length === 0,
   },
   {
@@ -56,7 +56,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'more',
-    text: tx('金币也能开辟新战线。骰子够分再开。', 'Coins can also open a new front, once you have dice for it.'),
+    text: tx('金币也能开辟新战线，但敌人会多一颗骰子。', 'Coins can open a new front, but the enemy gets one more die.'),
     when: (g) => g.open.length > 0 && frontIds(g).some((id) => canOpen(g, id)),
   },
 ];

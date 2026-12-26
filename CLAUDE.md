@@ -44,5 +44,6 @@ open the app, download it for offline, switch DevTools to offline, reload, and c
 console, at phone width first. The dev server has no service worker, so offline must be tested on the preview
 build. A headless Playwright script doing the same is a good substitute.
 
-For a new app or a changed tutorial, also play it as a first-time player with
-`npm run playtest`; the method is in [docs/PLAYTEST.md](docs/PLAYTEST.md).
+For a new app, also play it as a first-time player with `npm run playtest`; the method is in
+[docs/PLAYTEST.md](docs/PLAYTEST.md). For changes to an existing app, tutorials included, do this
+only when the owner asks.
