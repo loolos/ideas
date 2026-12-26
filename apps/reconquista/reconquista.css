@@ -58,6 +58,7 @@
   flex: 1;
   min-width: 0;
   text-align: center;
+  white-space: nowrap;
 }
 
 .rq-icon {
@@ -1783,5 +1784,92 @@
   }
   100% {
     transform: none;
+  }
+}
+
+/* The goal of the level: a button in the top bar and its card */
+.rq-aim {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rq-gold) 26%, var(--ui-surface));
+  color: var(--ui-text);
+  font: inherit;
+  font-weight: 700;
+}
+
+.rq-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #cfe3bd;
+  color: #33291a;
+  font-size: 14px;
+}
+
+.rq-goal span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.rq-goal svg {
+  width: 34px;
+  height: 29px;
+}
+
+.rq-goal__target svg {
+  fill: #b4482a;
+  border-radius: 8px;
+  outline: 3px solid #f0b92c;
+  outline-offset: 3px;
+}
+
+.rq-goal__target b {
+  margin-top: 4px;
+}
+
+.rq-goal__home svg {
+  fill: #2c7a3c;
+}
+
+/* The road, with its arrow to the left */
+.rq-goal i {
+  position: relative;
+  flex: 1;
+  margin-left: 10px;
+  border-top: 4px dashed #6b5a3a;
+}
+
+.rq-goal i::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: -8px;
+  border: 9px solid transparent;
+  border-right: 12px solid #6b5a3a;
+  border-left: 0;
+}
+
+.rq-sheet h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.rq-sheet > ul li + li {
+  margin-top: 6px;
+}
+
+@media (max-width: 350px) {
+  .rq-bar:has(.rq-aim) {
+    gap: 4px;
+    padding-inline: 4px;
+    font-size: 13px;
   }
 }

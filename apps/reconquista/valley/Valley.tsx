@@ -61,6 +61,7 @@ import {
 } from './engine';
 import { Ambush } from './Ambush';
 import { Reinforcements } from './Reinforcements';
+import { Flag, Goal } from './Goal';
 import { HINTS } from './hints';
 import { Lesson } from './Lesson';
 import { scene, summary, tell, type Play } from './settle';
@@ -82,9 +83,9 @@ export function Valley({ onHome }: { onHome: () => void }) {
   const now = play ? scene(play) : saved;
   const [results, setResults] = useState<{ month: number; roads: Report['roads'] } | null>(null);
   const [help, setHelp] = useState(false);
+  const [goal, setGoal] = useState(false);
   /** The menu of what gold can buy. */
   const [shop, setShop] = useState(false);
-  /** The next die that is tapped gets the upgrade. */
   /** The upgrade that waits for a die. */
   const [picking, setPicking] = useState<Upgrade | null>(null);
 
@@ -248,6 +249,9 @@ export function Valley({ onHome }: { onHome: () => void }) {
           {tx('骰子 ', 'Dice ')}
           <b>{game.dice.length}</b>/{DICE.most}
         </span>
+        <button type="button" className="rq-aim" aria-haspopup="dialog" disabled={!!play} onClick={() => setGoal(true)}>
+          <Flag /> {tx('目标', 'Goal')}
+        </button>
         <button type="button" className="rq-icon" onClick={() => setHelp(true)} aria-label={tx('设置和玩法', 'Settings and rules')}>
           <Gear />
         </button>
@@ -407,6 +411,8 @@ export function Valley({ onHome }: { onHome: () => void }) {
           </button>
         </Sheet>
       )}
+
+      {goal && <Goal onClose={() => setGoal(false)} />}
 
       {help && (
         <Sheet onClose={() => setHelp(false)}>
