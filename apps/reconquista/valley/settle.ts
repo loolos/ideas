@@ -36,7 +36,7 @@ export function tell(before: Game, report: Report): Play {
     steps.push({ kind: 'result', road, ms: ambush ? 1700 : big ? 1000 : o.type === 'hold' ? 260 : 560, sound: soundOf(o) });
   }
   if (report.after.gold !== before.gold) steps.push({ kind: 'gold', ms: 380, sound: 'coin' });
-  if (report.relief) steps.push({ kind: 'relief', ms: 650, sound: 'retreat' });
+  if (report.relief) steps.push({ kind: 'relief', ms: 1600, sound: 'relief' });
   return { before, report, steps, at: 0, last: report.after.result ?? 'roll' };
 }
 
@@ -60,5 +60,5 @@ export function scene({ before, report, steps, at }: Play): Game {
 export function summary(play: Play): SoundId {
   if (play.last !== 'roll') return play.last;
   const heard = play.steps.map((s) => s.sound);
-  return (['fall', 'breach', 'ambushed', 'ambush', 'unpaid', 'siege', 'advance', 'retreat'] as const).find((id) => heard.includes(id)) ?? 'roll';
+  return (['fall', 'breach', 'ambushed', 'ambush', 'relief', 'unpaid', 'siege', 'advance', 'retreat'] as const).find((id) => heard.includes(id)) ?? 'roll';
 }

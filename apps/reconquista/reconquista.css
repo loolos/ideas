@@ -1711,3 +1711,77 @@
   stroke: #7a5a10;
   stroke-width: 1.5;
 }
+
+/* Enemy reinforcements: a red die marches in from the south-east */
+.rq-relief {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: rgb(24 20 20 / 0.5);
+  animation: rq-dim 0.18s ease-out;
+}
+
+.rq-relief__troop {
+  position: absolute;
+  top: calc(50% - 40px);
+  left: calc(50% - 40px);
+  display: flex;
+  align-items: flex-end;
+  animation: rq-march 0.95s linear backwards;
+}
+
+.rq-relief__troop svg {
+  fill: #d8492b;
+  stroke: #fff3d6;
+  stroke-width: 2;
+}
+
+.rq-relief__troop > svg {
+  width: 32px;
+  height: 48px;
+}
+
+.rq-relief__troop span {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: #b4482a;
+  box-shadow: 0 0 0 2px #fff3d6;
+}
+
+.rq-relief__troop span svg {
+  fill: #fff;
+  stroke: none;
+}
+
+.rq-relief b {
+  position: absolute;
+  inset: auto 0 10px;
+  color: #ff9c80;
+  font-size: 21px;
+  text-align: center;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.7);
+  animation: rq-banner 0.3s 0.85s ease-out backwards;
+}
+
+@keyframes rq-march {
+  0% {
+    transform: translate(190px, 70px) rotate(5deg);
+  }
+  20% {
+    transform: translate(152px, 42px) rotate(-5deg);
+  }
+  40% {
+    transform: translate(114px, 42px) rotate(5deg);
+  }
+  60% {
+    transform: translate(76px, 14px) rotate(-5deg);
+  }
+  80% {
+    transform: translate(38px, 14px) rotate(5deg);
+  }
+  100% {
+    transform: none;
+  }
+}

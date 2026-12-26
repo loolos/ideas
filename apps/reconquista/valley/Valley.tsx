@@ -60,6 +60,7 @@ import {
   type SlotId,
 } from './engine';
 import { Ambush } from './Ambush';
+import { Reinforcements } from './Reinforcements';
 import { HINTS } from './hints';
 import { Lesson } from './Lesson';
 import { scene, summary, tell, type Play } from './settle';
@@ -266,6 +267,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
           </p>
         )}
         {ambushed && <Ambush {...ambushed} />}
+        {step?.kind === 'relief' && <Reinforcements />}
         <Foes game={now} shining={step?.kind === 'relief'} />
       </div>
 
@@ -422,7 +424,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
               <li>{tx(`双方在平地各放 3 颗，山坡 2 颗，峡谷 1 颗。你熟悉山地，在峡谷 +${BONUS.gorge}。`, `Each side fits 3 dice on the plain, 2 on the slope, 1 in the gorge. You know the mountains: +${BONUS.gorge} in the gorge.`)}</li>
               <li>{tx(`伏击：在峡谷差 ${AMBUSH.gorge} 点以上，或在山坡差 ${AMBUSH.slope} 点以上，输的一方永久少一颗骰子。你丢的是放在那里最小的；没放，就丢全部里最小的。`, `Ambush: whoever loses by ${AMBUSH.gorge} or more in the gorge, or by ${AMBUSH.slope} on the slope, has a die less for good. You lose the lowest one there, or your lowest of all if you put none there.`)}</li>
-              <li>{tx(`敌人最多 ${FOES} 颗，先派点数大的上场。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most and sends the highest first. When some are lost, one arrives every ${RELIEF} months.`)}</li>
+              <li>{tx(`敌人开局 ${FOES.first} 颗，每 ${RELIEF} 个月增援一颗，最多 ${FOES.most} 颗。他先派点数大的上场。`, `The enemy starts with ${FOES.first} dice and gets one more every ${RELIEF} months, up to ${FOES.most}. It sends the highest first.`)}</li>
               <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你多几点就掉几点。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; win by 3 and it drops by 3.`)}</li>
               <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
               <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城，得 ${AMAYA.gold} 金。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points for ${AMAYA.gold} coins. After that no more dice arrive and the south is safe.`)}</li>
