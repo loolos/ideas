@@ -23,12 +23,12 @@ export interface Die {
 }
 
 /** The player's dice at the start and at most. */
-export const DICE = { first: 3, most: 6 };
+export const DICE = { first: 2, most: 6 };
 /** The enemy's dice at the start and at most. */
 export const FOES = { first: 5, most: 7 };
 /** Months between two new enemy dice. */
 export const RELIEF = 7;
-export const DIE_PRICE = { first: 6, step: 4 };
+export const DIE_PRICE = { first: 4, step: 4 };
 /** For either upgrade. */
 export const UPGRADE_PRICE = 6;
 /** What an upgraded die adds when it matches the other die on its road. */
