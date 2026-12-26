@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { tx } from '../../shared/i18n';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import '../../shared/ui/ui.css';
-import { BACKGROUND, CITIES, FRONTS, type City, type FrontId, type StageId } from './campaign';
+import { ASTURIAS, BACKGROUND, CITIES, FRONTS, type City, type FrontId, type StageId } from './campaign';
 import { DieButton, FoeDie, GhostDie } from './DieView';
 import {
   FRONT_ROOM,
@@ -504,7 +504,7 @@ export function App() {
 
       {!city && !play && game.result && (
         <Sheet>
-          <h2>{game.result === 'won' ? tx('全境拿下', 'All of it is yours') : tx('时间到了', 'Time is up')}</h2>
+          <h2>{game.result === 'won' ? tx('六城全部拿下', 'All six cities are yours') : tx('时间到了', 'Time is up')}</h2>
           {game.result === 'won' ? (
             <p>
               <Stars month={game.month} /> {tx(`${game.month} 个月`, `${game.month} months`)}
@@ -566,8 +566,8 @@ function History() {
     <details>
       <summary>{tx('详情', 'Details')}</summary>
       <p>{BACKGROUND}</p>
-      {[...CITIES.landing, ...CITIES.conquest].map((c) => (
-        <details key={c.id}>
+      {[...CITIES.landing, ...CITIES.conquest, ASTURIAS].map((c) => (
+        <details key={c.name}>
           <summary>
             {c.name} <small>{c.year}</small>
           </summary>
