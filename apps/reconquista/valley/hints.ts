@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { AMBUSH, GARRISON, WIDTH, RELIEF, ROAD, SOUTH, TOWN, atTown, besieging, canBond, canBuy, groundAt, isStuck, outcome, type Game } from './engine';
+import { AMBUSH, GARRISON, HILL, WIDTH, RELIEF, ROAD, SOUTH, TOWN, UPGRADE_PRICE, atTown, besieging, canBuy, canUpgrade, groundAt, isStuck, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
@@ -37,12 +37,12 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'gorge',
-    text: tx(`峡谷里各放 1 颗。赢 ${AMBUSH} 点，他永久少一颗；输 ${AMBUSH} 点，你也少一颗。`, `In the gorge 1 die fits. Win by ${AMBUSH} and they lose a die for good; lose by ${AMBUSH} and you do.`),
+    text: tx(`峡谷里各放 1 颗。赢 ${AMBUSH.gorge} 点，他永久少一颗；输 ${AMBUSH.gorge} 点，你也少一颗。`, `In the gorge 1 die fits. Win by ${AMBUSH.gorge} and they lose a die for good; lose by ${AMBUSH.gorge} and you do.`),
     when: (g) => groundAt(g.west) === 'gorge',
   },
   {
-    id: 'slope',
-    text: tx('越往山里路越窄，双方能放的骰子越少，敌人多也没用。', 'The deeper the road, the fewer dice fit. Their numbers do not help here.'),
+    id: 'slope-ambush',
+    text: tx(`山坡各放 2 颗。赢 ${AMBUSH.slope} 点也算伏击，他两颗里死一颗。`, `On the slope 2 dice fit. Win by ${AMBUSH.slope} and it is an ambush too: one of theirs is gone.`),
     when: (g) => groundAt(g.west) === 'slope',
   },
   {
@@ -66,8 +66,13 @@ export const HINTS: Hint[] = [
     when: (g) => g.relief !== null,
   },
   {
+    id: 'hill',
+    text: tx(`花 ${UPGRADE_PRICE} 金升级一颗山地骰，在峡谷和山坡 +${HILL}，伏击就容易了。`, `Spend ${UPGRADE_PRICE} coins on a mountain die: +${HILL} in the gorge and on the slope, so ambushes come easier.`),
+    when: (g) => canUpgrade(g) && groundAt(g.west) !== 'plain' && !g.dice.some((d) => d.hill),
+  },
+  {
     id: 'bond',
     text: tx('金币够了。点“花钱”，可以买新骰子，或升级一颗旧的。', 'You have enough coins. Tap Spend to buy a new die or upgrade an old one.'),
-    when: (g) => canBond(g) || canBuy(g),
+    when: (g) => canUpgrade(g) || canBuy(g),
   },
 ];

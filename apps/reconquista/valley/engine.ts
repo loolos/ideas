@@ -10,12 +10,16 @@ export type RoadId = 'west' | 'south';
 export type SlotId = RoadId | 'economy';
 export const ROADS: RoadId[] = ['west', 'south'];
 
+export type Upgrade = 'bond' | 'hill';
+
 export interface Die {
   id: number;
   face: number;
   slot: SlotId | null;
   /** Upgraded: worth more beside a die with the same number. */
   bond?: boolean;
+  /** Upgraded: worth more on the narrow stretches of the west road. A die takes one upgrade only. */
+  hill?: boolean;
 }
 
 /** The player's dice at the start and at most. */
@@ -23,11 +27,14 @@ export const DICE = { first: 3, most: 6 };
 /** The enemy's dice at the start; it never has more. */
 export const FOES = 5;
 /** Months until a lost enemy die is replaced. */
-export const RELIEF = 7;
+export const RELIEF = 5;
 export const DIE_PRICE = { first: 6, step: 4 };
-export const BOND_PRICE = 6;
+/** For either upgrade. */
+export const UPGRADE_PRICE = 6;
 /** What an upgraded die adds when it matches the other die on its road. */
 export const BOND = 2;
+/** What a mountain die adds in the gorge and on the slope. */
+export const HILL = 2;
 
 export type Ground = 'gorge' | 'slope' | 'plain';
 /** Steps of the west road from Covadonga, at 0, to Gijón. */
@@ -44,8 +51,11 @@ export const groundAt = (step: number): Ground => (step <= GORGE ? 'gorge' : ste
 const START = { west: 11, south: 6 };
 /** Steps of the south road from the town, at 0, to Amaya. */
 export const SOUTH = 12;
-/** Winning by this much in the gorge is an ambush: the loser, whichever side it is, has a die less for good. */
-export const AMBUSH = 3;
+/**
+ * Winning by this much is an ambush: the loser has a die less for good. In the gorge it takes whichever side loses;
+ * on the wider slope only the enemy, or letting him in would cost the player dice.
+ */
+export const AMBUSH: Record<Ground, number> = { gorge: 3, slope: 5, plain: Infinity };
 
 export const TOWN = { wall: 3, need: 10 };
 export const CAVE = { need: 10 };
@@ -127,15 +137,15 @@ const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0);
 export const inSlot = (g: Game, slot: SlotId | null) => g.dice.filter((d) => d.slot === slot);
 /** Whether an upgraded die lies beside another one with the same number. */
 export const matches = (g: Game, d: Die) => !!d.bond && d.slot !== null && g.dice.some((o) => o !== d && o.slot === d.slot && o.face === d.face);
-/** What the matching upgraded dice on a place add. */
-export const bonded = (g: Game, slot: SlotId) => BOND * inSlot(g, slot).filter((d) => matches(g, d)).length;
+/** What the upgrade of a die adds where it lies. */
+export const extra = (g: Game, d: Die) => (matches(g, d) ? BOND : d.hill && d.slot === 'west' && groundAt(g.west) !== 'plain' ? HILL : 0);
 /** Whether the player's army stands before the enemy city of a road. */
 export const besieging = (g: Game, id: RoadId) => (id === 'west' ? g.west >= ROAD : g.townStands && !g.amayaTaken && g.south >= SOUTH);
 /** Whether the enemy stands before the town. */
 export const atTown = (g: Game) => g.townStands && g.south === 0;
 /** Points the ground or the wall gives the player on a road. */
 export const ground = (g: Game, id: RoadId) => (id === 'south' ? (atTown(g) ? TOWN.wall : 0) : besieging(g, 'west') ? 0 : BONUS[groundAt(g.west)]);
-export const dicePoints = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.face)) + bonded(g, slot);
+export const dicePoints = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.face + extra(g, d)));
 export const mine = (g: Game, id: RoadId) => dicePoints(g, id) + ground(g, id);
 /** The wall of the enemy city on a road. */
 export const wall = (id: RoadId) => (id === 'west' ? GIJON : AMAYA).wall;
@@ -146,7 +156,7 @@ const paid = (g: Game, id: RoadId) => g.gold + dicePoints(g, 'economy') >= (id =
 
 /** The die that is lost when the enemy wins the gorge by enough: the one that fought there, or the lowest if nobody did. The last die stays. */
 function loss(g: Game, id: RoadId, diff: number): number | undefined {
-  if (id !== 'west' || groundAt(g.west) !== 'gorge' || diff > -AMBUSH || g.dice.length < 2) return undefined;
+  if (id !== 'west' || groundAt(g.west) !== 'gorge' || diff > -AMBUSH.gorge || g.dice.length < 2) return undefined;
   const there = inSlot(g, 'west');
   return (there.length ? there : g.dice).reduce((a, b) => (b.face < a.face ? b : a)).id;
 }
@@ -174,7 +184,7 @@ export function outcome(g: Game, id: RoadId): Outcome {
   // An army only gains ground where it has dice; the mountains or a wall alone just hold.
   if (diff > 0 && inSlot(g, id).length) {
     const end = id === 'west' ? ROAD : SOUTH;
-    const kill = id === 'west' && groundAt(pos) === 'gorge' && diff >= AMBUSH && g.enemy.west.length > 0;
+    const kill = id === 'west' && diff >= AMBUSH[groundAt(pos)] && g.enemy.west.length > 0;
     // Whoever is besieged first has to work off the siege points.
     const siege = pos > 0 ? 0 : id === 'south' ? g.town : g.cave;
     if (siege > 0 && diff <= siege && !kill) return { type: 'ease', points: diff, foe: true };
@@ -249,7 +259,8 @@ export function place(g: Game, dieId: number, slot: SlotId | null, onto?: number
 export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * Math.max(0, g.dice.length - DICE.first);
 export const isFull = (g: Game) => g.dice.length >= DICE.most;
 export const canBuy = (g: Game) => !isFull(g) && g.gold >= price(g);
-export const canBond = (g: Game) => g.gold >= BOND_PRICE && g.dice.some((d) => !d.bond);
+export const isUpgraded = (d: Die) => !!(d.bond || d.hill);
+export const canUpgrade = (g: Game) => g.gold >= UPGRADE_PRICE && !g.dice.every(isUpgraded);
 
 /** A bought die is rolled at once and can be used the same month. */
 export function buy(g: Game, rng: Rng = Math.random): Game {
@@ -257,10 +268,10 @@ export function buy(g: Game, rng: Rng = Math.random): Game {
   return { ...g, gold: g.gold - price(g), nextId: g.nextId + 1, dice: [...g.dice, { id: g.nextId, face: roll(rng), slot: null }] };
 }
 
-export function bond(g: Game, dieId: number): Game {
+export function upgrade(g: Game, dieId: number, kind: Upgrade): Game {
   const die = g.dice.find((d) => d.id === dieId);
-  if (!die || die.bond || g.gold < BOND_PRICE) return g;
-  return { ...g, gold: g.gold - BOND_PRICE, dice: g.dice.map((d) => (d === die ? { ...d, bond: true } : d)) };
+  if (!die || isUpgraded(die) || g.gold < UPGRADE_PRICE) return g;
+  return { ...g, gold: g.gold - UPGRADE_PRICE, dice: g.dice.map((d) => (d === die ? { ...d, [kind]: true } : d)) };
 }
 
 /** Whether Gijón has thrown the player back often enough to need the advice to go and ambush. */
