@@ -488,7 +488,7 @@ export function App() {
             </p>
           )}
           <details key={city.id}>
-            <summary>{tx('历史', 'History')}</summary>
+            <summary>{tx('详情', 'Details')}</summary>
             <p>
               <b>{city.year}</b> {city.story}
             </p>
@@ -507,8 +507,9 @@ export function App() {
               <Stars month={game.month} /> {tx(`${game.month} 个月`, `${game.month} months`)}
             </p>
           ) : (
-            <p>{tx(`拿下 ${citiesTaken(game)}/${total} 城。早点买骰子会快很多。`, `${citiesTaken(game)}/${total} cities. Dice bought early make it much faster.`)}</p>
+            <p>{tx(`拿下 ${citiesTaken(game)}/${total} 城`, `${citiesTaken(game)}/${total} cities`)}</p>
           )}
+          {(game.result === 'lost' || game.month > STARS[0]) && <ThreeStars late={game.result === 'won' ? game.month - STARS[0] : 0} />}
           <History />
           <button type="button" className="rq-btn rq-btn--main" onClick={() => start('conquest')}>
             {tx('再来一局', 'Play again')}
@@ -560,7 +561,7 @@ export function App() {
 function History() {
   return (
     <details>
-      <summary>{tx('历史', 'History')}</summary>
+      <summary>{tx('详情', 'Details')}</summary>
       <p>{BACKGROUND}</p>
       {[...CITIES.landing, ...CITIES.conquest].map((c) => (
         <details key={c.id}>
@@ -590,6 +591,21 @@ function Gear() {
       <circle r="2.2" strokeWidth="2" />
       <circle r="9" strokeWidth="3.2" strokeDasharray="3.4 3.67" />
     </svg>
+  );
+}
+
+/** How to get three stars. In simulated games, finishing one front before opening the next never got them. */
+function ThreeStars({ late }: { late: number }) {
+  return (
+    <div className="rq-goal">
+      <p>
+        <b>
+          <span className="rq-stars">★★★</span> {tx(`${STARS[0]} 个月内全部拿下`, `All cities within ${STARS[0]} months`)}
+        </b>
+        {late > 0 && tx(`，慢了 ${late} 个月`, `. You were ${late} over`)}
+      </p>
+      <p>{tx('别等一条战线打完，早点开下一条；前期每月放经济骰，多买骰子。', 'Open the next front early, before the last one is finished. Use the treasury every month at first, and buy dice.')}</p>
+    </div>
   );
 }
 
