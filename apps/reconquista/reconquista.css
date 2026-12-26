@@ -1244,7 +1244,7 @@
 
 .rq-foes {
   position: absolute;
-  right: 6px;
+  left: 6px;
   bottom: 6px;
   display: flex;
   align-items: center;
@@ -1283,20 +1283,57 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.rq-steps--hills {
-  align-items: flex-end;
+/* The roads: a gorge between rocks, a slope, an open plain. The same three on the map and on the card. */
+.rq-way polyline {
+  fill: none;
+  stroke: #ead9ae;
+  stroke-width: 21;
 }
 
-.rq-steps--hills i {
-  height: 6px;
+.rq-way polyline + polyline {
+  stroke: #cdb98a;
 }
 
-.rq-steps--hills i.slope {
-  height: 11px;
+.rq-way--gorge polyline {
+  stroke: #57514a;
+  stroke-width: 23;
 }
 
-.rq-steps--hills i.gorge {
+.rq-way--gorge polyline + polyline {
+  stroke-width: 7;
+}
+
+.rq-way--slope polyline {
+  stroke: #94805c;
+}
+
+.rq-way--slope polyline + polyline {
+  stroke-width: 13;
+}
+
+.rq-way rect {
+  fill: #fffaf0;
+  stroke: #4a3b2a;
+  stroke-width: 1.4;
+}
+
+.rq-steps--road {
+  gap: 1px;
+}
+
+.rq-steps--road i {
   height: 18px;
+  border: 0 solid #94805c;
+  border-radius: 0;
+}
+
+.rq-steps--road i.slope {
+  border-width: 4px 0;
+}
+
+.rq-steps--road i.gorge {
+  border-width: 7px 0;
+  border-color: #57514a;
 }
 
 .rq-rock,
@@ -1325,23 +1362,62 @@
   background: #3d7a4c;
 }
 
-.rq-econ--three {
-  grid-template-columns: minmax(0, 1fr) 80px 80px;
+.rq-shop__head {
+  display: flex;
+  justify-content: space-between;
 }
 
-.rq-econ--three .rq-btn {
-  flex-direction: column;
-  gap: 1px;
-  line-height: 1.2;
+/* One thing gold can buy: a picture, what it does, the price. */
+.rq-offer {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px;
+  border: 2px solid var(--rq-gold);
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.rq-econ--three .rq-btn .rq-coins,
-.rq-econ--three .rq-btn small {
-  font-size: 13px;
+.rq-offer:disabled {
+  border-color: var(--ui-border);
+  opacity: 0.6;
+  cursor: default;
 }
 
-.rq-econ--three .rq-purse__gold {
-  min-width: 40px;
+.rq-offer b,
+.rq-offer > span > small {
+  display: block;
+}
+
+.rq-offer__dice {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.rq-offer__dice .rq-die {
+  width: 34px;
+  height: 34px;
+}
+
+.rq-offer__dice em {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  translate: -50%;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: #7a5a10;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
 }
 
 .rq-die--bond {

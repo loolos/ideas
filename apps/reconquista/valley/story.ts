@@ -35,6 +35,14 @@ export const STORY: { name: string; year: string; text: string }[] = [
     ),
   },
   {
+    name: tx('阿马亚', 'Amaya'),
+    year: '713–714',
+    text: tx(
+      '山地南边的要塞。塔里克和穆萨先后攻破它，后来荒废，约 860 年才由奥尔多尼奥一世重新安置居民。游戏里的攻城战是虚构的；它其实更靠南，地图上画近了。',
+      'A stronghold south of the mountains. Tariq and then Musa took it; later it lay empty until Ordoño I resettled it around 860. The siege in this game is invented, and the city is really further south than the map shows.',
+    ),
+  },
+  {
     name: tx('希洪', 'Gijón'),
     year: tx('722 之后', 'after 722'),
     text: tx(

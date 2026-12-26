@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../../shared/i18n';
 import geo from '../geo/north.json';
-import { CAVE, GIJON, ROAD, TOWN, besieging, groundAt, type Game, type Outcome, type Report } from './engine';
+import { AMAYA, CAVE, GIJON, ROAD, SOUTH, TOWN, WIDTH, atTown, besieging, groundAt, type Game, type Outcome, type Report } from './engine';
 
 type XY = [number, number];
 
@@ -12,11 +12,15 @@ const COVADONGA = project(-5.055, 43.309);
 const LIEBANA = project(-4.623, 43.155);
 /** From Covadonga down the valley past Cangas de Onís, then along the coast to Gijón. */
 const WEST: XY[] = [COVADONGA, project(-5.13, 43.35), project(-5.3, 43.4), project(-5.48, 43.5), project(-5.661, 43.53)];
-const SOUTH: XY[] = [COVADONGA, LIEBANA];
+/** The enemy's city lies a good deal further south; it is drawn closer so that the roads stay large. */
+const AMAYA_AT = project(-4.26, 42.97);
+const PASS: XY[] = [COVADONGA, LIEBANA];
+/** From Liébana over the mountains to Amaya. */
+const DOWN: XY[] = [LIEBANA, project(-4.5, 43.06), AMAYA_AT];
 
 const VIEW = (() => {
-  const [x, y] = project(-5.86, 43.66);
-  const [right, bottom] = project(-4.36, 43.02);
+  const [x, y] = project(-5.86, 43.62);
+  const [right, bottom] = project(-4.12, 42.88);
   return { x, y, w: right - x, h: bottom - y };
 })();
 
@@ -51,22 +55,33 @@ function nearest(road: XY[], [x, y]: XY) {
 
 /** The dashes stop short of the places at both ends, by this share of the road. */
 const GAP = 0.07;
-const stepAt = (step: number) => GAP + (1 - 2 * GAP) * (step / ROAD);
+const stepAt = (step: number, road = ROAD) => GAP + (1 - 2 * GAP) * (step / road);
 
 /** Land this close to a road belongs to whoever holds that stretch of it. */
 const REACH = 24;
 
+/** The stretches of the roads, from step to step, and the dice that fit there. */
+const STRETCHES = [
+  { road: WEST, steps: ROAD, ground: 'gorge', from: 0, to: 3, dice: WIDTH.gorge },
+  { road: WEST, steps: ROAD, ground: 'slope', from: 3, to: 6, dice: WIDTH.slope },
+  { road: WEST, steps: ROAD, ground: 'plain', from: 6, to: ROAD, dice: WIDTH.plain },
+  { road: DOWN, steps: SOUTH, ground: 'slope', from: 0, to: SOUTH, dice: 2 },
+] as const;
+
 const CELLS = (geo.cells as XY[]).map((c, i) => {
-  const west = nearest(WEST, c);
-  const south = nearest(SOUTH, c);
-  const road = west.dist <= south.dist ? ('west' as const) : ('south' as const);
-  const near = road === 'west' ? west : south;
+  const [near, road] = (
+    [
+      [nearest(WEST, c), 'west'],
+      [nearest(PASS, c), 'pass'],
+      [nearest(DOWN, c), 'south'],
+    ] as const
+  ).reduce((a, b) => (b[0].dist < a[0].dist ? b : a));
   const [, lat] = c;
   const step = ((near.at - GAP) / (1 - 2 * GAP)) * ROAD;
   // Mountains stand south of the coast and close in on the road where it is narrow.
   const inland = lat > project(0, 43.36)[1];
-  const ground = road === 'west' ? groundAt(step) : 'gorge';
-  const clear = Math.min(west.dist, south.dist);
+  const ground = road === 'west' ? groundAt(step) : road === 'pass' ? 'gorge' : 'slope';
+  const clear = near.dist;
   const size = clear < 5.5 || !inland ? 0 : clear < 15 ? (ground === 'gorge' ? 1.1 : ground === 'slope' ? 0.8 : 0) : i % 4 === 0 ? 1.35 : 0;
   return { x: c[0], y: c[1], road, at: near.at, near: near.dist < REACH, size };
 });
@@ -77,13 +92,14 @@ const hexPath = (() => {
   return `M0,${-r}L${w},${-r / 2}V${r / 2}L0,${r}L${-w},${r / 2}V${-r / 2}Z`;
 })();
 
-/** Land and mountains; drawn again only when the front moves. `west` and `south` are the shares of the roads that are held. */
-const Land = memo(function Land({ west, south }: { west: number; south: number }) {
+/** Land and mountains; drawn again only when the front moves. The numbers are the shares of the roads that are held. */
+const Land = memo(function Land({ west, pass, south }: { west: number; pass: number; south: number }) {
+  const held = { west, pass, south };
   return (
     <>
       <path d={geo.land} className="rq-land" />
       {CELLS.map((c, i) => (
-        <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.near && c.at <= (c.road === 'west' ? west : south) ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
+        <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.near && c.at <= held[c.road] ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
       ))}
       {CELLS.filter((c) => c.size > 0).map((c) => (
         <g key={`${c.x},${c.y}`} className="rq-peak" transform={`translate(${c.x},${c.y}) scale(${c.size})`}>
@@ -114,6 +130,7 @@ function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'retreat') return { text: `▼${o.steps}`, good: false };
   if (o.type === 'unpaid') return { text: '✕', good: false };
   if (o.type === 'besieged') return { text: `−${o.points}`, good: false };
+  if (o.type === 'regain') return { text: o.done ? tx('夺回！', 'Won back!') : `+${o.points}`, good: true };
   if (o.type === 'siege') return { text: `+${o.points}`, good: true };
   return null;
 }
@@ -124,7 +141,7 @@ interface Props {
   results: { month: number; roads: Partial<Report['roads']> } | null;
 }
 
-/** A close-up of the mountains: Gijón on the coast, Covadonga in the gorge, the walled town behind the peaks. */
+/** A close-up of the mountains: Gijón on the coast, Covadonga in the gorge, the walled town behind the peaks, Amaya beyond. */
 export function ValleyMap({ game, results }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -140,38 +157,64 @@ export function ValleyMap({ game, results }: Props) {
   const oy = (size.h - VIEW.h * scale) / 2 - VIEW.y * scale;
   const px = ([x, y]: XY): XY => [ox + x * scale, oy + y * scale];
 
-  const atGijon = besieging(game);
+  const atGijon = besieging(game, 'west');
   const front = px(along(WEST, stepAt(game.west)));
-  // The enemy in the south stands before the town, or before Covadonga once it has fallen.
-  const south = px(along(SOUTH, game.townStands ? 1 : 0.2));
-  const foe: XY = game.townStands ? [south[0] + 24, south[1] + 8] : south;
-  const spots = { west: front, south: foe };
+  // In the south the armies meet on the road, or before Covadonga once the town has fallen.
+  const south = px(game.townStands ? along(DOWN, stepAt(game.south, SOUTH)) : along(PASS, 0.3));
+  const pressed = !game.townStands || atTown(game);
+  const spots = { west: front, south };
   return (
     <div className="rq-map" ref={box}>
       <svg width={size.w} height={size.h} role="img" aria-label={tx('科瓦东加山区战况图', 'Map of the war in the mountains')}>
         <g transform={`translate(${ox},${oy}) scale(${scale})`}>
-          <Land west={game.result === 'won' ? 1 : stepAt(game.west)} south={game.townStands ? 1 : 0.15} />
+          <Land west={game.result === 'won' ? 1 : stepAt(game.west)} pass={game.townStands ? 1 : 0.15} south={game.amayaTaken ? 1 : game.townStands ? stepAt(game.south, SOUTH) : -1} />
         </g>
         {size.w > 0 && (
           <>
+            {STRETCHES.map(({ road, steps, ground, from, to, dice }, k) => {
+              const points = Array.from({ length: (to - from) * 4 + 1 }, (_, i) => px(along(road, stepAt(from + i / 4, steps))));
+              const [x, y] = px(along(road, stepAt((from + to) / 2, steps)));
+              return (
+                <g key={k} className={`rq-way rq-way--${ground}`}>
+                  {/* The sides first, then the way between them. It is as wide as the dice it holds. */}
+                  <polyline points={points.join(' ')} />
+                  <polyline points={points.join(' ')} />
+                  {size.h > 150 && (
+                    <g transform={`translate(${x + 13},${y - 20})`}>
+                      {Array.from({ length: dice }, (_, i) => (
+                        <rect key={i} x={i * 11} width={9} height={9} rx={2} />
+                      ))}
+                    </g>
+                  )}
+                </g>
+              );
+            })}
             <g className="rq-road">
-              {Array.from({ length: ROAD }, (_, i) => {
-                const [ax, ay] = px(along(WEST, stepAt(i + 0.12)));
-                const [bx, by] = px(along(WEST, stepAt(i + 0.88)));
-                return <path key={i} d={`M${ax},${ay}L${bx},${by}`} className={i < game.west ? 'on' : ''} />;
-              })}
+              {[
+                { road: WEST, steps: ROAD, gone: game.west },
+                { road: DOWN, steps: SOUTH, gone: game.amayaTaken ? SOUTH : game.townStands ? game.south : 0 },
+              ].map(({ road, steps, gone }) =>
+                Array.from({ length: steps }, (_, i) => {
+                  const [ax, ay] = px(along(road, stepAt(i + 0.12, steps)));
+                  const [bx, by] = px(along(road, stepAt(i + 0.88, steps)));
+                  return <path key={`${steps}-${i}`} d={`M${ax},${ay}L${bx},${by}`} className={i < gone ? 'on' : ''} />;
+                }),
+              )}
             </g>
             <Place at={px(WEST[WEST.length - 1])} name={tx('希洪', 'Gijón')} mine={game.result === 'won'} share={game.siege / GIJON.need} foe={false} side="below" />
-            <Place at={px(LIEBANA)} name={tx('利埃瓦纳', 'Liébana')} mine={game.townStands} share={game.townStands ? game.town / TOWN.need : 0} foe side="above" />
+            <Place at={px(LIEBANA)} name={tx('利埃瓦纳', 'Liébana')} mine={game.townStands} share={game.town / TOWN.need} foe side="above" />
+            <Place at={px(AMAYA_AT)} name={tx('阿马亚', 'Amaya')} mine={game.amayaTaken} share={game.amayaTaken ? 0 : game.amaya / AMAYA.need} foe={false} side="below" />
             <Place at={px(COVADONGA)} name={tx('科瓦东加', 'Covadonga')} mine={game.result !== 'lost'} share={game.cave / CAVE.need} foe side="below" />
             <g className="rq-army" style={{ transform: `translate(${front[0]}px,${front[1]}px)` }}>
               <circle r={atGijon ? 5.5 : 4.5} />
               <path d="M0,-3V-19L12,-14.5L0,-10" />
             </g>
-            <g className="rq-army rq-army--foe" style={{ transform: `translate(${foe[0]}px,${foe[1]}px)` }}>
-              <circle r={4.5} />
-              <path d="M0,-3V-19L12,-14.5L0,-10" />
-            </g>
+            {!game.amayaTaken && (
+              <g className={pressed ? 'rq-army rq-army--foe' : 'rq-army'} style={{ transform: `translate(${south[0]}px,${south[1]}px)` }}>
+                <circle r={4.5} />
+                <path d="M0,-3V-19L12,-14.5L0,-10" />
+              </g>
+            )}
             {results &&
               (['west', 'south'] as const).map((id) => {
                 const o = results.roads[id];
