@@ -1,10 +1,12 @@
 import { tx } from '../../../shared/i18n';
-import { AMBUSH, GARRISON, RELIEF, ROAD, SOUTH, TOWN, atTown, besieging, canBond, canBuy, groundAt, outcome, type Game } from './engine';
+import { AMBUSH, GARRISON, WIDTH, RELIEF, ROAD, SOUTH, TOWN, atTown, besieging, canBond, canBuy, groundAt, isStuck, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
   text: string;
   when: (g: Game) => boolean;
+  /** Comes back whenever it applies. */
+  again?: boolean;
 }
 
 /** One idea each, shown when its mechanic first comes up and gone with the end of the month. The first match wins. */
@@ -23,6 +25,12 @@ export const HINTS: Hint[] = [
     }),
   },
   {
+    id: 'stuck',
+    text: tx('久攻不下？退回峡谷设伏，先打掉几颗红骰，再来攻城。', 'Gijón holds? Fall back and ambush them in the gorge. With fewer red dice, try again.'),
+    when: (g) => isStuck(g) && g.foes >= 3,
+    again: true,
+  },
+  {
     id: 'town',
     text: tx(`敌人到了城下，城墙给你 +${TOWN.wall}。红条满了城就破，你多几点就掉几点。`, `They are at the town. Its wall gives you +${TOWN.wall}. A full red bar and it falls; win by 3 and it drops by 3.`),
     when: atTown,
@@ -38,8 +46,8 @@ export const HINTS: Hint[] = [
     when: (g) => groundAt(g.west) === 'slope',
   },
   {
-    id: 'wall',
-    text: tx(`红骰越多，希洪城墙越高，每颗 +${GARRISON}。先在峡谷打掉几颗。`, `Each red die adds ${GARRISON} to Gijón’s wall. Ambush a few in the gorge first.`),
+    id: 'garrison',
+    text: tx(`希洪城下你放 ${WIDTH.plain} 颗，守军能放 ${GARRISON} 颗。先在峡谷打掉几颗红骰。`, `At Gijón you fit ${WIDTH.plain} dice, its garrison ${GARRISON}. Ambush a few in the gorge first.`),
     when: (g) => g.west >= ROAD - 4 && g.foes >= 5,
   },
   {
@@ -54,7 +62,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'relief',
-    text: tx(`红骰少一颗，希洪的城墙就矮 ${GARRISON}。${RELIEF} 个月后会补一颗，抓紧。`, `Each red die lost lowers Gijón’s wall by ${GARRISON}. One is replaced in ${RELIEF} months, so hurry.`),
+    text: tx(`红骰少一颗，希洪就好打一点。${RELIEF} 个月后会补一颗，抓紧。`, `With fewer red dice Gijón is easier to take. One is replaced in ${RELIEF} months, so hurry.`),
     when: (g) => g.relief !== null,
   },
   {
