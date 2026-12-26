@@ -26,7 +26,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'place',
-    text: tx('把骰子拖进格子。点数比红骰大，就推进。', 'Drag a die to a square. Beat the red die to advance.'),
+    text: tx('把骰子拖进格子。比红骰多几点，就推进几步。', 'Drag a die to a square. Beat red by 3 to go 3 steps.'),
     when: (g) => spare(g) && !winning(g) && openSquare(g) !== undefined,
     demo: openSquare,
   },

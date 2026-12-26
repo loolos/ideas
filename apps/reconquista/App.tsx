@@ -29,6 +29,7 @@ import {
   price,
   room,
   supplies,
+  stretch,
   target,
   theirs,
   type Die,
@@ -49,7 +50,9 @@ import { playSound, unlockSound, type SoundId } from './sounds';
 import './reconquista.css';
 
 const storage = createStorage('reconquista');
-const firstGame = newGame('landing');
+const old = storage.get<Game | null>('game-v4', null);
+/** A game saved when every road had two steps goes on with the longer ones. */
+const firstGame = old ? stretch(old) : newGame('landing');
 const firstSettings = { sound: true, motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches };
 
 type DropId = SlotId | 'tray';
@@ -73,7 +76,7 @@ const middle = (el: HTMLElement): Spot => {
 };
 
 export function App() {
-  const [saved, setGame] = usePersistentState<Game>(storage, 'game-v4', firstGame);
+  const [saved, setGame] = usePersistentState<Game>(storage, 'game-v5', firstGame);
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   /** The month being settled on screen. The saved game is already in the next month. */
   const [play, setPlay] = useState<Play | null>(null);
@@ -532,7 +535,7 @@ export function App() {
               <li>{tx('双方每条战线最多 2 颗。金币旁的经济格放 1 颗，拿下塞维利亚后 2 颗。', 'Each side fits 2 dice on a front. The treasury square beside your coins takes 1 die, or 2 once Seville is yours.')}</li>
               <li>{tx('城名旁的图标是破城奖励：骰子、金币或经济格。', 'The icon beside a city is its prize: a die, coins or a treasury square.')}</li>
               <li>{tx(`从主城出发。第一条战线免费，之后开辟要 ${OPEN_COST[1]} 金、${OPEN_COST[2]} 金。`, `You set out from your main city. The first front is free, the next ones cost ${OPEN_COST[1]} and ${OPEN_COST[2]} coins.`)}</li>
-              <li>{tx('点数更大：推进 1 步。更小：后退 1 步。', 'More points: 1 step forward. Fewer: 1 step back.')}</li>
+              <li>{tx('多几点就推进几步，少几点就后退几步。地图上一格短线是一步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back. A dash on the map is a step.')}</li>
               <li>{tx('到了城下，多出的点数攒成攻城点，攒满破城。', 'Before a city, the surplus adds up until it falls.')}</li>
               <li>{tx('停在刚拿下的城时，敌人多出的点数也会攒，攒满丢城。推进 1 步就解围。主城不会被围。', 'While you stay in a city you just took, the enemy’s surplus adds up too, until the city is lost. A step forward ends it. The main city is safe.')}</li>
               <li>{tx('每处攻城每月花 1 金补给。没钱就不能攻城，进度清零。', 'Each siege costs 1 coin a month. Unpaid, it stops and its progress is lost.')}</li>
@@ -651,9 +654,9 @@ function Castle() {
 function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' } {
   switch (o.type) {
     case 'advance':
-      return { text: tx('推进', 'Advance'), tone: 'good' };
+      return { text: tx(`推进 ${o.steps}`, `Advance ${o.steps}`), tone: 'good' };
     case 'retreat':
-      return { text: tx('后退', 'Retreat'), tone: 'bad' };
+      return { text: tx(`后退 ${o.steps}`, `Retreat ${o.steps}`), tone: 'bad' };
     case 'siege':
       return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
     case 'besieged':
@@ -755,7 +758,7 @@ function Front({ game, id, phase, after, over, armed, onPut, children }: FrontPr
       ) : (
         <div className="rq-steps" role="img" aria-label={tx(`离城还有 ${city.road - f.pos} 步`, `${city.road - f.pos} steps to the city`)}>
           {Array.from({ length: city.road }, (_, i) => (
-            <i key={i} className={i < f.pos ? 'on' : ''} />
+            <i key={i} className={i < f.pos ? 'on' : o.type === 'advance' && !after && i < f.pos + o.steps ? 'next' : ''} />
           ))}
           <Castle />
         </div>
