@@ -16,14 +16,18 @@ export interface Play {
   last: SoundId;
 }
 
-const soundOf = (o: Outcome): SoundId => (o.type === 'siege' ? (o.falls ? 'fall' : 'siege') : o.type === 'done' ? 'hold' : o.type);
+function soundOf(o: Outcome): SoundId {
+  if (o.type === 'siege') return o.falls ? 'fall' : 'siege';
+  if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
+  return o.type === 'done' ? 'hold' : o.type;
+}
 
 export function tell(before: Game, after: Game, report: Report): Play {
   const steps: Step[] = [];
   for (const front of frontIds(before).filter((id) => isActive(before, id))) {
     const o = report.fronts[front]!;
     steps.push({ kind: 'clash', front, ms: 430, sound: 'clash' });
-    steps.push({ kind: 'result', front, ms: o.type === 'hold' ? 260 : o.type === 'siege' && o.falls ? 900 : 560, sound: soundOf(o) });
+    steps.push({ kind: 'result', front, ms: o.type === 'hold' ? 260 : (o.type === 'siege' || o.type === 'besieged') && o.falls ? 900 : 560, sound: soundOf(o) });
   }
   if (report.gold !== before.gold) steps.push({ kind: 'gold', ms: 380, sound: 'coin' });
   return { before, report, steps, at: 0, last: after.result ?? 'roll' };
@@ -36,5 +40,5 @@ export const shown = (play: Play): FrontId[] => play.steps.slice(0, play.at + 1)
 export function summary(play: Play): SoundId {
   if (play.last !== 'roll') return play.last;
   const heard = play.steps.map((s) => s.sound);
-  return (['fall', 'unpaid', 'siege', 'advance', 'retreat'] as const).find((id) => heard.includes(id)) ?? 'roll';
+  return (['fall', 'breach', 'unpaid', 'siege', 'advance', 'retreat'] as const).find((id) => heard.includes(id)) ?? 'roll';
 }

@@ -42,6 +42,11 @@ export const HINTS: Hint[] = [
     when: (g) => lesson(g) && g.month === 1 && winning(g),
   },
   {
+    id: 'guard',
+    text: tx('刚拿下的城会被反攻，攒满就丢。往前推一步就解围。', 'The enemy can win back a city you just took. One step forward ends its siege.'),
+    when: (g) => frontIds(g).some((id) => outcome(g, id).type === 'besieged'),
+  },
+  {
     id: 'siege',
     text: tx('压过红骰加城墙，多的点数攒满就破城。', 'At the walls. Beat die plus wall; the surplus adds up until the city falls.'),
     when: (g) => besieging(g) && !canBuy(g),

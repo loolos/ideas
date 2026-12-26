@@ -33,6 +33,8 @@ import {
   theirs,
   type Die,
   type Game,
+  exposed,
+  prize,
   type Front as FrontState,
   type Outcome,
   type Report,
@@ -315,7 +317,7 @@ export function App() {
   const closeCard = () => {
     const [city, ...rest] = fallen;
     setFallen(rest);
-    if (city.reward === 'army') return;
+    if (city.reward === 'army' || city.reward === 'none') return;
     if (sound) unlockSound();
     hear('gain');
     if (settings.motion) setGained(city.reward);
@@ -476,13 +478,15 @@ export function App() {
       {city && !play && (
         <Sheet onClose={closeCard}>
           <h2>{city.reward === 'army' ? tx('登陆成功', 'Ashore!') : tx(`拿下${city.name}`, `${city.name} is yours`)}</h2>
-          <p className={`rq-prize${city.reward === 'army' ? '' : ' rq-prize--icon'}`}>
-            {city.reward === 'army' ? tx(`${city.name}成为主城。带上 ${game.dice.length} 颗骰子、${game.gold} 金。`, `${city.name} is your main city. You bring ${game.dice.length} dice and ${game.gold} coins.`) : (
-              <>
-                +{city.reward === 'gold' ? REWARD_GOLD : 1} <Prize reward={city.reward} />
-              </>
-            )}
-          </p>
+          {city.reward !== 'none' && (
+            <p className={`rq-prize${city.reward === 'army' ? '' : ' rq-prize--icon'}`}>
+              {city.reward === 'army' ? tx(`${city.name}成为主城。带上 ${game.dice.length} 颗骰子、${game.gold} 金。`, `${city.name} is your main city. You bring ${game.dice.length} dice and ${game.gold} coins.`) : (
+                <>
+                  +{city.reward === 'gold' ? REWARD_GOLD : 1} <Prize reward={city.reward} />
+                </>
+              )}
+            </p>
+          )}
           <details key={city.id}>
             <summary>{tx('历史', 'History')}</summary>
             <p>
@@ -529,6 +533,7 @@ export function App() {
               <li>{tx(`从主城出发。第一条战线免费，之后开辟要 ${OPEN_COST[1]} 金、${OPEN_COST[2]} 金。`, `You set out from your main city. The first front is free, the next ones cost ${OPEN_COST[1]} and ${OPEN_COST[2]} coins.`)}</li>
               <li>{tx('点数更大：推进 1 步。更小：后退 1 步。', 'More points: 1 step forward. Fewer: 1 step back.')}</li>
               <li>{tx('到了城下，多出的点数攒成攻城点，攒满破城。', 'Before a city, the surplus adds up until it falls.')}</li>
+              <li>{tx('停在刚拿下的城时，敌人多出的点数也会攒，攒满丢城。推进 1 步就解围。主城不会被围。', 'While you stay in a city you just took, the enemy’s surplus adds up too, until the city is lost. A step forward ends it. The main city is safe.')}</li>
               <li>{tx('每处攻城每月花 1 金补给。没钱就不能攻城，进度清零。', 'Each siege costs 1 coin a month. Unpaid, it stops and its progress is lost.')}</li>
               <li>{tx('经济骰几点得几金，用来买骰子。', 'The treasury pays the number on its die. Buy dice with it.')}</li>
             </ul>
@@ -609,7 +614,7 @@ function Coin() {
 
 /** What a city gives, small, beside its name: it helps to choose a front. */
 function Prize({ reward }: { reward: City['reward'] }) {
-  if (reward === 'army') return null;
+  if (reward === 'army' || reward === 'none') return null;
   const label = { die: tx('奖励：1 颗骰子', 'Gives 1 die'), gold: tx(`奖励：${REWARD_GOLD} 金币`, `Gives ${REWARD_GOLD} coins`), purse: tx('奖励：1 个经济格', 'Gives 1 treasury square') }[reward];
   return (
     <svg className={`rq-gift rq-gift--${reward}`} viewBox="0 0 16 16" role="img" aria-label={label}>
@@ -635,6 +640,8 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
       return { text: tx('后退', 'Retreat'), tone: 'bad' };
     case 'siege':
       return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
+    case 'besieged':
+      return { text: o.falls ? tx('失守！', 'City lost!') : tx(`被围 +${o.points}`, `Besieged +${o.points}`), tone: 'bad' };
     case 'unpaid':
       return { text: tx('缺乏后勤\n进度清零', 'No supplies:\nsiege lost'), tone: 'bad' };
     default:
@@ -699,6 +706,10 @@ function Front({ game, id, phase, after, over, armed, onPut, children }: FrontPr
   // A city that has fallen shows a full gauge until the next month.
   const points = after && falls ? city.need : f.siege;
   const share = (n: number) => `${Math.min(100, (n / city.need) * 100)}%`;
+  /** The city behind the army, while the enemy is trying to win it back. */
+  const held = exposed(game, id);
+  const threat = held && (after && o.type === 'besieged' && o.falls ? held.need : (f.threat ?? 0));
+  const guarding = held !== null && threat !== null && (threat > 0 || o.type === 'besieged');
   return (
     <section
       data-slot={id}
@@ -707,7 +718,7 @@ function Front({ game, id, phase, after, over, armed, onPut, children }: FrontPr
     >
       <h3>
         {city.name}
-        <Prize reward={city.reward} />
+        <Prize reward={prize(game, city)} />
       </h3>
       {siege ? (
         <div className="rq-gauge" role="img" aria-label={tx(`攻城点 ${points}，共需 ${city.need}`, `Siege points ${points} of ${city.need}`)}>
@@ -715,6 +726,14 @@ function Front({ game, id, phase, after, over, armed, onPut, children }: FrontPr
           <i style={{ width: share(points) }} />
           <span>
             {points}/{city.need}
+          </span>
+        </div>
+      ) : guarding ? (
+        <div className="rq-gauge rq-gauge--foe" role="img" aria-label={tx(`${held.name}被围 ${threat}，满 ${held.need} 失守`, `${held.name} besieged: ${threat} of ${held.need}`)}>
+          {o.type === 'besieged' && !after && <u style={{ width: `${Math.min(100, ((threat + o.points) / held.need) * 100)}%` }} />}
+          <i style={{ width: `${(Math.min(threat, held.need) / held.need) * 100}%` }} />
+          <span>
+            {tx('守城', 'Hold')} {threat}/{held.need}
           </span>
         </div>
       ) : (
