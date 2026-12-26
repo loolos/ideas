@@ -352,6 +352,7 @@
   height: 7px;
   border-radius: 4px;
   background: var(--ui-border);
+  transition: background 0.3s;
 }
 
 .rq-steps i.on {
@@ -374,11 +375,13 @@
 
 .rq-gauge i,
 .rq-gauge u {
+  transition: none;
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
   background: #e6b93c;
+  transition: width 0.4s ease-out;
 }
 
 .rq-gauge u {
@@ -698,6 +701,153 @@
   outline-offset: 1px;
 }
 
+/* The end of the month, one front at a time */
+.rq-skipper {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.rq-front--clash,
+.rq-front--result {
+  border-color: var(--rq-gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rq-gold) 45%, transparent);
+}
+
+.rq-front--clash .rq-die {
+  animation: rq-strike-up 0.4s ease-in-out;
+}
+
+.rq-front--clash .rq-foe:not(.rq-foe--empty),
+.rq-front--clash .rq-wall {
+  animation: rq-strike-down 0.4s ease-in-out;
+}
+
+.rq-front--clash .rq-score {
+  animation: rq-pop 0.4s ease-out;
+}
+
+.rq-front--result .rq-out,
+.rq-pop {
+  animation: rq-pop 0.4s ease-out;
+}
+
+.rq-pop {
+  display: inline-block;
+}
+
+.rq-front--result.rq-front--good {
+  background: color-mix(in srgb, var(--rq-good) 14%, var(--ui-surface));
+}
+
+.rq-front--result.rq-front--bad {
+  background: color-mix(in srgb, var(--rq-bad) 12%, var(--ui-surface));
+}
+
+.rq-front--result.rq-front--siege {
+  animation: rq-shake 0.3s linear;
+}
+
+@keyframes rq-strike-up {
+  45% {
+    transform: translateY(-13px) scale(1.08);
+  }
+}
+
+@keyframes rq-strike-down {
+  45% {
+    transform: translateY(9px) scale(1.12);
+  }
+}
+
+@keyframes rq-pop {
+  40% {
+    transform: scale(1.28);
+  }
+}
+
+@keyframes rq-shake {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* A prize that has just been won */
+.rq-new {
+  z-index: 2;
+  border-color: var(--rq-gold);
+  animation: rq-new 1.5s ease-out;
+}
+
+@keyframes rq-new {
+  0% {
+    transform: scale(0);
+    box-shadow: 0 0 0 0 var(--rq-gold);
+  }
+  25% {
+    transform: scale(1.35) rotate(8deg);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--rq-gold) 80%, transparent);
+  }
+  45% {
+    transform: none;
+    box-shadow: 0 0 18px 8px color-mix(in srgb, var(--rq-gold) 75%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 26px 16px transparent;
+  }
+}
+
+/* Settings */
+.rq-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font: 600 15px var(--ui-font);
+  cursor: pointer;
+}
+
+.rq-switch i {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--ui-muted);
+  transition: background 0.15s;
+}
+
+.rq-switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.rq-switch[aria-checked='true'] i {
+  background: #2b558a;
+}
+
+.rq-switch[aria-checked='true'] i::after {
+  transform: translateX(18px);
+}
+
 /* Cards and rules */
 .rq-veil {
   position: fixed;
@@ -765,6 +915,21 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--rq-gold) 22%, var(--ui-surface));
   font-weight: 600;
+}
+
+.rq-prize.rq-prize--icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  font-size: 26px;
+}
+
+.rq-prize--icon .rq-gift {
+  width: 52px;
+  height: 52px;
+  margin: 0;
 }
 
 .rq-stars {

@@ -209,14 +209,19 @@ export function openFront(g: Game, id: FrontId, rng: Rng = Math.random): Game {
 
 export interface Report {
   fronts: Partial<Record<FrontId, Outcome>>;
+  /** The fronts as the month left them. */
+  after: Partial<Record<FrontId, Front>>;
+  /** The gold once income and supplies are settled, before any prize. */
+  gold: number;
   taken: City[];
 }
 
 /** Settles the month and, unless the game is over, rolls the next one. */
 export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
-  const report: Report = { fronts: {}, taken: [] };
+  const report: Report = { fronts: {}, after: {}, gold: 0, taken: [] };
   const g = structuredClone(before);
   g.gold = Math.max(0, g.gold + mine(before, 'economy') - supplies(before));
+  report.gold = g.gold;
   for (const id of frontIds(before)) {
     const f = g.fronts[id];
     const o = outcome(before, id);
@@ -232,6 +237,7 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
       if (city.reward === 'die') g.dice.push({ id: g.nextId++, face: 1, slot: null });
       if (city.reward === 'gold') g.gold += REWARD_GOLD;
     }
+    report.after[id] = { ...g.fronts[id] };
   }
   // The lesson has no time limit and leads straight into the campaign.
   if (g.stage === 'landing' && done(g, 'strait')) return { game: newGame('conquest', rng, g), report };
