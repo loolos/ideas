@@ -107,6 +107,14 @@
   background: var(--rq-sea);
 }
 
+/* Leaves room for a hint above the map on small phones. */
+@media (max-height: 600px) {
+  .rq-stage {
+    flex-basis: 84px;
+    min-height: 84px;
+  }
+}
+
 .rq-map {
   position: absolute;
   inset: 0;
@@ -592,6 +600,49 @@
 .rq-ghost .rq-die {
   display: block;
   box-shadow: 0 8px 16px rgb(0 0 0 / 0.35);
+}
+
+/* The hand that shows how to place a die */
+.rq-demo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rq-demo .rq-die {
+  display: block;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 0.35);
+}
+
+.rq-demo > svg {
+  position: absolute;
+  top: 22px;
+  left: 13px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+
+/* For screen readers only */
+.rq-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* No square is left for these dice */
+.rq-tray--idle .rq-die {
+  border-color: var(--ui-border);
+  background: color-mix(in srgb, var(--ui-muted) 28%, var(--ui-bg));
+  box-shadow: none;
+}
+
+.rq-tray--idle .rq-die > svg {
+  fill: var(--ui-muted);
 }
 
 /* Treasury, tray, footer */
