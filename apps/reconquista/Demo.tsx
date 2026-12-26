@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import type { SlotId } from './engine';
 import { Face } from './DieView';
 
 interface Props {
   die: number;
   face: number;
-  slot: SlotId;
+  /** The `data-slot` of the place. */
+  slot: string;
 }
 
 const LOOP = 2100;

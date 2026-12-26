@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 
 interface Props {
+  art: ReactNode;
+  /** The time and place, in two or three short sentences. */
+  children: ReactNode;
+  levels: { id: number; name: string }[];
+  level: number;
+  onLevel: (id: number) => void;
   /** What the button does: "Start", "Continue"... */
   action: string;
   /** How far a saved game is. */
@@ -11,12 +17,12 @@ interface Props {
   onRestart?: () => void;
 }
 
-/** The first screen: a picture of the crossing, the time and place in two sentences, one button. */
-export function Cover({ action, progress, onGo, onRestart }: Props) {
+/** The first screen: a picture, the level, the time and place in two sentences, one button. */
+export function Cover({ art, children, levels, level, onLevel, action, progress, onGo, onRestart }: Props) {
   const [sure, setSure] = useState(false);
   return (
     <div className="rq-cover">
-      <Crossing />
+      {art}
       <a className="rq-icon" href={import.meta.env.BASE_URL} aria-label={tx('关闭，回到所有 app', 'Close and return to all ideas')}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -24,12 +30,14 @@ export function Cover({ action, progress, onGo, onRestart }: Props) {
       </a>
       <div className="rq-cover__text">
         <h1>{tx('骰定半岛', 'Dice of Iberia')}</h1>
-        <p>
-          {tx(
-            '公元 711 年，西哥特王国为王位内斗。塔里克率军从休达渡海，登上伊比利亚半岛。这支军队，由你指挥。',
-            'In 711 the Visigoths are fighting over their throne. Tariq’s army sails from Ceuta to the Iberian Peninsula. It is yours to command.',
-          )}
-        </p>
+        <div className="rq-cover__levels">
+          {levels.map((l) => (
+            <button key={l.id} type="button" aria-pressed={l.id === level} onClick={() => onLevel(l.id)}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+        <p>{children}</p>
         <button type="button" className="rq-btn rq-btn--main" onClick={onGo}>
           {action}
         </button>
@@ -59,7 +67,7 @@ function Ship({ x, y, size }: { x: number; y: number; size: number }) {
   );
 }
 
-function Crossing() {
+export function Crossing() {
   return (
     <svg className="rq-cover__art" viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
       <defs>
@@ -87,6 +95,48 @@ function Crossing() {
       <Ship x={64} y={268} size={0.42} />
       <Ship x={286} y={282} size={0.55} />
       <Ship x={166} y={348} size={1.15} />
+    </svg>
+  );
+}
+
+/** A river valley between steep mountains, with the cave where Pelayo's men wait. */
+export function Mountains() {
+  return (
+    <svg className="rq-cover__art" viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="rq-dawn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3d5b7c" />
+          <stop offset="0.7" stopColor="#b9c9c4" />
+          <stop offset="1" stopColor="#f2e3bd" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="640" fill="url(#rq-dawn)" />
+      <path d="M0 190 40 132 66 158 108 84 146 146 176 112 214 170 252 74 296 140 322 112 360 160V640H0Z" fill="#7f97a3" />
+      <path d="M108 84 146 146 128 138 116 152 104 126 92 136 84 126ZM252 74 296 140 274 128 262 146 246 116 234 130 226 140Z" fill="#eef3f2" />
+      <g transform="translate(0 -128)">
+      <path d="M0 262 56 188 98 236 142 286 172 330 206 282 262 202 306 246 360 180V800H0Z" fill="#55775f" />
+      <path d="M0 330 62 262 116 330 158 420 178 520H0Z" fill="#33543f" />
+      {/* The rock with the cave */}
+      <path d="M360 226 300 238 262 268 240 330 214 372 196 440 190 520H360Z" fill="#6b6660" />
+      <path d="M300 238 262 268 240 330 214 372 196 440 190 520H226L240 440 268 380 282 320Z" fill="#87817a" />
+      <path d="M276 392C274 362 288 346 306 346S338 364 336 392Z" fill="#1f1d22" />
+      <path d="M294 392C294 376 299 368 306 368S318 376 318 392Z" fill="#e39a3f" />
+      <path d="M300 392C300 382 303 377 306 377S312 382 312 392Z" fill="#ffe2a0" />
+      <path d="M172 330C166 372 190 392 176 430S132 480 150 800H262C214 560 188 500 196 450S192 372 172 330Z" fill="#a9c6cb" />
+      <g fill="#1f3a2c">
+        <path d="M22 420 40 366 58 420ZM60 452 82 386 104 452ZM8 486 32 412 56 486ZM100 500 118 446 136 500ZM330 474 344 428 358 474ZM292 498 310 440 328 498Z" />
+      </g>
+      {/* A column of men with a red banner comes up the river. */}
+      <g fill="#2a1d1b">
+        <circle cx="150" cy="462" r="4" />
+        <circle cx="160" cy="476" r="4.6" />
+        <circle cx="146" cy="488" r="5.2" />
+        <circle cx="164" cy="500" r="5.8" />
+        <path d="M146 466H154L156 482H144ZM155 481H165L167 498H153ZM140 493H152L155 512H137ZM157 506H171L174 528H154Z" />
+      </g>
+      <path d="M170 520V452" stroke="#2a1d1b" strokeWidth="2.4" />
+      <path d="M170 452 196 460 170 470Z" fill="#c4472f" />
+      </g>
     </svg>
   );
 }

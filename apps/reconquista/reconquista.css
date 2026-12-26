@@ -146,6 +146,31 @@
   letter-spacing: 0.06em;
 }
 
+.rq-cover__levels {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rq-cover__levels button {
+  flex: 1;
+  max-width: 190px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1.5px solid rgb(255 255 255 / 0.45);
+  border-radius: 12px;
+  background: rgb(16 29 47 / 0.55);
+  color: #fff;
+  font: 600 14px var(--ui-font);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rq-cover__levels [aria-pressed='true'] {
+  border-color: #ffe08a;
+  background: rgb(255 224 138 / 0.22);
+}
+
 .rq-cover p {
   margin: 0 auto;
   max-width: 22em;
@@ -1200,4 +1225,150 @@
 
 .rq-goal p + p {
   margin-top: 6px;
+}
+
+/* Second level: the mountains */
+.rq-peak path {
+  fill: #7b7469;
+}
+
+.rq-peak path + path {
+  fill: #f4f4ef;
+}
+
+.rq-army--foe circle,
+.rq-army--foe path {
+  fill: #e0553a;
+  stroke: #fff;
+}
+
+.rq-foes {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgb(24 20 20 / 0.72);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.rq-foes i {
+  width: 13px;
+  height: 13px;
+  border: 1.5px dashed rgb(255 255 255 / 0.45);
+  border-radius: 3px;
+}
+
+.rq-foes i.on {
+  border: 0;
+  background: #e0553a;
+}
+
+/* This die has no room on the road. */
+.rq-foes i.wait {
+  border: 1.5px solid #e0553a;
+}
+
+.rq-foes span {
+  margin-left: 5px;
+}
+
+.rq-fronts--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rq-steps--hills {
+  align-items: flex-end;
+}
+
+.rq-steps--hills i {
+  height: 6px;
+}
+
+.rq-steps--hills i.slope {
+  height: 11px;
+}
+
+.rq-steps--hills i.gorge {
+  height: 18px;
+}
+
+.rq-rock,
+.rq-foe--rock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ui-muted) 22%, var(--ui-bg));
+}
+
+.rq-rock {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 9px;
+}
+
+.rq-rock svg,
+.rq-foe--rock svg {
+  width: 60%;
+  fill: color-mix(in srgb, var(--ui-muted) 75%, transparent);
+}
+
+.rq-wall--mine {
+  align-self: center;
+  background: #3d7a4c;
+}
+
+.rq-econ--three {
+  grid-template-columns: minmax(0, 1fr) 80px 80px;
+}
+
+.rq-econ--three .rq-btn {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.rq-econ--three .rq-btn .rq-coins,
+.rq-econ--three .rq-btn small {
+  font-size: 13px;
+}
+
+.rq-econ--three .rq-purse__gold {
+  min-width: 40px;
+}
+
+.rq-die--bond {
+  border: 3px solid var(--rq-gold);
+}
+
+.rq-die--plus {
+  z-index: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rq-gold) 55%, transparent);
+}
+
+.rq-die em {
+  position: absolute;
+  top: -11px;
+  right: -8px;
+  padding: 2px 4px;
+  border-radius: 7px;
+  background: #8a6510;
+  color: #fff;
+  font: 700 12px/1 var(--ui-font);
+}
+
+.rq-die--pick {
+  outline: 3px solid var(--rq-gold);
+  outline-offset: 1px;
+}
+
+.rq-die--off {
+  opacity: 0.45;
 }
