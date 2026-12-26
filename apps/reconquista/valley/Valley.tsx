@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { DieButton, Face, FoeDie, GhostDie } from '../DieView';
+import { HillMark, DieButton, Face, FoeDie, GhostDie } from '../DieView';
 import { Castle, Coin, Gear, Sheet, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
@@ -10,7 +10,8 @@ import {
   AMAYA,
   AMBUSH,
   BOND,
-  BOND_PRICE,
+  HILL,
+  UPGRADE_PRICE,
   BONUS,
   CAVE,
   DICE,
@@ -28,9 +29,11 @@ import {
   TOWN,
   atTown,
   besieging,
-  bond,
+  upgrade,
+  isUpgraded,
   buy,
-  canBond,
+  canUpgrade,
+  extra,
   canBuy,
   canPlace,
   dicePoints,
@@ -39,7 +42,7 @@ import {
   groundAt,
   inSlot,
   isFull,
-  matches,
+  type Upgrade,
   mine,
   newGame,
   outcome,
@@ -80,7 +83,8 @@ export function Valley({ onHome }: { onHome: () => void }) {
   /** The menu of what gold can buy. */
   const [shop, setShop] = useState(false);
   /** The next die that is tapped gets the upgrade. */
-  const [picking, setPicking] = useState(false);
+  /** The upgrade that waits for a die. */
+  const [picking, setPicking] = useState<Upgrade | null>(null);
 
   const sound = settings.sound;
   const hear = (id: SoundId) => {
@@ -119,18 +123,18 @@ export function Valley({ onHome }: { onHome: () => void }) {
   const told = (id: RoadId) => play?.steps.slice(0, play.at + 1).some((s) => s.kind === 'result' && s.road === id) ?? false;
   const floats = play ? { month: game.month, roads: { west: told('west') ? play.report.roads.west : undefined, south: told('south') ? play.report.roads.south : undefined } } : results;
 
-  const upgrade = (die: Die) => {
-    if (die.bond) return;
+  const improve = (die: Die, kind: Upgrade) => {
+    if (isUpgraded(die)) return;
     hear('gain');
-    setGame(bond(game, die.id));
-    setPicking(false);
+    setGame(upgrade(game, die.id, kind));
+    setPicking(null);
   };
-  const startPicking = () => {
+  const startPicking = (kind: Upgrade) => {
     setShop(false);
     const die = game.dice.find((d) => d.id === sel);
     setSel(null);
-    if (die && !die.bond) upgrade(die);
-    else setPicking(true);
+    if (die && !isUpgraded(die)) improve(die, kind);
+    else setPicking(kind);
   };
 
   const west = outcome(game, 'west');
@@ -140,7 +144,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
   /** While an ambush is told: the die it breaks. */
   const ambushed = (() => {
     if (step?.kind !== 'result' || step.road !== 'west') return null;
-    if (west.type === 'advance' && west.kill) return { face: game.enemy.west[0], own: false };
+    if (west.type === 'advance' && west.kill) return { face: game.enemy.west[game.enemy.west.length - 1], own: false };
     const die = game.dice.find((d) => d.id === doomed);
     return die ? { face: die.face, own: true } : null;
   })();
@@ -157,11 +161,12 @@ export function Valley({ onHome }: { onHome: () => void }) {
         roll={!play && (rolling === 'all' || rolling === die.id)}
         dragging={drag?.id === die.id}
         bond={die.bond}
+        hill={die.hill}
         doomed={die.id === doomed}
-        plus={matches(game, die) ? BOND : undefined}
-        pick={picking ? !die.bond : undefined}
+        plus={extra(game, die) || undefined}
+        pick={picking ? !isUpgraded(die) : undefined}
         onPointerDown={picking ? () => {} : startDrag(die)}
-        onClick={() => (picking ? upgrade(die) : tapDie(die))}
+        onClick={() => (picking ? improve(die, picking) : tapDie(die))}
       />
     ));
 
@@ -182,7 +187,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
     if (sound) unlockSound();
     setResults({ month: game.month, roads: next.report.roads });
     setSel(null);
-    setPicking(false);
+    setPicking(null);
     setGame(next.game);
     if (settings.motion) setPlay(story);
     else {
@@ -204,7 +209,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
     setResults(null);
     setPlay(null);
     setSel(null);
-    setPicking(false);
+    setPicking(null);
     setHelp(false);
   };
 
@@ -250,7 +255,11 @@ export function Valley({ onHome }: { onHome: () => void }) {
         <ValleyMap game={now} results={floats} />
         {(picking || hint) && !play && !game.result && (
           <p className="rq-hint" role="status">
-            {picking ? tx(`点一颗骰子升级：和同一处的骰子点数相同时 +${BOND}。`, `Tap a die to upgrade it: +${BOND} when it matches another die in the same place.`) : hint!.text}
+            {picking === 'hill'
+              ? tx(`点一颗骰子升级：在西路峡谷和山坡 +${HILL}。`, `Tap a die to upgrade it: +${HILL} in the western gorge and on the slope.`)
+              : picking
+                ? tx(`点一颗骰子升级：和同一处的骰子点数相同时 +${BOND}。`, `Tap a die to upgrade it: +${BOND} when it matches another die in the same place.`)
+                : hint!.text}
           </p>
         )}
         {ambushed && <Ambush {...ambushed} />}
@@ -279,10 +288,10 @@ export function Valley({ onHome }: { onHome: () => void }) {
         </div>
         <button
           type="button"
-          className={`rq-btn${picking || (!play && (canBuy(game) || canBond(game))) ? ' rq-btn--ready' : ''}`}
+          className={`rq-btn${picking || (!play && (canBuy(game) || canUpgrade(game))) ? ' rq-btn--ready' : ''}`}
           disabled={!!play}
           aria-haspopup={picking ? undefined : 'dialog'}
-          onClick={() => (picking ? setPicking(false) : setShop(true))}
+          onClick={() => (picking ? setPicking(null) : setShop(true))}
         >
           {picking ? tx('取消', 'Cancel') : tx('花钱', 'Spend')}
         </button>
@@ -299,7 +308,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
       </footer>
 
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
-      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.bond} x={drag.x} y={drag.y} />}
+      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.bond} hill={dragDie.hill} x={drag.x} y={drag.y} />}
 
       {!play && game.result && (
         <Sheet>
@@ -354,11 +363,25 @@ export function Valley({ onHome }: { onHome: () => void }) {
             </span>
             <span>
               <b>{tx('买骰子', 'Buy a die')}</b>
-              <small>{tx(`多一颗，这个月就能用。最多 ${DICE.most} 颗。`, `One more die, ready this month. ${DICE.most} at most.`)}</small>
+              <small>{tx(`多一颗，这个月就能用。最多 ${DICE.most} 颗。`, `Ready this month. ${DICE.most} at most.`)}</small>
             </span>
             <Price full={isFull(game)} n={price(game)} />
           </button>
-          <button type="button" className="rq-offer" disabled={!canBond(game)} onClick={startPicking}>
+          <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('hill')}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die rq-die--hill">
+                <Face face={4} />
+                <HillMark />
+              </span>
+              <em>+{HILL}</em>
+            </span>
+            <span>
+              <b>{tx('升级：山地骰', 'Mountain die')}</b>
+              <small>{tx(`在西路峡谷和山坡 +${HILL}，适合伏击。`, `Upgrade: +${HILL} in the gorge and on the slope.`)}</small>
+            </span>
+            <Price full={game.dice.every(isUpgraded)} n={UPGRADE_PRICE} />
+          </button>
+          <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('bond')}>
             <span className="rq-offer__dice" aria-hidden="true">
               <span className="rq-die rq-die--bond">
                 <Face face={3} />
@@ -369,10 +392,10 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <em>+{BOND}</em>
             </span>
             <span>
-              <b>{tx('升级一颗', 'Upgrade a die')}</b>
-              <small>{tx(`和同一处的骰子点数相同时 +${BOND}。`, `+${BOND} when it matches another die in the same place.`)}</small>
+              <b>{tx('升级：并肩骰', 'Pair die')}</b>
+              <small>{tx(`和同一处的骰子点数相同时 +${BOND}。`, `Upgrade: +${BOND} beside a die with the same number.`)}</small>
             </span>
-            <Price full={game.dice.every((d) => d.bond)} n={BOND_PRICE} />
+            <Price full={game.dice.every(isUpgraded)} n={UPGRADE_PRICE} />
           </button>
           <button type="button" className="rq-btn" onClick={() => setShop(false)}>
             {tx('关闭', 'Close')}
@@ -395,13 +418,13 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <li>{tx(`${MONTHS} 个月内拿下希洪就赢，科瓦东加失守就输。`, `Take Gijón within ${MONTHS} months to win. If Covadonga falls, you lose.`)}</li>
               <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
               <li>{tx(`双方在平地各放 3 颗，山坡 2 颗，峡谷 1 颗。你熟悉山地，在峡谷 +${BONUS.gorge}。`, `Each side fits 3 dice on the plain, 2 on the slope, 1 in the gorge. You know the mountains: +${BONUS.gorge} in the gorge.`)}</li>
-              <li>{tx(`在峡谷赢 ${AMBUSH} 点以上，敌人永久少一颗骰子；输 ${AMBUSH} 点以上，你也少一颗：峡谷里那颗，没放就丢最小的。`, `Win by ${AMBUSH} or more in the gorge and the enemy loses a die for good. Lose by ${AMBUSH} and you do: the one in the gorge, or your lowest if you put none there.`)}</li>
+              <li>{tx(`伏击：在峡谷赢 ${AMBUSH.gorge} 点以上，或在山坡赢 ${AMBUSH.slope} 点以上，敌人永久少一颗骰子。在峡谷输 ${AMBUSH.gorge} 点以上，你也少一颗：峡谷里那颗，没放就丢最小的。`, `Ambush: win by ${AMBUSH.gorge} or more in the gorge, or by ${AMBUSH.slope} on the slope, and the enemy loses a die for good. Lose by ${AMBUSH.gorge} in the gorge and you do: the one there, or your lowest if you put none there.`)}</li>
               <li>{tx(`敌人最多 ${FOES} 颗，先派点数大的上场。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most and sends the highest first. When some are lost, one arrives every ${RELIEF} months.`)}</li>
               <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你多几点就掉几点。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; win by 3 and it drops by 3.`)}</li>
               <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
               <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points. After that no more dice arrive and the south is safe.`)}</li>
               <li>{tx(`攻希洪时，敌人把骰子全调上城墙，最多 ${GARRISON} 颗，城墙再 +${GIJON.wall}；你放 ${WIDTH.plain} 颗。多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，守军多几点，进度就掉几点，掉光才被推回去；没钱就清零。`, `When you besiege Gijón, the enemy calls all its dice to the wall, up to ${GARRISON}, and the wall adds ${GIJON.wall}; you fit ${WIDTH.plain}. It falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Lose by 3 and it drops by 3; only when it is empty are you pushed back. Unpaid, it starts again.`)}</li>
-              <li>{tx(`骰子最多 ${DICE.most} 颗。升级过的骰子和同一处的骰子点数相同时 +${BOND}，每颗升一次。`, `You can have ${DICE.most} dice. An upgraded die gives +${BOND} when it matches another in the same place; once per die.`)}</li>
+              <li>{tx(`骰子最多 ${DICE.most} 颗。每颗只能升级一次：山地骰在西路峡谷和山坡 +${HILL}；并肩骰和同一处的骰子点数相同时 +${BOND}。`, `You can have ${DICE.most} dice. Each takes one upgrade: a mountain die gives +${HILL} in the western gorge and on the slope, a pair die +${BOND} when it matches another in the same place.`)}</li>
             </ul>
           </details>
           <History />
