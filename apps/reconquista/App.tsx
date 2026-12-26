@@ -108,6 +108,17 @@ export function App() {
     }
   });
   useEffect(() => () => stopDrag.current?.(), []);
+  const trayRow = useRef<HTMLDivElement>(null);
+  /** Tells the style on which sides more dice are waiting. */
+  const markEdges = () => {
+    const row = trayRow.current;
+    if (!row) return;
+    const rest = row.scrollWidth - row.clientWidth - row.scrollLeft;
+    const more = [row.scrollLeft > 2 && 'left', rest > 2 && 'right'].filter(Boolean).join(' ');
+    if (more) row.dataset.more = more;
+    else delete row.dataset.more;
+  };
+  useLayoutEffect(markEdges);
 
   const sound = settings.sound;
   const hear = (id: SoundId) => {
@@ -159,7 +170,12 @@ export function App() {
 
   const put = (id: number, slot: SlotId | null, onto?: number, at?: Spot) => {
     remember(id, at);
-    change(place(game, id, slot, onto));
+    const next = place(game, id, slot, onto);
+    if (next !== game) {
+      if (sound) unlockSound();
+      hear(slot ? 'place' : 'take');
+    }
+    change(next);
     setSel(null);
   };
 
@@ -185,6 +201,13 @@ export function App() {
     const from = middle(e.currentTarget);
     const lift = e.pointerType === 'mouse' ? 0 : LIFT;
     let live = false;
+    const row = e.pointerType === 'mouse' ? null : e.currentTarget.closest('.rq-tray');
+    const canScroll = row !== null && row.scrollWidth > row.clientWidth;
+    const scroll0 = row?.scrollLeft ?? 0;
+    /** Moving sideways in a long row scrolls it. Leaving the row upwards picks up the die after all. */
+    let scrolling = false;
+    let speed = 0;
+    let last = { x: x0, t: e.timeStamp };
     const spot = (ev: globalThis.PointerEvent): Spot => ({ x: ev.clientX, y: ev.clientY - lift });
     let over: DropId | null = null;
     const dropAt = ({ x, y }: Spot) =>
@@ -192,6 +215,18 @@ export function App() {
     const move = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       if (!live && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+      if (!live && canScroll) {
+        const up = y0 - ev.clientY;
+        if (scrolling ? up < 30 : Math.abs(ev.clientX - x0) > Math.abs(up)) {
+          scrolling = dragged.current = true;
+          speed = (ev.clientX - last.x) / Math.max(1, ev.timeStamp - last.t);
+          last = { x: ev.clientX, t: ev.timeStamp };
+          row.scrollLeft = scroll0 + x0 - ev.clientX;
+          return;
+        }
+        if (scrolling) row.scrollLeft = scroll0;
+        scrolling = false;
+      }
       const at = spot(ev);
       const now = dropAt(at);
       if (!live || now !== over) setDrag({ id: die.id, ...from, over: now });
@@ -211,6 +246,7 @@ export function App() {
     };
     const up = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
+      if (scrolling && ev.timeStamp - last.t < 60 && Math.abs(speed) > 0.2) row!.scrollBy({ left: -speed * 180, behavior: 'smooth' });
       if (!live) return stop();
       const at = spot(ev);
       const place = dropAt(at);
@@ -290,13 +326,15 @@ export function App() {
 
   const buyDie = () => {
     if (sound) unlockSound();
-    hear('roll');
+    hear('buy');
     setRolling(game.nextId);
     change(buy(game));
   };
 
   const openLine = (id: FrontId) => {
     remember();
+    if (sound) unlockSound();
+    hear(game.open.length > 0 ? 'coin' : 'place');
     change(openFront(game, id));
   };
 
@@ -313,7 +351,6 @@ export function App() {
 
   const dragDie = drag && game.dice.find((d) => d.id === drag.id);
   const city = fallen[0];
-  const closed = fronts.map((id) => (!target(game, id) ? '58px' : game.open.length > 0 && !game.open.includes(id) ? '92px' : 'minmax(0, 1fr)')).join(' ');
 
   return (
     <div className="rq-app">
@@ -349,17 +386,16 @@ export function App() {
         </button>
       </header>
 
-      {hinting && (
-        <p className={hint.demo ? 'rq-heard' : 'rq-hint'} role="status">
-          {hint.text}
-        </p>
-      )}
-
       <div className="rq-stage">
         <MapView game={onMap} results={floats} />
+        {hinting && (
+          <p className={hint.demo ? 'rq-heard' : 'rq-hint'} role="status">
+            {hint.text}
+          </p>
+        )}
       </div>
 
-      <div className={`rq-fronts${lesson ? ' rq-fronts--one' : ''}`} style={{ gridTemplateColumns: closed }}>
+      <div className={`rq-fronts${lesson ? ' rq-fronts--one' : ''}`}>
         {fronts.map((id) =>
           !game.open.includes(id) ? (
             <ClosedFront key={id} game={game} id={id} onOpen={() => openLine(id)} />
@@ -400,7 +436,7 @@ export function App() {
         </button>
       </div>
 
-      <div className={`rq-tray${!play && !canPlace(game) ? ' rq-tray--idle' : ''}${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" style={{ minHeight: tray.length > 7 ? 104 : 58 }}>
+      <div className={`rq-tray${!play && !canPlace(game) ? ' rq-tray--idle' : ''}${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" ref={trayRow} onScroll={markEdges}>
         {dice(null)}
       </div>
 

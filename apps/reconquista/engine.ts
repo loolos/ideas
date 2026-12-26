@@ -25,6 +25,8 @@ const DICE: Record<StageId, { mine: number; most: number; gold: number }> = {
 /** The first roll of the lesson is fixed: one die is just enough, the others are to spare. */
 const FIRST_ROLL = { mine: [5, 2, 3], foe: [4] };
 export const REWARD_GOLD = 12;
+/** The first die costs `first`, each one after it `step` more. */
+export const DIE_PRICE = { first: 6, step: 4 };
 /** What it costs to open the first, second and third front of the campaign. */
 export const OPEN_COST = [0, 6, 9];
 /** The lesson has no time limit, so the gold taken along from it has one. */
@@ -81,7 +83,7 @@ export const inSiege = (g: Game, id: FrontId) => {
   return city !== null && g.fronts[id].pos >= city.road;
 };
 export const citiesTaken = (g: Game) => sum(frontIds(g).map((id) => g.fronts[id].taken));
-export const price = (g: Game) => 6 + 2 * g.bought;
+export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * g.bought;
 
 export const inSlot = (g: Game, slot: SlotId | null) => g.dice.filter((d) => d.slot === slot);
 export const mine = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.face));
