@@ -15,7 +15,7 @@ export interface Die {
   slot: SlotId | null;
 }
 
-export const MONTHS = 30;
+export const MONTHS = 36;
 /** Dice that fit on a front, for either side. */
 export const FRONT_ROOM = 2;
 /** The player's first dice and gold (in the campaign: for those who skip the lesson), and how many dice they can have before the shop closes. */
@@ -35,7 +35,7 @@ const MOST_GOLD_LANDED = 10;
 /** Supplies: every siege costs this much a month, whether or not it has dice. */
 export const SUPPLY = 1;
 /** Win by these months for three and for two stars. */
-export const STARS = [17, 22] as const;
+export const STARS = [19, 25] as const;
 
 export interface Front {
   /** Cities taken on this front. */
@@ -140,10 +140,11 @@ function rollMonth(g: Game, rng: Rng) {
     g.enemy.strait = [...FIRST_ROLL.foe];
     return;
   }
-  // One die to every open front and, in the campaign, one more: 2, 3 or 4 in all.
+  // One die for every front opened so far and, in the campaign, one more: 2, 3 or 4 in all.
+  // Finished fronts still count, so the others get their dice, as far as there are squares.
   const open = frontIds(g).filter((id) => isActive(g, id));
   const more = g.stage === 'conquest' ? 1 : 0;
-  for (let i = 0; i < open.length + more; i++) {
+  for (let i = 0; i < g.open.length + more; i++) {
     const free = open.filter((id) => g.enemy[id].length < (i < open.length ? 1 : FRONT_ROOM));
     if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(roll(rng));
   }
