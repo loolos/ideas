@@ -1321,6 +1321,13 @@
   gap: 1px;
 }
 
+/* The wall of the city at the end of the road. */
+.rq-steps--road b {
+  margin-left: 1px;
+  font-size: 12px;
+  line-height: 1;
+}
+
 .rq-steps--road i {
   height: 18px;
   border: 0 solid #94805c;
