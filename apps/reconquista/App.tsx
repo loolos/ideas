@@ -39,6 +39,7 @@ import {
   type SlotId,
 } from './engine';
 import { HINTS } from './hints';
+import { Cover } from './Cover';
 import { Demo } from './Demo';
 import { MapView } from './MapView';
 import { shown, summary, tell, type Play } from './settle';
@@ -81,6 +82,7 @@ export function App() {
   const [results, setResults] = useState<{ month: number; fronts: Report['fronts'] } | null>(null);
   const [fallen, setFallen] = useState<City[]>([]);
   const [help, setHelp] = useState(false);
+  const [cover, setCover] = useState(true);
   /** The prize that has just been collected; it shines for a moment where it belongs. */
   const [gained, setGained] = useState<City['reward'] | null>(null);
   /** A drag ends with a click on the same die; that click must not select it. */
@@ -351,6 +353,23 @@ export function App() {
 
   const dragDie = drag && game.dice.find((d) => d.id === drag.id);
   const city = fallen[0];
+
+  if (cover) {
+    const fresh = lesson && game.month === 1;
+    return (
+      <Cover
+        action={game.result ? tx('再来一局', 'Play again') : fresh ? tx('开始', 'Start') : tx('继续', 'Continue')}
+        progress={lesson || game.result ? undefined : tx(`第 ${game.month} 月，拿下 ${citiesTaken(game)}/${total} 城`, `Month ${game.month}, ${citiesTaken(game)} of ${total} cities taken`)}
+        onGo={() => {
+          if (sound) unlockSound();
+          hear('roll');
+          if (game.result) start('conquest');
+          setRolling('all');
+          setCover(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="rq-app">
