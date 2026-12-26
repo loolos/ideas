@@ -16,6 +16,8 @@ import {
   DICE,
   FOES,
   GARRISON,
+  WIDTH,
+  foeRoom,
   GIJON,
   MONTHS,
   RELIEF,
@@ -86,7 +88,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
     if (sound) playSound(id);
   };
 
-  const hint = HINTS.find((h) => !seen.includes(h.id) && h.when(game));
+  const hint = HINTS.find((h) => (h.again || !seen.includes(h.id)) && h.when(game));
 
   const { sel, setSel, drag, ghost, trayRow, rolling, setRolling, put, tapDie, startDrag, markEdges } = useDice(game.dice, (id, slot: SlotId | null, onto) => {
     const next = place(game, id, slot, onto);
@@ -176,7 +178,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
   const end = () => {
     const next = endMonth(game);
     const story = tell(game, next.report);
-    if (hint) setSeen([...seen, hint.id]);
+    if (hint && !hint.again) setSeen([...seen, hint.id]);
     if (sound) unlockSound();
     setResults({ month: game.month, roads: next.report.roads });
     setSel(null);
@@ -321,7 +323,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
                 {game.result === 'won'
                   ? tx('先让敌人走进峡谷，连着伏击几次；红骰剩一两颗就冲出去，别等援军。', 'Let them into the gorge first and ambush them a few times. With one or two red dice left, break out before more arrive.')
                   : late
-                    ? tx(`希洪的城墙随红骰变高，每颗 +${GARRISON}。先在峡谷伏击，打掉几颗再去攻城。`, `Each red die adds ${GARRISON} to Gijón’s wall. Ambush a few in the gorge before you attack the city.`)
+                    ? tx(`希洪城上守军能放 ${GARRISON} 颗骰子，你只能放 ${WIDTH.plain} 颗。先在峡谷伏击，打掉几颗再去攻城。`, `Gijón’s garrison fits ${GARRISON} dice, you only ${WIDTH.plain}. Ambush a few in the gorge before you attack the city.`)
                     : tx('敌人到了洞口，每月放一颗好骰子，多几点就把红条压下几点。南路的城也别丢。', 'When they reach the cave, keep a good die there: what you win by comes off their bar. And do not lose the town in the south.')}
               </p>
             </div>
@@ -398,7 +400,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你多几点就掉几点。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; win by 3 and it drops by 3.`)}</li>
               <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
               <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points. After that no more dice arrive and the south is safe.`)}</li>
-              <li>{tx(`敌人每有一颗骰子，希洪的城墙就 +${GARRISON}。多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，守军多几点，进度就掉几点，掉光才被推回去；没钱就清零。`, `Every die the enemy has adds ${GARRISON} to Gijón’s wall. It falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Lose by 3 and it drops by 3; only when it is empty are you pushed back. Unpaid, it starts again.`)}</li>
+              <li>{tx(`攻希洪时，敌人把骰子全调上城墙，最多 ${GARRISON} 颗，城墙再 +${GIJON.wall}；你放 ${WIDTH.plain} 颗。多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，守军多几点，进度就掉几点，掉光才被推回去；没钱就清零。`, `When you besiege Gijón, the enemy calls all its dice to the wall, up to ${GARRISON}, and the wall adds ${GIJON.wall}; you fit ${WIDTH.plain}. It falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Lose by 3 and it drops by 3; only when it is empty are you pushed back. Unpaid, it starts again.`)}</li>
               <li>{tx(`骰子最多 ${DICE.most} 颗。升级过的骰子和同一处的骰子点数相同时 +${BOND}，每颗升一次。`, `You can have ${DICE.most} dice. An upgraded die gives +${BOND} when it matches another in the same place; once per die.`)}</li>
             </ul>
           </details>
@@ -565,22 +567,22 @@ function Road({ game, now, id, phase, told, over, armed, onPut, children }: Road
             <i key={i} className={`${west ? groundAt(i + 1) : 'slope'}${i < now[id] ? ' on' : o.type === 'advance' && !told && i < now[id] + o.steps ? ' next' : ''}`} />
           ))}
           <Castle />
-          {!now.amayaTaken || west ? <b key={wall(now, id)}>{wall(now, id)}</b> : null}
+          {!now.amayaTaken || west ? <b>{wall(id)}</b> : null}
         </div>
       )}
-      <div className="rq-front__foe">
+      <div className={`rq-front__foe${foeRoom(game, id) > 3 ? ' rq-front__foe--many' : ''}`}>
         {game.enemy[id].map((face, i) => (
           <FoeDie key={`${game.month}-${i}`} face={face} />
         ))}
-        {Array.from({ length: room(game, id) - game.enemy[id].length }, (_, i) => (
+        {Array.from({ length: foeRoom(game, id) - game.enemy[id].length }, (_, i) => (
           <span key={`empty-${i}`} className="rq-foe rq-foe--empty" />
         ))}
-        {Array.from({ length: seats - room(game, id) }, (_, i) => (
+        {Array.from({ length: Math.max(0, seats - foeRoom(game, id)) }, (_, i) => (
           <Rock key={`rock-${i}`} small />
         ))}
         {siege && (
-          <span className="rq-wall" role="img" aria-label={tx(`城墙 +${wall(game, id)}`, `Wall +${wall(game, id)}`)}>
-            <Castle />+{wall(game, id)}
+          <span className="rq-wall" role="img" aria-label={tx(`城墙 +${wall(id)}`, `Wall +${wall(id)}`)}>
+            <Castle />+{wall(id)}
           </span>
         )}
       </div>

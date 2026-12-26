@@ -49,9 +49,9 @@ export const AMBUSH = 3;
 
 export const TOWN = { wall: 3, need: 10 };
 export const CAVE = { need: 10 };
-/** The wall of Gijón grows by this much with every die the enemy has left, wherever it is. */
-export const GARRISON = 3;
-export const GIJON = { need: 10 };
+/** Up on the wall of Gijón the enemy has room for more dice than the player has below it. */
+export const GARRISON = 5;
+export const GIJON = { wall: 2, need: 15 };
 export const AMAYA = { wall: 3, need: 10 };
 /** Gold a month for each siege. */
 export const SUPPLY = 1;
@@ -75,6 +75,8 @@ export interface Game {
   west: number;
   /** Siege points against Gijón. */
   siege: number;
+  /** Months the garrison of Gijón has won since the player was last told what to do about it. */
+  stuck?: number;
   /** How far the enemy on the south road is from the town, and siege points against Amaya. */
   south: number;
   amaya: number;
@@ -112,8 +114,11 @@ export interface Report {
   relief: boolean;
 }
 
-/** Dice that fit in a place, for either side. The treasury takes one. */
+/** Dice that fit in a place, for the player and, but for the wall of Gijón, the enemy. The treasury takes one. */
 export const room = (g: Game, slot: SlotId) => (slot === 'economy' ? 1 : slot === 'south' ? (g.amayaTaken ? 0 : 2) : WIDTH[groundAt(g.west)]);
+
+/** Enemy dice that fit on a road. */
+export const foeRoom = (g: Game, id: RoadId) => (id === 'west' && besieging(g, id) ? GARRISON : room(g, id));
 
 type Rng = () => number;
 const roll = (rng: Rng) => 1 + Math.floor(rng() * 6);
@@ -133,8 +138,8 @@ export const ground = (g: Game, id: RoadId) => (id === 'south' ? (atTown(g) ? TO
 export const dicePoints = (g: Game, slot: SlotId) => sum(inSlot(g, slot).map((d) => d.face)) + bonded(g, slot);
 export const mine = (g: Game, id: RoadId) => dicePoints(g, id) + ground(g, id);
 /** The wall of the enemy city on a road. */
-export const wall = (g: Game, id: RoadId) => (id === 'west' ? GARRISON * g.foes : AMAYA.wall);
-export const theirs = (g: Game, id: RoadId) => sum(g.enemy[id]) + (besieging(g, id) ? wall(g, id) : 0);
+export const wall = (id: RoadId) => (id === 'west' ? GIJON : AMAYA).wall;
+export const theirs = (g: Game, id: RoadId) => sum(g.enemy[id]) + (besieging(g, id) ? wall(id) : 0);
 export const supplies = (g: Game) => SUPPLY * ROADS.filter((id) => besieging(g, id)).length;
 /** Whether there is gold for a siege. When it is only enough for one, Gijón comes first. */
 const paid = (g: Game, id: RoadId) => g.gold + dicePoints(g, 'economy') >= (id === 'west' ? SUPPLY : supplies(g));
@@ -191,10 +196,11 @@ function rollMonth(g: Game, rng: Rng) {
   g.enemy = { west: [], south: [] };
   const open = ROADS.filter((id) => id === 'west' || !g.amayaTaken);
   const bench: number[] = (g.bench = []);
-  // The enemy sends its best dice: one to each road first, then wherever there is room.
+  // The enemy sends its best dice: one to each road first, then wherever there is room. A siege of Gijón calls them all to its wall.
+  const alarm = besieging(g, 'west');
   const faces = Array.from({ length: g.foes }, () => roll(rng)).sort((a, b) => b - a);
   faces.forEach((face, i) => {
-    const free = open.filter((id) => g.enemy[id].length < (i < open.length ? 1 : room(g, id)));
+    const free = open.filter((id) => g.enemy[id].length < (alarm ? (id === 'west' ? foeRoom(g, id) : 0) : i < open.length ? 1 : foeRoom(g, id)));
     if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(face);
     else bench.push(face);
   });
@@ -257,9 +263,13 @@ export function bond(g: Game, dieId: number): Game {
   return { ...g, gold: g.gold - BOND_PRICE, dice: g.dice.map((d) => (d === die ? { ...d, bond: true } : d)) };
 }
 
+/** Whether Gijón has thrown the player back often enough to need the advice to go and ambush. */
+export const isStuck = (g: Game) => (g.stuck ?? 0) >= 2;
+
 /** Settles the month and, unless the game is over, rolls the next one. */
 export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
   const g = structuredClone(before);
+  if (isStuck(before)) g.stuck = 0;
   const roads = { west: outcome(before, 'west'), south: outcome(before, 'south') };
   g.gold = Math.max(0, g.gold + dicePoints(before, 'economy') - supplies(before));
   for (const id of ROADS) {
@@ -298,6 +308,7 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
   }
   // Losing Covadonga is the end, even in the month Gijón falls.
   if (g.cave >= CAVE.need || (!g.result && g.month >= MONTHS)) g.result = 'lost';
+  if (besieging(before, 'west') && theirs(before, 'west') > mine(before, 'west')) g.stuck = (g.stuck ?? 0) + 1;
   let relief = false;
   // The new dice come by way of Amaya.
   if (g.foes >= FOES || g.amayaTaken) g.relief = null;

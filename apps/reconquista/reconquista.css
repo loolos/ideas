@@ -591,6 +591,21 @@
   background: #b4482a;
 }
 
+/* The garrison on the wall of Gijón: five dice and the wall in one row. */
+.rq-front__foe--many {
+  gap: 2px;
+}
+
+.rq-front__foe--many .rq-foe {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.rq-front__foe--many .rq-wall {
+  padding: 0 3px;
+}
+
 .rq-foe--empty {
   border: 1.5px dashed color-mix(in srgb, var(--rq-foe-ink) 60%, transparent);
   background: none;
