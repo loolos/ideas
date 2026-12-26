@@ -10,7 +10,7 @@ const PIPS: Record<number, [number, number][]> = {
   6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
 };
 
-function Face({ face }: { face: number }) {
+export function Face({ face }: { face: number }) {
   return (
     <svg viewBox="-2.2 -2.2 4.4 4.4" aria-hidden="true">
       {PIPS[face].map(([x, y], i) => (

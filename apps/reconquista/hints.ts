@@ -1,13 +1,18 @@
 import { tx } from '../../shared/i18n';
-import { MONTHS, canBuy, canOpen, canPlace, frontIds, inSiege, inSlot, outcome, type Game } from './engine';
+import type { FrontId } from './campaign';
+import { MONTHS, canBuy, canOpen, canPlace, frontIds, hasRoom, inSiege, inSlot, outcome, type Game, type SlotId } from './engine';
 
 export interface Hint {
   id: string;
   text: string;
   when: (g: Game) => boolean;
+  /** Shown as a hand that carries a die to this place. The text is then only read out, not seen. */
+  demo?: (g: Game) => SlotId | undefined;
 }
 
-const placed = (g: Game) => g.dice.filter((d) => d.slot).length;
+const spare = (g: Game) => inSlot(g, null).length > 0;
+/** The first front with an empty square. */
+const openSquare = (g: Game): FrontId | undefined => g.open.find((id) => hasRoom(g, id));
 const besieging = (g: Game) => frontIds(g).some((id) => inSiege(g, id));
 const lesson = (g: Game) => g.stage === 'landing';
 const winning = (g: Game) => frontIds(g).some((id) => outcome(g, id).type === 'advance' || outcome(g, id).type === 'siege');
@@ -22,12 +27,14 @@ export const HINTS: Hint[] = [
   {
     id: 'place',
     text: tx('把骰子拖进格子。点数比红骰大，就推进。', 'Drag a die to a square. Beat the red die to advance.'),
-    when: (g) => lesson(g) && placed(g) === 0 && !besieging(g),
+    when: (g) => spare(g) && !winning(g) && openSquare(g) !== undefined,
+    demo: openSquare,
   },
   {
     id: 'economy',
     text: tx('点数够了。留一颗放金币旁，几点得几金。', 'That is enough. Put one die beside your coins: it pays its number.'),
-    when: (g) => lesson(g) && winning(g) && inSlot(g, 'economy').length === 0,
+    when: (g) => spare(g) && winning(g) && inSlot(g, 'economy').length === 0,
+    demo: () => 'economy',
   },
   {
     id: 'end',

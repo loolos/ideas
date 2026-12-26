@@ -39,6 +39,7 @@ import {
   type SlotId,
 } from './engine';
 import { HINTS } from './hints';
+import { Demo } from './Demo';
 import { MapView } from './MapView';
 import { shown, summary, tell, type Play } from './settle';
 import { playSound, unlockSound, type SoundId } from './sounds';
@@ -140,6 +141,10 @@ export function App() {
 
   const tray = inSlot(game, null);
   const hint = HINTS.find((h) => !seen.includes(h.id) && h.when(game));
+  const hinting = hint && !play && !fallen[0] && !game.result;
+  /** The hand steps aside as soon as the player picks up a die. */
+  const demoSlot = hinting && !help && !drag && sel === null ? hint.demo?.(game) : undefined;
+  const demoDie = [...tray].sort((a, b) => b.face - a.face)[0];
   const fronts = frontIds(game);
   const lesson = game.stage === 'landing';
   const total = CITIES[game.stage].length;
@@ -344,8 +349,8 @@ export function App() {
         </button>
       </header>
 
-      {hint && !play && !city && !game.result && (
-        <p className="rq-hint" role="status">
+      {hinting && (
+        <p className={hint.demo ? 'rq-heard' : 'rq-hint'} role="status">
           {hint.text}
         </p>
       )}
@@ -395,7 +400,7 @@ export function App() {
         </button>
       </div>
 
-      <div className={`rq-tray${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" style={{ minHeight: tray.length > 7 ? 104 : 58 }}>
+      <div className={`rq-tray${!play && !canPlace(game) ? ' rq-tray--idle' : ''}${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" style={{ minHeight: tray.length > 7 ? 104 : 58 }}>
         {dice(null)}
       </div>
 
@@ -404,6 +409,8 @@ export function App() {
           {play ? tx('跳过', 'Skip') : tx('结束本月', 'End month')}
         </button>
       </footer>
+
+      {demoSlot && demoDie && <Demo key={`${demoDie.id}-${demoSlot}`} die={demoDie.id} face={demoDie.face} slot={demoSlot} />}
 
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
 
