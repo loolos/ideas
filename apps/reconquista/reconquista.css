@@ -616,10 +616,15 @@
 }
 
 /* Two squares leave no room for the word on the narrowest phones; the coin says it. */
-@media (max-width: 374px) {
-  .rq-purse--two > .rq-purse__name {
-    display: none;
-  }
+
+.rq-purse__gold {
+  min-width: 44px;
+  font-size: 18px;
+}
+
+.rq-purse__gold .rq-coin {
+  width: 20px;
+  height: 20px;
 }
 
 .rq-purse__sum {

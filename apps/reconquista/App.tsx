@@ -339,9 +339,6 @@ export function App() {
             </span>
           </>
         )}
-        <span className="rq-coins">
-          <Coin /> <span key={gold} className={step?.kind === 'gold' || gained === 'gold' ? 'rq-pop' : undefined}>{gold}</span>
-        </span>
         <button type="button" className="rq-icon" onClick={() => setHelp(true)} aria-label={tx('设置和玩法', 'Settings and rules')}>
           <Gear />
         </button>
@@ -372,11 +369,12 @@ export function App() {
       <div className="rq-econ">
         <div
           data-slot="economy"
-          className={`rq-purse${room(game, 'economy') > 1 ? ' rq-purse--two' : ''}${drag?.over === 'economy' ? ' rq-over' : ''}${sel !== null ? ' rq-armed' : ''}`}
+          className={`rq-purse${drag?.over === 'economy' ? ' rq-over' : ''}${sel !== null ? ' rq-armed' : ''}`}
           onClick={() => sel !== null && put(sel, 'economy')}
         >
-          <Coin />
-          <span className="rq-purse__name">{tx('经济', 'Treasury')}</span>
+          <span className="rq-coins rq-purse__gold">
+            <Coin /> <span key={gold} className={step?.kind === 'gold' || gained === 'gold' ? 'rq-pop' : undefined}>{gold}</span>
+          </span>
           {squares('economy')}
           <span className="rq-purse__sum">
             {income > 0 && <b>+{income}</b>}
@@ -462,7 +460,7 @@ export function App() {
           <details>
             <summary>{tx('玩法', 'How to play')}</summary>
             <ul>
-              <li>{tx('双方每条战线最多 2 颗。经济放 1 颗，拿下塞维利亚后 2 颗。', 'Each side fits 2 dice on a front. The treasury takes 1 die, or 2 once Seville is yours.')}</li>
+              <li>{tx('双方每条战线最多 2 颗。金币旁的经济格放 1 颗，拿下塞维利亚后 2 颗。', 'Each side fits 2 dice on a front. The treasury square beside your coins takes 1 die, or 2 once Seville is yours.')}</li>
               <li>{tx('城名旁的图标是破城奖励：骰子、金币或经济格。', 'The icon beside a city is its prize: a die, coins or a treasury square.')}</li>
               <li>{tx(`从主城出发。第一条战线免费，之后开辟要 ${OPEN_COST[1]} 金、${OPEN_COST[2]} 金。`, `You set out from your main city. The first front is free, the next ones cost ${OPEN_COST[1]} and ${OPEN_COST[2]} coins.`)}</li>
               <li>{tx('点数更大：推进 1 步。更小：后退 1 步。', 'More points: 1 step forward. Fewer: 1 step back.')}</li>
