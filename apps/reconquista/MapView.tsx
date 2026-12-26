@@ -73,10 +73,16 @@ function strait() {
   return { x: x - 26, y: y - 11, w: 52, h: 22 };
 }
 
-/** How far a front has come: 0 at the start, 1 at the first city. The army camps just short of a city it besieges. */
+/** The steps of a road stop short of the cities at both ends, by this share of it. */
+const GAP = 0.15;
+/** Where on the front the army stands after `pos` steps from city number `leg`: 0 is the start, 1 the first city. */
+const stepAt = (leg: number, pos: number, road: number) => leg + GAP + (1 - 2 * GAP) * (pos / road);
+
+/** How far a front has come. The army camps just short of a city it besieges. */
 function reach(g: Game, id: FrontId): number {
+  const { taken, pos } = g.fronts[id];
   const city = target(g, id);
-  return g.fronts[id].taken + (city ? (g.fronts[id].pos / city.road) * 0.82 : 0);
+  return city && pos > 0 ? stepAt(taken, pos, city.road) : taken;
 }
 
 const hexPath = (() => {
@@ -99,12 +105,31 @@ const Hexes = memo(function Hexes({ stage, reached }: { stage: StageId; reached:
 const FLOAT: Record<FrontId, XY> = { strait: [34, -14], west: [-30, -14], centre: [0, -30], east: [34, -14] };
 
 function floatText(o: Outcome): { text: string; good: boolean } | null {
-  if (o.type === 'advance') return { text: '▲', good: true };
-  if (o.type === 'retreat') return { text: '▼', good: false };
+  if (o.type === 'advance') return { text: `▲${o.steps}`, good: true };
+  if (o.type === 'retreat') return { text: `▼${o.steps}`, good: false };
   if (o.type === 'unpaid') return { text: '✕', good: false };
   if (o.type === 'besieged') return { text: `−${o.points}`, good: false };
   if (o.type === 'siege') return { text: `+${o.points}`, good: true };
   return null;
+}
+
+/** Every step of a front as a dash, so the way gone and the way left can be counted. */
+function Steps({ game, id, px }: { game: Game; id: FrontId; px: (p: XY) => XY }) {
+  const { taken, pos } = game.fronts[id];
+  return (
+    <g className={game.open.includes(id) ? 'rq-road' : 'rq-road rq-road--closed'}>
+      {FRONTS[id].cities.flatMap((city, leg) =>
+        Array.from({ length: city.road }, (_, i) => {
+          const [ax, ay] = px(along(roads[id], stepAt(leg, i, city.road)));
+          const [bx, by] = px(along(roads[id], stepAt(leg, i + 1, city.road)));
+          // A small gap between two dashes.
+          const cut = Math.min(0.2, 1.1 / Math.hypot(bx - ax, by - ay));
+          const at = (t: number) => `${ax + (bx - ax) * t},${ay + (by - ay) * t}`;
+          return <path key={`${leg}-${i}`} d={`M${at(cut)}L${at(1 - cut)}`} className={leg < taken || (leg === taken && i < pos) ? 'on' : ''} />;
+        }),
+      )}
+    </g>
+  );
 }
 
 /** The main city, where the army landed and every road of the campaign starts. */
@@ -150,10 +175,8 @@ export function MapView({ game, results }: Props) {
         <g transform={`translate(${ox},${oy}) scale(${scale})`}>
           <path d={geo.land} className="rq-land" />
           <Hexes stage={stage} reached={reached} />
-          {ids.map((id) => (
-            <path key={id} d={`M${roads[id].pts.map((p) => p.join()).join('L')}`} className={game.open.includes(id) ? 'rq-road' : 'rq-road rq-road--closed'} />
-          ))}
         </g>
+        {size.w > 0 && ids.map((id) => <Steps key={id} game={game} id={id} px={px} />)}
         {size.w > 0 && stage === 'conquest' && <Home at={px(roads.centre.pts[0])} bottom={size.h} />}
         {size.w > 0 &&
           ids.map((id) => {

@@ -1,8 +1,8 @@
 /**
  * Rules of the dice game, without any UI. One turn is a month: both sides roll, the enemy
  * places its dice first and in the open, then the player places theirs and the month is
- * settled. More than the enemy: one step forward, or siege points before a city. Fewer:
- * one step back, or, for an army still in the city it has just taken, points of an enemy
+ * settled. The difference counts: that many steps forward, or siege points before a city, or
+ * that many steps back, or, for an army still in the city it has just taken, points of an enemy
  * siege that can take the city back. A siege also eats a little gold. That is all, on purpose.
  */
 import { CITIES, FRONTS, STAGE_FRONTS, type City, type FrontId, type StageId } from './campaign';
@@ -65,14 +65,14 @@ export interface Game {
 }
 
 export type Outcome =
-  | { type: 'advance'; arrives: boolean }
-  | { type: 'retreat' }
+  | { type: 'advance'; steps: number; arrives: boolean }
+  | { type: 'retreat'; steps: number }
   | { type: 'hold' }
   | { type: 'siege'; points: number; falls: boolean }
   /** The enemy besieges the city taken last. */
   | { type: 'besieged'; points: number; falls: boolean }
   /** No gold for the supplies of this siege: it stops and its points are gone. */
-  | { type: 'unpaid'; retreats: boolean }
+  | { type: 'unpaid'; steps: number }
   /** Finished, or not open yet. */
   | { type: 'done' };
 
@@ -116,15 +116,17 @@ export function outcome(g: Game, id: FrontId): Outcome {
   const city = target(g, id);
   if (!city || !isActive(g, id)) return { type: 'done' };
   const diff = mine(g, id) - theirs(g, id);
-  if (inSiege(g, id) && !isPaid(g, id)) return { type: 'unpaid', retreats: diff < 0 };
+  /** An army never goes back beyond the city it came from, nor forward past the next one. */
+  const back = Math.min(f.pos, Math.max(0, -diff));
+  if (inSiege(g, id) && !isPaid(g, id)) return { type: 'unpaid', steps: back };
   if (diff > 0) {
     return inSiege(g, id)
       ? { type: 'siege', points: diff, falls: f.siege + diff >= city.need }
-      : { type: 'advance', arrives: f.pos + 1 >= city.road };
+      : { type: 'advance', steps: Math.min(diff, city.road - f.pos), arrives: f.pos + diff >= city.road };
   }
   const held = exposed(g, id);
   if (diff < 0 && held) return { type: 'besieged', points: -diff, falls: (f.threat ?? 0) - diff >= held.need };
-  return diff < 0 && f.pos > 0 ? { type: 'retreat' } : { type: 'hold' };
+  return back > 0 ? { type: 'retreat', steps: back } : { type: 'hold' };
 }
 
 function rollMonth(g: Game, rng: Rng) {
@@ -246,18 +248,18 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
     const o = outcome(before, id);
     report.fronts[id] = o;
     if (o.type === 'advance') {
-      f.pos += 1;
+      f.pos += o.steps;
       f.threat = 0;
     }
     if (o.type === 'besieged') {
       f.threat = (f.threat ?? 0) + o.points;
       if (o.falls) {
         report.lost.push(exposed(before, id)!);
-        // The army falls back to one step before the city.
-        g.fronts[id] = { taken: f.taken - 1, pos: FRONTS[id].cities[f.taken - 1].road - 1, siege: 0 };
+        // The army is driven out by as many steps as it was beaten by.
+        g.fronts[id] = { taken: f.taken - 1, pos: Math.max(0, FRONTS[id].cities[f.taken - 1].road - o.points), siege: 0 };
       }
     }
-    if (o.type === 'retreat' || (o.type === 'unpaid' && o.retreats)) f.pos -= 1;
+    if (o.type === 'retreat' || o.type === 'unpaid') f.pos -= o.steps;
     if (o.type === 'unpaid') f.siege = 0;
     if (o.type === 'siege') f.siege += o.points;
     if (o.type === 'siege' && o.falls) {
@@ -280,4 +282,11 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
     rollMonth(g, rng);
   }
   return { game: g, report };
+}
+
+/** Fits a game from before roads had their own lengths, when each was two steps long. */
+export function stretch(old: Game): Game {
+  const g = structuredClone(old);
+  for (const id of frontIds(g)) g.fronts[id].pos = Math.round((g.fronts[id].pos / 2) * (target(g, id)?.road ?? 0));
+  return g;
 }
