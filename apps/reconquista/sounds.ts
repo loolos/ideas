@@ -1,6 +1,6 @@
 // Every sound is made from a few notes and bits of noise, so there are no audio files to load.
 
-export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'unpaid' | 'coin' | 'gain' | 'won' | 'lost';
+export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'unpaid' | 'coin' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost';
 
 interface Shape {
   at?: number;
@@ -85,6 +85,15 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, t: number, id: S
     case 'coin':
       tones(988, { length: 0.08, volume: 0.14, type: 'square' });
       return tones(1319, { at: 0.07, length: 0.3, volume: 0.14, type: 'square' });
+    case 'place':
+      // A die set down on wood.
+      noises(1900, { length: 0.05, volume: 1 });
+      return tones(210, { length: 0.09, volume: 0.45, to: 120 });
+    case 'take':
+      return noises(1300, { length: 0.05, volume: 0.6 });
+    case 'buy':
+      schedule(ctx, out, t, 'coin');
+      return schedule(ctx, out, t + 0.18, 'roll');
     case 'gain':
       // Something new appears.
       return [784, 988, 1175, 1568].forEach((f, i) => tones(f, { at: i * 0.07, length: i === 3 ? 0.6 : 0.15, volume: 0.2, type: 'triangle' }));
