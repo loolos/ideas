@@ -26,7 +26,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'economy',
-    text: tx('点数够了。留一颗给经济，几点就得几金。', 'That is enough. Give one die to the treasury: it pays its number.'),
+    text: tx('点数够了。留一颗放金币旁，几点得几金。', 'That is enough. Put one die beside your coins: it pays its number.'),
     when: (g) => lesson(g) && winning(g) && inSlot(g, 'economy').length === 0,
   },
   {
