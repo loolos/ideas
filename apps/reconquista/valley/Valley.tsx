@@ -61,6 +61,7 @@ import {
 } from './engine';
 import { Ambush } from './Ambush';
 import { HINTS } from './hints';
+import { Lesson } from './Lesson';
 import { scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 import { ValleyMap } from './ValleyMap';
@@ -259,7 +260,9 @@ export function Valley({ onHome }: { onHome: () => void }) {
               ? tx(`点一颗骰子升级：在西路峡谷和山坡 +${HILL}。`, `Tap a die to upgrade it: +${HILL} in the western gorge and on the slope.`)
               : picking
                 ? tx(`点一颗骰子升级：和同一处的骰子点数相同时 +${BOND}。`, `Tap a die to upgrade it: +${BOND} when it matches another die in the same place.`)
-                : hint!.text}
+                : hint!.picture
+                  ? <Lesson />
+                  : hint!.text}
           </p>
         )}
         {ambushed && <Ambush {...ambushed} />}
@@ -422,7 +425,7 @@ export function Valley({ onHome }: { onHome: () => void }) {
               <li>{tx(`敌人最多 ${FOES} 颗，先派点数大的上场。少了之后每 ${RELIEF} 个月补一颗。`, `The enemy has ${FOES} dice at most and sends the highest first. When some are lost, one arrives every ${RELIEF} months.`)}</li>
               <li>{tx(`南路的敌人推到利埃瓦纳城下，城墙给你 +${TOWN.wall}。他多出的点数攒满 ${TOWN.need} 就破城，你多几点就掉几点。`, `When the enemy in the south reaches Liébana, its wall gives you +${TOWN.wall}. Their surplus adds up to ${TOWN.need} and it falls; win by 3 and it drops by 3.`)}</li>
               <li>{tx(`城破了，敌人就从南路直接围科瓦东加，攒满 ${CAVE.need} 就输。你多出的点数能把城一点点夺回来。`, `Once the town is gone, they besiege Covadonga from the south as well; at ${CAVE.need} you lose. Your surplus wins the town back bit by bit.`)}</li>
-              <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points. After that no more dice arrive and the south is safe.`)}</li>
+              <li>{tx(`往南推到底是敌城阿马亚，城墙 +${AMAYA.wall}，攒满 ${AMAYA.need} 破城，得 ${AMAYA.gold} 金。拿下后敌人没有援军，南路也不用再守。`, `At the far end of the south road is the enemy’s Amaya, wall +${AMAYA.wall}, taken at ${AMAYA.need} points for ${AMAYA.gold} coins. After that no more dice arrive and the south is safe.`)}</li>
               <li>{tx(`攻希洪时，敌人把骰子全调上城墙，最多 ${GARRISON} 颗，城墙再 +${GIJON.wall}；你放 ${WIDTH.plain} 颗。多出的点数攒满 ${GIJON.need} 破城。每处攻城每月花 ${SUPPLY} 金，守军多几点，进度就掉几点，掉光才被推回去；没钱就清零。`, `When you besiege Gijón, the enemy calls all its dice to the wall, up to ${GARRISON}, and the wall adds ${GIJON.wall}; you fit ${WIDTH.plain}. It falls at ${GIJON.need} points. Each siege costs ${SUPPLY} coin a month. Lose by 3 and it drops by 3; only when it is empty are you pushed back. Unpaid, it starts again.`)}</li>
               <li>{tx(`骰子最多 ${DICE.most} 颗。每颗只能升级一次：山地骰在西路峡谷和山坡 +${HILL}；并肩骰和同一处的骰子点数相同时 +${BOND}。`, `You can have ${DICE.most} dice. Each takes one upgrade: a mountain die gives +${HILL} in the western gorge and on the slope, a pair die +${BOND} when it matches another in the same place.`)}</li>
             </ul>
@@ -527,7 +530,7 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
     case 'retreat':
       return { text: tx(`后退 ${o.steps}`, `Retreat ${o.steps}`), tone: 'bad' };
     case 'siege':
-      return { text: o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
+      return { text: o.gold ? tx(`破城！金币 +${o.gold}`, `City falls!\n+${o.gold} coins`) : o.falls ? tx('破城！', 'City falls!') : tx(`攻城 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
     case 'besieged':
       return { text: o.falls ? tx('失守！', 'Lost!') : tx(`被围 +${o.points}`, `Besieged +${o.points}`), tone: 'bad' };
     case 'regain':

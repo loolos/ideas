@@ -113,11 +113,19 @@ const Land = memo(function Land({ west, pass, south }: { west: number; pass: num
 
 const castle = 'M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z';
 
-function Place({ at: [x, y], name, mine, share, foe, side }: { at: XY; name: string; mine: boolean; share: number; foe: boolean; side: 'above' | 'below' }) {
+function Place({ at: [x, y], name, mine, share, foe, side, gold = 0 }: { at: XY; name: string; mine: boolean; share: number; foe: boolean; side: 'above' | 'below'; gold?: number }) {
   return (
     <g className={`rq-city${mine ? ' rq-city--mine' : ''}`} transform={`translate(${x},${y})`}>
       {share > 0 && <circle r={11} className={`rq-city__ring${foe ? ' rq-city__ring--foe' : ''}`} pathLength={1} strokeDasharray={`${Math.min(1, share)} 1`} transform="rotate(-90)" />}
       <path d={castle} />
+      {gold > 0 && (
+        <g className="rq-city__gold" transform="translate(-15,3)" role="img" aria-label={tx(`奖励 ${gold} 金币`, `Gives ${gold} coins`)}>
+          <circle r={5} />
+          <text x={-7} y={4.5} textAnchor="end">
+            {gold}
+          </text>
+        </g>
+      )}
       <text y={side === 'above' ? -13 : 22} textAnchor="middle">
         {name}
       </text>
@@ -205,7 +213,7 @@ export function ValleyMap({ game, results }: Props) {
             </g>
             <Place at={px(WEST[WEST.length - 1])} name={tx('希洪', 'Gijón')} mine={game.result === 'won'} share={game.siege / GIJON.need} foe={false} side="below" />
             <Place at={px(LIEBANA)} name={tx('利埃瓦纳', 'Liébana')} mine={game.townStands} share={game.town / TOWN.need} foe side="above" />
-            <Place at={px(AMAYA_AT)} name={tx('阿马亚', 'Amaya')} mine={game.amayaTaken} share={game.amayaTaken ? 0 : game.amaya / AMAYA.need} foe={false} side="below" />
+            <Place at={px(AMAYA_AT)} name={tx('阿马亚', 'Amaya')} mine={game.amayaTaken} share={game.amayaTaken ? 0 : game.amaya / AMAYA.need} foe={false} side="below" gold={game.amayaTaken ? 0 : AMAYA.gold} />
             <Place at={px(COVADONGA)} name={tx('科瓦东加', 'Covadonga')} mine={game.result !== 'lost'} share={game.cave / CAVE.need} foe side="below" />
             <g className="rq-army" style={{ transform: `translate(${front[0]}px,${front[1]}px)` }}>
               <circle r={atGijon ? 5.5 : 4.5} />

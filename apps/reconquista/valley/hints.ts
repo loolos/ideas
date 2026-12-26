@@ -1,10 +1,12 @@
 import { tx } from '../../../shared/i18n';
-import { AMBUSH, GARRISON, HILL, WIDTH, RELIEF, ROAD, SOUTH, TOWN, UPGRADE_PRICE, atTown, besieging, canBuy, canUpgrade, groundAt, isStuck, outcome, type Game } from './engine';
+import { AMAYA, AMBUSH, GARRISON, HILL, WIDTH, RELIEF, ROAD, SOUTH, TOWN, UPGRADE_PRICE, atTown, besieging, canBuy, canUpgrade, groundAt, isStuck, outcome, type Game } from './engine';
 
 export interface Hint {
   id: string;
   text: string;
   when: (g: Game) => boolean;
+  /** Shown as a picture; the text is then not used. */
+  picture?: boolean;
   /** Comes back whenever it applies. */
   again?: boolean;
 }
@@ -12,8 +14,9 @@ export interface Hint {
 /** One idea each, shown when its mechanic first comes up and gone with the end of the month. The first match wins. */
 export const HINTS: Hint[] = [
   {
-    id: 'start',
-    text: tx('敌多我少。西路先别硬拼，放他进山；南路拖住他。', 'You are few. Let them into the western hills and hold them up in the south.'),
+    id: 'lesson',
+    text: '',
+    picture: true,
     when: (g) => g.month === 1,
   },
   {
@@ -56,8 +59,8 @@ export const HINTS: Hint[] = [
     when: (g) => besieging(g, 'west'),
   },
   {
-    id: 'amaya',
-    text: tx('援军从阿马亚来。拿下它，红骰不再增加，南路也不用守了。', 'Their new dice come from Amaya. Take it and they stop, and the south is safe.'),
+    id: 'amaya-gold',
+    text: tx(`拿下阿马亚得 ${AMAYA.gold} 金，敌人不再有援军，南路也不用守了。`, `Amaya brings ${AMAYA.gold} coins. Their new dice stop and the south is safe.`),
     when: (g) => g.townStands && !g.amayaTaken && g.south >= SOUTH - 3,
   },
   {
@@ -74,5 +77,10 @@ export const HINTS: Hint[] = [
     id: 'bond',
     text: tx('金币够了。点“花钱”，可以买新骰子，或升级一颗旧的。', 'You have enough coins. Tap Spend to buy a new die or upgrade an old one.'),
     when: (g) => canUpgrade(g) || canBuy(g),
+  },
+  {
+    id: 'south',
+    text: tx('南路拖住就行，不让他逼近利埃瓦纳。好骰子留给西路伏击。', 'In the south just hold them off Liébana. Keep your good dice for the ambush in the west.'),
+    when: (g) => g.month > 1 && g.month < 5,
   },
 ];
