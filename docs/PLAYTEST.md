@@ -2,7 +2,7 @@
 
 `check:mobile` proves that a page fits a phone. This test asks a different question: does
 someone who has never seen the app understand it, and do they have the patience to go on?
-Run it on a new app, after a change to a tutorial, and when an app feels heavy.
+Run it on a new app, and otherwise only when the owner asks for it.
 
 A script cannot judge confusion, so the player is a person or an AI agent, and the tool
 makes sure they get only what a real newcomer gets: a 375px screen, an empty save, one tap

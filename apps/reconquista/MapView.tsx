@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../shared/i18n';
-import { done, frontIds, inSiege, target, type Game, type Outcome, type Report } from './engine';
+import { isActive, frontIds, inSiege, target, type Game, type Outcome, type Report } from './engine';
 import { FRONTS, STAGE_FRONTS, type FrontId, type FrontLine, type LonLat, type StageId } from './campaign';
 import geo from './geo/geo.json';
 
@@ -87,7 +87,9 @@ const hexPath = (() => {
 
 /** The hexagons; drawn again only when a front moves. `reached` lists how far each front has come. */
 const Hexes = memo(function Hexes({ stage, reached }: { stage: StageId; reached: string }) {
-  const by = Object.fromEntries(reached.split(',').map((n, i) => [STAGE_FRONTS[stage][i], Number(n)]));
+  // The ground around the main city is taken from the start.
+  const least = stage === 'conquest' ? 0.12 : 0;
+  const by = Object.fromEntries(reached.split(',').map((n, i) => [STAGE_FRONTS[stage][i], Math.max(least, Number(n))]));
   return VIEWS[stage].cells.map((c, i) => (
     <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.at <= by[c.front] + 0.001 ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
   ));
@@ -102,6 +104,18 @@ function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'unpaid') return { text: '✕', good: false };
   if (o.type === 'siege') return { text: `+${o.points}`, good: true };
   return null;
+}
+
+/** The main city, where the army landed and every road of the campaign starts. */
+function Home({ at: [x, y], bottom }: { at: XY; bottom: number }) {
+  return (
+    <g className="rq-city rq-city--mine rq-home" transform={`translate(${x},${Math.min(y, bottom - 9)})`}>
+      <path d="M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z" transform="scale(1.25)" />
+      <text x={-12} y={5} textAnchor="end">
+        {tx('主城', 'Main city')}
+      </text>
+    </g>
+  );
 }
 
 interface Props {
@@ -136,9 +150,10 @@ export function MapView({ game, report }: Props) {
           <path d={geo.land} className="rq-land" />
           <Hexes stage={stage} reached={reached} />
           {ids.map((id) => (
-            <path key={id} d={`M${roads[id].pts.map((p) => p.join()).join('L')}`} className="rq-road" />
+            <path key={id} d={`M${roads[id].pts.map((p) => p.join()).join('L')}`} className={game.open.includes(id) ? 'rq-road' : 'rq-road rq-road--closed'} />
           ))}
         </g>
+        {size.w > 0 && stage === 'conquest' && <Home at={px(roads.centre.pts[0])} bottom={size.h} />}
         {size.w > 0 &&
           ids.map((id) => {
             const name = FRONTS[id].fromName;
@@ -167,7 +182,7 @@ export function MapView({ game, report }: Props) {
                 <g key={city.id} className={`rq-city${owned ? ' rq-city--mine' : ''}${now ? ' rq-city--now' : ''}`} transform={`translate(${x},${y})`}>
                   {share > 0 && <circle r={10} className="rq-city__ring" pathLength={1} strokeDasharray={`${share} 1`} transform="rotate(-90)" />}
                   <path d="M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z" />
-                  {now && (
+                  {now && (game.open.length === 0 || game.open.includes(id)) && (
                     <text x={above ? 0 : left ? -11 : 11} y={above ? -10 : 4} textAnchor={above ? 'middle' : left ? 'end' : 'start'}>
                       {city.name}
                     </text>
@@ -177,7 +192,7 @@ export function MapView({ game, report }: Props) {
             }),
           )}
         {size.w > 0 &&
-          ids.filter((id) => !done(game, id)).map((id) => {
+          ids.filter((id) => isActive(game, id)).map((id) => {
             const at = Math.max(reach(game, id), 0.2);
             const [x, y] = px(along(roads[id], at));
             return (

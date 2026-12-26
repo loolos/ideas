@@ -14,21 +14,25 @@ export interface Die {
   slot: SlotId | null;
 }
 
-export const MONTHS = 24;
+export const MONTHS = 30;
 /** Dice that fit on a front, for either side. */
 export const FRONT_ROOM = 2;
-/** The player's dice, how many they can have before the shop closes, the enemy's dice beyond one per open front, and the first gold. */
-const DICE: Record<StageId, { mine: number; most: number; foe: number; gold: number }> = {
-  landing: { mine: 3, most: 4, foe: 0, gold: 0 },
-  conquest: { mine: 5, most: 10, foe: 1, gold: 4 },
+/** The player's first dice and gold (in the campaign: for those who skip the lesson), and how many dice they can have before the shop closes. */
+const DICE: Record<StageId, { mine: number; most: number; gold: number }> = {
+  landing: { mine: 3, most: 4, gold: 0 },
+  conquest: { mine: 4, most: 10, gold: 4 },
 };
 /** The first roll of the lesson is fixed: one die is just enough, the others are to spare. */
 const FIRST_ROLL = { mine: [5, 2, 3], foe: [4] };
-export const REWARD_GOLD = 8;
+export const REWARD_GOLD = 12;
+/** What it costs to open the first, second and third front of the campaign. */
+export const OPEN_COST = [0, 6, 9];
+/** The lesson has no time limit, so the gold taken along from it has one. */
+const MOST_GOLD_LANDED = 10;
 /** Supplies: every siege costs this much a month, whether or not it has dice. */
 export const SUPPLY = 1;
 /** Win by these months for three and for two stars. */
-export const STARS = [13, 17] as const;
+export const STARS = [17, 22] as const;
 
 export interface Front {
   /** Cities taken on this front. */
@@ -48,6 +52,8 @@ export interface Game {
   dice: Die[];
   enemy: Record<FrontId, number[]>;
   fronts: Record<FrontId, Front>;
+  /** The fronts opened so far, finished ones included. */
+  open: FrontId[];
   result: 'won' | 'lost' | null;
 }
 
@@ -58,6 +64,7 @@ export type Outcome =
   | { type: 'siege'; points: number; falls: boolean }
   /** No gold for the supplies of this siege: it stops and its points are gone. */
   | { type: 'unpaid'; retreats: boolean }
+  /** Finished, or not open yet. */
   | { type: 'done' };
 
 type Rng = () => number;
@@ -67,6 +74,8 @@ const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0);
 export const frontIds = (g: Game) => STAGE_FRONTS[g.stage];
 export const target = (g: Game, id: FrontId): City | null => FRONTS[id].cities[g.fronts[id].taken] ?? null;
 export const done = (g: Game, id: FrontId) => target(g, id) === null;
+/** Open and not finished: there is fighting on it. */
+export const isActive = (g: Game, id: FrontId) => g.open.includes(id) && !done(g, id);
 export const inSiege = (g: Game, id: FrontId) => {
   const city = target(g, id);
   return city !== null && g.fronts[id].pos >= city.road;
@@ -92,7 +101,7 @@ function isPaid(g: Game, id: FrontId): boolean {
 export function outcome(g: Game, id: FrontId): Outcome {
   const f = g.fronts[id];
   const city = target(g, id);
-  if (!city) return { type: 'done' };
+  if (!city || !isActive(g, id)) return { type: 'done' };
   const diff = mine(g, id) - theirs(g, id);
   if (inSiege(g, id) && !isPaid(g, id)) return { type: 'unpaid', retreats: diff < 0 };
   if (diff > 0) {
@@ -114,21 +123,24 @@ function rollMonth(g: Game, rng: Rng) {
     g.enemy.strait = [...FIRST_ROLL.foe];
     return;
   }
-  // One die to every open front first, the rest wherever there is room.
-  const open = frontIds(g).filter((id) => !done(g, id));
-  for (let i = 0; i < open.length + DICE[g.stage].foe; i++) {
+  // One die to every open front and, in the campaign, one more: 2, 3 or 4 in all.
+  const open = frontIds(g).filter((id) => isActive(g, id));
+  const more = g.stage === 'conquest' ? 1 : 0;
+  for (let i = 0; i < open.length + more; i++) {
     const free = open.filter((id) => g.enemy[id].length < (i < open.length ? 1 : FRONT_ROOM));
     if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(roll(rng));
   }
 }
 
-export function newGame(stage: StageId, rng: Rng = Math.random): Game {
-  const count = DICE[stage].mine;
+/** `landed` is the finished lesson: its dice and gold come along. */
+export function newGame(stage: StageId, rng: Rng = Math.random, landed?: Game): Game {
+  const count = landed?.dice.length ?? DICE[stage].mine;
   const g: Game = {
     stage,
     month: 1,
-    gold: DICE[stage].gold,
-    bought: 0,
+    gold: landed ? Math.min(landed.gold, MOST_GOLD_LANDED) : DICE[stage].gold,
+    // The price of the next die goes on from the dice there are.
+    bought: count - DICE.landing.mine,
     nextId: count,
     dice: Array.from({ length: count }, (_, id) => ({ id, face: 1, slot: null })),
     enemy: { strait: [], west: [], centre: [], east: [] },
@@ -138,6 +150,7 @@ export function newGame(stage: StageId, rng: Rng = Math.random): Game {
       centre: { taken: 0, pos: 0, siege: 0 },
       east: { taken: 0, pos: 0, siege: 0 },
     },
+    open: stage === 'landing' ? ['strait'] : [],
     result: null,
   };
   rollMonth(g, rng);
@@ -146,7 +159,7 @@ export function newGame(stage: StageId, rng: Rng = Math.random): Game {
 
 /** How many dice fit on a place. The treasury starts with one square; some cities add another. */
 export function room(g: Game, slot: SlotId): number {
-  if (slot !== 'economy') return done(g, slot) ? 0 : FRONT_ROOM;
+  if (slot !== 'economy') return isActive(g, slot) ? FRONT_ROOM : 0;
   return 1 + frontIds(g).flatMap((id) => FRONTS[id].cities.slice(0, g.fronts[id].taken)).filter((c) => c.reward === 'purse').length;
 }
 /** Whether another die fits there. */
@@ -160,7 +173,7 @@ export const canPlace = (g: Game) => inSlot(g, null).length > 0 && [...frontIds(
  */
 export function place(g: Game, dieId: number, slot: SlotId | null, onto?: number): Game {
   const die = g.dice.find((d) => d.id === dieId);
-  if (!die || die.slot === slot || (slot && slot !== 'economy' && done(g, slot))) return g;
+  if (!die || die.slot === slot || (slot && room(g, slot) === 0)) return g;
   let out: Die | undefined;
   if (slot && !hasRoom(g, slot)) {
     const there = inSlot(g, slot);
@@ -182,6 +195,16 @@ export function buy(g: Game, rng: Rng = Math.random): Game {
     nextId: g.nextId + 1,
     dice: [...g.dice, { id: g.nextId, face: roll(rng), slot: null }],
   };
+}
+
+export const openCost = (g: Game) => OPEN_COST[g.open.length] ?? 0;
+export const canOpen = (g: Game, id: FrontId) => !g.open.includes(id) && g.gold >= openCost(g);
+
+/** Opens a front. The enemy is there at once, with two dice on the first and one on the others, and the player can fight for it the same month. */
+export function openFront(g: Game, id: FrontId, rng: Rng = Math.random): Game {
+  if (!canOpen(g, id)) return g;
+  const foe = g.open.length === 0 ? [roll(rng), roll(rng)] : [roll(rng)];
+  return { ...g, gold: g.gold - openCost(g), open: [...g.open, id], enemy: { ...g.enemy, [id]: foe } };
 }
 
 export interface Report {
@@ -210,8 +233,8 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
       if (city.reward === 'gold') g.gold += REWARD_GOLD;
     }
   }
-  // The lesson has no time limit and leads straight into the campaign, which always starts the same way.
-  if (g.stage === 'landing' && done(g, 'strait')) return { game: newGame('conquest', rng), report };
+  // The lesson has no time limit and leads straight into the campaign.
+  if (g.stage === 'landing' && done(g, 'strait')) return { game: newGame('conquest', rng, g), report };
   if (citiesTaken(g) === CITIES[g.stage].length) g.result = 'won';
   else if (g.stage === 'conquest' && g.month >= MONTHS) g.result = 'lost';
   if (!g.result) {

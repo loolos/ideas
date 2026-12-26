@@ -61,7 +61,7 @@ export const FRONTS: Record<FrontId, FrontLine> = {
         ),
       },
       {
-        id: 'merida', name: tx('梅里达', 'Mérida'), at: [-6.34, 38.92], road: 2, wall: 3, need: 10, reward: 'die', year: '713',
+        id: 'merida', name: tx('梅里达', 'Mérida'), at: [-6.34, 38.92], road: 2, wall: 2, need: 10, reward: 'die', year: '713',
         story: tx(
           '梅里达是罗马时代的大城，城墙坚固，是这场征服里抵抗最久的城市之一。穆萨围了好几个月，城里才谈判投降。多数史书写 713 年，也有写 712 年的。',
           'Mérida had been a great Roman city. Behind its strong walls it resisted longer than almost any other town. Musa besieged it for months before it agreed to surrender. Most accounts say 713, some 712.',
@@ -80,7 +80,7 @@ export const FRONTS: Record<FrontId, FrontLine> = {
         ),
       },
       {
-        id: 'toledo', name: tx('托莱多', 'Toledo'), at: [-4.02, 39.86], road: 2, wall: 2, need: 6, reward: 'gold', year: '711',
+        id: 'toledo', name: tx('托莱多', 'Toledo'), at: [-4.02, 39.86], road: 2, wall: 1, need: 6, reward: 'gold', year: '711',
         story: tx(
           '托莱多是西哥特王国的首都。塔里克赶到时，许多贵族和教士已经逃走，几乎没有像样的抵抗。首都一丢，各地只能各自谈判或各自守城。',
           'Toledo was the capital of the Visigothic kingdom. When Tariq arrived, many nobles and churchmen had already fled and there was hardly a fight. With the capital gone, every region had to bargain or hold out on its own.',
@@ -100,7 +100,7 @@ export const FRONTS: Record<FrontId, FrontLine> = {
         ),
       },
       {
-        id: 'zaragoza', name: tx('萨拉戈萨', 'Zaragoza'), at: [-0.88, 41.65], road: 2, wall: 2, need: 6, reward: 'die', year: tx('约 714', 'c. 714'),
+        id: 'zaragoza', name: tx('萨拉戈萨', 'Zaragoza'), at: [-0.88, 41.65], road: 2, wall: 1, need: 6, reward: 'die', year: tx('约 714', 'c. 714'),
         story: tx(
           '塔里克和穆萨会合后沿埃布罗河谷北上，拿下萨拉戈萨，此后这里长期是安达卢斯的北方重镇。不久，哈里发把两人都召回了大马士革，他们再也没有回来。',
           'Tariq and Musa joined forces, marched up the Ebro valley and took Zaragoza, for centuries the northern stronghold of al-Andalus. Soon afterwards the caliph called both men back to Damascus. Neither returned.',

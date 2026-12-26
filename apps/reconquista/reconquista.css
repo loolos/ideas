@@ -153,6 +153,15 @@
   fill: #1b3a62;
 }
 
+.rq-home path {
+  stroke: #ffe08a;
+  stroke-width: 2;
+}
+
+.rq-road--closed {
+  opacity: 0.3;
+}
+
 .rq-city text {
   font: 600 12px var(--ui-font);
   fill: #fff;
@@ -251,6 +260,37 @@
   justify-content: center;
   color: var(--rq-mine-ink);
   font-size: 26px;
+}
+
+.rq-front--closed {
+  gap: 8px;
+  border-style: dashed;
+  background: none;
+}
+
+.rq-open {
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: #2b558a;
+  color: #fff;
+  font: 700 13px/1.2 var(--ui-font);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rq-open:disabled {
+  background: var(--ui-bg);
+  color: var(--ui-muted);
+  cursor: default;
 }
 
 .rq-front h3 {
