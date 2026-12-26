@@ -1167,3 +1167,19 @@
   color: var(--ui-border);
   font-style: normal;
 }
+
+/* How to get three stars, on the last card. */
+.rq-goal {
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.rq-goal p {
+  margin: 0;
+}
+
+.rq-goal p + p {
+  margin-top: 6px;
+}
