@@ -23,7 +23,7 @@ export interface Die {
   upgrade?: Upgrade;
 }
 
-/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. `guard`: more where the river or a wall helps the defenders. */
+/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. `guard`: more while the enemy stands before the city of its line. */
 export type Upgrade = 'bond' | 'aid' | 'guard';
 export const UPGRADE = { price: 6, bond: 2, aid: 2, guard: 2 };
 /** One die can be bought in the whole game; the others have to come from the allies. */
@@ -149,7 +149,7 @@ export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to
 export function extra(g: Game, d: Die) {
   if (!d.upgrade || !d.slot || d.slot === 'economy') return 0;
   if (d.upgrade === 'aid') return isAlly(d.slot) ? UPGRADE.aid : 0;
-  if (d.upgrade === 'guard') return wall(g, d.slot) > 0 ? UPGRADE.guard : 0;
+  if (d.upgrade === 'guard') return posOf(g, d.slot) === 0 ? UPGRADE.guard : 0;
   const beside = [...inSlot(g, d.slot).filter((o) => o !== d).map((o) => o.face), ...(isAlly(d.slot) ? g.allies[d.slot].dice : [])];
   return beside.includes(d.face) ? UPGRADE.bond : 0;
 }

@@ -2779,3 +2779,9 @@
     stroke-dashoffset: 30;
   }
 }
+
+/* In the result of a line the siege signs have the colour of its text, also in the dark */
+.rq-out--sign .rq-gauge__mark {
+  color: inherit;
+  fill: currentColor;
+}
