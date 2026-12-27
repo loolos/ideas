@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { along } from '../path';
-import { MARKET_IDS, MARKETS, POINTS, TEAS, TEA_IDS, type Spot } from './data';
-import { closed, losing, moving, offered, priceOf, size, type Game } from './engine';
+import { MARKET_IDS, MARKETS, POINTS, TEAS, TEA_IDS, type Spot, type TeaId } from './data';
+import { closed, costOf, losing, moving, offered, onSale, priceOf, size, type Game } from './engine';
 import land from './geo/road.json';
 
 // Same projection as ../venice/geo/make-sea.mjs, area `tea`.
@@ -25,10 +25,10 @@ const CARDS: { side: 'left' | 'right'; lat: number; low?: boolean }[] = [
   { side: 'left', lat: 25.2, low: true },
   { side: 'left', lat: 43.8 },
 ];
-const TOWNS: { name: string; at: Spot; side: 'start' | 'end'; small?: boolean; point?: number }[] = [
+const TOWNS: { name: string; at: Spot; side: 'start' | 'end'; small?: boolean; tea?: TeaId }[] = [
   { name: tx('张家口', 'Zhangjiakou'), at: [114.9, 40.8], side: 'start', small: true },
   { name: tx('库伦（今乌兰巴托）', 'Urga (now Ulaanbaatar)'), at: [106.9, 47.9], side: 'start', small: true },
-  { name: POINTS[0].name, at: POINTS[0].at, side: 'end' },
+  { name: POINTS[0].name, at: POINTS[0].at, side: 'end', tea: 'wuyi' },
   { name: POINTS[1].name, at: POINTS[1].at, side: 'start' },
   { name: POINTS[2].name, at: POINTS[2].at, side: 'start' },
 ];
@@ -65,6 +65,8 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
   const markets = MARKET_IDS.filter((m) => seen.includes(MARKETS[m].via));
   const teas = TEA_IDS.filter((x) => x === 'wuyi' || g.open.includes(TEAS[x].from));
 
+  const cost = (x: TeaId) => (onSale(g, x) ? tx(`进${costOf(g, x)}`, `buy ${costOf(g, x)}`) : '');
+
   return (
     <div className="xt-map" ref={box}>
       <svg width={w} height={h} role="img" aria-label={tx('茶路地图：从武夷山经汉口、祁县到恰克图', 'Map of the tea road from Wuyi through Hankou and Qixian to Kyakhta')}>
@@ -86,13 +88,14 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
             <g key={c.name} transform={`translate(${x},${y})`} className={c.small ? 'xt-town xt-town--small' : 'xt-town'}>
               <circle r={c.small ? 3 : 5} />
               <text x={c.side === 'start' ? 9 : -9} y={c.side === 'end' ? 0 : 4} textAnchor={c.side}>{c.name}</text>
+              {c.tea && <text x={9} y={4}>{cost(c.tea)}</text>}
             </g>
           );
         })}
         {seen.includes(3) && (
           <g transform={`translate(${px(LINES[3][0]).join(',')})`} className="xt-town">
             <circle r={5} />
-            <text x={-9} y={-6} textAnchor="end">{POINTS[3].name}</text>
+            <text x={-9} y={-6} textAnchor="end">{POINTS[3].name} {cost('hu')}</text>
           </g>
         )}
         {markets.map((m) => {

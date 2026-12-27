@@ -3,7 +3,7 @@ import type { Guide } from '../guides';
 import { LEFTOVER, MANAGERS, PRICE_DROP, WAGE, type ManagerId } from './data';
 
 /* Tutorials of level 3. `body` is 20 to 30 characters, never more than 50; the rest is folded. */
-export const teaGuides = (at: { news: boolean; trouble: boolean; /** Who has just joined. */ joined?: ManagerId; road: boolean; far: boolean; late: boolean }): Guide[] => [
+export const teaGuides = (at: { news: boolean; trouble: boolean; /** Who has just joined. */ joined?: ManagerId; road: boolean; short: boolean; cost: boolean; far: boolean; late: boolean }): Guide[] => [
   {
     id: 't-start',
     title: tx('怎么运茶', 'How the road works'),
@@ -20,6 +20,8 @@ export const teaGuides = (at: { news: boolean; trouble: boolean; /** Who has jus
     ),
   },
   { id: 't-trouble', title: tx('路上有麻烦', 'Trouble on the road'), when: !at.news && at.trouble, body: tx('标着 ⚠️ 的地方，没人守就丢一半茶。派谁去守都行。', 'Where you see ⚠️, half the tea is lost if nobody is there. Anyone you post keeps it safe.') },
+  { id: 't-cost', title: tx('进价会变', 'Prices change'), when: !at.news && at.cost, body: tx('每季进价都不一样。便宜时多买，太贵时不用买满。', 'The buying price changes every season. Buy more when it is cheap; no need to buy all when it is dear.') },
+  { id: 't-short', title: tx('这季缺货', 'Nothing to buy'), when: !at.news && at.short, body: tx('有时一个地方没茶可买，只能去另一处进货。前一季会有风声。', 'Now and then one place has no tea, so you must buy at the other. You hear of it a season before.') },
   { id: 't-road', title: tx('可以开新路了', 'A new road'), when: !at.news && at.road, body: tx('地图上多了一条虚线。点它的牌子，花银子就能开路。', 'A dotted line has appeared on the map. Tap its card to open the road for silver.') },
   { id: `t-${at.joined}`, title: tx('来了新掌柜', 'A new manager'), when: !at.news && !!at.joined, body: at.joined && tx(`${MANAGERS[at.joined].name}来帮忙了，拿手的是「${MANAGERS[at.joined].skill}」。把他派到一处吧。`, `${MANAGERS[at.joined].name} has joined. Skill: ${MANAGERS[at.joined].skill}. Give him a post.`) },
   { id: 't-far', title: tx('调得太远了', 'Too far to go'), when: !at.news && at.far, body: tx('调到挨着的地方，当季就能干活。再远，这一季都在赶路。', 'Next door, a manager can work at once. Any farther and the whole season goes on travelling.') },

@@ -1,5 +1,5 @@
 import {
-  CHEAP, CHEAP_FROM, ERAS, HARVEST, LEFTOVER, MANAGER_IDS, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, RELIEF, SEASONS, START_MONEY, TEAS, TEA_COST, TEA_IDS, TRIP, WAGE, WAR,
+  CHEAP, CHEAP_FROM, ERAS, FIRST_COST, HARVEST, LEFTOVER, MANAGER_IDS, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, RELIEF, SEASONS, START_MONEY, SHORT, SHORT_SEASONS, TEAS, TEA_IDS, TRIP, WAGE, WAR,
   type ManagerId, type MarketId, type Season, type TeaId,
 } from './data';
 
@@ -81,9 +81,31 @@ export function newGame(seed: number): Game {
 const townOf = (i: number) => POINTS[i].shares ?? i;
 const near = (a: number, b: number) => townOf(a) === townOf(b) || POINTS[a].next === townOf(b) || POINTS[b].next === townOf(a) || POINTS[a].next === POINTS[b].next;
 
+/** What a load of this tea costs to buy this season, in steps of 2. */
+export function costOf(g: Game, t: TeaId, season = g.season) {
+  if (season === 1) return FIRST_COST;
+  const [low, high] = TEAS[t].cost;
+  return low + 2 * Math.floor(luck(g.seed, season, 20 + TEAS[t].from) * ((high - low) / 2 + 1));
+}
+/** Dearer or cheaper than usual, by at least 6. */
+export function dearness(g: Game, t: TeaId) {
+  const off = costOf(g, t) - (TEAS[t].cost[0] + TEAS[t].cost[1]) / 2;
+  return off >= 6 ? 1 : off <= -6 ? -1 : 0;
+}
+const spent = (g: Game) => TEA_IDS.reduce((a, t) => a + g.buy[t] * costOf(g, t), 0);
+
+/** The tea that nobody can buy in a season, if any. Tea already waiting still moves. */
+export function shortOf(seed: number, season: number): TeaId | undefined {
+  const free = [...SHORT_SEASONS];
+  let n = 40;
+  for (const t of TEA_IDS)
+    for (let k = 0; k < SHORT[t].times; k++) if (free.splice(Math.floor(luck(seed, 0, n++) * free.length), 1)[0] === season) return t;
+  return undefined;
+}
+
 /** Roads that can be opened now, or could with more money. */
 export const offered = (g: Game) => POINTS.map((_, i) => i).filter((i) => !g.open.includes(i) && g.season >= POINTS[i].open!.from);
-export const spare = (g: Game) => g.money - size(g.buy) * TEA_COST;
+export const spare = (g: Game) => g.money - spent(g);
 export function openRoad(g: Game, at: number): Game {
   const cost = POINTS[at].open?.cost ?? 0;
   if (!offered(g).includes(at) || spare(g) < cost) return g;
@@ -158,11 +180,11 @@ export function worst(g: Game) {
 
 /** Whether tea bought now could still be sold. */
 export const inTime = (season: number) => season + TRIP - 1 <= SEASONS;
-export const onSale = (g: Game, t: TeaId) => HARVEST[seasonOf(g.season)] > 0 && inTime(g.season) && g.open.includes(TEAS[t].from) && !closed(g.season, TEAS[t].from);
+export const onSale = (g: Game, t: TeaId) => HARVEST[seasonOf(g.season)] > 0 && inTime(g.season) && g.open.includes(TEAS[t].from) && !closed(g.season, TEAS[t].from) && shortOf(g.seed, g.season) !== t;
 /** How many more loads of this tea can be bought this season. */
 export function canBuy(g: Game, t: TeaId) {
   if (!onSale(g, t)) return 0;
-  return Math.max(0, Math.min(HARVEST[seasonOf(g.season)] - g.buy[t], Math.floor(spare(g) / TEA_COST)));
+  return Math.max(0, Math.min(HARVEST[seasonOf(g.season)] - g.buy[t], Math.floor(spare(g) / costOf(g, t))));
 }
 export function buy(g: Game, t: TeaId, n: 1 | -1): Game {
   if (n > 0 ? canBuy(g, t) < 1 : g.buy[t] < 1) return g;
@@ -206,7 +228,7 @@ export function run(g: Game): Game {
     sold[k] = { load, income };
   }
   const income = MARKET_IDS.reduce((a, k) => a + sold[k].income, 0);
-  const bought = size(g.buy) * TEA_COST;
+  const bought = spent(g);
   let money = g.money - bought + income;
   const wages = Math.min(money, WAGE * team(g.season).length);
   money -= wages;
@@ -214,7 +236,7 @@ export function run(g: Game): Game {
   const ended = season > SEASONS;
   const tea = stock.reduce((a, l) => a + size(l), 0);
   // Nothing on the road and too little to start again: also when only the closed road is left to buy from.
-  const need = TEA_COST + (closed(season, 0) && !g.open.includes(3) ? POINTS[3].open!.cost : 0);
+  const need = TEAS.wuyi.cost[1] + (closed(season, 0) && !g.open.includes(3) ? POINTS[3].open!.cost : 0);
   const relief = !ended && !tea && money < need && inTime(season) ? RELIEF : 0;
   const leftover = ended ? tea * LEFTOVER : 0;
   return {
