@@ -1254,29 +1254,10 @@ body {
   margin: 0 0 14px;
 }
 
-.tp-ask {
-  display: grid;
-  gap: 14px;
-  padding-inline: 16px;
-}
-
-.tp-ask p {
-  margin: 0;
-  font-size: 17px;
-  text-wrap: balance;
-}
-
-.tp-ask p small {
-  display: block;
-  font-size: 13px;
-}
-
-.tp-ask .ui-btn,
 .tp-next .ui-btn {
   min-height: 48px;
 }
 
-.tp-ask .ui-btn:not(.ui-btn--primary),
 .tp-next .ui-btn:not(.ui-btn--primary) {
   color: #3b2118;
   background: #f3e4c4;
@@ -1297,39 +1278,67 @@ body {
   flex: 1;
 }
 
+/* --- All levels, on a page of their own --- */
 .tp-levels {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  padding: max(8px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(#4a2417, #2c140c);
+  color: #fff3dc;
+}
+
+.tp-levels > header {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 440px;
+  margin: 0 auto 8px;
+}
+
+.tp-levels h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+}
+
+.tp-levels header small {
+  font-size: 13px;
+}
+
+.tp-levels ol {
+  display: grid;
+  gap: 10px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
 }
 
 .tp-level {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: calc((100% - 16px) / 3);
-  min-width: 0;
-  padding: 10px 2px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 14px 8px 10px;
   border: 3px solid #d8c4a0;
-  border-radius: 14px;
-  background: #f3e4c4;
-  color: inherit;
+  border-radius: 16px;
+  background: #fff8ea;
+  color: #3b2118;
   font: inherit;
-  font-size: 15px;
+  text-align: left;
   cursor: pointer;
 }
 
-.tp-level--now {
+.tp-level--next {
   border-color: var(--tp-gold);
-}
-
-.tp-level small {
-  font-size: 12px;
+  box-shadow: 0 0 16px 2px rgb(255 200 74 / 0.6);
 }
 
 .tp-level:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: default;
 }
 
@@ -1337,10 +1346,28 @@ body {
   filter: grayscale(1);
 }
 
+.tp-level__name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+}
+
+.tp-level__name small {
+  font-size: 13px;
+}
+
+.tp-level__lock {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
 .tp-level__art {
   position: relative;
-  width: 58px;
-  height: 58px;
+  flex: none;
+  width: 60px;
+  height: 60px;
 }
 
 .tp-level__art .tp-heart {
@@ -1356,8 +1383,8 @@ body {
 }
 
 .tp-level__stars .tp-star {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   fill: #cdb78f;
   animation: none;
 }
