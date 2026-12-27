@@ -1,0 +1,73 @@
+/* Level 3 「万里茶道」: one screen, the road drawn from south (bottom) to north (top). */
+.xt-board { gap: 8px; }
+.xt-rating { font-size: 34px; letter-spacing: 2px; }
+.xt-top { display: flex; justify-content: space-between; gap: 8px; }
+.xt-money { color: var(--xs-accent); }
+.xt-era {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 40px; padding: 4px 10px; text-align: left; font-size: 13px; line-height: 1.4;
+  border: 1px solid var(--xs-line); border-radius: 10px; background: var(--xs-surface); cursor: pointer;
+}
+.xt-era--rumour { border-color: var(--xs-bad); }
+.xt-era i { font-style: normal; color: var(--xs-muted); }
+
+.xt-road { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; }
+.xt-end { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px; font-weight: 600; }
+.xt-road.xs-lit, .xt-crew.xs-lit, .xt-buy.xs-lit { background: var(--xs-bg); box-shadow: 0 0 0 6px var(--xs-bg); }
+.xt-lit .xt-row, .xt-lit .xt-hand, .xt-lit .xt-tea__add { border-color: var(--xs-accent); animation: xs-pulse 1.4s ease-in-out infinite; }
+
+.xt-row {
+  position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) 46px; align-items: center; gap: 6px;
+  min-height: 56px; padding: 4px 8px; text-align: left; font-size: 14px; line-height: 1.35;
+  border: 1px solid var(--xs-line); border-left: 4px solid var(--xs-ridge); border-radius: 10px; background: var(--xs-surface); cursor: pointer;
+}
+.xt-row--jam { border-color: var(--xs-bad); }
+.xt-row--open { border-style: dashed; border-color: var(--xs-ok); }
+.xt-row--shut { opacity: 0.65; }
+.xt-row__icon { font-size: 22px; text-align: center; }
+.xt-row__icon--go { animation: xt-go 0.85s ease-in-out infinite; }
+@keyframes xt-go { 0% { transform: translateY(14px); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0.2; } }
+.xt-row__main { display: flex; flex-direction: column; min-width: 0; }
+.xt-row__name { font-weight: 600; }
+.xt-row__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: 13px; }
+.xt-pile { white-space: nowrap; }
+.xt-pile b { margin-left: 2px; }
+.xt-row__who { position: relative; display: flex; flex-direction: column; align-items: center; }
+.xt-row__empty { font-size: 12px; color: var(--xs-muted); }
+.xt-tag { padding: 0 6px; border-radius: 6px; font-size: 12px; background: var(--xs-line); white-space: nowrap; }
+.xt-row__who .xt-tag { margin-top: -8px; z-index: 1; }
+.xt-tag--jam { color: #fff; background: #a33a28; }
+
+.xt-crew { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; border-radius: 12px; }
+.xt-hand {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 74px; padding: 4px 2px; font-size: 13px; line-height: 1.25;
+  border: 1px solid var(--xs-line); border-radius: 10px; background: var(--xs-surface); cursor: pointer;
+}
+.xt-hand--idle { border-style: dashed; border-color: var(--xs-accent); }
+.xt-hand--on { border: 2px solid var(--xs-ok); }
+.xt-hand__name { font-weight: 600; text-align: center; }
+.xt-hand__skill { font-size: 12px; color: var(--xs-accent); text-align: center; }
+.xt-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; font-size: 13px; color: var(--xs-muted); }
+
+.xt-buy { display: flex; flex-direction: column; gap: 6px; border-radius: 12px; }
+.xt-tea { display: grid; grid-template-columns: minmax(0, 1fr) 60px 40px; gap: 6px; }
+.xt-tea button { min-height: 48px; border: 1px solid var(--xs-line); border-radius: 10px; background: var(--xs-surface); cursor: pointer; }
+.xt-tea button:disabled { opacity: 0.55; cursor: default; }
+.xt-tea .xt-tea__add { display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; text-align: left; font-size: 15px; font-weight: 600; border-color: var(--xs-accent); }
+.xt-tea__add .xs-small { font-weight: 400; }
+.xt-tea__less { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.xt-none { padding: 6px 0; }
+
+.xt-result { display: flex; flex-direction: column; gap: 8px; }
+.xt-result__line { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; }
+.xt-sheet { display: flex; flex-direction: column; gap: 8px; line-height: 1.6; }
+.xt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.xt-table th { padding: 4px; font-weight: 400; text-align: left; border-bottom: 1px solid var(--xs-line); }
+.xt-table td { padding: 4px; text-align: right; border-bottom: 1px solid var(--xs-line); }
+.xt-table__good { font-weight: 700; color: var(--xs-ok); }
+.xt-table__good th { font-weight: 700; }
+.xt-table--seasons th, .xt-table--seasons td { width: 25%; text-align: center; }
+.xt-table__now { font-weight: 700; background: color-mix(in srgb, var(--xs-accent) 18%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .xt-row__icon--go, .xt-lit .xt-row, .xt-lit .xt-hand, .xt-lit .xt-tea__add { animation: none; }
+}

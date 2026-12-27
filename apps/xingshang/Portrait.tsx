@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import type { PersonId } from './data';
 import type { CrewId } from './venice/data';
+import type { ManagerId } from './tea/data';
 
-type Who = PersonId | 'leader' | 'master' | CrewId;
+type Who = PersonId | 'leader' | 'master' | CrewId | ManagerId;
 
 interface Look {
   skin: string;
@@ -137,6 +138,27 @@ const LOOKS: Record<Who, Look> = {
     skin: '#f0c9a8', coat: '#4a3f78', brow: '#3a251c',
     back: <path d="M14 56 Q12 12 32 11 Q52 12 50 56Z" fill="#e9d9ef" />,
     front: <><path d="M19.5 34 Q18 17 32 17 Q46 17 44.5 34 Q43 25 32 20 Q21 25 19.5 34Z" fill="#3a251c" /><path d="M16 36 Q14 12 32 12 Q50 12 48 36 Q46 17 32 17 Q18 17 16 36Z" fill="#cdb4db" />{mouth()}</>,
+  },
+  // Level 3. A boatman's wide bamboo hat.
+  cheng: {
+    skin: '#cf9566', coat: '#3f6f86', brow: '#231a16',
+    front: <>{mouth()}<path d="M8 27 Q24 20 32 6 Q40 20 56 27 Q32 33 8 27Z" fill="#d9b566" /><path d="M20 23.5 Q32 27 44 23.5 M26 16 Q32 18 38 16" fill="none" stroke="#a98436" strokeWidth="1.4" /></>,
+  },
+  // A carter: towel around the head, stubble.
+  guo: {
+    skin: '#c98d60', coat: '#6b5a48', brow: '#231a16',
+    front: <><path d="M23 40 Q32 50 41 40 Q38 46 32 46.5 Q26 46 23 40Z" fill="#6b4a38" opacity="0.6" />{mouth(41.5)}<path d="M19 28 Q18 14 32 14 Q46 14 45 28 Q32 21 19 28Z" fill="#efe9dc" /><path d="M43 19 L52 15 L49 24Z" fill="#dcd4c2" /></>,
+  },
+  // A Mongol caravan leader: fur hat with ear flaps.
+  bater: {
+    skin: '#cf935f', coat: '#8a2f2a', brow: '#1f1a18',
+    back: <path d="M15 24 H23 V44 Q17 44 15 36Z M49 24 H41 V44 Q47 44 49 36Z" fill="#7a5636" />,
+    front: <>{moustache('#1f1a18')}{mouth(43)}<path d="M21 22 Q24 8 32 5 Q40 8 43 22Z" fill="#2f5d8a" /><rect x="16" y="19" width="32" height="8.5" rx="4" fill="#7a5636" /><circle cx="32" cy="5.5" r="2.6" fill="#d9483b" /></>,
+  },
+  // A bookkeeper: skullcap with a red knot, round glasses.
+  duan: {
+    skin: '#ecc49c', coat: '#2f3b52', brow: '#231a16',
+    front: <>{mouth()}<path d="M20 26 Q20 11 32 11 Q44 11 44 26 Q32 22 20 26Z" fill="#23232b" /><circle cx="32" cy="10.5" r="2.4" fill="#d9483b" /><g fill="none" stroke="#6b5a48" strokeWidth="1.3"><circle cx="27" cy="33" r="4.2" /><circle cx="37" cy="33" r="4.2" /><path d="M31.2 33 H32.8" /></g></>,
   },
   // Kerchief, short black beard, gold earring.
   joao: {
