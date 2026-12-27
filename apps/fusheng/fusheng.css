@@ -5,7 +5,7 @@
    limestone and olive green for the Levant,
    ash and ember for Mordor, lake water and cochineal for Mexico, vellum and blue initials for the press,
    black marble and green flame for the pyromancers,
-   pomegranate silk and tile green for Granada. */
+   pomegranate silk and tile green for Granada, sand and rust for the starport. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -214,6 +214,18 @@
   --fs-accent: #a3213a;
   --fs-on-accent: #fff8f0;
   --fs-fact: #dcebe6;
+  color-scheme: light;
+}
+
+:root[data-theme='starport'] {
+  --fs-paper: #f5ecdb;
+  --fs-card: #fffaf0;
+  --fs-ink: #22262e;
+  --fs-soft: #5f5a53;
+  --fs-line: #d3b88f;
+  --fs-accent: #9c4722;
+  --fs-on-accent: #fffaf2;
+  --fs-fact: #dbe8ee;
   color-scheme: light;
 }
 
