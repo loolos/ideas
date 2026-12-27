@@ -549,6 +549,18 @@
   max-height: calc(100% - 20px);
   overflow-y: auto;
 }
+.xv-story__port {
+  font-size: 36px;
+  line-height: 44px;
+}
+.xv-home {
+  display: block;
+}
+.xv-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .xv-story b {
   font-size: 18px;
 }

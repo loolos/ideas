@@ -73,6 +73,11 @@ export function StatLine({ stats, weak, use, base }: { stats: Record<Stat, numbe
   );
 }
 
+/** Home town, with the country it is in today. */
+export function Home({ id }: { id: CrewId }) {
+  return <span className="xs-small xs-muted xv-home">{tx('家乡：', 'Home: ')}{CREW[id].home}</span>;
+}
+
 export function Notes({ notes }: { notes: Note[] }) {
   if (!notes.length) return null;
   return (

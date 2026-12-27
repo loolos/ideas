@@ -3,11 +3,11 @@ import { tx } from '../../../shared/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { RATINGS, START_MONEY, TRIPS, POST_TIMES } from './data';
-import { chooseNext, newGame, recruit, refresh, rest, sail, settlePersonal, type Game } from './engine';
+import { chooseNext, newGame, recruit, refresh, rest, sail, settlePersonal, settleTale, type Game } from './engine';
 import { Choose, PortView } from './PortView';
 import { PostsView } from './PostsView';
 import { Voyage } from './Voyage';
-import { End, PersonalView, Recruit } from './Scenes';
+import { End, PersonalView, Recruit, TaleView } from './Scenes';
 import './venice.css';
 
 export interface Best {
@@ -36,6 +36,8 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
   switch (game.phase) {
     case 'recruit':
       return <Recruit game={game} storage={storage} onPick={(c) => commit(recruit(game, c))} />;
+    case 'tale':
+      return <TaleView key={game.tales![0]} game={game} storage={storage} onDone={(o) => commit(settleTale(game, o))} />;
     case 'personal':
       return <PersonalView key={game.personal} game={game} storage={storage} onDone={(o) => commit(settlePersonal(game, o))} />;
     case 'port':

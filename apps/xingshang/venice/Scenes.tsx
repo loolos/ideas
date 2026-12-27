@@ -2,11 +2,12 @@ import { tx } from '../../../shared/i18n';
 import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { useGuides } from '../guides';
-import { PERSONAL_GUIDE, RECRUIT_GUIDE } from './guides';
-import { CREW, HOME_BONUS, KIND_NAME, PORTS, POSTS, RATINGS, RECRUITS, type CrewId, type Post } from './data';
+import { PERSONAL_GUIDE, PORT_EVENT_GUIDE, RECRUIT_GUIDE } from './guides';
+import { CREW, HOME_BONUS, KIND_NAME, PORTS, POSTS, RATINGS, RECRUITS, portEmoji, type CrewId, type Post } from './data';
 import { PERSONAL } from './cards';
+import { TALE, gainText } from './tales';
 import { eraOf, type Game } from './engine';
-import { Face, Notes, StatLine, VoyageLog } from './parts';
+import { Face, Home, Notes, StatLine, VoyageLog } from './parts';
 import type { Best } from './Venice';
 
 export function Recruit({ game, storage, onPick }: { game: Game; storage: AppStorage; onPick: (c: CrewId) => void }) {
@@ -30,11 +31,57 @@ export function Recruit({ game, storage, onPick }: { game: Game; storage: AppSto
             </span>
             <StatLine stats={game.stats[c]} />
             <span className="xs-small xs-ok">{CREW[c].pitch}</span>
+            <Home id={c} />
             <span className="xs-small">{CREW[c].bio}</span>
           </button>
         ))}
       </div>
       <p className="xs-small xs-muted">{tx('从这一趟起，书记和船医的岗位也开了。', 'From this trip the Scribe and Surgeon posts are open too.')}</p>
+    </div>
+  );
+}
+
+/** A story of the times: an event of the port, one person's own affair, or something between two of them. */
+export function TaleView({ game, storage, onDone }: { game: Game; storage: AppStorage; onDone: (option: number) => void }) {
+  const t = TALE[game.tales![0]];
+  const poor = game.money < (t.choices?.[0].gain.cost ?? 0);
+  const guide = useGuides(storage, [t.who.length ? PERSONAL_GUIDE : PORT_EVENT_GUIDE]);
+  const port = PORTS[game.at];
+  return (
+    <div className="xs-page">
+      {guide.node}
+      <Notes notes={game.notes} />
+      <div className="xs-situ xv-story">
+        <span className="xs-recruit__head">
+          {t.who.length ? t.who.map((c) => <Face key={c} id={c} size={44} />) : <span className="xv-story__port" aria-hidden="true">{portEmoji(game.at, game.trip)}</span>}
+          <span>
+            <span className="xs-muted xs-small">
+              {port.name} · {t.who.length ? tx(`${t.who.map((c) => CREW[c].name).join('和')}的事`, `about ${t.who.map((c) => CREW[c].name).join(' and ')}`) : tx('城里的大事', 'an event in the city')}
+            </span>
+            <br />
+            <b>{t.name}</b>
+          </span>
+        </span>
+        <p>{t.text}</p>
+        {t.gain && <p className="xs-ok">{gainText(t.gain)}{tx('。', '.')}</p>}
+        {t.history && <p className="xs-small xs-muted">{t.history}</p>}
+      </div>
+      <div className="xs-actions">
+        {t.choices ? (
+          t.choices.map((c, i) => (
+            <button key={c.label} type="button" className="xs-btn xv-choice" disabled={i === 0 && poor} onClick={() => onDone(i)}>
+              {c.label}
+              <span className="xs-small">
+                {gainText(c.gain) || tx('没有变化', 'Nothing changes')}
+                {i === 0 && poor && tx('（钱不够）', ' (not enough money)')}
+              </span>
+            </button>
+          ))
+        ) : (
+          <button type="button" className="xs-btn xs-btn--primary" onClick={() => onDone(0)}>{tx('继续', 'Continue')}</button>
+        )}
+      </div>
+      <p className="xs-small xs-muted">{tx(<>手头有 {game.money} 杜卡特。</>, <>You have {game.money} ducats.</>)}</p>
     </div>
   );
 }
