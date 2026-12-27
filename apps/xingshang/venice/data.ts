@@ -348,6 +348,11 @@ export const HARD: Record<Hard, { name: string; up: number; pay: number }> = {
   2: { name: tx('很难', 'very hard'), up: 4, pay: 0.25 },
   3: { name: tx('极难', 'extreme'), up: 6, pay: 0.35 },
 };
+/**
+ * On the last trips chance also makes the way to some ports harder as a whole: every risk there by `up`, on top of HARD,
+ * and everything sells for `pay` more. Other ports each trip; one easy destination is always left. See `rollSurge`.
+ */
+export const SURGE = { from: 16, most: 2, up: 6, pay: 0.15, name: tx('处处难', 'all harder') };
 /** A voyage with this many events or more is called a busy one. */
 export const MANY_CARDS = 4;
 

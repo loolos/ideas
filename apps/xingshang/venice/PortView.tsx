@@ -3,8 +3,7 @@ import { useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CREW, DEEP_HOLD, DEEP_LOAD, GOODS, GOOD_IDS, KIND_NAME, KIN_PAY, LOAN, LOAN_BACK, PORTS, PORT_IDS, POSTS, portEmoji, REFIT_ROOM, REPAIR_COST, ROUTES, SHOALS, STAT_NAME, TRIPS, routeKey, type GoodId, type PortId } from './data';
 import {
-  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, roughPay, restFor, hardness, roughKinds, type Cargo, type Game,
-} from './engine';
+  adjust, borrow, buyPrice, canBorrow, canRest, closedReason, eraOf, mainRisks, maxBuy, newsAt, newsHere, onSale, openPorts, plan, planOk, quote, refitHere, sitsDeep, sellPrice, sellTotal, skill, hasKin, isBusy, riskyIn, voyageCards, roughAt, roughPay, restFor, hardness, roughKinds, type Cargo, type Game, surges } from './engine';
 import { GoodTile } from '../GoodTile';
 import { Hold } from '../Hold';
 import { useLoadTour } from '../LoadTour';
@@ -16,14 +15,14 @@ import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
 import { gainText } from './tales';
-import { HardList, KindChip, NewsBox, Notes, StatLine, VoyageLog, Face, Home } from './parts';
+import { HardList, KindChip, NewsBox, Notes, SurgeTag, StatLine, VoyageLog, Face, Home } from './parts';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** The times and what they do to prices here, folded; which routes are rough stays in sight. */
 function EraBox({ game }: { game: Game }) {
   const e = eraOf(game.trip);
-  const rough = openPorts(game).filter((p) => roughAt(game, p));
+  const rough = openPorts(game).filter((p) => roughAt(game, p) || surges(game, p));
   const news = newsHere(game);
   const { all, good } = game.here;
   return (
@@ -56,9 +55,11 @@ function EraBox({ game }: { game: Game }) {
           {rough.map((p) => (
             <div key={p} className="xv-roughline">{tx(<>
               去{PORTS[p].name}
+              {surges(game, p) && <SurgeTag />}
               <HardList kinds={roughKinds(game, p)} />
               <span className="xs-ok">卖价 +{pct(roughPay(game, p))}</span>
             </>, <>To {PORTS[p].name}
+              {surges(game, p) && <SurgeTag />}
               <HardList kinds={roughKinds(game, p)} />
               <span className="xs-ok">sale prices +{pct(roughPay(game, p))}</span></>)}</div>
           ))}
@@ -469,7 +470,7 @@ function WorthList({ game, port, cargo }: { game: Game; port: PortId; cargo: Car
 
 export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; storage: AppStorage; onBack: () => void; onPick: (p: PortId) => void; onRest: () => void }) {
   const { cargo, used } = plan(game);
-  const guide = useGuides(storage, chooseGuides({ rest: canRest(game) && game.weak.length > 0, news: game.trip >= NEWS_FROM, rough: openPorts(game).some((p) => roughAt(game, p)), tunis: game.at !== 'T' && openPorts(game).includes('T') }));
+  const guide = useGuides(storage, chooseGuides({ rest: canRest(game) && game.weak.length > 0, news: game.trip >= NEWS_FROM, rough: openPorts(game).some((p) => roughAt(game, p)), surge: !!game.surge?.length, tunis: game.at !== 'T' && openPorts(game).includes('T') }));
   const out = canRest(game) ? restFor(game) : [];
   const others = PORT_IDS.filter((p) => p !== game.at);
   const [about, setAbout] = useState<PortId | null>(null);
@@ -525,6 +526,14 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
                         </span>
                         <HardList kinds={roughKinds(game, p)} />
                         <span className="xs-ok">{tx(<>到那里所有卖价 +{pct(roughPay(game, p))}</>, <>All sale prices there +{pct(roughPay(game, p))}</>)}</span>
+                      </span>
+                    )}
+                    {surges(game, p) && (
+                      <span className="xv-roughline xs-small">
+                        <span>
+                          <SurgeTag /> {tx('这趟路上每种风险都更难', 'Every risk on the way is harder this trip')}
+                        </span>
+                        {!danger && !(drift && drift.level > 0) && <span className="xs-ok">{tx(<>到那里所有卖价 +{pct(roughPay(game, p))}</>, <>All sale prices there +{pct(roughPay(game, p))}</>)}</span>}
                       </span>
                     )}
                     {drift && (

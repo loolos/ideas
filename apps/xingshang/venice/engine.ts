@@ -3,7 +3,7 @@ import { tx } from '../../../shared/i18n';
 import {
   CALM_EASE,
   CREW, STAT_NAME, GAP_NAME, GAP_STEP, PENALTIES, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
-  HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
+  HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SURGE, SWING, TEACH_UNTIL, TRIPS, routeKey,
   type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
   POST_TIMES,
   SKILL_AT, STATS,
@@ -81,6 +81,8 @@ export interface Game {
   newsSeen?: string[];
   /** The small change of this trip on the way to each port. Missing in older saves. */
   drift?: Partial<Record<PortId, Drift>>;
+  /** Ports where every risk on the way is harder this trip, see SURGE. */
+  surge?: PortId[];
   /** What everything sells for more here because the ship came by a rough route; 0 or missing when it did not. */
   roughHere?: number;
   forecast: Partial<Table<Forecast[]>>;
@@ -210,9 +212,11 @@ export function roughKinds(g: Game, to: PortId): Partial<Record<Kind, Hard>> {
   if (news && out[news]) out[news] = Math.max(2, out[news]) as Hard;
   return out;
 }
+/** Whether every risk on the way to this port is harder this trip. */
+export const surges = (g: Game, to: PortId) => !!g.surge?.includes(to);
 /** How much more everything sells for at the end of a voyage that the times or chance made harder. */
 export const roughPay = (g: Game, to: PortId) =>
-  Math.max(0, ...[...Object.values(roughAt(g, to)?.kinds ?? {}), ...(g.drift?.[to] ? [g.drift[to].level] : [])].map((level) => HARD[level].pay));
+  Math.max(0, ...[...Object.values(roughAt(g, to)?.kinds ?? {}), ...(g.drift?.[to] ? [g.drift[to].level] : [])].map((level) => HARD[level].pay)) + (surges(g, to) ? SURGE.pay : 0);
 /** The kinds that are harder or easier than usual on the way to this port: the times, what happens there, and chance. */
 export function hardness(g: Game, to: PortId): Partial<Record<Kind, Hard>> {
   const out = roughKinds(g, to);
@@ -298,11 +302,22 @@ function rollDrift(g: Game, r: () => number) {
   }
 }
 
+/** On the last trips, some ports are harder to reach as a whole. One that nothing makes very hard is always spared. */
+function rollSurge(g: Game, r: () => number) {
+  g.surge = [];
+  if (g.trip < SURGE.from) return;
+  const open = openPorts(g);
+  const spared = pickOne(r, open.filter((p) => Object.values(hardness(g, p)).every((level) => level < 2)));
+  const rest = open.filter((p) => p !== spared);
+  for (let n = int(r, 1, SURGE.most); n > 0 && rest.length; n--) g.surge.push(...rest.splice(int(r, 0, rest.length - 1), 1));
+}
+
 /** What awaits on each route on the trip about to start, after a voyage and after a rest alike. */
 function lookAhead(g: Game, r: () => number) {
   for (const k of GOOD_IDS) if (GOODS[k].risky?.since === g.trip) g.notes.push({ tone: 'note', text: tx(`听说${PORTS[GOODS[k].from].name}开始有人卖${GOODS[k].name}，利润高，也有风险`, `They say ${PORTS[GOODS[k].from].name} now sells ${GOODS[k].name}: good profit, some risk`) });
   rollNews(g, r);
   rollDrift(g, r);
+  rollSurge(g, r);
   g.forecast = makeForecasts(g, r);
 }
 
@@ -361,7 +376,7 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       used.add(card.id);
       const { lo, hi } = g.trip <= TEACH_UNTIL ? teachRange(g, kind) : DIFFICULTY(g.trip, kind);
       const level = hard[kind];
-      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (level ? HARD[level].up : 0), hidden: false });
+      list.push({ card: card.id, kind, diff: int(r, lo, hi) + (level ? HARD[level].up : 0) + (surges(g, to) ? SURGE.up : 0), hidden: false });
     }
     if (g.trip >= 4) list[list.length - 1].hidden = true;
     out[to] = list;
@@ -410,7 +425,7 @@ export function range(g: Game, f: Forecast, load: Plan = plan(g)): [number, numb
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
   const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(load.cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE + (f.kind === 'calm' ? freeRoom(load) * CALM_EASE : 0);
   // Saves from before the difficulty was lowered may hold a higher forecast.
-  const mid = Math.min(f.diff, hi + HARD[3].up) - cut;
+  const mid = Math.min(f.diff, hi + HARD[3].up + SURGE.up) - cut;
   return [mid - spread, mid + spread];
 }
 /** How likely a trouble is to be warded off, from sure to impossible. */
