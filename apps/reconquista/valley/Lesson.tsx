@@ -25,7 +25,7 @@ const PEAKS: [number, number, number][] = [
   [260, 18, 1.6],
 ];
 
-/** Ambushes without words: the road narrows, fewer red dice fit, and where the player wins by enough one of them breaks. */
+/** Ambushes without words: the road narrows, fewer green dice fit, and where the player wins by enough one of them breaks. */
 export function Lesson() {
   return (
     <svg

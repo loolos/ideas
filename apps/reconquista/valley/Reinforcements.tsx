@@ -2,9 +2,9 @@ import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
 
 /** A new enemy die marches in under a banner. */
-export function Reinforcements({ die = tx('红骰', 'red die') }: { die?: string }) {
+export function Reinforcements() {
   return (
-    <div className="rq-relief" role="img" aria-label={tx(`敌军增援，多一颗${die}`, `Enemy reinforcements: one more ${die}`)}>
+    <div className="rq-relief" role="img" aria-label={tx('敌军增援，多一颗绿骰', 'Enemy reinforcements: one more green die')}>
       <div className="rq-relief__troop">
         <svg viewBox="0 0 30 44" aria-hidden="true">
           <path d="M4,2V44" />
@@ -14,7 +14,7 @@ export function Reinforcements({ die = tx('红骰', 'red die') }: { die?: string
           <Face face={6} />
         </span>
       </div>
-      <b>{tx(`敌军增援！${die} +1`, `Reinforcements! +1 ${die}`)}</b>
+      <b>{tx('敌军增援！绿骰 +1', 'Reinforcements! +1 green die')}</b>
     </div>
   );
 }

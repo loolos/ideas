@@ -185,7 +185,7 @@ export function Mountains() {
       <g fill="#1f3a2c">
         <path d="M22 420 40 366 58 420ZM60 452 82 386 104 452ZM8 486 32 412 56 486ZM100 500 118 446 136 500ZM330 474 344 428 358 474ZM292 498 310 440 328 498Z" />
       </g>
-      {/* A column of men with a red banner comes up the river. */}
+      {/* A column of men with a green banner comes up the river. */}
       <g fill="#2a1d1b">
         <circle cx="150" cy="462" r="4" />
         <circle cx="160" cy="476" r="4.6" />
@@ -194,7 +194,7 @@ export function Mountains() {
         <path d="M146 466H154L156 482H144ZM155 481H165L167 498H153ZM140 493H152L155 512H137ZM157 506H171L174 528H154Z" />
       </g>
       <path d="M170 520V452" stroke="#2a1d1b" strokeWidth="2.4" />
-      <path d="M170 452 196 460 170 470Z" fill="#c4472f" />
+      <path d="M170 452 196 460 170 470Z" fill="#2f7d4a" />
       </g>
     </svg>
   );

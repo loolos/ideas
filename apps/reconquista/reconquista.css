@@ -1689,7 +1689,7 @@
 }
 
 .rq-die--hill {
-  border: 3px solid #3f8f4a;
+  border: 3px solid #8a5a2b;
 }
 
 .rq-die .rq-die__hill {
@@ -1699,7 +1699,7 @@
   width: 20px;
   height: 15px;
   overflow: visible;
-  fill: #3f8f4a;
+  fill: #8a5a2b;
   stroke: #fffaf0;
   stroke-width: 1.5;
   paint-order: stroke;
@@ -2347,8 +2347,8 @@
   height: 17px;
 }
 
-/* The caliph is green here and each kingdom has the colour of its dice: León blue, Castile gold, Navarre purple. */
-.rq-app--simancas {
+/* Levels 2 and 3: the enemy is green. Asturias and its heir León are blue, Castile gold, Navarre purple; land and dice of one side match. */
+.rq-app--green {
   --rq-foe: #5f9e6b;
   --rq-foe-ink: #22693b;
   --rq-taken: #5b8fd0;
@@ -2356,7 +2356,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .rq-app--simancas {
+  .rq-app--green {
     --rq-foe: #3f7d4d;
     --rq-foe-ink: #82cf98;
     --rq-taken: #4478b5;
@@ -2364,45 +2364,116 @@
   }
 }
 
-.rq-app--simancas .rq-foe:not(.rq-foe--castile, .rq-foe--navarre, .rq-foe--empty),
-.rq-app--simancas .rq-relief__troop span {
+.rq-app--green .rq-foe:not(.rq-foe--castile, .rq-foe--navarre, .rq-foe--empty),
+.rq-app--green .rq-relief__troop span {
   background: #2f7d4a;
 }
 
-.rq-app--simancas .rq-relief__troop > svg {
+.rq-app--green .rq-relief__troop > svg {
   fill: #2f7d4a;
 }
 
-.rq-app--simancas .rq-relief b {
+.rq-app--green .rq-relief b {
   color: #a5e6b7;
 }
 
-.rq-app--simancas .rq-gauge--foe i {
+.rq-app--green .rq-gauge--foe i {
   background: #6cb582;
 }
 
-.rq-app--simancas .rq-gauge--foe u {
+.rq-app--green .rq-gauge--foe u {
   background: repeating-linear-gradient(45deg, #9bd0aa 0 4px, #cbe8d3 4px 8px);
 }
 
-.rq-app--simancas .rq-city path {
+.rq-app--green .rq-city path {
   fill: #123f22;
 }
 
-.rq-app--simancas .rq-city__ring--foe {
+.rq-app--green .rq-city__ring--foe {
   stroke: #3fd06d;
 }
 
-.rq-app--simancas .rq-road {
+.rq-app--green .rq-road {
   stroke: #123f22;
 }
 
-.rq-app--simancas .rq-float {
+.rq-app--green .rq-float {
   stroke: #1f4a80;
 }
 
-.rq-app--simancas .rq-float--bad {
+.rq-app--green .rq-float--bad {
   stroke: #9d2a1e;
+}
+
+.rq-app--green .rq-city--mine path {
+  fill: #1d3f6b;
+}
+
+.rq-app--green .rq-wall--mine {
+  background: #2b558a;
+}
+
+.rq-app--green .rq-die--doomed {
+  outline-color: var(--rq-bad);
+}
+
+/* Blue and gold, as in the flag of Asturias today */
+.rq-app--valley .rq-army circle,
+.rq-app--valley .rq-army path {
+  fill: #ffd75e;
+  stroke: #1d3f6b;
+}
+
+.rq-app--valley .rq-army.rq-army--foe circle,
+.rq-app--valley .rq-army.rq-army--foe path {
+  fill: #2f7d4a;
+  stroke: #fff;
+}
+
+.rq-app--valley .rq-broken__body,
+.rq-app--valley .rq-broken__bits,
+.rq-app--valley .rq-lesson__die.foe rect {
+  fill: #2f7d4a;
+}
+
+.rq-app--valley .rq-broken__edge,
+.rq-app--valley .rq-broken__bits {
+  stroke: #d8f0c8;
+}
+
+.rq-app--valley .rq-lesson .rq-broken__edge {
+  stroke: #0f3a1f;
+}
+
+.rq-app--valley .rq-ambush__die span {
+  background: #2f7d4a;
+}
+
+.rq-app--valley .rq-ambush--own .rq-ambush__die span {
+  background: #cfe1fb;
+}
+
+.rq-app--valley .rq-broken--own .rq-broken__body,
+.rq-app--valley .rq-broken--own .rq-broken__bits {
+  fill: #cfe1fb;
+}
+
+.rq-app--valley .rq-broken--own .rq-broken__edge,
+.rq-app--valley .rq-broken--own .rq-broken__bits {
+  stroke: #1d3f6b;
+}
+
+.rq-app--valley .rq-lesson__die:not(.foe) rect {
+  fill: #cfe1fb;
+  stroke: #2b558a;
+}
+
+.rq-app--valley .rq-lesson__arrow {
+  stroke: #2f7d4a;
+}
+
+.rq-app--valley .rq-lesson text {
+  fill: #2b558a;
 }
 
 .rq-front--castile {
@@ -2448,19 +2519,19 @@
   background: #cfe1fb;
 }
 
-.rq-app--simancas .rq-goal:not(.rq-goal--text) {
+.rq-app--green .rq-goal:not(.rq-goal--text) {
   background: #dfe5ea;
 }
 
-.rq-app--simancas .rq-goal__target svg {
+.rq-app--green .rq-goal__target svg {
   fill: #2f7d4a;
 }
 
-.rq-app--simancas .rq-goal__home svg {
+.rq-app--green .rq-goal__home svg {
   fill: #2b558a;
 }
 
-.rq-app--simancas .rq-goal--text {
+.rq-app--green .rq-goal--text {
   background: #dbe6f3;
 }
 
@@ -2549,6 +2620,10 @@
   padding: 0 4px;
 }
 
+.rq-die--leon.rq-die--hill {
+  border: 3px solid #8a5a2b;
+}
+
 .rq-die--leon.rq-die--bond {
   border: 3px solid var(--rq-gold);
 }
@@ -2628,8 +2703,8 @@
   stroke-linecap: round;
 }
 
-/* Dice of the caliph that found no room: a greyed green */
-.rq-app--simancas .rq-foes__bench .rq-foe:not(.rq-foe--castile, .rq-foe--navarre) {
+/* Enemy dice that found no room: a greyed green */
+.rq-app--green .rq-foes__bench .rq-foe:not(.rq-foe--castile, .rq-foe--navarre) {
   background: #6d8a75;
 }
 
