@@ -1,4 +1,4 @@
-import type { PointerEvent, Ref } from 'react';
+import type { PointerEvent, ReactNode, Ref } from 'react';
 import { tx } from '../../shared/i18n';
 
 const PIPS: Record<number, [number, number][]> = {
@@ -94,5 +94,25 @@ export function FoeDie({ face }: { face: number }) {
     <span className="rq-foe" role="img" aria-label={tx(`敌骰 ${face}`, `Enemy die ${face}`)}>
       <Face face={face} />
     </span>
+  );
+}
+
+/** In the corner of the map: the enemy dice that found no room this month, and what `children` adds. */
+export function FoeStrip({ bench = [], shining, children }: { bench?: number[]; shining?: boolean; children?: ReactNode }) {
+  if (!bench.length && !children) return null;
+  return (
+    <div className={`rq-foes${shining ? ' rq-pop' : ''}`}>
+      <small>{tx('敌方', 'Enemy')}</small>
+      {bench.length > 0 && (
+        <span className="rq-foes__bench" role="img" aria-label={tx(`敌人有 ${bench.length} 颗骰子放不下`, `${bench.length} enemy dice have no room`)}>
+          {bench.map((face, i) => (
+            <span key={i} className="rq-foe">
+              <Face face={face} />
+            </span>
+          ))}
+        </span>
+      )}
+      {children}
+    </div>
   );
 }

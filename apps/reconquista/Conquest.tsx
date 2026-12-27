@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import { usePersistentState } from '../../shared/storage';
 import { ASTURIAS, BACKGROUND, CITIES, FRONTS, type City, type FrontId, type StageId } from './campaign';
-import { DieButton, FoeDie, GhostDie } from './DieView';
+import { DieButton, FoeDie, FoeStrip, GhostDie } from './DieView';
 import {
   FRONT_ROOM,
   MONTHS,
@@ -256,10 +256,11 @@ export function Conquest({ onHome, onNext }: LevelProps & { onNext: () => void }
       <div className="rq-stage">
         <MapView game={onMap} results={floats} />
         {hinting && (
-          <p className={hint.demo ? 'rq-heard' : 'rq-hint'} role="status">
+          <p className={hint.demo ? 'rq-heard' : `rq-hint${game.bench?.length ? ' rq-hint--below' : ''}`} role="status">
             {hint.text}
           </p>
         )}
+        <FoeStrip bench={game.bench} />
       </div>
 
       <div className={`rq-fronts${lesson ? ' rq-fronts--one' : ''}`}>
