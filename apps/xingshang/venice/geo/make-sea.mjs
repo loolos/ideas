@@ -1,10 +1,12 @@
 /* global process, console */
-// Builds sea.json for the level 2 map: land, mountains, big rivers and lakes around the Mediterranean.
+// Builds the maps of the later levels: land, mountains and big rivers (and deserts and lakes for level 3).
 //
-//   node apps/xingshang/venice/geo/make-sea.mjs <folder with Natural Earth .geojson files>
+//   node apps/xingshang/venice/geo/make-sea.mjs <folder with Natural Earth .geojson files> [tea]
+//
+// Without `tea` it writes sea.json for level 2; with it, ../../tea/geo/road.json for level 3.
 //
 // Land comes from the world-atlas package (Natural Earth 1:10m, public domain). The folder needs
-// ne_10m_geography_regions_polys and ne_10m_rivers_lake_centerlines, see ../../geo/make-terrain.mjs.
+// ne_10m_geography_regions_polys and ne_10m_rivers_lake_centerlines (and ne_10m_lakes for level 3), see ../../geo/make-terrain.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -17,11 +19,12 @@ const load = (n) => JSON.parse(readFileSync(join(src, `${n}.geojson`), 'utf8'));
 const world = createRequire(import.meta.url)('world-atlas/land-10m.json');
 
 // Drawn area, a little larger than what the map lets you pan to.
-const W = 3, E = 43, S = 26, N = 50;
-// Keep in step with project() in SeaMap.tsx.
+const tea = process.argv[3] === 'tea';
+const [W, E, S, N] = tea ? [88, 137, 21, 54] : [3, 43, 26, 50];
+// Keep in step with project() in SeaMap.tsx and RoadMap.tsx.
 const K = 24;
-const COS = 0.788;
-const project = ([lon, lat]) => [(lon - 20) * COS * K, (46 - lat) * K];
+const [COS, LON0] = tea ? [0.777, 112] : [0.788, 20];
+const project = ([lon, lat]) => [(lon - LON0) * COS * K, (46 - lat) * K];
 
 /** Sutherland-Hodgman clip of a ring to the box. */
 function clip(ring) {
@@ -83,7 +86,7 @@ const inBox = ([lon, lat]) => lon >= W && lon <= E && lat >= S && lat <= N;
 
 let land = '';
 for (const f of feature(world, world.objects.land).features ?? [feature(world, world.objects.land)])
-  for (const poly of polys(f.geometry)) for (const ring of poly) land += ringPath(ring, 0.3, 0.8);
+  for (const poly of polys(f.geometry)) for (const ring of poly) land += ringPath(ring, tea ? 0.5 : 0.3, tea ? 3 : 0.8);
 
 let ranges = '';
 for (const f of load('ne_10m_geography_regions_polys').features)
@@ -101,7 +104,15 @@ for (const f of load('ne_10m_rivers_lake_centerlines').features) {
   }
 }
 
-const out = { source: 'Natural Earth 1:10m (public domain)', land, ranges, rivers };
-const file = join(dirname(fileURLToPath(import.meta.url)), 'sea.json');
+let deserts = '';
+let lakes = '';
+if (tea) {
+  for (const f of load('ne_10m_geography_regions_polys').features)
+    if (f.properties.FEATURECLA === 'Desert') for (const poly of polys(f.geometry)) deserts += ringPath(poly[0], 0.8, 20);
+  for (const f of load('ne_10m_lakes').features) if (f.properties.scalerank <= 6) for (const poly of polys(f.geometry)) lakes += ringPath(poly[0], 0.4, 4);
+}
+
+const out = { source: 'Natural Earth 1:10m (public domain)', land, ranges, rivers, ...(tea ? { deserts, lakes } : {}) };
+const file = join(dirname(fileURLToPath(import.meta.url)), tea ? '../../tea/geo/road.json' : 'sea.json');
 writeFileSync(file, JSON.stringify(out));
 console.log(file, (JSON.stringify(out).length / 1024).toFixed(0), 'KB', land.length, ranges.length, rivers.length);
