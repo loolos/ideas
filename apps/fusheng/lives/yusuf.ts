@@ -31,6 +31,7 @@ export const yusuf: Life = {
           label: tx('照实翻：他说有十二匹', 'Translate it: he says there are twelve'),
           result: tx('商人补了税，看了你一眼，说：「你的耳朵很好，朋友会很少。」', 'The merchant pays the rest, looks at you and says, “You have good ears. You will have few friends.”'),
           effects: { zhi: 2 },
+          memo: 'ears',
         },
         {
           label: tx('翻成：他想再数一遍', 'Say: he would like to count again'),
@@ -61,7 +62,7 @@ export const yusuf: Life = {
         },
         {
           label: tx('去替她向萨拉丁的弟弟求情', 'Plead for her with Saladin’s brother'),
-          result: tx('你把她的话说得很动听。那天他放走了一千人，她也在里面，走得很慢。', 'You make her words sound beautiful. That day he frees a thousand people, and she is one of them, walking very slowly.'),
+          result: tx('你把她的话说得很动听。那天他放走了一千人，她也在里面，临走把家门钥匙留给了你。', 'You make her words sound beautiful. That day he frees a thousand people, and she is one of them. Before she goes she leaves you her house key.'),
           effects: { he: 2 },
           flag: 'anna',
         },
@@ -69,6 +70,7 @@ export const yusuf: Life = {
           label: tx('留在城门口，给排队的人翻译', 'Stay at the gate and interpret for the queue'),
           result: tx('你翻了一整天的数字。天黑时你回到巷子里，她家的门开着，里面没有人。', 'All day you translate numbers. When you come back to your street at dark, her door is open and no one is inside.'),
           effects: { zhi: 2 },
+          memo: 'gone',
         },
       ],
       fact: tx('赎金是男人十个金币，女人五个，孩子两个。萨拉丁的弟弟阿迪勒讨来一千人，当场释放。', 'The ransom was ten gold coins for a man, five for a woman and two for a child. Saladin’s brother al-Adil asked for a thousand people and freed them on the spot.'),
@@ -80,6 +82,9 @@ export const yusuf: Life = {
       scene: 'tyregate',
       place: tx('提尔（今黎巴嫩）', 'Tyre (now Lebanon)'),
       text: tx('你护送一队难民走到海边的提尔。守城的人说，粮食不够，只放能打仗的进去。门口还有老人和孩子。卫兵让你去告诉他们。', 'You bring a group of refugees to Tyre on the coast. The guards say food is short and only those who can fight may enter. There are old people and children at the gate. The guard wants you to tell them.'),
+      echoes: [
+        { when: ['anna'], text: tx('安娜婆婆也在这些老人里。', 'Old Anna is among them.') },
+      ],
       options: [
         {
           label: tx('照实说：只收能打仗的', 'Tell them: only those who can fight'),
@@ -95,6 +100,7 @@ export const yusuf: Life = {
           label: tx('不进城了，带他们继续往北走', 'Don’t go in, lead them on to the north'),
           result: tx('你们走了十九天。你学会了用三种话说同一句：前面就到了。', 'You walk for nineteen days. In three languages you learn to say the same thing: we’re almost there.'),
           effects: { ren: 3 },
+          memo: 'north',
         },
       ],
       fact: tx('提尔是当时还在坚守的大城，只收能作战的难民。萨拉丁围攻到年底，没有攻下来。', 'Tyre was the great city that still held out, and took in only refugees who could fight. Saladin besieged it until the end of the year and could not take it.'),
@@ -137,16 +143,19 @@ export const yusuf: Life = {
           label: tx('照实翻：还差一些，请再等等', 'Translate it: some is missing, please wait'),
           result: tx('理查听完，一句话也没说就走了。几天后，城外的山坡上全是士兵。', 'Richard hears it and leaves without a word. A few days later the hill outside the city is full of soldiers.'),
           effects: { zhi: 2 },
+          memo: 'plain',
         },
         {
           label: tx('翻得软一些：钱已经在路上了', 'Soften it: the money is on its way'),
           result: tx('你为他们多争来一个下午。你后来常想，那个下午有什么用。', 'You win one more afternoon for them. Later you often wonder what use that afternoon was.'),
           effects: { he: 2 },
+          memo: 'gentle',
         },
         {
           label: tx('夜里去给俘虏送水，听他们留话', 'Take water to the prisoners at night and hear their messages'),
           result: tx('你记住了三十几个口信，后来一家一家送到。有一家听完，请你再说一遍。', 'You remember more than thirty messages and later deliver them, family by family. One family listens, and asks you to say it once more.'),
           effects: { ren: 3 },
+          memo: 'messages',
         },
       ],
       fact: tx('8 月 20 日，理查下令处死俘虏，约两千五百到三千人。双方都说是对方先违约。', 'On 20 August Richard had the prisoners killed, some 2,500 to 3,000 people. Each side said the other had broken the agreement first.'),
@@ -158,6 +167,10 @@ export const yusuf: Life = {
       scene: 'marriage',
       place: tx('吕大（今卢德）', 'Lydda (now Lod)'),
       text: tx('仗打不下去，两边开始送马、送水果。理查忽然提议：让他妹妹琼嫁给萨拉丁的弟弟，两人一起管耶路撒冷。满帐的人都看着你。', 'The war is stuck, and the two sides begin to send each other horses and fruit. Suddenly Richard proposes that his sister Joan marry Saladin’s brother, and the two rule Jerusalem together. Everyone in the tent looks at you.'),
+      echoes: [
+        { when: ['plain'], text: tx('上一次你照实翻完，他一句话没说就走了。', 'The last time you translated plainly, he left without a word.') },
+        { when: ['gentle'], text: tx('上一次你翻得软，只换来一个下午。', 'The last time you softened the words, it bought one afternoon.') },
+      ],
       options: [
         {
           label: tx('原样翻，语气也原样', 'Translate it as it is, tone and all'),
@@ -173,6 +186,7 @@ export const yusuf: Life = {
           label: tx('悄悄问：有没有人问过琼？', 'Ask quietly: has anyone asked Joan?'),
           result: tx('帐里静了一下，有人笑了。后来听说，她知道以后气得摔了杯子。', 'The tent is silent for a moment, and someone laughs. Later you hear that when she found out, she smashed a cup in anger.'),
           effects: { ren: 1, zhi: 1 },
+          memo: 'joan',
         },
       ],
       fact: tx('理查真的提过这桩婚事，萨拉丁也答应了，后来没有成。理查说，是琼不愿意。', 'Richard really did propose this marriage and Saladin agreed, but it came to nothing. Richard said Joan refused.'),
@@ -184,6 +198,9 @@ export const yusuf: Life = {
       scene: 'treaty-jaffa',
       place: tx('雅法', 'Jaffa'),
       text: tx('理查病得起不来床，和约要念给他听：休战三年，耶路撒冷归萨拉丁，海边归法兰克人，朝圣者可以进城。他说他会回来的。', 'Richard is too ill to get up, and the treaty must be read to him: three years’ truce, Jerusalem for Saladin, the coast for the Franks, and pilgrims may enter the city. He says he will come back.'),
+      echoes: [
+        { when: ['joan'], text: tx('他看见你，说：「今天不问琼了？」', 'He sees you and says, “Not asking about Joan today?”') },
+      ],
       options: [
         {
           label: tx('把这句「我会回来」也翻过去', 'Translate “I will come back” too'),
@@ -199,6 +216,7 @@ export const yusuf: Life = {
           label: tx('先问清楚，朝圣要不要交钱', 'First ask if pilgrims must pay'),
           result: tx('你追问了三遍，直到「不要钱」三个字写进纸里。书记官嫌你啰嗦。', 'You ask three times, until “no charge” is written on the paper. The clerk finds you tiresome.'),
           effects: { ren: 2 },
+          memo: 'free',
         },
       ],
       fact: tx('和约定在 9 月初，休战三年。理查十月离开，再也没有回来。萨拉丁第二年春天去世。', 'The treaty was made in early September, with a truce of three years. Richard left in October and never returned. Saladin died the next spring.'),
@@ -210,7 +228,13 @@ export const yusuf: Life = {
       scene: 'pilgrims',
       place: tx('耶路撒冷', 'Jerusalem'),
       text: tx('法兰克人放下武器，排着队进城朝圣。有的人在这里失去过兄弟，城里的人也一样。你给他们带路，两边都有人在瞪眼。', 'The Franks have laid down their arms and queue to enter the city as pilgrims. Some lost brothers here, and so did people in the city. You guide them, and both sides are glaring.'),
-      echoes: [{ when: ['anna'], text: tx('队伍里有个熟悉的背影，走得很慢。', 'In the queue is a back you know, moving very slowly.') }],
+      echoes: [
+        { when: ['anna'], text: tx('队伍里有个熟悉的背影，走得很慢。', 'In the queue is a back you know, moving very slowly.') },
+        { when: ['messages'], text: tx('有个守城的人认出你：你给他家送过弟弟的口信。', 'A guard knows you: you once brought his family a brother’s last message.') },
+        { when: ['free'], text: tx('没有人收钱，那是你追问三遍才写进去的。', 'No one takes money. You asked three times to get that written down.') },
+        { when: ['north'], text: tx('你又说起那句老话：前面就到了。', 'Again you say the old words: we’re nearly there.') },
+        { when: ['gone'], text: tx('安娜婆婆家的门，还是空着。', 'Old Anna’s house is still empty.') },
+      ],
       options: [
         {
           label: tx('有人骂脏话，你一律翻成「你好」', 'Translate every curse as “good day”'),
@@ -242,11 +266,13 @@ export const yusuf: Life = {
           label: tx('陪他去，一字不改', 'Go with him and change no word'),
           result: tx('苏丹听了很久，没有改信，也没有生气。临别时，他请修士为他祈祷。', 'The sultan listens for a long time. He neither converts nor grows angry. In parting he asks the friar to pray for him.'),
           effects: { zhi: 2 },
+          memo: 'friar',
         },
         {
           label: tx('陪他去，路上先教他几句客气话', 'Go with him, and teach him some courtesies on the way'),
           result: tx('他只学会了「愿你平安」。后来你想，他好像也只需要这一句。', 'He learns only “peace be with you”. Later you think it was perhaps the only sentence he needed.'),
           effects: { he: 2 },
+          memo: 'friar',
         },
         {
           label: tx('太危险，先留他吃顿饭', 'Too dangerous: ask him to stay for a meal first'),
@@ -263,6 +289,10 @@ export const yusuf: Life = {
       scene: 'silence',
       place: tx('耶路撒冷', 'Jerusalem'),
       text: tx('皇帝腓特烈二世没有打仗，靠谈判拿回了耶路撒冷。清真寺怕吵到他，那一夜没有叫人祈祷。天亮了，皇帝问你：为什么这么安静？', 'The emperor Frederick II has won back Jerusalem without a battle, by talking. The mosque, not wanting to disturb him, did not call to prayer that night. At dawn the emperor asks you: why is it so quiet?'),
+      echoes: [
+        { when: ['friar'], text: tx('十年前，也有一位苏丹这样安静地听你翻译。', 'Ten years ago a sultan listened to you as quietly as this.') },
+        { when: ['ears'], not: ['friar'], text: tx('你想起海关那个商人：耳朵太好，朋友会少。', 'You think of the merchant at customs: good ears, few friends.') },
+      ],
       options: [
         {
           label: tx('照实说：他们怕打扰您', 'Tell the truth: they feared to disturb you'),

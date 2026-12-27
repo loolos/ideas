@@ -38,6 +38,7 @@ export const corbin: Life = {
           label: tx('捡起罗杰脚边的一块碎木片', 'Pick up a splinter of wood from Roger’s feet'),
           result: tx('你把它穿上绳子挂在脖子上。多佛说，这就是我们的第一件宝物。', 'You hang it around your neck on a string. Dover says it is your first treasure.'),
           effects: { yi: 1 },
+          memo: 'wood',
         },
       ],
       fact: tx('罗杰的遗言开启了大海贼时代，无数人出海寻找「大秘宝」ONE PIECE。', 'Roger’s last words began the Great Pirate Era, and countless people set out to find the One Piece.'),
@@ -54,11 +55,13 @@ export const corbin: Life = {
           label: tx('救人，把粮食分一半给他们', 'Save them and share half your food'),
           result: tx('你们饿了四天。获救的船医没有下船，说这条船太需要她了。', 'You go hungry for four days. The ship’s doctor you saved never leaves. She says this boat needs her too badly.'),
           effects: { yi: 3 },
+          memo: 'doctor',
         },
         {
           label: tx('救人，请他们付船费', 'Save them, and ask for a fare'),
           result: tx('你们有了第一笔收入。多佛买了一口新锅，旧的挂在桅杆上。', 'Your first earnings. Dover buys a new wok and hangs the old one on the mast.'),
           effects: { yi: 1 },
+          memo: 'mast',
         },
         {
           label: tx('搬走剩下的货，赶紧离开', 'Take the cargo that’s left and go'),
@@ -80,15 +83,18 @@ export const corbin: Life = {
           label: tx('扔掉大炮', 'Throw out the cannon'),
           result: tx('船头一抬，擦着石门过去了。从此你们打架，全靠嗓门和跑得快。', 'The bow lifts and you scrape past. From now on you fight with loud voices and fast feet.'),
           effects: { yi: 1 },
+          memo: 'unarmed',
         },
         {
           label: tx('扔掉攒下的金子', 'Throw out the gold you saved'),
           result: tx('金子落下去，亮了一下。多佛大笑，说海里也有人要花钱。', 'The gold flashes once as it sinks. Dover laughs: people down there need spending money too.'),
           effects: { yi: 2 },
+          memo: 'poor',
         },
         {
           label: tx('扔掉大半粮食，保住金子', 'Throw out most of the food, keep the gold'),
           result: tx('你们喝了十二天鱼汤。到岸时，每个人都瘦了，金子一块没少。', 'You drink fish soup for twelve days. At landfall everyone is thinner, and not one coin is missing.'),
+          memo: 'gold',
         },
       ],
       fact: tx('颠倒山的海水往高处流。山脚下有头叫拉布的鲸鱼，一直在等它的海贼伙伴回来。', 'On Reverse Mountain the sea flows uphill. At its foot a whale named Laboon still waits for his pirate friends to return.'),
@@ -100,6 +106,9 @@ export const corbin: Life = {
       scene: 'fruit',
       place: tx('伟大航路·无名小岛', 'Grand Line · a nameless island'),
       text: tx('你们在沉船里捞到一颗恶魔果实。吃了会得到怪能力，但一辈子不能游泳。拿去卖，至少值一亿贝利。', 'In a wreck you find a Devil Fruit. Eat it and you gain a strange power, but can never swim again. Sold, it is worth at least a hundred million berries.'),
+      echoes: [
+        { when: ['poor'], text: tx('自从金子扔进海里，你们一直很穷。', 'You have been poor ever since the gold went overboard.') },
+      ],
       options: [
         {
           label: tx('自己吃掉', 'Eat it yourself'),
@@ -126,12 +135,16 @@ export const corbin: Life = {
       scene: 'auction',
       place: tx('香波地群岛', 'Sabaody Archipelago'),
       text: tx('船要在这里镀膜，才能潜去海底。你路过拍卖场，台上在卖人。有个鱼人孩子看着你，前排坐着没人敢惹的天龙人。', 'Here ships are coated to travel under the sea. You pass an auction where people are sold. A fish-man child looks at you. In the front row sit the Celestial Dragons, whom no one dares cross.'),
+      echoes: [
+        { when: ['gold'], text: tx('当年保住的金子，还压在舱底。', 'The gold you once saved still lies in the hold.') },
+      ],
       options: [
         {
           label: tx('半夜撬开笼子，带孩子走', 'Break the cage at midnight and take the child'),
           result: tx('你们连夜潜进海里，头顶全是军舰。孩子教会了你怎么跟鱼问路。', 'You dive that same night, warships overhead. The child teaches you how to ask fish for directions.'),
           effects: { yi: 3 },
           flag: 'wanted',
+          memo: 'child',
         },
         {
           label: tx('出钱把孩子买下，再放走', 'Buy the child, then set them free'),
@@ -142,6 +155,7 @@ export const corbin: Life = {
           label: tx('低头走开', 'Look down and walk on'),
           result: tx('你走得很快。那双眼睛跟了你很多年，比什么通缉令都难甩掉。', 'You walk fast. Those eyes follow you for years, harder to shake off than any wanted poster.'),
           effects: { yi: -2 },
+          memo: 'eyes',
         },
       ],
       fact: tx('伤害天龙人，海军大将就会亲自出动。鱼人和人鱼常被抓来，高价卖作奴隶。', 'Harm a Celestial Dragon and a Navy admiral comes in person. Fish-men and merfolk are often caught and sold as slaves at high prices.'),
@@ -169,6 +183,7 @@ export const corbin: Life = {
           label: tx('谁强就投靠谁', 'Join whoever is strongest'),
           result: tx('你备了三面旗，按天气换。有一回换错了，跑了整整两天。', 'You keep three flags and change them with the weather. Once you raise the wrong one, and run for two whole days.'),
           flag: 'turncoat',
+          memo: 'flags',
         },
       ],
       fact: tx('白胡子、凯多、大妈、红发并称「四皇」。很多小岛靠挂他们的旗子保平安。', 'Whitebeard, Kaido, Big Mom and Red-Haired Shanks are the Four Emperors. Many small islands fly their flags for protection.'),
@@ -180,13 +195,19 @@ export const corbin: Life = {
       scene: 'war',
       place: tx('香波地群岛', 'Sabaody Archipelago'),
       text: tx('海军要处死艾斯，白胡子带人去救，大屏幕正在直播这场仗。去马林梵多的船就要开了，多佛看着你。', 'The Navy will execute Ace, and Whitebeard has gone to save him. Giant screens show the battle live. A boat to Marineford is about to leave. Dover looks at you.'),
-      echoes: [{ when: ['white'], text: tx('你们挂着他的旗。', 'You fly his flag.') }],
+      echoes: [
+        { when: ['white'], text: tx('你们挂着他的旗。', 'You fly his flag.') },
+        { when: ['child'], text: tx('当年救下的鱼人孩子已经长大，第一个跳上了船。', 'The fish-man child you saved is grown now, and first to jump aboard.') },
+        { when: ['eyes'], text: tx('拍卖场里那双眼睛，好像又在看你。', 'Those eyes from the auction seem to be watching you again.') },
+        { when: ['flags'], text: tx('你那三面旗里，正好有一面是他的。', 'One of your three flags happens to be his.') },
+      ],
       options: [
         {
           label: tx('去帮忙，能救一个是一个', 'Go and help, save whoever you can'),
           result: tx('你们没有靠近战场，只在外圈捞人，捞上来三十七个。两边的都有。', 'You don’t go near the fighting. At the edge you pull people from the water: thirty-seven, from both sides.'),
           effects: { yi: 3 },
           flag: 'wanted',
+          instead: [{ when: ['fruit'], result: tx('你吃过果实，下不了水，就在船上拉绳子。你们在外圈捞上来三十七个，两边的都有。', 'You ate the fruit and can’t go into the water, so you haul the ropes. At the edge you pull out thirty-seven people, from both sides.') }],
         },
         {
           label: tx('留下，看到最后', 'Stay, and watch to the end'),
@@ -206,6 +227,10 @@ export const corbin: Life = {
       scene: 'island',
       place: tx('伟大航路·新世界', 'Grand Line · the New World'),
       text: tx('白胡子死了，他保护过的岛没人管了。有个小岛的村长求你们留下。可是大妈的人也来了，每月要收十吨甜点。', 'Whitebeard is dead, and no one protects his islands. The mayor of a small one begs you to stay. But Big Mom’s people have come too: ten tons of sweets a month.'),
+      echoes: [
+        { when: ['white'], text: tx('这座岛和你们，挂过同一面旗。', 'This island once flew the same flag as you.') },
+        { when: ['unarmed'], text: tx('可是你们船上，连一门炮都没有。', 'But your ship hasn’t a single cannon.') },
+      ],
       options: [
         {
           label: tx('挂上锅旗，留下来守岛', 'Raise the wok flag and guard the island'),
@@ -222,6 +247,7 @@ export const corbin: Life = {
           result: tx('你有了新衣服和新名片。多佛不再让你进厨房。', 'You have new clothes and a new title. Dover no longer lets you into the kitchen.'),
           effects: { yi: -3 },
           flag: 'turncoat',
+          memo: 'cut',
         },
       ],
       fact: tx('大妈用保护换甜点，每月十吨。交不上的国家，会被她的手下毁掉。', 'Big Mom trades protection for sweets, ten tons a month. Countries that can’t pay are destroyed.'),
@@ -233,7 +259,12 @@ export const corbin: Life = {
       scene: 'captain',
       place: tx('伟大航路·新世界', 'Grand Line · the New World'),
       text: tx('多佛病了，再也握不住锅铲。他把那口旧锅推给你，说船长该换人了。船员们都看着你。', 'Dover is ill and can’t hold a ladle any more. He pushes the old wok towards you and says it’s time for a new captain. The crew are all looking at you.'),
-      echoes: [{ when: ['fruit'], text: tx('锅一到你手里，自己就热了。', 'The moment you hold the wok, it grows warm by itself.') }],
+      echoes: [
+        { when: ['fruit'], text: tx('锅一到你手里，自己就热了。', 'The moment you hold the wok, it grows warm by itself.') },
+        { when: ['cut'], text: tx('这一年来，他头一回让你进厨房。', 'It is the first time in a year that he lets you into the kitchen.') },
+        { when: ['doctor'], text: tx('当年留下来的船医，对你摇了摇头。', 'The doctor who once stayed aboard shakes her head at you.') },
+        { when: ['mast'], text: tx('那口锅，是他特意从桅杆上取下来的。', 'He had it taken down from the mast specially.') },
+      ],
       options: [
         {
           label: tx('接过锅，当船长', 'Take the wok and be captain'),
@@ -244,6 +275,7 @@ export const corbin: Life = {
           label: tx('推给年轻人，自己还做二把手', 'Pass it to someone young, stay first mate'),
           result: tx('新船长是船上最年轻的舵手。她第一道命令，是让你去睡觉。', 'The new captain is the youngest helmsman aboard. Her first order is for you to get some sleep.'),
           effects: { yi: 2 },
+          memo: 'mate',
         },
         {
           label: tx('掉转船头，送多佛回东海', 'Turn around and take Dover home to East Blue'),
@@ -261,6 +293,12 @@ export const corbin: Life = {
       scene: 'broadcast',
       place: tx('海上', 'At sea'),
       text: tx('天空中响起科学家贝加庞克的声音：海面还会上涨，世界将沉进海里。全船人停下手里的活，望着远处的小岛。', 'The voice of the scientist Vegapunk rings from the sky: the sea will rise again and the world will sink. All hands stop work and look at the small island in the distance.'),
+      echoes: [
+        { when: ['captain'], text: tx('大家都在等你这个船长开口。', 'Everyone is waiting for you, the captain, to speak.') },
+        { when: ['mate'], text: tx('年轻的船长回过头，看着你。', 'The young captain turns round and looks at you.') },
+        { when: ['home'], text: tx('你想，罗格镇的多佛应该也听见了。', 'Dover must be hearing this too, you think, in Loguetown.') },
+        { when: ['wood'], text: tx('罗杰脚边的那块碎木片，还挂在你脖子上。', 'The splinter from Roger’s scaffold still hangs around your neck.') },
+      ],
       options: [
         {
           label: tx('去小岛，教大家造船', 'Go to the island and teach them to build ships'),

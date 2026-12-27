@@ -81,11 +81,13 @@ export const shenhe: Life = {
           label: tx('跟着游行，要求换人', 'March with them for a change'),
           result: tx('队伍里有歌声和气球，像过节。没有人说得清，换谁更好。', 'There are songs and balloons, like a holiday. No one can quite say who would be better.'),
           effects: { xin: -1 },
+          memo: 'marched',
         },
         {
           label: tx('给罗辑写一封感谢信', 'Write Luo Ji a letter of thanks'),
           result: tx('信没有回音。很久以后你才知道，那几年他几乎没有收到过信。', 'There is no answer. Only much later do you learn that he hardly got any letters in those years.'),
           effects: { xin: 1 },
+          memo: 'thanks',
         },
         {
           label: tx('在家里存一箱水和干粮', 'Store a box of water and dry food at home'),
@@ -102,17 +104,24 @@ export const shenhe: Life = {
       scene: 'vote',
       place: tx('中国·北京', 'China · Beijing'),
       text: tx('要选接替罗辑的人，也就是执剑人。六位候选人都是公元男人，脸色很硬。大家更盼望温和的程心出来。你怎么表态？', 'Someone must succeed Luo Ji as Swordholder. All six candidates are hard-faced men from the Common Era. People would rather see gentle Cheng Xin. What do you say?'),
+      echoes: [
+        { when: ['marched'], text: tx('「换人」这两个字，你也上街喊过。', '“Replace him”: you shouted it in the street too.') },
+        { when: ['thanks'], text: tx('你写给罗辑的信，还是没有回音。', 'Your letter to Luo Ji still has no answer.') },
+        { when: ['doubt'], text: tx('你想起老师画的那道线。', 'You think of the line your teacher drew.') },
+      ],
       options: [
         {
           label: tx('支持程心', 'Support Cheng Xin'),
           result: tx('她当选那天，满街的人都在微笑。你也觉得，天好像更蓝了。', 'The day she is elected everyone in the street is smiling. The sky seems bluer to you, too.'),
           effects: { xin: 1 },
+          memo: 'cheng',
         },
         {
           label: tx('支持最强硬的那个人', 'Support the hardest of the men'),
           result: tx('同事们端着盘子换了桌。你一个人吃完了那顿午饭。', 'Your colleagues take their trays to another table. You finish lunch alone.'),
           effects: { xin: -1 },
           flag: 'doubt',
+          memo: 'hard',
         },
         {
           label: tx('不表态', 'Don’t say'),
@@ -128,7 +137,11 @@ export const shenhe: Life = {
       scene: 'droplet',
       place: tx('中国·北京', 'China · Beijing'),
       text: tx('开关刚交到程心手里，警报就响了：水滴正扑向地球。没有人按下开关。通信断了，街上的人都抬头看天。', 'The switch has only just passed to Cheng Xin when the alarm sounds: droplets are racing towards Earth. No one presses the switch. All lines go dead, and everyone in the street looks up at the sky.'),
-      echoes: [{ when: ['stock'], text: tx('你想起床底下那只箱子。', 'You think of the box under your bed.') }],
+      echoes: [
+        { when: ['stock'], text: tx('你想起床底下那只箱子。', 'You think of the box under your bed.') },
+        { when: ['cheng'], text: tx('她也是你支持过的人。', 'You supported her too.') },
+        { when: ['hard'], text: tx('你当初支持的不是她。', 'She wasn’t the one you supported.') },
+      ],
       options: [
         {
           label: tx('往家跑，先找到家人', 'Run home and find your family first'),
@@ -156,11 +169,15 @@ export const shenhe: Life = {
       scene: 'exodus',
       place: tx('中国·北京', 'China · Beijing'),
       text: tx('三体的代言人智子宣布：一年之内，全人类都要搬到澳大利亚。替她维持秩序的治安军正在招人，家属有优待。', 'Sophon, who speaks for Trisolaris, announces that all humanity must move to Australia within a year. The Earth Security Force that keeps order for her is recruiting, with privileges for families.'),
+      echoes: [
+        { when: ['camera'], text: tx('那台旧相机，你犹豫了很久要不要带。', 'You hesitate a long time over whether to take the old camera.') },
+      ],
       options: [
         {
           label: tx('带着母亲上船', 'Board the ship with your mother'),
           result: tx('每人只许带一只箱子。母亲带了一包菜籽，说那边总有土。', 'One suitcase each. Your mother brings a packet of vegetable seeds. There is bound to be soil over there, she says.'),
           effects: { xin: 1 },
+          memo: 'seeds',
         },
         {
           label: tx('加入治安军', 'Join the Security Force'),
@@ -185,6 +202,7 @@ export const shenhe: Life = {
       place: tx('澳大利亚·移民区', 'Australia · settlement zone'),
       text: tx('几十亿人挤在一片大陆上，棚屋连到天边。配给一天比一天少。隔壁棚屋的老人走了，没有人知道他叫什么。', 'Billions are crowded onto one continent, with huts to the horizon. Rations shrink daily. The old man in the next hut has died, and no one knows his name.'),
       echoes: [
+        { when: ['resist'], text: tx('你在人堆里找了三天，才找到母亲。', 'You searched the crowds for three days before you found your mother.') },
         { when: ['zhao'], text: tx('你想起老赵教过你生火。', 'You remember that Old Zhao taught you to light a fire.') },
         { when: ['guard'], text: tx('你穿着制服，没有人和你搭话。', 'You wear the uniform, and no one talks to you.') },
       ],
@@ -199,6 +217,7 @@ export const shenhe: Life = {
           label: tx('在棚屋后面开一小块菜地', 'Dig a small vegetable patch behind the hut'),
           result: tx('土又红又硬。第一棵苗冒头那天，来了三十多个人看。', 'The soil is red and hard. On the day the first shoot appears, more than thirty people come to look.'),
           effects: { xin: 1 },
+          memo: 'plot',
         },
         {
           label: tx('守好自己的配给，少出门', 'Guard your rations and stay in'),
@@ -215,6 +234,11 @@ export const shenhe: Life = {
       scene: 'blackout',
       place: tx('澳大利亚·移民区', 'Australia · settlement zone'),
       text: tx('电厂全被炸毁了。智子宣布，以后不会再有粮食送来，能活多少人，由你们自己决定。人群静了几秒，乱了起来。', 'All the power stations have been blown up. Sophon announces that no more food will come, and that how many live is for you to decide. The crowd is silent for a few seconds, and then chaos breaks out.'),
+      echoes: [
+        { when: ['guard'], text: tx('你腰上还别着那根电棍。', 'The electric baton is still at your belt.') },
+        { when: ['names'], text: tx('你的名单已经写满了三张纸。', 'Your list already fills three sheets.') },
+        { when: ['plot'], text: tx('你种的菜苗，一夜之间被拔光了。', 'Your seedlings were all pulled up overnight.') },
+      ],
       options: [
         {
           label: tx('把剩下的吃的分给孩子们', 'Share what is left among the children'),
@@ -245,6 +269,7 @@ export const shenhe: Life = {
           label: tx('去太空港，设法挤上飞船', 'Go to the spaceport and try to get on a ship'),
           result: tx('飞船没等人群散开就点了火。你被气浪掀倒，爬起来时，警报解除了。', 'A ship fires its engines before the crowd has cleared. The blast knocks you over, and when you get up the alarm has been called off.'),
           effects: { xin: -1 },
+          memo: 'port',
         },
         {
           label: tx('回家，和母亲把饭吃完', 'Go home and finish dinner with your mother'),
@@ -266,7 +291,10 @@ export const shenhe: Life = {
       scene: 'shelter',
       place: tx('中国·北京', 'China · Beijing'),
       text: tx('新计划公布了：在木星等大行星背后造太空城，太阳炸了也能躲过去。要造好几十年。你可以报名，也可以冬眠去等。', 'A new plan: space cities behind Jupiter and the other giant planets, to shelter there when the sun explodes. It will take decades. You can sign up, or wait for it in hibernation.'),
-      echoes: [{ when: ['doubt'], text: tx('你又想问：为什么大家都这么放心？', 'You want to ask again: why is everyone so sure?') }],
+      echoes: [
+        { when: ['doubt'], text: tx('你又想问：为什么大家都这么放心？', 'You want to ask again: why is everyone so sure?') },
+        { when: ['port'], text: tx('上次挤飞船摔的那一跤，现在还疼。', 'You still ache from your fall at the spaceport.') },
+      ],
       options: [
         {
           label: tx('报名去造太空城', 'Sign up to build the space cities'),
@@ -283,6 +311,7 @@ export const shenhe: Life = {
           result: tx('你退掉了表格。回家路上，你买了一包菜籽。', 'You hand the form back. On the way home you buy a packet of vegetable seeds.'),
           effects: { xin: 1 },
           flag: 'stay',
+          instead: [{ when: ['seeds'], result: tx('你退掉了表格。回家路上，你买了一包菜籽，和母亲当年带上船的一样。', 'You hand the form back. On the way home you buy a packet of vegetable seeds, the same kind your mother once took aboard.') }],
         },
       ],
       fact: tx('这叫「掩体计划」。书中后来有几亿人住进了大行星背后的太空城。', 'This was the Bunker Project. Later in the book, hundreds of millions live in space cities behind the giant planets.'),
@@ -303,7 +332,7 @@ export const shenhe: Life = {
       scene: 'e-names',
       text: tx('你记下的名字，后来装满了一整面墙。每年都有人来，用手指一行行找过去。有个孩子问，这些人做过什么大事。你说，他们做过饭，修过鞋，等过人。', 'The names you wrote down fill a whole wall. Every year people come and search line by line with a finger. A child asks what great things these people did. They cooked, you say. They mended shoes. They waited for someone.'),
       hint: tx('记住那些没有人记得的人。', 'Remember the people no one remembers.'),
-      when: (t) => has(t, 'names') && xin(t) >= 6,
+      when: (t) => has(t, 'names') && !has(t, 'sleep') && xin(t) >= 6,
     },
     {
       id: 'painting',

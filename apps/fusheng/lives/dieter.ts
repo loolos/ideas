@@ -105,6 +105,7 @@ export const dieter: Life = {
           label: tx('指给他们看，什么也不问', 'Point the way and ask nothing'),
           result: tx('孩子朝你挥了挥手。很久以后你才知道，那院子底下是什么。', 'The child waves at you. Only long afterwards do you learn what lay under that yard.'),
           effects: { ren: 2 },
+          memo: 'pointed',
         },
         {
           label: tx('说不知道，低头走开', 'Say you don’t know, and walk on'),
@@ -114,6 +115,7 @@ export const dieter: Life = {
           label: tx('报告给巡逻的士兵', 'Tell the soldiers on patrol'),
           result: tx('士兵记下了，说会去看看。那一晚你听见了枪声，再也没睡着。', 'A soldier writes it down and says they’ll have a look. That night you hear shots, and don’t sleep again.'),
           effects: { ren: -3 },
+          memo: 'reported',
         },
       ],
       fact: tx('五十七人从这里的地道逃到西边。东德士兵埃贡·舒尔茨中弹身亡，后来查明是战友误伤。', 'Fifty-seven people escaped to the West through a tunnel here. The East German soldier Egon Schultz was shot dead; it turned out later that a comrade had hit him by accident.'),
@@ -124,6 +126,10 @@ export const dieter: Life = {
       age: 31,
       scene: 'coffee',
       text: tx('一位穿灰大衣的先生请你喝咖啡。他只想知道，你这条街上谁常收到西边的信。他还提到，你母亲在等一间暖和的房子。', 'A gentleman in a grey coat buys you coffee. He only wants to know who in your street often gets letters from the West. He also mentions that your mother is waiting for a warm flat.'),
+      echoes: [
+        { when: ['pointed'], text: tx('他顺口问，你还记不记得五十五号。', 'In passing he asks if you remember number 55.') },
+        { when: ['reported'], text: tx('他说，五十五号的事，他们一直记得你。', 'They have never forgotten, he says, how you helped with number 55.') },
+      ],
       options: [
         {
           label: tx('答应他，每月写一页纸', 'Agree: one page a month'),
@@ -150,6 +156,9 @@ export const dieter: Life = {
       age: 35,
       scene: 'parcel',
       text: tx('圣诞前，西边寄来的包裹堆成了山。有一只摔破了，里面有咖啡、丝袜，还有一本法国旧书，讲拿破仑打仗，写的却全是每一仗死了多少人。', 'Before Christmas, parcels from the West pile up like a mountain. One has split open: coffee, stockings, and an old French book about Napoleon’s battles that only counts how many died in each.'),
+      echoes: [
+        { when: ['inform'], text: tx('收件人的名字，你上个月刚写进那页纸里。', 'The name on it is one you wrote on your page only last month.') },
+      ],
       options: [
         {
           label: tx('原样包好，马上送去', 'Wrap it up as it was and deliver it at once'),
@@ -165,6 +174,7 @@ export const dieter: Life = {
           label: tx('留下书看一夜，明天再送', 'Keep the book for a night, deliver tomorrow'),
           result: tx('你一个法文字也不认识，只看懂了数字。那一夜，你看了很多数字。', 'You can’t read a word of French, only the numbers. That night you read a lot of numbers.'),
           effects: { ren: 1 },
+          memo: 'figures',
         },
       ],
       fact: tx('西边每年寄来约两千五百万只包裹，上面要写明「礼品，非卖品」，并附上清单。', 'The West sent about 25 million parcels a year. Each had to be marked “Gift, not for sale”, with a list of its contents.'),
@@ -175,6 +185,9 @@ export const dieter: Life = {
       age: 43,
       scene: 'nomail',
       text: tx('布丽塔的儿子两年前逃去了西边，她每天在楼下等信。今天，你在分拣间的废纸筐里，看到一只写着她名字的空信封，已经被拆开。', 'Britta’s son fled to the West two years ago, and every day she waits downstairs for a letter. Today, in the wastepaper basket of the sorting room, you see an empty envelope with her name on it, already opened.'),
+      echoes: [
+        { when: ['inform'], text: tx('拆信的人，也读你每月写的那页纸。', 'Whoever opens these letters also reads your page every month.') },
+      ],
       options: [
         {
           label: tx('把空信封悄悄带出来', 'Slip the empty envelope out'),
@@ -186,6 +199,7 @@ export const dieter: Life = {
           label: tx('告诉她：他写过信，只是到不了', 'Tell her he wrote, but it can’t get through'),
           result: tx('她没有哭，回屋换了件红毛衣。第二天，她还是下楼，和你说早安。', 'She doesn’t cry. She goes in and puts on a red sweater. Next day she comes down as always and says good morning.'),
           effects: { ren: 3 },
+          memo: 'sweater',
         },
         {
           label: tx('告诉她：没有您的信', 'Tell her there is no letter for her'),
@@ -225,6 +239,9 @@ export const dieter: Life = {
       age: 48,
       scene: 'ballot',
       text: tx('地方选举。大家领了名单，折一下就投进票箱。谁要是走进写票间，就会被人记住。晚上，还有人打算留下来看点票。', 'Local elections. People take the list, fold it and put it in the box. Whoever goes into the booth is remembered. Tonight some plan to stay and watch the count.'),
+      echoes: [
+        { when: ['figures'], text: tx('那本法国旧书让你明白，数字可以自己记。', 'That old French book taught you that you can keep your own count.') },
+      ],
       options: [
         {
           label: tx('走进写票间，把名字全划掉', 'Go into the booth and cross out every name'),
@@ -250,7 +267,10 @@ export const dieter: Life = {
       age: 48,
       scene: 'bornholmer',
       text: tx('电视上说，东德人可以去西边了，好像是马上生效。博恩霍尔默街的关口外挤满了人，都在喊：「开门！」', 'The television says East Germans may go to the West, it seems at once. Outside the checkpoint at Bornholmer Strasse a huge crowd is shouting, “Open the gate!”'),
-      echoes: [{ when: ['keep'], text: tx('你想起了字典里夹着的东西。', 'You remember what is lying in the dictionary.') }],
+      echoes: [
+        { when: ['keep'], text: tx('你想起了字典里夹着的东西。', 'You remember what is lying in the dictionary.') },
+        { when: ['sweater'], text: tx('布丽塔穿着那件红毛衣，已经下楼了。', 'Britta is already downstairs, in her red sweater.') },
+      ],
       options: [
         {
           label: tx('去敲姐姐家的门', 'Go and knock at your sister’s door'),
@@ -301,6 +321,9 @@ export const dieter: Life = {
       title: tx('整条街的邮递员', 'The whole street’s postman'),
       scene: 'e-round',
       text: tx('你退休那天，最后一趟走了整整五个小时。每扇门都开着，每家都要你坐一会儿。布丽塔的儿子也回来了，他握着你的手，说：「我妈信里全是您。」', 'On the day you retire, your last round takes five hours. Every door is open and everyone wants you to sit for a while. Britta’s son has come back too. He takes your hand and says, “My mother’s letters were all about you.”'),
+      echoes: [
+        { when: ['inform'], text: tx('没有人提起那份叫「信鸽」的档案。你自己提了。', 'No one mentions the file called Pigeon. You do.') },
+      ],
       hint: tx('你送的是信，看见的是人。', 'You delivered letters, and you saw people.'),
       when: (t) => ren(t) >= 5,
     },

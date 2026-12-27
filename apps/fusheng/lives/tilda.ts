@@ -60,6 +60,7 @@ export const tilda: Life = {
           label: tx('和诺拉合伙，慢慢攒', 'Go into business with Nora and save up slowly'),
           result: tx('第一年，你们轮流睡在柜台后面。招牌上写着两个人的姓。', 'In the first year you take turns sleeping behind the counter. The sign bears both your names.'),
           effects: { liang: 1, dan: 1 },
+          memo: 'partner',
         },
         {
           label: tx('接手姑妈的旧铺子', 'Take over your aunt’s old shop'),
@@ -74,6 +75,9 @@ export const tilda: Life = {
       age: 22,
       scene: 'customer',
       text: tx('洛哈特在书店签售，整条巷子挤满了人。马尔福先生进来订一大批羊皮纸，说不要让「那种出身」的人碰。他看着诺拉。', 'Lockhart is signing books, and the whole alley is packed. Mr Malfoy comes in to order a large load of parchment, and doesn’t want it touched by people of “that sort”. He is looking at Nora.'),
+      echoes: [
+        { when: ['partner'], text: tx('招牌上，也有诺拉的姓。', 'Nora’s name is on the sign too.') },
+      ],
       options: [
         {
           label: tx('请他出去', 'Ask him to leave'),
@@ -84,10 +88,12 @@ export const tilda: Life = {
           label: tx('赔着笑，接下订单', 'Smile and take the order'),
           result: tx('这一单抵得上半年。诺拉把羊皮纸包好，手很稳，一句话没说。', 'It is worth half a year. Nora wraps the parchment with steady hands and doesn’t say a word.'),
           effects: { liang: -1 },
+          memo: 'served',
         },
         {
           label: tx('让诺拉先去后屋', 'Send Nora to the back room first'),
           result: tx('你想，这是为她好。晚上关门时，她说：「下次让我自己决定。」', 'You think it is for her own good. At closing time she says, “Next time, let me decide.”'),
+          memo: 'hidden',
         },
       ],
       fact: tx('签售那天，马尔福和韦斯莱两家的父亲在书店里打了一架。', 'At the signing that day the fathers of the Malfoy and Weasley families fought in the bookshop.'),
@@ -138,6 +144,7 @@ export const tilda: Life = {
           label: tx('把专访贴在橱窗上', 'Put the interview in the window'),
           result: tx('一上午，窗前没断过人。下午魔法部来了人，请你「注意整洁」。', 'All morning there are people at the window. In the afternoon someone from the Ministry asks you to “keep things tidy”.'),
           effects: { dan: 2, liang: 1 },
+          memo: 'window',
         },
       ],
       fact: tx('在霍格沃茨，乌姆里奇下令：谁有这本《唱唱反调》，谁就被开除。', 'At Hogwarts, Umbridge decreed that anyone found with that Quibbler would be expelled.'),
@@ -148,6 +155,9 @@ export const tilda: Life = {
       age: 26,
       scene: 'alley',
       text: tx('冰淇淋店的福斯科不见了，魔杖店也空了。巷口有人兜售「护身符」，问你要不要摆进店里。', 'Fortescue from the ice cream parlour has vanished, and the wand shop is empty too. At the end of the alley a man sells “amulets” and asks if you want to stock some.'),
+      echoes: [
+        { when: ['window'], text: tx('你贴过专访的那扇橱窗，昨晚被人砸了。', 'The window where you put up the interview was smashed last night.') },
+      ],
       options: [
         {
           label: tx('进一批，正好卖', 'Order a batch: they sell well now'),
@@ -173,6 +183,10 @@ export const tilda: Life = {
       age: 27,
       scene: 'order',
       text: tx('魔法部换了主人，新设「麻瓜出身登记委员会」。来人要订五千张表格和配套的墨水，付现钱。诺拉在后屋，听得见。', 'The Ministry has new masters and a new Muggle-born Registration Commission. A man orders five thousand forms, with ink to match, and pays in cash. Nora is in the back room and can hear everything.'),
+      echoes: [
+        { when: ['served'], text: tx('五年前你赔着笑接单时，她也在场。', 'She was there too five years ago, when you smiled and took that order.') },
+        { when: ['hidden'], text: tx('她说过：「下次让我自己决定。」', '“Next time, let me decide,” she once said.') },
+      ],
       options: [
         {
           label: tx('接单', 'Take the order'),
@@ -200,7 +214,11 @@ export const tilda: Life = {
       age: 27,
       scene: 'letter',
       text: tx('传唤信到了：诺拉要去说明她的魔杖是从谁那里「偷」来的。没有巫师亲属的人，很少能平安出来。', 'The summons is here: Nora must explain from whom she “stole” her wand. Few without wizard relatives come out safely.'),
-      echoes: [{ when: ['ivy'], text: tx('信角有一行小字，是艾薇的笔迹：「我在档案科，小心。」', 'In the corner is a small line in Ivy’s handwriting: “I’m in the records office. Be careful.”') }],
+      echoes: [
+        { when: ['order'], text: tx('信纸就是你卖出去的那种表格。', 'It is written on one of the forms you sold.') },
+        { when: ['fade'], text: tx('信上的墨水，是你们调的那种。', 'The ink is the kind the two of you mixed.') },
+        { when: ['ivy'], text: tx('信角有一行小字，是艾薇的笔迹：「我在档案科，小心。」', 'In the corner is a small line in Ivy’s handwriting: “I’m in the records office. Be careful.”') },
+      ],
       options: [
         {
           label: tx('替她伪造一份家谱', 'Forge a family tree for her'),
@@ -235,12 +253,14 @@ export const tilda: Life = {
         { when: ['forge', 'ivy'], not: ['fade'], text: tx('艾薇捎话：诺拉的案卷「不小心」丢了。', 'Ivy sends word: Nora’s file has been lost, “by accident”.') },
         { when: ['forge', 'fade'], text: tx('你忽然想起，那份假家谱用的也是会褪色的墨水。', 'Suddenly you remember that you used the fading ink for the false family tree too.') },
         { when: ['abroad'], text: tx('诺拉从国外寄来明信片，没有写地址。', 'Nora has sent a postcard from abroad, without an address.') },
+        { when: ['forge'], not: ['ivy', 'fade'], text: tx('诺拉的假家谱，暂时还没有人看出来。', 'No one has seen through Nora’s false family tree. Not yet.') },
       ],
       options: [
         {
           label: tx('拉他进门', 'Pull him inside'),
           result: tx('他在后屋睡了两天。醒来第一件事，是帮你把墨水瓶排整齐。', 'He sleeps in the back room for two days. The first thing he does on waking is line up your ink bottles.'),
           effects: { liang: 2, dan: 1 },
+          memo: 'guest',
         },
         {
           label: tx('塞给他一袋钱，请他快走', 'Give him a purse and ask him to go'),
@@ -261,6 +281,9 @@ export const tilda: Life = {
       age: 28,
       scene: 'dragon',
       text: tx('白天，一条龙撞破古灵阁的屋顶飞走了。夜里消息传来：霍格沃茨要开战。你的店里，还躲着几个人。', 'By day a dragon broke through the roof of Gringotts and flew away. At night the news comes: there will be battle at Hogwarts. A few people are still hiding in your shop.'),
+      echoes: [
+        { when: ['guest'], text: tx('那个丢了孩子的男人也在，正把墨水瓶一个个排齐。', 'The man who lost his children is there too, lining up the ink bottles.') },
+      ],
       options: [
         {
           label: tx('去霍格莫德，跟众人冲进城堡', 'Go to Hogsmeade and storm the castle with the others'),

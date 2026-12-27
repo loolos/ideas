@@ -36,11 +36,13 @@ export const luhuaian: Life = {
           result: tx('你的名次落到了后面。一位考官经过时低声说：「写得好，可惜了。」', 'Your rank falls to the back. An examiner passing by says softly, “Well written. What a pity.”'),
           effects: { min: 1, guan: -1 },
           flag: 'dissent',
+          memo: 'frank',
         },
         {
           label: tx('只谈吏治，两边不沾', 'Write only about good officials, take no side'),
           result: tx('不高不低，中了。你松了口气，又觉得自己什么也没说。', 'Neither high nor low, but passed. You are relieved, and also feel you have said nothing at all.'),
           effects: { min: 1, guan: 1 },
+          memo: 'mild',
         },
       ],
       fact: tx('熙宁三年殿试改考策问，新法成了考生绕不开的话题。', 'In 1070 the palace examination turned to questions of policy, and no candidate could avoid the new laws.'),
@@ -52,12 +54,17 @@ export const luhuaian: Life = {
       age: 24,
       scene: 'notice',
       text: tx('你到京郊小县做主簿。官府春天放贷，收成后加息二分收回，上司催你把钱都放出去。可百姓不太敢借。', 'You are registrar in a small county near the capital. The state lends money in spring and collects it after harvest with 20% interest. Your superior wants all of it lent out. But people hardly dare borrow.'),
+      echoes: [
+        { when: ['praise'], text: tx('殿试时，你刚称颂过这条新法。', 'In the examination you had just praised this very law.') },
+        { when: ['frank'], text: tx('殿试时，你说的正是它的弊病。', 'In the examination you had written about exactly this.') },
+      ],
       options: [
         {
           label: tx('按户摊派，凑足数目', 'Assign every household a share, meet the target'),
           result: tx('数目凑齐了，上司夸你能干。夜里有人往县衙门上泼了泥。', 'You meet the target, and your superior calls you capable. At night someone throws mud at the county gate.'),
           effects: { guan: 2, min: -2 },
           fact: tx('朝廷明令不许强派，地方上为了数目，仍有人这样做。', 'The court forbade forced loans, but some officials still used them to meet their numbers.'),
+          memo: 'forced',
         },
         {
           label: tx('张榜三天，听凭自愿', 'Put up a notice for three days: only if you wish'),
@@ -80,12 +87,16 @@ export const luhuaian: Life = {
       age: 24,
       scene: 'march',
       text: tx('几百个邻县农民路过你的县，要进京告状：官府把穷户划成富户，好多收免役钱，就是出钱代替当差。有人求你帮忙。', 'Hundreds of farmers from the next county pass through to complain in the capital: poor families were listed as rich, to make them pay more of the fee that replaces labour service. Some ask you for help.'),
+      echoes: [
+        { when: ['forced'], text: tx('春天你自己也摊派过，心里有点虚。', 'You forced loans on people yourself this spring, and feel uneasy.') },
+      ],
       options: [
         {
           label: tx('替他们写状子', 'Write their petition'),
           result: tx('你写到半夜，没有署名。第二天，状子和人一起往京城去了。', 'You write until midnight and don’t sign it. Next day paper and people set off for the capital together.'),
           effects: { min: 2, guan: -1 },
           flag: 'dissent',
+          memo: 'petition',
         },
         {
           label: tx('劝他们先回县里等', 'Ask them to go back and wait'),
@@ -112,7 +123,7 @@ export const luhuaian: Life = {
           label: tx('替他引荐', 'Recommend him'),
           result: tx('表兄头一年赚了，给你送来一车好茶。你收下一包，其余退了。', 'In the first year your cousin makes a profit and sends you a cartload of good tea. You keep one packet and return the rest.'),
           effects: { guan: 1 },
-          flag: 'cousin',
+          memo: 'cousin',
         },
         {
           label: tx('劝他别碰官家的钱', 'Tell him to keep away from state money'),
@@ -123,7 +134,7 @@ export const luhuaian: Life = {
           label: tx('自己请调市易务', 'Ask to be transferred to the Trade Office'),
           result: tx('你学会了看账，也看见小铺子的人，在柜台外等上一整天。', 'You learn to read accounts. You also see small shopkeepers wait at the counter for a whole day.'),
           effects: { guan: 2 },
-          flag: 'cousin',
+          memo: 'office',
         },
       ],
       fact: tx('市易务 1072 年设立，商人赊货，一年付息两成。', 'The State Trade Office was set up in 1072. Merchants took goods on credit and paid 20% interest a year.'),
@@ -135,6 +146,9 @@ export const luhuaian: Life = {
       age: 27,
       scene: 'gate',
       text: tx('久旱无雨，灾民涌到京城安上门外。守门小官郑侠画了一幅图，想绕过上司直送宫里。他问你敢不敢帮忙。', 'After a long drought, refugees crowd outside the capital’s Anshang Gate. The gatekeeper Zheng Xia has painted a picture of them. He wants to send it straight to the palace, past his superiors, and asks if you dare help.'),
+      echoes: [
+        { when: ['petition'], text: tx('你没署名的那张状子，他居然也听说过。', 'He has even heard of the petition you never signed.') },
+      ],
       options: [
         {
           label: tx('帮他弄到急递的马', 'Help him get an urgent courier'),
@@ -162,7 +176,10 @@ export const luhuaian: Life = {
       age: 27,
       scene: 'ledger',
       text: tx('新令叫百姓自报家产，瞒报的人可以被告发，赏钱从他家产里出。第一个告发的人来了，告的是他亲哥哥。', 'A new order: everyone must declare their property. Whoever hides something can be reported, and the reward comes out of his estate. The first informer comes to report his own elder brother.'),
-      echoes: [{ when: ['cousin'], text: tx('你想起表兄，他也怕人查账。', 'You think of your cousin, who is afraid of inspectors too.') }],
+      echoes: [
+        { when: ['cousin'], text: tx('你想起表兄，他也怕人查账。', 'You think of your cousin, who is afraid of inspectors too.') },
+        { when: ['office'], text: tx('你在市易务看过账，知道一查能查出多少。', 'You read the accounts at the Trade Office, and know how much an inspection can turn up.') },
+      ],
       options: [
         {
           label: tx('照令办，重赏', 'Follow the order: a large reward'),
@@ -205,6 +222,7 @@ export const luhuaian: Life = {
           label: tx('主动交出去', 'Hand it over yourself'),
           result: tx('办案的人客气地请你喝茶。出门时，没有人和你说话。', 'The officials politely offer you tea. On the way out no one speaks to you.'),
           effects: { guan: 2, min: -1 },
+          memo: 'handed',
         },
       ],
       fact: tx('乌台诗案牵连司马光等二十多人。苏轼被关了几个月，贬往黄州。', 'The Crow Terrace poetry trial drew in more than twenty people, Sima Guang among them. Su Shi was jailed for months and then banished to Huangzhou.'),
@@ -215,6 +233,9 @@ export const luhuaian: Life = {
       age: 39,
       scene: 'fivedays',
       text: tx('神宗去世，司马光执政，尽废新法。他限五天内停收免役钱，改回百姓轮流当差。你做知县，知道乡亲宁愿出钱。', 'The emperor has died, and Sima Guang, now in power, is abolishing every new law. Within five days the service fee must go and labour service return. You are a magistrate, and know that the people would rather pay.'),
+      echoes: [
+        { when: ['forced'], text: tx('当年摊派青苗钱，你也是这样赶数目的。', 'You once rushed to meet a target like this, with the forced loans.') },
+      ],
       options: [
         {
           label: tx('五天办完', 'Do it in five days'),
@@ -243,7 +264,10 @@ export const luhuaian: Life = {
       age: 47,
       scene: 'accuse',
       text: tx('新党回朝，轮到旧党遭殃。上面让你写一份材料，揭发当年的同僚。那人曾和你一起熬夜抢修河堤。', 'The new party is back, and now the old one suffers. You are told to write a report exposing a former colleague. He once stayed up all night with you to save a dyke.'),
-      echoes: [{ when: ['poem'], text: tx('那首缝在旧袍里的诗，忽然又重了起来。', 'The poem sewn into your old robe suddenly weighs more again.') }],
+      echoes: [
+        { when: ['poem'], text: tx('那首缝在旧袍里的诗，忽然又重了起来。', 'The poem sewn into your old robe suddenly weighs more again.') },
+        { when: ['handed'], text: tx('上一回，你交出过苏轼的诗。', 'Last time, you handed over Su Shi’s poem.') },
+      ],
       options: [
         {
           label: tx('写', 'Write it'),
@@ -259,7 +283,7 @@ export const luhuaian: Life = {
           label: tx('替同僚辩白', 'Speak up for your colleague'),
           result: tx('你写了那条堤有多长，救了多少人。材料退了回来，差事也没了。', 'You write how long the dyke was and how many people it saved. The report comes back, and your post is gone too.'),
           effects: { guan: -2, min: 1 },
-          flag: 'dissent',
+          flag: 'dismissed',
         },
       ],
       fact: tx('章惇为相，新法陆续恢复。苏轼被贬惠州，许多旧臣远谪岭南。', 'With Zhang Dun as chief minister the new laws returned one by one. Su Shi was banished to Huizhou, and many old ministers to the far south.'),
@@ -272,6 +296,9 @@ export const luhuaian: Life = {
       text: tx('新皇帝即位，因为日食下诏：朝政得失，人人可说，说错也不怪罪。你翻出三十年前那篇殿试策，纸已经黄了。', 'After an eclipse the new emperor proclaims: anyone may speak of the government’s merits and faults, and no one will be punished for being wrong. You take out your examination paper from thirty years ago. It has turned yellow.'),
       echoes: [
         { when: ['praise'], text: tx('满纸都是称颂。', 'It is full of praise.') },
+        { when: ['frank'], text: tx('当年写下的弊病，后来应验了大半。', 'Most of the faults you listed came true.') },
+        { when: ['mild'], text: tx('通篇谨慎，读到底也不知道你赞成什么。', 'It is careful throughout. Even at the end one can’t tell what you were for.') },
+        { when: ['dismissed'], text: tx('你已经闲居六年了。', 'You have been without a post for six years.') },
         { when: ['argued'], text: tx('新法的好与坏，你都亲眼见过。', 'You have seen the good and the bad of the new laws with your own eyes.') },
       ],
       options: [
@@ -302,7 +329,7 @@ export const luhuaian: Life = {
       scene: 'e-purple',
       text: tx('你穿上了紫袍。几十年里风向换了几回，你每回都站对了地方。晚年整理旧稿，你一篇篇读下去，竟认不出哪一句是自己的话。', 'You wear the purple robe. The wind has turned several times in these decades, and each time you stood in the right place. In old age you put your writings in order, read them one by one, and can’t find a single sentence that was your own.'),
       hint: tx('每一次都顺着上面的意思，最后也不要多话。', 'Go along with those above every time, and say little at the end.'),
-      when: (t) => (t.stats.guan ?? 0) >= 9 && !any(t, 'spoke'),
+      when: (t) => (t.stats.guan ?? 0) >= 9 && !any(t, 'spoke', 'argued', 'dismissed'),
     },
     {
       id: 'liangtou',
@@ -310,7 +337,7 @@ export const luhuaian: Life = {
       scene: 'e-boat',
       text: tx('新党说你是旧党，旧党说你是新党。你只是把见过的都说了出来。最后一任在很远的海边，船要走半个月。你到任时，码头上没有人接。', 'The new party says you belong to the old, the old party says you belong to the new. You only told what you had seen. Your last post is far away on the coast, half a month by boat. When you arrive, no one is waiting on the quay.'),
       hint: tx('新法当道时说过它的坏，新法被废时又为它争过。', 'You spoke of the new laws’ faults when they were in favour, and stood up for them when they were abolished.'),
-      when: (t) => any(t, 'argued') && any(t, 'dissent') && (any(t, 'spoke') || (t.stats.min ?? 0) < 10),
+      when: (t) => any(t, 'argued') && any(t, 'dissent', 'dismissed') && (any(t, 'spoke') || (t.stats.min ?? 0) < 10),
     },
     {
       id: 'beishang',

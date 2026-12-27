@@ -29,6 +29,7 @@ export const etienne: Life = {
           result: tx('你爬上大金字塔量石头，在缝里摸到一截磨断的旧绳子。老学者说，将来没人记得这场仗，会记得这些图。', 'You climb the Great Pyramid to measure its stones, and in a crack find a worn piece of old rope. The old scholar says one day no one will remember this war, but they will remember these drawings.'),
           effects: { ren: 1 },
           flag: 'notes',
+          memo: 'scholar',
         },
         {
           label: tx('留在参谋部抄命令', 'Stay with the staff and copy orders'),
@@ -39,6 +40,7 @@ export const etienne: Life = {
           label: tx('去骑兵队当传令官', 'Join the cavalry as a messenger'),
           result: tx('你学会了在马上吃饭、睡觉和看地图。只是地图上常常没有水井。', 'You learn to eat, sleep and read maps on horseback. But the maps often leave out the wells.'),
           effects: { sheng: 1 },
+          memo: 'horse',
         },
       ],
       fact: tx('远征的学者后来编成巨著《埃及记述》。罗塞塔石碑也在 1799 年被法军发现。', 'The scholars later published the great Description of Egypt. The French also found the Rosetta Stone, in 1799.'),
@@ -50,22 +52,29 @@ export const etienne: Life = {
       age: 21,
       scene: 'jaffa',
       text: tx('雅法城破，两千多人已经投降。粮食不够，将军下令全部处决。命令要你誊写，再送到海边。', 'Jaffa has fallen and over two thousand men have surrendered. There isn’t enough food, and the general orders them all killed. You are to copy the order and take it to the beach.'),
+      echoes: [
+        { when: ['scholar'], text: tx('你刚从学者那边调回参谋部。', 'You have just been moved from the scholars back to the staff.') },
+        { when: ['horse'], text: tx('你刚从骑兵队调回来抄写。', 'You have just been moved from the cavalry to a writing desk.') },
+      ],
       options: [
         {
           label: tx('誊写，送去', 'Copy it and deliver it'),
           result: tx('你的字仍然很清楚。回来的路上，你一直听着海浪，不敢听别的。', 'Your handwriting is as clear as ever. On the way back you listen to the waves, and don’t dare listen to anything else.'),
           effects: { sheng: 2, ren: -2 },
+          memo: 'jaffa',
         },
         {
           label: tx('请求换别人去送', 'Ask for someone else to take it'),
           result: tx('换了别人去送。长官没有责备你，只在本子上写了两个字：心软。', 'Someone else goes. Your superior doesn’t scold you. He only writes one word in his book: soft.'),
           effects: { ren: 1, sheng: -1 },
+          memo: 'passed',
         },
         {
           label: tx('拖到天黑，盼着有人改主意', 'Delay until dark, hoping minds will change'),
           result: tx('没有人改主意。那一夜，你记下了能打听到的每一个数字。', 'No one changes his mind. That night you write down every number you can find out.'),
           effects: { ren: 2, sheng: -1 },
           flag: 'notes',
+          memo: 'count',
         },
       ],
       fact: tx('处决持续了几天，人数从两千多到四千说法不一，至今仍受谴责。', 'The killing lasted several days. Accounts range from over two thousand to four thousand dead, and it is condemned to this day.'),
@@ -92,6 +101,7 @@ export const etienne: Life = {
           label: tx('替跳窗的议员扶一把', 'Help the deputies climbing out of windows'),
           result: tx('一位老议员踩着你的肩膀下来，说：「年轻人，你站错了边。」', 'An old deputy steps down on your shoulder and says, “Young man, you are on the wrong side.”'),
           effects: { ren: 2, sheng: -1 },
+          memo: 'deputy',
         },
       ],
       fact: tx('雾月政变中，士兵清空了五百人院，不少议员跳窗逃走。', 'In the coup of Brumaire, soldiers cleared the Council of Five Hundred, and many deputies escaped through the windows.'),
@@ -103,11 +113,15 @@ export const etienne: Life = {
       age: 26,
       scene: 'register',
       text: tx('波拿巴要当皇帝，全国投票。没有票箱，只有两本簿子，赞成或反对，都要签上名字。上司在旁边看着。', 'Bonaparte wants to be emperor, and the country votes. There are no ballot boxes, only two books, yes and no, and each needs your name. Your superior stands beside you.'),
+      echoes: [
+        { when: ['deputy'], text: tx('你想起那位踩着你肩膀跳窗的老议员。', 'You think of the old deputy who climbed down on your shoulder.') },
+      ],
       options: [
         {
           label: tx('签赞成', 'Sign yes'),
           result: tx('你的名字挤在一长串名字里，很难找到。这正合你意。', 'Your name is squeezed into a long column and hard to find. Just as you wish.'),
           effects: { sheng: 2 },
+          memo: 'yes',
         },
         {
           label: tx('签反对', 'Sign no'),
@@ -130,6 +144,9 @@ export const etienne: Life = {
       age: 27,
       scene: 'austerlitz',
       text: tx('奥斯特里茨大胜。公报要写：两万敌军淹死在冰湖里。你刚从湖边回来，只看见几具尸体。', 'A great victory at Austerlitz. The bulletin is to say that twenty thousand enemies drowned in the frozen lakes. You have just come from the lakes, and saw only a few bodies.'),
+      echoes: [
+        { when: ['count'], text: tx('从雅法那一夜起，你就习惯自己记数。', 'Ever since that night in Jaffa you have kept your own count.') },
+      ],
       options: [
         {
           label: tx('照写两万', 'Write twenty thousand, as told'),
@@ -157,6 +174,9 @@ export const etienne: Life = {
       age: 29,
       scene: 'eylau',
       text: tx('埃劳的雪大得看不见马头。奥热罗元帅的军团走偏了，正撞向俄军的大炮。你带着命令，也迷了路。', 'At Eylau the snow is so thick you can’t see your horse’s head. Marshal Augereau’s corps has lost its way and is marching into the Russian guns. You carry orders, and are lost too.'),
+      echoes: [
+        { when: ['horse'], text: tx('当年在马队学的认路本事，全用不上。', 'Nothing the cavalry taught you about finding a way is any use.') },
+      ],
       options: [
         {
           label: tx('顺着炮声冲过去找他们', 'Ride to them, towards the guns'),
@@ -168,6 +188,7 @@ export const etienne: Life = {
           label: tx('停下，先把伤兵拖到树后', 'Stop and drag the wounded behind trees'),
           result: tx('命令没有送到。那天，送到也没有用了。有七个人记得你的脸。', 'The order never arrives. That day it would have been no use anyway. Seven people remember your face.'),
           effects: { ren: 2, sheng: -1 },
+          memo: 'seven',
         },
         {
           label: tx('回去报告找不到路', 'Go back and report no way through'),
@@ -184,6 +205,10 @@ export const etienne: Life = {
       age: 30,
       scene: 'madrid',
       text: tx('马德里起义被镇压了。命令说，带武器的一律枪决。你核对名单：有个裁缝学徒，他的「武器」是一把剪刀。', 'The rising in Madrid has been put down. The order says anyone with a weapon is to be shot. You check the list: there is a tailor’s apprentice whose “weapon” is a pair of scissors.'),
+      echoes: [
+        { when: ['jaffa'], text: tx('雅法的那道命令，也是你送去的。', 'It was you who carried the order at Jaffa, too.') },
+        { when: ['passed'], text: tx('雅法那次，你请别人替你去了。这次没有别人。', 'At Jaffa you let someone else go. This time there is no one else.') },
+      ],
       options: [
         {
           label: tx('把他的名字划掉', 'Cross out his name'),
@@ -210,6 +235,9 @@ export const etienne: Life = {
       age: 34,
       scene: 'berezina',
       text: tx('从莫斯科撤退，到了别列津纳河。俄军快到了，命令八点半烧桥。对岸还有几千人，冻得不肯动。', 'On the retreat from Moscow you reach the Berezina. The Russians are close, and the bridges are to be burned at half past eight. Thousands are still on the far bank, too frozen to move.'),
+      echoes: [
+        { when: ['seven'], text: tx('你想起埃劳那七个从雪里拖出来的人。', 'You think of the seven you dragged out of the snow at Eylau.') },
+      ],
       options: [
         {
           label: tx('劝工兵再等一等', 'Persuade the engineers to wait a little'),
@@ -237,7 +265,10 @@ export const etienne: Life = {
       age: 37,
       scene: 'laffrey',
       text: tx('皇帝退位后，国王只给你半份薪水。如今皇帝逃出小岛，正朝巴黎走来。你向国王宣过誓。', 'When the emperor abdicated, the king left you on half pay. Now the emperor has escaped his island and is marching on Paris. You have sworn an oath to the king.'),
-      echoes: [{ when: ['no'], text: tx('当年那本簿子上，你签的是反对。', 'In the register, years ago, you signed no.') }],
+      echoes: [
+        { when: ['no'], text: tx('当年那本簿子上，你签的是反对。', 'In the register, years ago, you signed no.') },
+        { when: ['yes'], text: tx('当年那本簿子上，你签的是赞成。', 'In the register, years ago, you signed yes.') },
+      ],
       options: [
         {
           label: tx('连夜骑马去投奔他', 'Ride through the night to join him'),
@@ -249,10 +280,12 @@ export const etienne: Life = {
           label: tx('守着誓言，直到国王逃走', 'Keep your oath until the king flees'),
           result: tx('国王半夜坐车走了，没有告诉你们。你守着一座空宫殿，直到换旗。', 'The king leaves by carriage at midnight without telling you. You guard an empty palace until the flag is changed.'),
           effects: { sheng: -1, ren: 1 },
+          memo: 'oath',
         },
         {
           label: tx('待在家里，等着看', 'Stay at home, wait and see'),
           result: tx('你修好了花园的篱笆。第三个星期，征召的信还是送来了。', 'You mend the garden fence. In the third week the call-up letter comes all the same.'),
+          memo: 'garden',
         },
       ],
       fact: tx('内伊元帅答应国王，要把拿破仑关进铁笼带回来。不到一周，他也倒戈了。', 'Marshal Ney promised the king to bring Napoleon back in an iron cage. Less than a week later he changed sides too.'),
@@ -264,6 +297,11 @@ export const etienne: Life = {
       age: 37,
       scene: 'waterloo',
       text: tx('滑铁卢。参谋长已换成苏尔特。皇帝要格鲁希的三万人赶回来，命令在你手里。路很远，敌人的骑兵在游荡。', 'Waterloo. Soult is chief of staff now. The emperor wants Grouchy’s thirty thousand men back, and the order is in your hands. The way is long, and enemy cavalry are about.'),
+      echoes: [
+        { when: ['oath'], text: tx('宫殿换旗以后，你又被叫回了参谋部。', 'After the flag was changed at the palace, you were called back to the staff.') },
+        { when: ['garden'], text: tx('征召信把你从花园叫回了参谋部。', 'The call-up letter brought you from your garden back to the staff.') },
+        { when: ['rejoin'], text: tx('他今天早上又叫了你的名字。', 'He called you by name again this morning.') },
+      ],
       options: [
         {
           label: tx('抄三份，派三个人走三条路', 'Three copies, three riders, three roads'),
