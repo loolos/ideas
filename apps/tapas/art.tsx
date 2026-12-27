@@ -182,6 +182,34 @@ const DISH_ART: Record<DishId, (full: number) => ReactNode> = {
       {parsley([[-20, -8], [8, -10], [-8, -4], [3, 14], [18, 12], [-12, 22]])}
     </>
   ),
+  paella: (full) => (
+    <>
+      <path d="M-51-9q-1 9 0 18h9v-18zM51-9q1 9 0 18h-9v-18z" fill="none" stroke="#c9302c" strokeWidth="5" strokeLinejoin="round" />
+      <circle r="45" fill="#3a3a40" stroke="#1d1d22" strokeWidth="1.5" />
+      <circle r="40" fill="#5b5b63" />
+      {/* One slice of rice with its seafood for every portion. */}
+      {at(rest([[0, 0, 0], [0, 0, 180], [0, 0, 60], [0, 0, 240], [0, 0, 120], [0, 0, 300]], full), (i) => (
+        <>
+          <path d="M0 0L-19.5-33.8A39 39 0 0 1 19.5-33.8z" fill="#f2b632" stroke="#f2b632" strokeWidth="0.8" />
+          <path d="M-9-29l3 1M2-33l3 1M9-26l2 2M-3-13l3 1M4-18l3-1M-12-24l2 2" stroke="#fbdc80" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="-12" cy="-29" r="2.3" fill="#5d9a34" />
+          <circle cx="5" cy="-10" r="2.3" fill="#5d9a34" />
+          {i % 2 ? (
+            <g transform="translate(1 -23) rotate(20)">
+              <path d="M-9 2Q-6-9 5-7Q12-3 6 5Q-2 9-9 2z" fill="#25283a" />
+              <path d="M-6 2Q-3-5 4-4Q8-1 4 3Q-1 6-6 2z" fill="#ef9143" />
+            </g>
+          ) : (
+            <g transform="translate(1 -22) scale(0.85)">
+              <path d="M-8 6A10 10 0 1 1 7 7" fill="none" stroke="#d9552f" strokeWidth="9.5" strokeLinecap="round" />
+              <path d="M-8 6A10 10 0 1 1 7 7" fill="none" stroke="#ff9d73" strokeWidth="6.5" strokeLinecap="round" />
+              <path d="M6 6l8 1l-4 3l3 5l-8-3z" fill="#d9401f" />
+            </g>
+          )}
+        </>
+      ))}
+    </>
+  ),
   jamon: (full) => (
     <>
       <China />
@@ -487,6 +515,17 @@ export function HourglassIcon({ rounds, last }: { rounds: number; last: boolean 
 }
 
 /** One bite a guest needs: dark until eaten, blinking while it is only a preview. */
+/** Two guests talking over their food. */
+export function ChatIcon() {
+  return (
+    <svg className="tp-chat" viewBox="0 0 30 24" aria-hidden="true">
+      <path d="M4 2h13q3 0 3 3v6q0 3-3 3h-7l-5 4v-4h-1q-3 0-3-3V5q0-3 3-3z" fill="#fff" stroke="#1f5c8a" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M15 9h9q4 0 4 3.5v3.5q0 3.5-3 3.5v3.5l-4.5-3.5h-5.5q-4 0-4-3.5v-3.5q0-3.5 4-3.5z" fill="#ffd34d" stroke="#1f5c8a" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M14.5 14.5h.1M19 14.5h.1M23.5 14.5h.1" stroke="#1f5c8a" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** A taste somebody cannot stand, crossed out. */
 export function HateIcon({ taste, off }: { taste: Taste; off?: boolean }) {
   return (

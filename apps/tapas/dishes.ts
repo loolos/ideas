@@ -6,6 +6,7 @@ export type DishId =
   | 'gambas'
   | 'pulpo'
   | 'boquerones'
+  | 'paella'
   | 'jamon'
   | 'chorizo'
   | 'albondigas'
@@ -48,6 +49,13 @@ export const DISHES: Record<DishId, Dish> = {
     taste: 'sea',
     from: tx('西班牙各地', 'All over Spain'),
     note: tx('新鲜鳀鱼用醋腌到鱼肉发白，再加蒜末、欧芹和橄榄油，冷吃。', 'Fresh anchovies cured in vinegar until the flesh turns white, then dressed with garlic, parsley and olive oil. Eaten cold.'),
+  },
+  paella: {
+    name: tx('海鲜饭', 'Seafood paella'),
+    es: 'Paella de marisco',
+    taste: 'sea',
+    from: tx('瓦伦西亚', 'Valencia'),
+    note: tx('米饭在宽而浅的平底铁锅里用高汤煮干，锅底留一层焦香的锅巴，叫 socarrat。锅本身就叫 paella。传统的瓦伦西亚做法放鸡肉和兔肉，海鲜是后来流行的一种。', 'Rice cooked dry in stock in a wide, shallow pan, with a toasted crust at the bottom called socarrat. The pan itself is the paella. The traditional Valencian one has chicken and rabbit; seafood is a popular variant.'),
   },
   jamon: {
     name: tx('伊比利亚火腿', 'Iberian ham'),
@@ -113,6 +121,9 @@ export const DISHES: Record<DishId, Dish> = {
     note: tx('清爽、酸度高的白葡萄酒，产在大西洋边，和当地的章鱼、海鲜是老搭档。', 'A fresh, crisp white from the Atlantic coast, an old companion of the local octopus and seafood.'),
   },
 };
+
+/** The pan everybody shares: it feeds all eight cells around it. */
+export const BIG_DISH: DishId = 'paella';
 
 export const DISH_IDS = Object.keys(DISHES) as DishId[];
 

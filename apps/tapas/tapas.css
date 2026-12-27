@@ -800,6 +800,21 @@ body {
   opacity: 0.25;
 }
 
+/* The big pan fills its cell, and a frame shows whom it feeds. */
+.tp-plate--big {
+  inset: -4px;
+}
+
+.tp-range {
+  position: absolute;
+  z-index: 2;
+  border: 3px dashed #ffe48a;
+  border-radius: 18px;
+  background: rgb(255 226 130 / 0.1);
+  pointer-events: none;
+  animation: tp-glow 1s ease-in-out infinite alternate;
+}
+
 /* A pairing works: both plates shine. */
 .tp-plate--paired::before {
   content: '';
@@ -1283,8 +1298,9 @@ body {
 }
 
 .tp-levels {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -1292,6 +1308,7 @@ body {
   display: grid;
   justify-items: center;
   gap: 6px;
+  width: calc((100% - 16px) / 3);
   min-width: 0;
   padding: 10px 2px;
   border: 3px solid #d8c4a0;
@@ -1381,10 +1398,18 @@ body {
 
 .tp-scene__cell {
   position: relative;
+  min-width: 0;
   aspect-ratio: 1;
-  padding: 6%;
   border-radius: 14px;
   background: linear-gradient(160deg, #dba56e, #c68a52);
+}
+
+/* Out of the flow: Safari would let the pictures stretch the cells past the card and its button. */
+.tp-scene__cell > svg {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
 }
 
 .tp-scene--pair .tp-scene__cell:not(:nth-child(3)) {
@@ -1467,6 +1492,106 @@ body {
 
 .tp-scene__fly--near {
   --from: 50%;
+}
+
+/* Guests chatting over the big pan. */
+.tp-link--chat,
+.tp-scene__chat {
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px;
+  background: #fff3dc;
+}
+
+.tp-chat {
+  width: 24px;
+  height: 20px;
+}
+
+.tp-link--chat {
+  padding: calc(var(--board) * 0.006) calc(var(--board) * 0.012);
+  box-shadow: 0 1px 4px rgb(50 20 5 / 0.5);
+}
+
+.tp-link--chat .tp-chat {
+  width: calc(var(--board) * 0.066);
+  height: calc(var(--board) * 0.053);
+}
+
+.tp-scene__chat .tp-coin {
+  width: 17px;
+  height: 17px;
+}
+
+.tp-link--on {
+  animation: tp-pop 0.3s cubic-bezier(0.3, 1.8, 0.6, 1);
+}
+
+.tp-scene__chat {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  border-radius: 99px;
+  box-shadow: 0 1px 5px rgb(50 20 5 / 0.5);
+  translate: -50% -50%;
+  animation: tp-scene-win 2.4s infinite;
+}
+
+.tp-scene__chat--left {
+  left: 10%;
+  top: 35%;
+}
+
+.tp-scene__chat--low {
+  left: 66%;
+  top: 88%;
+}
+
+/* Level 5: a wave runs from the pan over all eight guests. */
+.tp-scene--pan {
+  width: 88%;
+  margin-inline: auto;
+  row-gap: 14px;
+}
+
+.tp-scene--pan .tp-scene__want {
+  top: -8px;
+  left: -5px;
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+}
+
+.tp-scene--pan .tp-scene__face {
+  top: -10px;
+  font-size: 26px;
+}
+
+.tp-scene__wave {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 7px solid #ffd34d;
+  border-radius: 24px;
+  pointer-events: none;
+  animation: tp-scene-wave 2.4s ease-out infinite;
+}
+
+@keyframes tp-scene-wave {
+  from,
+  10% {
+    scale: 0.3;
+    opacity: 1;
+  }
+  45% {
+    scale: 1;
+    opacity: 1;
+  }
+  60%,
+  to {
+    scale: 1.04;
+    opacity: 0;
+  }
 }
 
 .tp-matches {
