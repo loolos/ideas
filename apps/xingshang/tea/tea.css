@@ -18,7 +18,7 @@
 .xt-lit .xt-card, .xt-lit .xt-hand, .xt-lit .xt-tea__add { border-color: var(--xs-accent); animation: xs-pulse 1.4s ease-in-out infinite; }
 
 /* The map takes whatever height the rest of the screen leaves, so that everything fits on one phone screen. */
-.xt-road { position: relative; flex: 1 0 340px; max-height: 660px; display: flex; border-radius: 12px; }
+.xt-road { position: relative; flex: 1 0 330px; max-height: 660px; display: flex; border-radius: 12px; }
 .xt-map { position: relative; flex: 1; overflow: hidden; border: 1px solid var(--xs-line); border-radius: 12px; background: var(--xt-sea); }
 .xt-map svg { position: absolute; inset: 0; display: block; }
 .xt-land { fill: var(--xs-land); stroke: var(--xt-coast); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -28,6 +28,7 @@
 .xt-town circle { fill: var(--xs-surface); stroke: var(--xs-text); stroke-width: 2; }
 .xt-town--market circle { fill: var(--xs-accent); }
 .xt-town text { font-size: 13px; font-weight: 700; fill: var(--xs-text); stroke: var(--xs-land); stroke-width: 3px; paint-order: stroke; }
+.xt-town--market .xt-sold { fill: var(--xs-ok); font-weight: 700; }
 .xt-town--small text { font-size: 12px; font-weight: 400; fill: var(--xs-muted); }
 .xt-train circle { fill: var(--xs-surface); stroke: var(--xs-accent); stroke-width: 2; }
 .xt-train text { text-anchor: middle; }

@@ -102,12 +102,15 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
           const line = LINES[MARKETS[m].via];
           const [x, y] = px(line[line.length - 1]);
           const east = m === 'kyakhta';
+          const via = MARKETS[m].via;
+          const sold = size(moving(g, via)) - size(losing(g, via));
           return (
             <g key={m} transform={`translate(${x},${y})`} className="xt-town xt-town--market">
               <circle r={6} />
               <text x={east ? 11 : -11} y={4} textAnchor={east ? 'start' : 'end'}>
                 {MARKETS[m].name} {teas.map((x) => `${TEAS[x].emoji}${sellPrice(g, x, m)}`).join(' ')}
               </text>
+              {t !== null && t > 0.85 && sold > 0 && <text x={east ? 11 : -11} y={20} textAnchor={east ? 'start' : 'end'} className="xt-sold">{tx(`卖 ${sold} 担`, `${sold} sold`)}</text>}
             </g>
           );
         })}

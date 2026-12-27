@@ -144,8 +144,39 @@ export function waiting(g: Game, at: number): Load {
   return l;
 }
 
+/** Each further load sold in a market brings less. */
+const fall = (n: number) => Math.max(0.2, 1 - PRICE_DROP * n);
+
+/** Two roads to market out of one town: load after load takes the one that pays more. A road with unguarded trouble counts half. */
+function share(g: Game, at: number, second: number): Record<number, Load> {
+  const rest = waiting(g, at);
+  const out = { [at]: none(), [second]: none() };
+  const roads = MARKET_IDS.map((k) => {
+    const via = MARKETS[k].via;
+    return { k, via, cap: capacity(g, via), part: g.troubles.some((t) => t.at === via) && !workingAt(g, via) ? 0.5 : 1 };
+  });
+  for (;;) {
+    let best: { t: TeaId; via: number } | undefined;
+    let most = 0;
+    for (const r of roads) {
+      const n = size(out[r.via]);
+      if (n >= r.cap) continue;
+      for (const t of TEA_IDS) {
+        const pay = rest[t] > 0 ? sellPrice(g, t, r.k) * fall(n) * r.part : 0;
+        if (pay > most) [best, most] = [{ t, via: r.via }, pay];
+      }
+    }
+    if (!best) return out;
+    rest[best.t]--;
+    out[best.via][best.t]++;
+  }
+}
+
 /** What will set off this season: the dearer tea first. */
 export function moving(g: Game, at: number): Load {
+  const town = townOf(at);
+  const second = POINTS.findIndex((p) => p.shares === town);
+  if (g.open.includes(second)) return share(g, town, second)[at];
   const w = waiting(g, at);
   const cap = capacity(g, at);
   const wuyi = Math.min(w.wuyi, cap);
@@ -230,7 +261,7 @@ export function run(g: Game): Game {
     const load = { wuyi: moved[from].wuyi - lost[from].wuyi, hu: moved[from].hu - lost[from].hu };
     let n = 0;
     let income = 0;
-    for (const t of TEA_IDS) for (let i = 0; i < load[t]; i++) income += Math.round(sellPrice(g, t, k) * Math.max(0.2, 1 - PRICE_DROP * n++));
+    for (const t of TEA_IDS) for (let i = 0; i < load[t]; i++) income += Math.round(sellPrice(g, t, k) * fall(n++));
     sold[k] = { load, income };
   }
   const income = MARKET_IDS.reduce((a, k) => a + sold[k].income, 0);
