@@ -508,6 +508,23 @@ body {
   font-size: 12px;
 }
 
+/* This guest had the dish before and takes no second bite. */
+.tp-had {
+  position: absolute;
+  left: -3px;
+  top: 46%;
+  z-index: 2;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #6d5a50;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* The kind of food, so that a drink can be put next to the right plate. */
 .tp-plate > .tp-taste {
   position: absolute;
