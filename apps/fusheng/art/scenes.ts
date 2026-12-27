@@ -4,9 +4,11 @@ import * as empire from './empire';
 import * as levant from './levant';
 import * as macondo from './macondo';
 import * as mansion from './mansion';
+import * as mexica from './mexica';
 import * as mordor from './mordor';
 import * as nile from './nile';
 import * as pirate from './pirate';
+import * as press from './press';
 import * as rome from './rome';
 import * as song from './song';
 import * as wall from './wall';
@@ -195,6 +197,36 @@ export const SCENES = {
   'e-whip': mordor.NewBoss,
   'e-tower': mordor.StillOnGuard,
   'e-east': mordor.EastwardHouse,
+  beans: mexica.FalseBean,
+  strangers: mexica.BeardedStrangers,
+  toxcatl: mexica.ToxcatlYard,
+  pox: mexica.SilentHearths,
+  siege: mexica.LastStand,
+  leaving: mexica.LongLine,
+  newchurch: mexica.WhiteWall,
+  oldbook: mexica.PaintedBook,
+  askedold: mexica.AskedOld,
+  lastred: mexica.LastRed,
+  'e-stall': mexica.FlorencePage,
+  'e-redpage': mexica.RedInWater,
+  'e-wallbook': mexica.ThirdBrick,
+  'e-healer': mexica.LaneOfBowls,
+  'e-market': mexica.StillOpen,
+  oath: press.SecretShop,
+  upside: press.UpsideDown,
+  indulgence: press.BlankName,
+  lawsuit: press.TheLawsuit,
+  psalter: press.TwoNames,
+  mainzfire: press.MainzBurning,
+  subiaco: press.HillMonastery,
+  unsold: press.NoBread,
+  angryfriar: press.AngryAtDoor,
+  venice: press.VeniceShop,
+  'e-fish': press.LittleFish,
+  'e-sign': press.HandSign,
+  'e-bankrupt': press.CrookedR,
+  'e-grave': press.LooseSlab,
+  'e-pupils': press.BlindTouch,
 };
 
 export type SceneId = keyof typeof SCENES;
