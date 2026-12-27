@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, relief, sends, type Game } from './engine';
+import { ALLIES, CAMP, CITY, ESCAPED, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, relief, sends, type Game } from './engine';
 import { listed } from './names';
 
 export interface Hint {
@@ -29,7 +29,7 @@ export const HINTS: Hint[] = [
   {
     id: 'joined',
     again: true,
-    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。绿骰 −${FOES.fort}。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. −${FOES.fort} green die.`),
+    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。逃走的 ${ESCAPED} 颗绿骰去了西曼卡斯。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. ${ESCAPED} green die fled to Simancas.`),
     when: (g) => !!g.news?.joined.length,
   },
   {

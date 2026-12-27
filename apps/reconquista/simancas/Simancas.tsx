@@ -15,6 +15,7 @@ import {
   CITY,
   DICE,
   DIE_PRICE,
+  ESCAPED,
   FOES,
   FORT,
   HEARTS,
@@ -248,7 +249,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
           </p>
         )}
         {step?.kind === 'relief' && <Reinforcements die={tx('绿骰', 'green die')} />}
-        {step?.kind === 'fort' && <FortFalls key={step.ally} ally={step.ally} />}
+        {step?.kind === 'fort' && <FortFalls key={step.ally} ally={step.ally} dice={play!.before.enemy[step.ally]} />}
         {step?.kind === 'massed' && <Massed />}
         <FoeStrip bench={now.bench} shining={step?.kind === 'relief'}>
           {left !== null ? <ReliefClock left={left} label={tx(`${left} 周后敌人多一颗骰子`, `One more enemy die in ${left} weeks`)} /> : isMassed(now) && <NoRelief />}
@@ -450,7 +451,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
               <li>{tx(`盟友推到敌堡，多出的点数攒满 ${FORT.need} 就攻下，来会师：每周掷 ${JOINED.rolls} 颗，最大的那颗给你。心掉光或城被攻破（${CITY.need} 点），他就退出，西曼卡斯的敌人 +${FOES.turned} 颗。`, `An ally at the enemy’s fort takes it at ${FORT.need} points and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. Without hearts, or if his city falls (${CITY.need} points), he leaves and Simancas faces ${FOES.turned} more enemy dice.`)}</li>
               <li>{tx(`经济格放一颗骰子，几点得几金。${UPGRADE.price} 金升级一颗自己的骰子，每颗一次：援军骰去援助时 +${UPGRADE.aid}，守城骰在敌人打到城下时 +${UPGRADE.guard}，并肩骰和同一处的骰子同点时 +${UPGRADE.bond}。${DIE_PRICE} 金买一颗骰子，整局只能买一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade one of your dice, once each: a relief die has +${UPGRADE.aid} when it helps an ally, a guard die +${UPGRADE.guard} when the enemy is at the city, yours or an ally’s, a pair die +${UPGRADE.bond} beside the same number. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
               <li>{tx(`大营 +${CAMP.wall}，多出的点数攒满 ${CAMP.need} 就攻下；守军多几点就掉几点，掉光才被推回去。`, `The camp has +${CAMP.wall} and falls at ${CAMP.need} points. Lose by 3 and your progress drops by 3; only when it is empty are you pushed back.`)}</li>
-              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。每周只上最大的 ${FOES.fit} 颗，其余摆在左上角。盟友每攻下一座敌堡，他少 ${FOES.fort} 颗；两座都攻下，他正面最多上 ${FOES.massed} 颗，但增援不再来。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. Only the best ${FOES.fit} fight each week; the others lie at the top left. Every fort an ally takes costs him ${FOES.fort}; once both have fallen he brings up to ${FOES.massed} to the front, but gets no more. You can own ${DICE.most}; allied dice do not count.`)}</li>
+              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。每周只上最大的 ${FOES.fit} 颗，其余摆在左上角。盟友每攻下一座敌堡，那里的 ${FOES.ally} 颗死 ${FOES.routed} 颗，剩下 ${ESCAPED} 颗并入西曼卡斯；两座都攻下，他正面最多上 ${FOES.massed} 颗，但增援不再来。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. Only the best ${FOES.fit} fight each week; the others lie at the top left. When an ally takes a fort, ${FOES.routed} of the ${FOES.ally} dice there are lost and ${ESCAPED} joins the line before Simancas; once both have fallen he brings up to ${FOES.massed} to the front, but gets no more. You can own ${DICE.most}; allied dice do not count.`)}</li>
             </ul>
           </details>
           <History />

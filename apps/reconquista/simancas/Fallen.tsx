@@ -2,13 +2,17 @@ import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
 import { Castle } from '../parts';
 import { BrokenDie } from '../valley/BrokenDie';
-import { FOES, type AllyId } from './engine';
+import { ESCAPED, FOES, type AllyId } from './engine';
 
-/** An ally takes his stronghold: it goes down under his flag and one of the enemy's dice breaks. */
-export function FortFalls({ ally }: { ally: AllyId }) {
+/** An ally takes his stronghold: it goes down under his flag, most of the enemy's `dice` there break and the rest flee to Simancas. */
+export function FortFalls({ ally, dice }: { ally: AllyId; dice: number[] }) {
   return (
-    <div className="rq-fallen" role="img" aria-label={tx(`敌堡攻下，敌人少 ${FOES.fort} 颗骰子`, `The fort falls: the enemy loses ${FOES.fort} die`)}>
-      <div className="rq-fallen__row">
+    <div
+      className="rq-fallen"
+      role="img"
+      aria-label={tx(`敌堡攻下：${FOES.routed} 颗绿骰碎掉，${ESCAPED} 颗逃去西曼卡斯`, `The fort falls: ${FOES.routed} green dice are lost, ${ESCAPED} flees to Simancas`)}
+    >
+      <div className="rq-fallen__row rq-fallen__row--fort">
         <span className={`rq-fallen__fort rq-fallen__fort--${ally}`}>
           <Castle />
           <svg className="rq-fallen__flag" viewBox="0 0 20 26" aria-hidden="true">
@@ -16,14 +20,27 @@ export function FortFalls({ ally }: { ally: AllyId }) {
             <path d="M4,2H19L14,7.5L19,13H4Z" />
           </svg>
         </span>
-        <span className="rq-ambush__die rq-fallen__die">
-          <span>
-            <Face face={4} />
+        {dice.slice(0, FOES.routed).map((face, i) => (
+          <span key={i} className="rq-ambush__die rq-fallen__die">
+            <span>
+              <Face face={face} />
+            </span>
+            <BrokenDie face={face} />
           </span>
-          <BrokenDie face={4} />
+        ))}
+        {dice.slice(FOES.routed).map((face, i) => (
+          <span key={i} className="rq-foe rq-fallen__runner">
+            <Face face={face} />
+          </span>
+        ))}
+        <svg className="rq-fallen__way" viewBox="0 0 26 16" aria-hidden="true">
+          <path d="M2,8H22M15,2L22,8L15,14" />
+        </svg>
+        <span className="rq-fallen__home">
+          <Castle />
         </span>
       </div>
-      <b>{tx(`敌堡攻下！绿骰 −${FOES.fort}`, `Fort taken! −${FOES.fort} green die`)}</b>
+      <b>{tx(`碎 ${FOES.routed} 颗，${ESCAPED} 颗逃去西曼卡斯`, `${FOES.routed} lost, ${ESCAPED} flees to Simancas`)}</b>
     </div>
   );
 }
