@@ -142,19 +142,32 @@ export function FoeDie({ face }: { face: number }) {
   );
 }
 
-/** In the corner of the map: the enemy dice that found no room this month, and what `children` adds. */
-export function FoeStrip({ bench = [], shining, children }: { bench?: number[]; shining?: boolean; children?: ReactNode }) {
-  if (!bench.length && !children) return null;
+/** Dice without room that are drawn; more are only counted. */
+const BENCH = 4;
+
+/** In the corner of the map: how many dice the enemy has where `total` is given, those that found no room this month, and what `children` adds. */
+export function FoeStrip({ total, bench = [], shining, children }: { total?: number; bench?: number[]; shining?: boolean; children?: ReactNode }) {
+  if (!total && !bench.length && !children) return null;
+  const shown = bench.slice(0, BENCH);
   return (
     <div className={`rq-foes${shining ? ' rq-pop' : ''}`}>
       <small>{tx('敌方', 'Enemy')}</small>
+      {total !== undefined && (
+        <b key={total} className="rq-foes__total" role="img" aria-label={tx(`敌人一共 ${total} 颗骰子`, `The enemy has ${total} dice in all`)}>
+          <span className="rq-foe">
+            <Face face={6} />
+          </span>
+          ×{total}
+        </b>
+      )}
       {bench.length > 0 && (
         <span className="rq-foes__bench" role="img" aria-label={tx(`敌人有 ${bench.length} 颗骰子放不下`, `${bench.length} enemy dice have no room`)}>
-          {bench.map((face, i) => (
+          {shown.map((face, i) => (
             <span key={i} className="rq-foe">
               <Face face={face} />
             </span>
           ))}
+          {bench.length > BENCH && `+${bench.length - BENCH}`}
         </span>
       )}
       {children}

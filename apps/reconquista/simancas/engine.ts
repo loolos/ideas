@@ -37,10 +37,15 @@ export const ALLY_DICE = 2;
 export const SPARE = { one: 4, two: 7 };
 /** An ally who has won rolls this many dice every week and sends the best one. */
 export const JOINED = { rolls: 3 };
-/** The enemy's dice on each line at first, the most he can have before Simancas, and how many of those fit in the line: he sends the highest. When an ally takes his stronghold, `routed` of the dice before that ally are lost and the rest join the line before Simancas. Once both have, his main army meets the player with `massed` dice in the line and no new ones come. */
-export const FOES = { main: 5, ally: 3, most: 7, turned: 2, fit: 3, routed: 2, massed: 4 };
-/** Weeks between two new enemy dice on the main line. */
-export const RELIEF = { every: 8 };
+/**
+ * The enemy has one pool of dice for all lines: how many at first and at most. Every week `ally`
+ * of them go to each ally's line and the highest `fit` of the rest to Simancas. When an ally
+ * takes his stronghold, `routed` dice are lost for good. Once both have, `massed` dice fit
+ * before Simancas and no new ones come.
+ */
+export const FOES = { first: 9, most: 12, ally: 3, fit: 3, routed: 2, massed: 4 };
+/** Weeks between two new enemy dice. */
+export const RELIEF = { every: 6 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
 export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
@@ -48,7 +53,7 @@ export const RIVER = { to: 5, points: 5 };
 /** Steps of a line from the city, at 0, to the enemy's camp, and where the armies meet at first. */
 export const ROAD = { main: 13, ally: 10 };
 export const START = { main: 5, ally: 7 };
-export const CAMP = { wall: 2, need: 6 };
+export const CAMP = { wall: 2, need: 8 };
 export const CITY = { wall: 2, need: 12 };
 /** Siege points an ally needs to take the enemy's stronghold at the end of his road. */
 export const FORT = { need: 4 };
@@ -81,9 +86,9 @@ export interface Game {
   gold: number;
   /** The one die for sale is taken. */
   bought: boolean;
-  /** Enemy dice before Simancas that found no room this week. */
+  /** Enemy dice that found no room on any line this week. */
   bench: number[];
-  /** All enemy dice before Simancas. */
+  /** All dice of the enemy. */
   foes: number;
   allies: Record<AllyId, Ally>;
   pos: number;
@@ -204,8 +209,6 @@ export function mood(g: Game, id: AllyId): Mood {
 
 /** Both strongholds have fallen: the caliph is left with the army before Simancas. */
 export const isMassed = (g: Game) => ALLIES.every((id) => g.allies[id].state === 'joined');
-/** Dice that get away when a stronghold falls. */
-export const ESCAPED = FOES.ally - FOES.routed;
 /** Enemy dice that fit in the line before Simancas. */
 export const foeRoom = (g: Game) => (isMassed(g) ? FOES.massed : FOES.fit);
 
@@ -216,9 +219,8 @@ function rollWeek(g: Game, rng: Rng) {
     d.slot = null;
   }
   g.dice = own;
-  const foes = Array.from({ length: g.foes }, () => roll(rng)).sort((a, b) => b - a);
-  g.enemy = { main: foes.slice(0, foeRoom(g)), castile: [], navarre: [] };
-  g.bench = foes.slice(foeRoom(g));
+  const pool = Array.from({ length: g.foes }, () => roll(rng));
+  g.enemy = { main: [], castile: [], navarre: [] };
   for (const id of ALLIES) {
     const a = g.allies[id];
     a.dice = [];
@@ -230,8 +232,11 @@ function rollWeek(g: Game, rng: Rng) {
     }
     for (let i = 0; i < a.sends; i++) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null, from: id });
     a.dice = Array.from({ length: ALLY_DICE }, () => roll(rng));
-    g.enemy[id] = Array.from({ length: FOES.ally }, () => roll(rng));
+    g.enemy[id] = pool.splice(0, FOES.ally);
   }
+  pool.sort((a, b) => b - a);
+  g.enemy.main = pool.splice(0, foeRoom(g));
+  g.bench = pool;
 }
 
 export function newGame(rng: Rng = Math.random): Game {
@@ -244,7 +249,7 @@ export function newGame(rng: Rng = Math.random): Game {
     gold: 0,
     bought: false,
     bench: [],
-    foes: FOES.main,
+    foes: FOES.first,
     allies: { castile: ally(), navarre: ally() },
     pos: START.main,
     camp: 0,
@@ -292,13 +297,12 @@ function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
   if (a.hearts === 0 && a.state === 'ally') leave(g, id, report);
 }
 
-/** The enemy before an ally who is out of the war turns on Simancas. */
+/** An ally is out of the war; the enemy dice before him are free for Simancas. */
 function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
   const a = g.allies[id];
   a.state = 'gone';
   a.sends = 0;
   report.left.push(id);
-  g.foes = Math.min(FOES.most, g.foes + FOES.turned);
 }
 
 /** Weeks until the next enemy die arrives; null when no more will come. */
@@ -343,7 +347,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
     if (o.type === 'siege' && o.falls) {
       a.state = 'joined';
       report.joined.push(id);
-      g.foes = Math.min(FOES.most, g.foes + ESCAPED);
+      g.foes -= FOES.routed;
     } else if (o.type === 'besieged' && o.falls) leave(g, id, report);
     else {
       report.moods[id] = mood(before, id);
