@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { AidMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
+import { AidMark, BondMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
 import { Castle, Coin, Gear, Price, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
@@ -16,12 +16,12 @@ import {
   DICE,
   DIE_PRICE,
   FOES,
+  FORT,
   HEARTS,
-  LOOT,
+  JOINED,
   RELIEF,
   RIVER,
   ROAD,
-  SHARE,
   SPARE,
   STARS,
   UPGRADE,
@@ -32,7 +32,6 @@ import {
   canBuy,
   canPlace,
   canUpgrade,
-  divide,
   endWeek,
   extra,
   income,
@@ -40,6 +39,7 @@ import {
   isAlly,
   mine,
   mood,
+  needOf,
   newGame,
   outcome,
   place,
@@ -60,21 +60,19 @@ import {
 } from './engine';
 import { Goal } from './Goal';
 import { HINTS } from './hints';
-import { Banners, BrokenHeart, Chest, Heart, Hearts, Move, Return, Swords, Weekly } from './icons';
+import { Banners, BrokenHeart, Hearts, Move, Return, Swords, Weekly } from './icons';
 import { GoldLesson, HelpLesson, JoinLesson } from './Lesson';
-import { ALLY, listed } from './names';
+import { ALLY } from './names';
 import { isTold, scene, summary, tell, type Play } from './settle';
 import { SimancasMap } from './SimancasMap';
 import { STORY } from './story';
 
-export const SIMANCAS_SAVE = 'simancas-v2';
+export const SIMANCAS_SAVE = 'simancas-v3';
 export const SIMANCAS_HINTS = 'simancas-hints-v2';
 
 /** The third level: hold the Duero together with two allies who have dice and a will of their own. */
 export function Simancas({ onHome }: { onHome: () => void }) {
-  const [stored, setGame] = usePersistentState<Game>(storage, SIMANCAS_SAVE, newGame());
-  /** Games saved before there was gold in this level lack these. */
-  const saved: Game = { ...stored, gold: stored.gold ?? 0, bought: stored.bought ?? false };
+  const [saved, setGame] = usePersistentState<Game>(storage, SIMANCAS_SAVE, newGame());
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   const [seen, setSeen] = usePersistentState<string[]>(storage, SIMANCAS_HINTS, []);
   /** The week being settled on screen. The saved game is already in the next week. */
@@ -196,14 +194,6 @@ export function Simancas({ onHome }: { onHome: () => void }) {
     }
   };
 
-  const split = (share: boolean) => {
-    hear('gain');
-    setRolling(share ? null : game.nextId);
-    setGame(divide(game, share).game);
-  };
-  /** Allies who would leave if the baggage were kept. */
-  const angry = ALLIES.filter((id) => game.allies[id].state === 'ally' && game.allies[id].hearts + SHARE.kept <= 0);
-
   const start = () => {
     setGame(newGame());
     setRolling('all');
@@ -248,13 +238,13 @@ export function Simancas({ onHome }: { onHome: () => void }) {
             {picking === 'aid' ? tx(`点一颗自己的骰子升级：去援助时 +${UPGRADE.aid}。`, `Tap one of your dice: +${UPGRADE.aid} when it helps an ally.`) : tx(`点一颗自己的骰子升级：和同一处的骰子点数相同时 +${UPGRADE.bond}。`, `Tap one of your dice: +${UPGRADE.bond} beside a die with the same number.`)}
           </p>
         )}
-        {hint && !picking && !play && !game.result && !game.choice && (
+        {hint && !picking && !play && !game.result && (
           <p className={`rq-hint${hint.picture ? '' : ' rq-hint--below'}`} role="status">
             {hint.picture === 'help' ? <HelpLesson /> : hint.picture === 'join' ? <JoinLesson /> : hint.picture === 'gold' ? <GoldLesson /> : hint.text(game)}
           </p>
         )}
         {step?.kind === 'relief' && <Reinforcements die={tx('绿骰', 'green die')} />}
-        <FoeStrip shining={step?.kind === 'relief'}>
+        <FoeStrip bench={now.bench} shining={step?.kind === 'relief'}>
           {left !== null && <ReliefClock left={left} label={tx(`${left} 周后敌人多一颗骰子`, `One more enemy die in ${left} weeks`)} />}
         </FoeStrip>
       </div>
@@ -322,36 +312,6 @@ export function Simancas({ onHome }: { onHome: () => void }) {
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
       {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.upgrade === 'bond'} aid={dragDie.upgrade === 'aid'} from={dragDie.from ?? 'leon'} x={drag.x} y={drag.y} />}
 
-      {!play && game.choice && !game.result && (
-        <Sheet>
-          <h2>{tx('缴获辎重，怎么分？', 'Baggage captured. Who gets it?')}</h2>
-          <Chest />
-          <button type="button" className="rq-offer" onClick={() => split(true)}>
-            <span className="rq-offer__dice rq-offer__hearts" aria-hidden="true">
-              +{SHARE.shared} <Heart />
-            </span>
-            <span>
-              <b>{tx('分给盟友', 'Share it')}</b>
-              <small>{tx(`每个盟友 +${SHARE.shared} 颗心。心越多，越肯派骰子给你。`, `+${SHARE.shared} hearts for each ally. The more hearts, the sooner he sends you dice.`)}</small>
-            </span>
-          </button>
-          <button type="button" className="rq-offer" onClick={() => split(false)}>
-            <span className="rq-offer__dice" aria-hidden="true">
-              <span className="rq-die rq-die--leon">
-                <Face face={5} />
-              </span>
-            </span>
-            <span>
-              <b>{tx('自己留下', 'Keep it')}</b>
-              <small>
-                {tx(`你永久多一颗骰子，每个盟友 −${-SHARE.kept} 颗心。`, `One more die for good, but −${-SHARE.kept} hearts for each ally.`)}
-                {angry.length > 0 && <strong>{tx(`${listed(angry)}会退出！`, ` ${listed(angry)} will leave!`)}</strong>}
-              </small>
-            </span>
-          </button>
-        </Sheet>
-      )}
-
       {!play && game.result && (
         <Sheet>
           <h2>{game.result === 'won' ? tx('哈里发弃营而逃', 'The caliph flees his camp') : late ? tx('时间到了', 'Out of time') : tx('西曼卡斯失守', 'Simancas has fallen')}</h2>
@@ -374,7 +334,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
                 {game.result === 'won'
                   ? tx('头几周西曼卡斯只守不攻，大骰子都派去援助。盟友早点会师，再一起冲大营。', 'In the first weeks only hold Simancas and send your best dice to an ally. Once he has joined you, go for the camp together.')
                   : late
-                    ? tx('光靠自己推不动大营。先帮一个盟友打赢，他会师后每周带骰子来，再往前推。', 'Alone you cannot reach the camp. Help one ally win first; he then brings dice every week.')
+                    ? tx('光靠自己推不动大营。先帮一个盟友打赢，他会师后每周给你一颗好骰子，再往前推。', 'Alone you cannot reach the camp. Help one ally win first; he then gives you a good die every week.')
                     : tx('盟友没人管就会退出，敌人全压到西曼卡斯。每周至少照顾一个盟友。', 'Allies left alone drop out, and then everyone attacks Simancas. Do something for one of them every week.')}
               </p>
             </div>
@@ -415,6 +375,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
             <span className="rq-offer__dice" aria-hidden="true">
               <span className="rq-die rq-die--leon rq-die--bond">
                 <Face face={3} />
+                <BondMark />
               </span>
               <span className="rq-die rq-die--castile">
                 <Face face={3} />
@@ -466,11 +427,10 @@ export function Simancas({ onHome }: { onHome: () => void }) {
               <li>{tx('援助：放一颗在盟友的战线，点数算给他。那周他没输，多一颗心。', 'Help: a die on an ally’s line counts for him. If he does not lose that week, he gains a heart.')}</li>
               <li>{tx(`盟友派兵：红心加上他自己骰子多出的点数（少了就减），满 ${SPARE.one} 下周派你一颗，满 ${SPARE.two} 派两颗。↩ 亮起就是会派。`, `Allies send dice: add his hearts and the points his own dice are ahead (or take away what he is behind). From ${SPARE.one} he sends one die next week, from ${SPARE.two} two. ↩ lights up when he does.`)}</li>
               <li>{tx('盟友的城被围、那周又输了，你却没援助，他少一颗心。', 'If his city is besieged, he loses the week and you did not help, he loses a heart.')}</li>
-              <li>{tx(`盟友推到底就来会师，每周送 ${SPARE.joined} 颗骰子，满 ${HEARTS.most} 颗心再多一颗。心掉光或城被攻破（${CITY.need} 点），他就退出，西曼卡斯的敌人 +${FOES.turned} 颗。`, `An ally at the end of his road joins you with ${SPARE.joined} dice a week, one more at ${HEARTS.most} hearts. Without hearts, or if his city falls (${CITY.need} points), he leaves and Simancas faces ${FOES.turned} more enemy die.`)}</li>
+              <li>{tx(`盟友推到敌堡，多出的点数攒满 ${FORT.need} 就攻下，来会师：每周掷 ${JOINED.rolls} 颗，最大的那颗给你。心掉光或城被攻破（${CITY.need} 点），他就退出，西曼卡斯的敌人 +${FOES.turned} 颗。`, `An ally at the enemy’s fort takes it at ${FORT.need} points and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. Without hearts, or if his city falls (${CITY.need} points), he leaves and Simancas faces ${FOES.turned} more enemy dice.`)}</li>
               <li>{tx(`经济格放一颗骰子，几点得几金。${UPGRADE.price} 金升级一颗自己的骰子，每颗一次：援军骰去援助时 +${UPGRADE.aid}，并肩骰和同一处的骰子同点时 +${UPGRADE.bond}。${DIE_PRICE} 金买一颗骰子，整局只能买一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade one of your dice, once each: a relief die has +${UPGRADE.aid} when it helps an ally, a pair die +${UPGRADE.bond} beside the same number. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
-              <li>{tx(`推到第 ${LOOT.join('、')} 步缴获辎重：平分，每个盟友 +${SHARE.shared} 心；独吞，你永久多一颗骰子，每个盟友 −${-SHARE.kept} 心。`, `At steps ${LOOT.join(' and ')} you capture baggage. Share it: +${SHARE.shared} hearts each. Keep it: a die for good, −${-SHARE.kept} hearts each.`)}</li>
               <li>{tx(`大营 +${CAMP.wall}，多出的点数攒满 ${CAMP.need} 就攻下；守军多几点就掉几点，掉光才被推回去。`, `The camp has +${CAMP.wall} and falls at ${CAMP.need} points. Lose by 3 and your progress drops by 3; only when it is empty are you pushed back.`)}</li>
-              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. You can own ${DICE.most}; allied dice do not count.`)}</li>
+              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。每周只上最大的 ${FOES.fit} 颗，其余摆在左上角。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. Only the best ${FOES.fit} fight each week; the others lie at the top left. You can own ${DICE.most}; allied dice do not count.`)}</li>
             </ul>
           </details>
           <History />
@@ -508,14 +468,14 @@ function History() {
 const TONE: Record<Outcome['type'], 'good' | 'bad' | 'flat'> = { advance: 'good', siege: 'good', retreat: 'bad', besieged: 'bad', ease: 'flat', hold: 'flat', done: 'flat' };
 const toneOf = (o: Outcome) => (o.type === 'ease' ? (o.foe ? 'good' : 'bad') : TONE[o.type]);
 
-function outcomeText(o: Outcome) {
+function outcomeText(o: Outcome, ally = false) {
   switch (o.type) {
     case 'advance':
       return tx(`推进 ${o.steps}`, `Advance ${o.steps}`);
     case 'retreat':
       return tx(`后退 ${o.steps}`, `Retreat ${o.steps}`);
     case 'siege':
-      return o.falls ? tx('攻下大营！', 'Camp taken!') : tx(`攻营 +${o.points}`, `Siege +${o.points}`);
+      return o.falls ? (ally ? tx('打赢了！', 'He wins!') : tx('攻下大营！', 'Camp taken!')) : tx(`攻营 +${o.points}`, `Siege +${o.points}`);
     case 'besieged':
       return o.falls ? tx('失守！', 'Lost!') : tx(`被围 +${o.points}`, `Siege +${o.points}`);
     case 'ease':
@@ -526,8 +486,8 @@ function outcomeText(o: Outcome) {
 }
 
 /** What the week will bring to a line, as a sign and a number. Only the end of a siege is put in words. */
-function Result({ o }: { o: Outcome }) {
-  const text = outcomeText(o);
+function Result({ o, ally }: { o: Outcome; ally?: boolean }) {
+  const text = outcomeText(o, ally);
   const tone = toneOf(o);
   if ((o.type === 'siege' || o.type === 'besieged') && o.falls) return <div className={`rq-out rq-out--${tone}`}>{text}</div>;
   return (
@@ -574,8 +534,8 @@ function Progress({ id, o, now, told, siege }: { id: LineId; o: Outcome; now: Ga
   const at = id === 'main' ? now : now.allies[id];
   const held = !siege && (o.type === 'besieged' || at.city > 0);
   if (siege || held) {
-    const points = siege ? now.camp : at.city;
-    const need = siege ? CAMP.need : CITY.need;
+    const points = !siege ? at.city : id === 'main' ? now.camp : now.allies[id].siege;
+    const need = siege ? needOf(id) : CITY.need;
     const more = !told && (o.type === 'siege' || o.type === 'besieged') ? o.points : 0;
     return (
       <div className={`rq-gauge${siege ? '' : ' rq-gauge--foe'}`} role="img" aria-label={tx(`${points}，满 ${need} 攻破`, `${points} of ${need} until it falls`)}>
@@ -593,7 +553,7 @@ function Progress({ id, o, now, told, siege }: { id: LineId; o: Outcome; now: Ga
   return (
     <div className="rq-steps rq-steps--line" role="img" aria-label={tx(`还有 ${length - at.pos} 步`, `${length - at.pos} steps to go`)}>
       {Array.from({ length }, (_, i) => (
-        <i key={i} className={`${i < at.pos ? 'on' : i < at.pos + next ? 'next' : ''}${id === 'main' && LOOT.slice(now.loot).includes(i + 1) ? ' loot' : ''}`} />
+        <i key={i} className={i < at.pos ? 'on' : i < at.pos + next ? 'next' : ''} />
       ))}
       <Castle />
     </div>
@@ -662,7 +622,6 @@ function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId
     </h3>
   );
   if (a.state !== 'ally') {
-    const n = sends(game, id);
     return (
       <section className={`rq-front rq-front--ally rq-front--${id} rq-front--${a.state}`}>
         {head}
@@ -671,11 +630,12 @@ function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId
             <span role="img" aria-label={tx('已会师', 'Joined you')}>
               <Banners />
             </span>
-            <span className="rq-line__gift" role="img" aria-label={tx(`每周 +${n} 颗骰子`, `+${n} dice a week`)}>
-              +{n}
-              <span className={`rq-foe rq-foe--${id}`}>
-                <Face face={5} />
-              </span>
+            <span className="rq-line__gift rq-line__best" role="img" aria-label={tx(`他掷出 ${a.dice.join('、')}，最大的给你`, `He rolls ${a.dice.join(', ')} and gives you the best`)}>
+              {a.dice.map((face, i) => (
+                <span key={`${game.week}-${i}`} className={`rq-foe rq-foe--${id}${i ? ' rq-foe--spare' : ''}`}>
+                  <Face face={face} />
+                </span>
+              ))}
               <Weekly />
             </span>
           </>
@@ -696,13 +656,14 @@ function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId
     );
   }
   const o = outcome(game, id);
+  const siege = besieging(game, id);
   const guard = wall(game, id);
   const coming = sends(game, id);
   return (
     <section data-slot={id} className={`rq-front rq-front--ally rq-front--${id}${classes(toneOf(o), phase)}${help.over ? ' rq-over' : ''}${help.onPut ? ' rq-armed' : ''}`} onClick={help.onPut}>
       {head}
       <div className="rq-line__row">
-        <Progress id={id} o={o} now={now} told={told} siege={false} />
+        <Progress id={id} o={o} now={now} told={told} siege={siege} />
         {guard > 0 && (
           <span className="rq-wall rq-wall--mine" role="img" aria-label={tx(`城墙 +${guard}`, `Wall +${guard}`)}>
             <Castle />+{guard}
@@ -738,7 +699,7 @@ function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId
             ))}
           </span>
         </span>
-        <Result o={o} />
+        <Result o={o} ally />
       </div>
     </section>
   );

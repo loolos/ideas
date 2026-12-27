@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { ALLIES, CAMP, CITY, FOES, LOOT, RELIEF, RIVER, besieging, relief, sends, type Game } from './engine';
+import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, relief, sends, type Game } from './engine';
 import { listed } from './names';
 
 export interface Hint {
@@ -18,13 +18,13 @@ export const HINTS: Hint[] = [
   {
     id: 'left',
     again: true,
-    text: (g) => tx(`${listed(g.news!.left)}退出了战争！他面前的敌人转向西曼卡斯，绿骰 +1。`, `${listed(g.news!.left)} left the war! The enemy there turns on Simancas: +1 green die.`),
+    text: (g) => tx(`${listed(g.news!.left)}退出了战争！他面前的敌人转向西曼卡斯，绿骰 +${FOES.turned}。`, `${listed(g.news!.left)} left the war! The enemy there turns on Simancas: +${FOES.turned} green dice.`),
     when: (g) => !!g.news?.left.length,
   },
   {
     id: 'joined',
     again: true,
-    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！每周送你骰子，西曼卡斯多一格。`, `${listed(g.news!.joined)} won and joins you: dice every week and one more square at Simancas.`),
+    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best.`),
     when: (g) => !!g.news?.joined.length,
   },
   {
@@ -45,14 +45,14 @@ export const HINTS: Hint[] = [
     when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && g.allies[id].pos === 0),
   },
   {
-    id: 'camp',
-    text: () => tx(`到大营了！多出的点数攒满 ${CAMP.need} 就赢，少几点就掉几点。`, `The caliph’s camp! Your surplus adds up to ${CAMP.need} to win. Lose by 3 and it drops by 3.`),
-    when: besieging,
+    id: 'fort',
+    text: () => tx(`盟友打到敌堡了！多出的点数攒满 ${FORT.need}，他就来会师。`, `An ally is at the enemy’s fort! Once his surplus adds up to ${FORT.need}, he joins you.`),
+    when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && besieging(g, id)),
   },
   {
-    id: 'loot',
-    text: () => tx('前面有辎重。打到那里，可以平分给盟友，也可以独吞。', 'Baggage ahead. Once you reach it you can share it with your allies or keep it.'),
-    when: (g) => g.loot === 0 && g.pos >= LOOT[0] - 3,
+    id: 'camp',
+    text: () => tx(`到大营了！多出的点数攒满 ${CAMP.need} 就赢，少几点就掉几点。`, `The caliph’s camp! Your surplus adds up to ${CAMP.need} to win. Lose by 3 and it drops by 3.`),
+    when: (g) => besieging(g),
   },
   {
     id: 'sends',

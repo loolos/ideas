@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../../shared/i18n';
 import geo from '../geo/geo.json';
-import { ALLIES, CAMP, CITY, LINES, LOOT, ROAD, besieging, type Game, type LineId, type Outcome, type Report } from './engine';
+import { ALLIES, CAMP, CITY, FORT, LINES, ROAD, besieging, type Game, type LineId, type Outcome, type Report } from './engine';
 import { ALLY } from './names';
 
 type XY = [number, number];
@@ -9,7 +9,7 @@ type XY = [number, number];
 const merc = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
 const project = (lon: number, lat: number): XY => [(lon - geo.west) * geo.k, (geo.top - merc(lat)) * geo.k];
 
-/** From the city of each line to the enemy: the camp south of the Duero, Medinaceli, Zaragoza. */
+/** From the city of each line to the enemy: the camp south of the Duero, and a fort each on the way to Medinaceli and Zaragoza. */
 const LINE: Record<LineId, [XY, XY]> = {
   main: [project(-4.83, 41.59), project(-5.35, 40.35)],
   castile: [project(-3.7, 42.34), project(-2.75, 41.15)],
@@ -143,13 +143,15 @@ export function SimancasMap({ game, results }: Props) {
                 Array.from({ length: id === 'main' ? ROAD.main : ROAD.ally }, (_, i) => {
                   const [ax, ay] = px(along(id, stepAt(id, i + 0.15)));
                   const [bx, by] = px(along(id, stepAt(id, i + 0.85)));
-                  const loot = id === 'main' && LOOT.slice(game.loot).includes(i + 1);
-                  return <path key={`${id}-${i}`} d={`M${ax},${ay}L${bx},${by}`} className={loot ? 'loot' : i < pos(id) ? 'on' : ''} />;
+                  return <path key={`${id}-${i}`} d={`M${ax},${ay}L${bx},${by}`} className={i < pos(id) ? 'on' : ''} />;
                 }),
               )}
             </g>
             <Place at={px(LINE.main[1])} name={tx('哈里发大营', 'Caliph’s camp')} line="main" mine={game.result === 'won'} share={game.camp / CAMP.need} camp />
             <Place at={px(LINE.main[0])} name={tx('西曼卡斯', 'Simancas')} line="main" mine={game.city < CITY.need} share={game.city / CITY.need} foe />
+            {ALLIES.map((id) => (
+              <Place key={`fort-${id}`} at={px(LINE[id][1])} name="" line={id} mine={game.allies[id].state === 'joined'} share={game.allies[id].state === 'ally' ? game.allies[id].siege / FORT.need : 0} />
+            ))}
             {ALLIES.map((id) => (
               <Place key={id} at={px(LINE[id][0])} name={ALLY[id].city} line={id} mine={game.allies[id].state !== 'gone'} share={game.allies[id].state === 'ally' ? game.allies[id].city / CITY.need : 0} foe />
             ))}
@@ -157,7 +159,7 @@ export function SimancasMap({ game, results }: Props) {
               const [x, y] = px(along(id, stepAt(id, pos(id))));
               return (
                 <g key={id} className={`rq-army rq-army--${id}`} style={{ transform: `translate(${x}px,${y}px)` }}>
-                  <circle r={id === 'main' && besieging(game) ? 5.5 : 4} />
+                  <circle r={besieging(game, id) ? 5.5 : 4} />
                   <path d="M0,-3V-17L11,-13L0,-9" />
                 </g>
               );

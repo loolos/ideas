@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { HillMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
+import { BondMark, HillMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
 import { Castle, Coin, Gear, Price, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
@@ -412,6 +412,7 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
             <span className="rq-offer__dice" aria-hidden="true">
               <span className="rq-die rq-die--bond">
                 <Face face={3} />
+                <BondMark />
               </span>
               <span className="rq-die">
                 <Face face={3} />

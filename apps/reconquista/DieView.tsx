@@ -29,6 +29,18 @@ export function HillMark() {
   );
 }
 
+/** The mark of a die that fights better beside its like: two dice side by side. */
+export function BondMark() {
+  return (
+    <svg className="rq-die__hill rq-die__pair" viewBox="0 0 22 12" aria-hidden="true">
+      <rect x="1" y="1" width="9.5" height="10" rx="2.4" />
+      <rect x="11.5" y="1" width="9.5" height="10" rx="2.4" />
+      <circle cx="5.75" cy="6" r="1.7" />
+      <circle cx="16.25" cy="6" r="1.7" />
+    </svg>
+  );
+}
+
 /** The mark of a die that fights better beside an ally. */
 export function AidMark() {
   return (
@@ -87,6 +99,7 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
       <Face face={face} />
       {hill && <HillMark />}
       {aid && <AidMark />}
+      {bond && <BondMark />}
       {plus !== undefined && <em>+{plus}</em>}
     </button>
   );
@@ -99,7 +112,8 @@ export function GhostDie({ ref, face, bond, hill, aid, from, x, y }: { ref: Ref<
       <span className={`rq-die${kindOf({ bond, hill, aid, from })}`}>
         <Face face={face} />
         {hill && <HillMark />}
-      {aid && <AidMark />}
+        {aid && <AidMark />}
+        {bond && <BondMark />}
       </span>
     </div>
   );
