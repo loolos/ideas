@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { toTop } from '../scroll';
-import { eraOf, newGame, over, seasonOf, size, type Game } from './engine';
-import { ERAS, LEFTOVER, RATINGS, SEASON_ICON, SEASON_NAME, SEASONS, START_MONEY, STRETCHES } from './data';
+import { eraOf, newGame, over, seasonOf, size, type Game, type Report } from './engine';
+import { ERAS, LEFTOVER, RATINGS, SEASON_ICON, SEASON_NAME, SEASONS, START_MONEY, POINTS, MARKET_IDS } from './data';
 import { Board } from './Board';
 import './tea.css';
 
@@ -11,12 +11,13 @@ interface Best {
   money: number;
   rating: string;
 }
+const soldIn = (r: Report) => MARKET_IDS.reduce((a, k) => a + size(r.sold[k].load), 0);
 const ratingOf = (n: number) => RATINGS.find((r) => n >= r.min)!;
 
 /** Level 3 「万里茶道」. `tabs` is the level picker, shown only on the cover. */
 export default function Tea({ storage, tabs, started, setStarted }: { storage: AppStorage; tabs: ReactNode; started: boolean; setStarted: (v: boolean) => void }) {
-  const [game, setGame] = usePersistentState<Game | null>(storage, 'tea-game-v1', null);
-  const [best, setBest] = usePersistentState<Best | null>(storage, 'tea-best-v1', null);
+  const [game, setGame] = usePersistentState<Game | null>(storage, 'tea-game-v2', null);
+  const [best, setBest] = usePersistentState<Best | null>(storage, 'tea-best-v2', null);
   // The last season is still being shown on the road.
   const [showing, setShowing] = useState(false);
 
@@ -58,12 +59,12 @@ function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game:
       </div>
       {tabs}
       <p>{tx(<>
-        你是山西茶庄的东家，有 {START_MONEY} 两银子。茶路分五段，掌柜不够用，每季都要<b>把人派到最堵的地方</b>。一共 {SEASONS} 季。
-      </>, <>You own a Shanxi tea house and have {START_MONEY} taels. The road has five stretches and too few managers: each season, <b>send them where the tea is stuck</b>. {SEASONS} seasons in all.</>)}</p>
+        你是山西茶庄的东家，有 {START_MONEY} 两银子。茶从武夷山经汉口、祁县，卖到恰克图。掌柜不够用，每季都要<b>把人派到最堵的地方</b>。一共 {SEASONS} 季。
+      </>, <>You own a Shanxi tea house and have {START_MONEY} taels. Tea goes from Wuyi through Hankou and Qixian to Kyakhta. You have too few managers: each season, <b>send them where it is stuck</b>. {SEASONS} seasons in all.</>)}</p>
       <details className="xs-about">
         <summary>{tx('背景与玩法', 'Background and how to play')}</summary>
         <p>{tx('十九世纪中叶，山西商人把福建的茶运到俄国边上的恰克图。先坐船，再换骡马、大车和骆驼，一路五千多公里。', 'In the mid-19th century, merchants from Shanxi took tea from Fujian to Kyakhta on the Russian border: by boat, then mule, cart and camel, over 5,000 km.')}</p>
-        <p>{tx('你不跟队走。每季买茶、派掌柜，然后五段路同时往北运一站。季节一变，堵的地方也会变。', 'You don’t travel yourself. Each season you buy tea and post your managers, and all five stretches move tea one stop north. As the seasons turn, so does the place where it jams.')}</p>
+        <p>{tx('你不跟队走。每季买茶、派掌柜，然后各处的茶同时往前走一站。季节一变，堵的地方也会变。往后还能花银子开新路：多一处进货，多一处卖货。', 'You don’t travel yourself. Each season you buy tea and post your managers, and tea everywhere moves on one stop. As the seasons turn, so does the place where it jams. Later you can pay to open new roads: another place to buy, another to sell.')}</p>
         <p>{tx('标「史实」的是真实历史。', '“History” marks real history.')}</p>
       </details>
       {best && <p className="xs-muted">{tx(`最好成绩：${best.money} 两 · ${best.rating}`, `Best: ${best.money} taels · ${best.rating}`)}</p>}
@@ -83,12 +84,12 @@ function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game:
 
 function End({ game, best, onRestart, onHome }: { game: Game; best: Best | null; onRestart: () => void; onHome: () => void }) {
   const rating = ratingOf(game.money);
-  const sold = game.reports.reduce((a, r) => a + size(r.sold), 0);
+  const sold = game.reports.reduce((a, r) => a + soldIn(r), 0);
   const lost = game.reports.reduce((a, r) => a + r.lost.reduce((b, l) => b + size(l), 0), 0);
   const left = game.stock.reduce((a, l) => a + size(l), 0);
-  // The stretch where most of the lost tea went missing: something to do better next time.
-  const byStretch = STRETCHES.map((_, i) => game.reports.reduce((a, r) => a + size(r.lost[i]), 0));
-  const bad = byStretch.indexOf(Math.max(...byStretch));
+  // The point where most of the lost tea went missing: something to do better next time.
+  const byPoint = POINTS.map((_, i) => game.reports.reduce((a, r) => a + size(r.lost[i]), 0));
+  const bad = byPoint.indexOf(Math.max(...byPoint));
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
@@ -102,7 +103,7 @@ function End({ game, best, onRestart, onHome }: { game: Game; best: Best | null;
         <span>{tx(<>丢茶 <b>{lost}</b> 担</>, <>Lost <b>{lost}</b> loads</>)}</span>
         {left > 0 && <span>{tx(<>没运到 <b>{left}</b> 担，折价 {left * LEFTOVER} 两</>, <><b>{left}</b> loads never arrived, worth {left * LEFTOVER} taels</>)}</span>}
       </div>
-      {lost > 0 && <p className="xs-small">{tx(`丢得最多的是${STRETCHES[bad].from}到${STRETCHES[bad].to}，一共 ${byStretch[bad]} 担。`, `Most was lost between ${STRETCHES[bad].from} and ${STRETCHES[bad].to}: ${byStretch[bad]} loads.`)}</p>}
+      {lost > 0 && <p className="xs-small">{tx(`丢得最多的是${POINTS[bad].name}到${POINTS[bad].to}，一共 ${byPoint[bad]} 担。`, `Most was lost between ${POINTS[bad].name} and ${POINTS[bad].to}: ${byPoint[bad]} loads.`)}</p>}
       <details className="xs-about">
         <summary>{tx('每一季', 'Every season')}</summary>
         <div className="xs-report">
@@ -114,7 +115,7 @@ function End({ game, best, onRestart, onHome }: { game: Game; best: Best | null;
                   <b>{tx(`第 ${r.season} 季`, `Season ${r.season}`)} {SEASON_ICON[seasonOf(r.season)]} {SEASON_NAME[seasonOf(r.season)]}</b>
                   <span className="xs-small xs-muted">{eraOf(r.season).title}</span>
                 </div>
-                <div className="xs-small">{tx(`买茶 ${r.bought} 两 · 卖 ${size(r.sold)} 担得 ${r.income} 两 · 丢 ${l} 担`, `Tea bought: ${r.bought} · sold ${size(r.sold)} for ${r.income} · lost ${l}`)}</div>
+                <div className="xs-small">{tx(`买茶 ${r.bought} 两 · 卖 ${soldIn(r)} 担得 ${r.income} 两 · 丢 ${l} 担`, `Tea bought: ${r.bought} · sold ${soldIn(r)} for ${r.income} · lost ${l}`)}</div>
               </div>
             );
           })}
