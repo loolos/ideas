@@ -274,7 +274,7 @@ export function App() {
     const step = playing.serving.steps[playing.at];
     if (!step) return;
     if (!playing.landed) playSound('fly');
-    else if (step.kind === 'pay') playSound('coin', step.chain);
+    else if (step.kind === 'pay') playSound(step.chain ? 'coin' : 'sigh', step.chain);
     else if (step.kind === 'leave') playSound('angry');
     else playSound(step.bites.some((b) => b.bad) ? 'angry' : step.bites.some((b) => b.loved) ? 'love' : 'eat');
   }, [playing]);
