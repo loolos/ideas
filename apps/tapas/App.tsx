@@ -469,7 +469,8 @@ export function App() {
         {!game.over && <HourglassIcon rounds={guest.patience} last={last} />}
         {!playing && loss > 0 && <span className={pay ? 'tp-last tp-last--below' : 'tp-last'}>−€{loss}</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
-        {hearts > 0 && (
+        {/* No tip from guests who leave half fed. */}
+        {hearts > 0 && pay?.chain !== 0 && (
           <span className="tp-tips" key={`t${hearts}`}>
             {Array.from({ length: Math.min(hearts, 6) }, (_, i) => (
               <CoinIcon key={i} />
@@ -496,7 +497,7 @@ export function App() {
             ))}
           </span>
         )}
-        {playing && pay && preview.chain > 1 && (
+        {playing && pay && pay.chain > 0 && preview.chain > 1 && (
           <b className="tp-nth" style={chainStyle(pay.chain)}>
             {pay.chain}
           </b>

@@ -1525,8 +1525,7 @@ body {
 .tp-link--chat,
 .tp-scene__chat {
   align-items: center;
-  gap: 1px;
-  padding: 2px 4px;
+  padding: 3px 7px;
   background: #fff3dc;
 }
 
@@ -1545,9 +1544,17 @@ body {
   height: calc(var(--board) * 0.053);
 }
 
-.tp-scene__chat .tp-coin {
-  width: 17px;
-  height: 17px;
+.tp-scene__chat .tp-chat {
+  width: 30px;
+  height: 25px;
+}
+
+.tp-scene--pan .tp-scene__cell > .tp-coin {
+  inset: auto auto -6px -6px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  animation: tp-scene-win 2.4s infinite;
 }
 
 .tp-link--on {
@@ -1565,20 +1572,25 @@ body {
 }
 
 .tp-scene__chat--left {
-  left: 10%;
-  top: 35%;
+  left: 15.8%;
+  top: 33.3%;
 }
 
 .tp-scene__chat--low {
-  left: 66%;
+  left: 66.7%;
   top: 88%;
+}
+
+/* Coins stay clear of the bubble between the two guests. */
+.tp-scene--pan .tp-scene__cell:nth-child(9) > .tp-coin {
+  inset: auto -6px -6px auto;
 }
 
 /* Level 5: a wave runs from the pan over all eight guests. */
 .tp-scene--pan {
   width: 88%;
   margin-inline: auto;
-  row-gap: 14px;
+  row-gap: 18px;
 }
 
 .tp-scene--pan .tp-scene__want {
