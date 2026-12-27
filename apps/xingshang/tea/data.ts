@@ -147,28 +147,37 @@ export interface Manager {
   from: number;
   /** Loads a season they add at each point. */
   plus: number[];
-  skill: string;
+  /** Shown on their button: icons and numbers only. */
+  skills: string[];
+  /** The same in words. */
+  good: string[];
+  /** Tea sells for this much more where they are posted at a point that sends to a market. */
+  sells?: number;
   bio: string;
   history: string;
 }
 export const MANAGERS: Record<ManagerId, Manager> = {
   cheng: {
-    id: 'cheng', from: 1, name: tx('程水生', 'Cheng Shuisheng'), plus: [4, 1, 1, 4, 1], skill: tx('⛵ +4', '⛵ +4'),
+    id: 'cheng', from: 1, name: tx('程水生', 'Cheng Shuisheng'), plus: [4, 3, 1, 4, 1], skills: ['⛵ +4', '🐴 +3'],
+    good: [tx('⛵ 武夷山、安化的船运：每季多运 4 担。', '⛵ Boats from Wuyi and Anhua: 4 more loads a season.'), tx('🐴 汉口：先走汉水，他也熟，多运 3 担。', '🐴 Hankou: the road starts on the Han river, which he knows. 3 more loads.')],
     bio: tx('江西河口镇的船工，从小在水上长大，认得每一处浅滩。', 'A boatman from Hekou in Jiangxi. He grew up on the water and knows every shoal.'),
     history: tx('史实：河口镇是茶叶换船的大码头，江边挤满了货栈和船。', 'History: Hekou was a great port where tea changed boats, its bank packed with warehouses.'),
   },
   guo: {
-    id: 'guo', from: 1, name: tx('郭铁锁', 'Guo Tiesuo'), plus: [1, 4, 1, 1, 4], skill: tx('🐴🛒 +4', '🐴🛒 +4'),
+    id: 'guo', from: 1, name: tx('郭铁锁', 'Guo Tiesuo'), plus: [1, 4, 3, 1, 4], skills: ['🐴🛒 +4', '🐫 +3'],
+    good: [tx('🐴🛒 汉口的骡马、西口的大车：每季多运 4 担。', '🐴🛒 Mules from Hankou and carts on the west road: 4 more loads a season.'), tx('🐫 祁县：到张家口那段要用大车，多运 3 担。', '🐫 Qixian: the stretch to Zhangjiakou goes by cart. 3 more loads.')],
     bio: tx('山西祁县人，赶了二十年大车，一听声音就知道哪根车轴要断。', 'From Qixian in Shanxi. After twenty years of driving carts he can hear which axle is about to go.'),
     history: tx('史实：晋商外派的伙计按规矩不带家眷，要好几年才能回一次家。', 'History: Shanxi merchants’ staff were sent out without their families and went home only once in several years.'),
   },
   bater: {
-    id: 'bater', from: 9, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 1], skill: tx('🐫 +5', '🐫 +5'),
+    id: 'bater', from: 9, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 4], skills: ['🐫 +5', '🛒 +4'],
+    good: [tx('🐫 祁县的驼队：每季多运 5 担。', '🐫 Camels from Qixian: 5 more loads a season.'), tx('🛒 西口：归化城的路他常走，多运 4 担。', '🛒 West road: he often goes to Guihua. 4 more loads.')],
     bio: tx('蒙古驼队的领队，在库伦（今乌兰巴托）长大，闻得出要变天。', 'A Mongol caravan leader raised in Urga, today’s Ulaanbaatar. He can smell a change of weather.'),
     history: tx('史实：茶叶生意最旺的时候，每年有几十万峰骆驼在张家口和库伦之间来往。', 'History: at the height of the tea trade, hundreds of thousands of camels went between Zhangjiakou and Urga each year.'),
   },
   duan: {
-    id: 'duan', from: 13, name: tx('段明远', 'Duan Mingyuan'), plus: [3, 3, 3, 3, 3], skill: tx('哪里都 +3', '+3 anywhere'),
+    id: 'duan', from: 13, name: tx('段明远', 'Duan Mingyuan'), plus: [3, 3, 3, 3, 3], skills: [tx('都 +3', 'all +3'), '💰 +10%'], sells: 0.1,
+    good: [tx('不管派到哪里：每季多运 3 担。', 'Anywhere: 3 more loads a season.'), tx('💰 在祁县或西口：会谈价，从那里运去卖的茶，卖价高 10%。', '💰 At Qixian or on the west road: he bargains well, and tea sent to market from there sells for 10% more.')],
     bio: tx('山西太谷票号的账房，会算账也会说话，到哪儿都能搭上手。', 'A bookkeeper from a Taigu remittance house in Shanxi. Good with numbers and people, he is useful anywhere.'),
     history: tx('史实：票号替商人汇银子，路上不用再押送现银。', 'History: remittance houses moved merchants’ money on paper, so silver no longer had to travel under guard.'),
   },
