@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, relief, sends, type Game } from './engine';
+import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, relief, sends, type Game } from './engine';
 import { listed } from './names';
 
 export interface Hint {
@@ -22,9 +22,14 @@ export const HINTS: Hint[] = [
     when: (g) => !!g.news?.left.length,
   },
   {
+    id: 'massed',
+    text: () => tx(`两座敌堡都攻下了！敌人主力压上，正面最多 ${FOES.massed} 颗，但增援不再来。`, `Both forts have fallen! The enemy’s main army brings up to ${FOES.massed} dice to the front, but no more will come.`),
+    when: (g) => !!g.news?.joined.length && isMassed(g),
+  },
+  {
     id: 'joined',
     again: true,
-    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best.`),
+    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。绿骰 −${FOES.fort}。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. −${FOES.fort} green die.`),
     when: (g) => !!g.news?.joined.length,
   },
   {

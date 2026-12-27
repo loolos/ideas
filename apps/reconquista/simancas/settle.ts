@@ -1,9 +1,11 @@
 /** The end of a week, told line by line: which steps there are, how long each takes and how it sounds. */
 import type { SoundId } from '../sounds';
-import { LINES, isAlly, type Game, type LineId, type Outcome, type Report } from './engine';
+import { LINES, isAlly, isMassed, type AllyId, type Game, type LineId, type Outcome, type Report } from './engine';
 
-/** `clash`: the dice are compared. `result`: what comes of it. `gold`: what the economy brings. `relief`: a new enemy die. */
-export type Step = { kind: 'clash' | 'result'; line: LineId; ms: number; sound: SoundId } | { kind: 'gold' | 'relief'; ms: number; sound: SoundId };
+/**
+ * `clash`: the dice are compared. `result`: what comes of it. `gold`: what the economy brings. `relief`: a new enemy die.
+ * `fort`: a stronghold falls and costs the enemy a die. `massed`: both have, and he brings his main army. */
+export type Step = { kind: 'clash' | 'result'; line: LineId; ms: number; sound: SoundId } | { kind: 'fort'; ally: AllyId; ms: number; sound: SoundId } | { kind: 'gold' | 'relief' | 'massed'; ms: number; sound: SoundId };
 
 export interface Play {
   /** The week as it was when the player ended it; it stays on screen until the steps are over. */
@@ -32,7 +34,9 @@ export function tell(before: Game, report: Report): Play {
     const big = joins || ((o.type === 'siege' || o.type === 'besieged') && o.falls);
     steps.push({ kind: 'clash', line, ms: 400, sound: 'clash' });
     steps.push({ kind: 'result', line, ms: big ? 1000 : o.type === 'hold' ? 260 : 560, sound: joins ? 'gain' : soundOf(o) });
+    if (joins && !report.after.result) steps.push({ kind: 'fort', ally: line, ms: 1700, sound: 'ambush' });
   }
+  if (report.joined.length && isMassed(report.after) && !report.after.result) steps.push({ kind: 'massed', ms: 2300, sound: 'relief' });
   if (report.after.gold !== before.gold) steps.push({ kind: 'gold', ms: 380, sound: 'coin' });
   if (report.relief) steps.push({ kind: 'relief', ms: 1600, sound: 'relief' });
   return { before, report, steps, at: 0, last: report.after.result ?? 'roll' };

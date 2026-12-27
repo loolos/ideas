@@ -50,6 +50,16 @@ export function AidMark() {
   );
 }
 
+/** The mark of a die that fights better in defence: a shield. */
+export function GuardMark() {
+  return (
+    <svg className="rq-die__hill rq-die__guard" viewBox="0 0 16 18" aria-hidden="true">
+      <path d="M8,1L15,3.5V9C15,13 12,15.8 8,17C4,15.8 1,13 1,9V3.5Z" />
+      <path d="M8,4.5V13.5M4.2,8H11.8" />
+    </svg>
+  );
+}
+
 interface Props {
   id: number;
   face: number;
@@ -65,6 +75,8 @@ interface Props {
   hill?: boolean;
   /** Upgraded to help allies: a gold edge and swords. */
   aid?: boolean;
+  /** Upgraded for defence: a gold edge and a shield. */
+  guard?: boolean;
   /** Whose die it is, where several kingdoms play: it has his colour. */
   from?: string;
   /** It will be lost at the end of the month. */
@@ -79,16 +91,16 @@ interface Props {
   onClick: () => void;
 }
 
-const kindOf = ({ bond, hill, aid, from }: Pick<Props, 'bond' | 'hill' | 'aid' | 'from'>) => `${from ? ` rq-die--${from}` : ''}${bond || aid ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}`;
+const kindOf = ({ bond, hill, aid, guard, from }: Pick<Props, 'bond' | 'hill' | 'aid' | 'guard' | 'from'>) => `${from ? ` rq-die--${from}` : ''}${bond || aid || guard ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}`;
 
-export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, aid, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, aid, guard, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${kindOf({ bond, hill, aid, from })}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${kindOf({ bond, hill, aid, guard, from })}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
-      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : aid ? tx(`援军骰 ${face}`, `Relief die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
+      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : aid ? tx(`援军骰 ${face}`, `Relief die ${face}`) : guard ? tx(`守城骰 ${face}`, `Guard die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
       onPointerDown={onPointerDown}
       onClick={(e) => {
@@ -99,6 +111,7 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
       <Face face={face} />
       {hill && <HillMark />}
       {aid && <AidMark />}
+      {guard && <GuardMark />}
       {bond && <BondMark />}
       {plus !== undefined && <em>+{plus}</em>}
     </button>
@@ -106,13 +119,14 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
 }
 
 /** The die in the air. It starts at x, y; the drag then moves the element itself, which is smoother than rendering. */
-export function GhostDie({ ref, face, bond, hill, aid, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; aid?: boolean; from?: string; x: number; y: number }) {
+export function GhostDie({ ref, face, bond, hill, aid, guard, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; aid?: boolean; guard?: boolean; from?: string; x: number; y: number }) {
   return (
     <div ref={ref} className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
-      <span className={`rq-die${kindOf({ bond, hill, aid, from })}`}>
+      <span className={`rq-die${kindOf({ bond, hill, aid, guard, from })}`}>
         <Face face={face} />
         {hill && <HillMark />}
         {aid && <AidMark />}
+        {guard && <GuardMark />}
         {bond && <BondMark />}
       </span>
     </div>
