@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
+import { BrokenDie } from './BrokenDie';
 
 /** Arrows: where each one comes from, and when. */
 const ARROWS = [
@@ -24,9 +25,7 @@ export function Ambush({ face, own }: { face: number; own: boolean }) {
         <span>
           <Face face={face} />
         </span>
-        <span>
-          <Face face={face} />
-        </span>
+        <BrokenDie face={face} own={own} />
       </div>
       {ARROWS.map((a) => (
         <svg key={a.wait} className="rq-ambush__arrow" viewBox="-14 -4 28 8" style={{ '--x': `${a.x}px`, '--y': `${a.y}px`, '--turn': `${a.turn}deg`, '--wait': `${a.wait}ms` } as CSSProperties} aria-hidden="true">

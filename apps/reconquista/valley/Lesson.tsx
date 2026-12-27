@@ -1,5 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
+import { BrokenDie } from './BrokenDie';
 import { AMBUSH } from './engine';
 
 const SIZE = 17;
@@ -10,16 +11,6 @@ function Die({ x, y, face, foe, late }: { x: number; y: number; face: number; fo
       <rect x="1" y="1" width="20" height="20" rx="5" />
       <Face face={face} />
     </svg>
-  );
-}
-
-/** A red die in two halves. */
-function Broken({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x},${y})`} className="rq-lesson__broken">
-      <path d="M4,0H9L6,7L9,16H4A4,4 0 0 1 0,12V4A4,4 0 0 1 4,0Z" transform="rotate(-14 8 8)" />
-      <path d="M11,0H14A4,4 0 0 1 18,4V12A4,4 0 0 1 14,16H11L8,7Z" transform="rotate(14 8 8) translate(3 0)" />
-    </g>
   );
 }
 
@@ -61,13 +52,13 @@ export function Lesson() {
         <text x={101} y={76}>
           +{AMBUSH.slope}
         </text>
-        <Broken x={130} y={62} />
+        <BrokenDie face={4} x={135} y={56} width={25} height={25} />
       </g>
       <g className="rq-lesson__win" style={{ animationDelay: '1.4s' }}>
         <text x={207} y={76}>
           +{AMBUSH.gorge}
         </text>
-        <Broken x={236} y={62} />
+        <BrokenDie face={2} x={241} y={56} width={25} height={25} />
       </g>
     </svg>
   );
