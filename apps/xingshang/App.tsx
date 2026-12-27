@@ -103,10 +103,12 @@ import './xingshang.css';
 
 const storage = createStorage('xingshang');
 const Venice = lazy(() => import('./venice/Venice'));
+const Tea = lazy(() => import('./tea/Tea'));
 
 const LEVELS = [
   { id: 1, title: tx('第一关', 'Level 1'), name: tx('开元驼队', 'Kaiyuan Caravan') },
   { id: 2, title: tx('第二关', 'Level 2'), name: tx('圣马可商船', 'Ship of St Mark') },
+  { id: 3, title: tx('第三关', 'Level 3'), name: tx('万里茶道', 'The Tea Road') },
 ];
 
 interface Best {
@@ -116,7 +118,7 @@ interface Best {
   mode?: string;
 }
 
-/** Level picker around the two games; each level keeps its own save. */
+/** Level picker around the games; each level keeps its own save. */
 export default function App() {
   const [level, setLevel] = usePersistentState(storage, 'level-v1', 1);
   const [started, setStarted] = useState(false);
@@ -146,6 +148,10 @@ export default function App() {
         {level === 2 ? (
           <Suspense fallback={<p className="xs-page xs-muted">{tx('正在展开海图…', 'Unrolling the sea charts…')}</p>}>
             <Venice storage={storage} tabs={tabs} started={started} setStarted={setStarted} />
+          </Suspense>
+        ) : level === 3 ? (
+          <Suspense fallback={<p className="xs-page xs-muted">{tx('正在装茶…', 'Loading the tea…')}</p>}>
+            <Tea storage={storage} tabs={tabs} started={started} setStarted={setStarted} />
           </Suspense>
         ) : (
           <SilkRoad tabs={tabs} started={started} setStarted={setStarted} />
