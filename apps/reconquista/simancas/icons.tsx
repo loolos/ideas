@@ -1,26 +1,4 @@
 /** Small pictures of the third level. */
-import { tx } from '../../../shared/i18n';
-import { HEARTS } from './engine';
-
-const HEART = 'M8,14.5C3,10.5 1,8 1,5A3.6,3.6 0 0 1 8,3.4A3.6,3.6 0 0 1 15,5C15,8 13,10.5 8,14.5Z';
-
-export function Heart({ off }: { off?: boolean }) {
-  return (
-    <svg className={`rq-heart${off ? ' rq-heart--off' : ''}`} viewBox="0 0 16 16" aria-hidden="true">
-      <path d={HEART} />
-    </svg>
-  );
-}
-
-export function Hearts({ n }: { n: number }) {
-  return (
-    <span key={n} className="rq-hearts" role="img" aria-label={tx(`信任 ${n}，满 ${HEARTS.most}`, `Trust ${n} of ${HEARTS.most}`)}>
-      {Array.from({ length: HEARTS.most }, (_, i) => (
-        <Heart key={i} off={i >= n} />
-      ))}
-    </span>
-  );
-}
 
 /** Crossed swords: a die fights beside the ally. */
 export function Swords() {
@@ -49,12 +27,12 @@ export function Move({ back }: { back?: boolean }) {
   );
 }
 
-/** An ally who has left the war. */
-export function BrokenHeart() {
+/** The city of an ally who is out of the war. */
+export function Ruin() {
   return (
     <svg className="rq-line__sign" viewBox="0 0 16 16" aria-hidden="true">
-      <path d={HEART} />
-      <path d="M8,2.6L6,6.4L9.6,8.4L7.4,14.6" className="rq-line__crack" />
+      <path d="M1,15V5H3V7H5V5H7V8H9V5H11V7H13V5H15V15Z" />
+      <path d="M8.5,6L6.4,9.6L9.6,11.4L7.6,15.5" className="rq-line__crack" />
     </svg>
   );
 }

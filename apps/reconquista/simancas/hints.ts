@@ -18,7 +18,7 @@ export const HINTS: Hint[] = [
   {
     id: 'left',
     again: true,
-    text: (g) => tx(`${listed(g.news!.left)}退出了战争！打他的绿骰都转去别的战线。`, `${listed(g.news!.left)} left the war! The green dice there turn on the other lines.`),
+    text: (g) => tx(`${listed(g.news!.left)}的城被攻破，退出了！打他的绿骰都转去别的战线。`, `${listed(g.news!.left)} lost the city and is out! The green dice there turn on the other lines.`),
     when: (g) => !!g.news?.left.length,
   },
   {
@@ -46,7 +46,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'ally-city',
-    text: () => tx('盟友的城被围了！派一颗骰子去援助，不然他每周少一颗心。', 'An ally’s city is under siege! Send a die to help, or he loses a heart every week.'),
+    text: () => tx(`盟友的城被围了！派好骰子去援助，绿条满 ${CITY.need} 他就退出。`, `An ally’s city is under siege! Send him good dice: at ${CITY.need} he is out.`),
     when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && g.allies[id].pos === 0),
   },
   {
@@ -66,7 +66,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'sends',
-    text: () => tx('↩ 亮了：盟友信任你，自己也守得住，下周派骰子给你。', '↩ is lit: this ally trusts you and can manage, so he sends you dice next week.'),
+    text: () => tx('↩ 亮了：盟友这周赢得多，有余力，下周派骰子给你。', '↩ is lit: this ally wins by enough to spare you dice next week.'),
     when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && sends(g, id) > 0),
   },
   {
