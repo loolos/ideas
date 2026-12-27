@@ -2,9 +2,8 @@
  * Rules of the third level, Simancas 939, without any UI. The caliph marches north on three
  * lines. The player is León and holds the middle one; Castile and Navarre, played by the
  * computer, hold one each with dice of their own. The player can put a die beside theirs.
- * Hearts say how much an ally trusts the player. He sends dice to León when his trust and the
- * state of his own line allow it. Without hearts he makes peace with Córdoba and the enemy before him
- * turns on the others; an ally who has won his line comes to help.
+ * An ally whose line goes well enough sends dice to León the week after. When his city falls he is
+ * out and the enemy before him turns on the others; an ally who has won his line comes to help.
  * Alone the player can hold Simancas but hardly advance; the way south opens with the allies.
  * Taking the caliph's camp wins the level, losing Simancas loses it.
  */
@@ -33,8 +32,8 @@ export const DIE_PRICE = 12;
 export const DICE = { first: 3, most: 4 };
 /** Dice of each ally. */
 export const ALLY_DICE = 2;
-/** An ally sends a die next week when his hearts and the points his own dice are ahead make `one`, and two dice at `two`. */
-export const SPARE = { one: 4, two: 7 };
+/** An ally who wins his line by `one` point or more sends a die next week, by `two` or more two dice. */
+export const SPARE = { one: 3, two: 7 };
 /** An ally who has won rolls this many dice every week and sends the best one. */
 export const JOINED = { rolls: 3 };
 /**
@@ -59,15 +58,13 @@ export const CAMP = { wall: 2, need: 8 };
 export const CITY = { wall: 2, need: 12 };
 /** Siege points an ally needs to take the enemy's stronghold at the end of his road. */
 export const FORT = { need: 4 };
-export const HEARTS = { first: 3, most: 5 };
 /** The last week to take the camp. */
 export const WEEKS = 24;
 /** Win by these weeks for three and for two stars. */
 export const STARS = [14, 19] as const;
 
 export interface Ally {
-  hearts: number;
-  /** `joined`: his line is won and his dice fight for the player. `gone`: he made peace with the enemy. */
+  /** `joined`: his line is won and his dice fight for the player. `gone`: his city has fallen. */
   state: 'ally' | 'joined' | 'gone';
   /** His own dice on his line this week. */
   dice: number[];
@@ -116,12 +113,8 @@ export type Outcome =
   /** Nothing is left to fight for on this line. */
   | { type: 'done' };
 
-/** Why an ally trusts the player more or less than a week ago. */
-export type Mood = 'helped' | 'alone' | null;
-
 export interface Report {
   lines: Record<LineId, Outcome>;
-  moods: Record<AllyId, Mood>;
   /** Allies who joined or left at the end of this week. */
   joined: AllyId[];
   left: AllyId[];
@@ -165,21 +158,14 @@ export const income = (g: Game) => sum(inSlot(g, 'economy').map((d) => d.face));
 export const mine = (g: Game, id: LineId) => sum(inSlot(g, id).map((d) => d.face + extra(g, d))) + (isAlly(id) ? sum(g.allies[id].dice) : 0) + wall(g, id);
 export const theirs = (g: Game, id: LineId) => sum(g.enemy[id]) + (id === 'main' && besieging(g) ? CAMP.wall : 0);
 
-/**
- * Dice an ally sends next week. On his own line he weighs his trust, with what this week adds
- * or costs, and how far his own dice are ahead or behind. Once he has won he always sends some.
- */
+/** Dice an ally sends next week: what his line can spare. Once he has won he always sends one. */
 export function sends(g: Game, id: AllyId) {
-  const a = g.allies[id];
-  if (a.state === 'gone') return 0;
-  if (a.state === 'joined') return 1;
-  const by = mood(g, id);
-  const hearts = Math.min(HEARTS.most, a.hearts + (by === 'helped' ? 1 : by === 'alone' ? -1 : 0));
+  if (g.allies[id].state === 'gone') return 0;
+  if (g.allies[id].state === 'joined') return 1;
   const o = outcome(g, id);
-  if (hearts <= 0 || (o.type === 'besieged' && o.falls)) return 0;
   if (o.type === 'siege' && o.falls) return 1;
-  const will = hearts + sum(a.dice) + wall(g, id) - theirs(g, id);
-  return will >= SPARE.two ? 2 : will >= SPARE.one ? 1 : 0;
+  const ahead = mine(g, id) - theirs(g, id);
+  return ahead >= SPARE.two ? 2 : ahead >= SPARE.one ? 1 : 0;
 }
 
 export function outcome(g: Game, id: LineId): Outcome {
@@ -199,15 +185,6 @@ export function outcome(g: Game, id: LineId): Outcome {
   if (pos === 0) return { type: 'besieged', points: -diff, falls: city - diff >= CITY.need };
   const back = -diff - siegeOf(g, id);
   return { type: 'retreat', steps: Math.min(back, pos) };
-}
-
-/** How an ally's trust changes with this week: help that holds the line wins it, being left alone under siege costs it. */
-export function mood(g: Game, id: AllyId): Mood {
-  const o = outcome(g, id);
-  const helped = inSlot(g, id).length > 0;
-  if (o.type === 'done') return null;
-  if (helped) return o.type === 'besieged' || o.type === 'retreat' ? null : 'helped';
-  return o.type === 'besieged' ? 'alone' : null;
 }
 
 /** Both strongholds have fallen: the caliph is left with the army before Simancas. */
@@ -267,7 +244,7 @@ function rollWeek(g: Game, rng: Rng) {
 }
 
 export function newGame(rng: Rng = Math.random, hard = false): Game {
-  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], sends: 0, pos: START.ally, siege: 0, city: 0 });
+  const ally = (): Ally => ({ state: 'ally', dice: [], sends: 0, pos: START.ally, siege: 0, city: 0 });
   const g: Game = {
     hard,
     week: 1,
@@ -318,13 +295,6 @@ export function upgradeDie(g: Game, id: number, upgrade: Upgrade): Game {
   return { ...g, gold: g.gold - UPGRADE.price, dice: g.dice.map((d) => (d === die ? { ...d, upgrade } : d)) };
 }
 
-function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
-  const a = g.allies[id];
-  if (a.state === 'gone') return;
-  a.hearts = Math.max(0, Math.min(HEARTS.most, a.hearts + by));
-  if (a.hearts === 0 && a.state === 'ally') leave(g, id, report);
-}
-
 /** An ally is out of the war; the enemy dice before him are free for the other lines. */
 function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
   const a = g.allies[id];
@@ -340,7 +310,7 @@ export const relief = (g: Game) => (g.foes < most(g) && !isMassed(g) ? RELIEF.ev
 export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
   const g = structuredClone(before);
   const lines = Object.fromEntries(LINES.map((id) => [id, outcome(before, id)])) as Record<LineId, Outcome>;
-  const report: Omit<Report, 'after'> = { lines, moods: { castile: null, navarre: null }, joined: [], left: [], relief: false };
+  const report: Omit<Report, 'after'> = { lines, joined: [], left: [], relief: false };
 
   g.gold += income(before);
   const o = lines.main;
@@ -377,10 +347,6 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
       report.joined.push(id);
       g.foes -= FOES.routed;
     } else if (o.type === 'besieged' && o.falls) leave(g, id, report);
-    else {
-      report.moods[id] = mood(before, id);
-      if (report.moods[id]) trust(g, id, report.moods[id] === 'helped' ? 1 : -1, report);
-    }
   }
 
   if (o.type === 'siege' && o.falls) g.result = 'won';

@@ -2017,26 +2017,6 @@
   background: none;
 }
 
-.rq-hearts {
-  display: inline-flex;
-  gap: 1px;
-  animation: rq-pop 0.4s ease-out;
-}
-
-.rq-heart {
-  width: 11px;
-  height: 11px;
-  overflow: visible;
-  fill: #d43d3d;
-  stroke: #d43d3d;
-  stroke-width: 1.4;
-}
-
-.rq-heart--off {
-  fill: none;
-  stroke: var(--ui-muted);
-}
-
 .rq-steps--line {
   gap: 1px;
   height: 14px;
@@ -2165,11 +2145,6 @@
 }
 
 @media (max-width: 360px) {
-  .rq-heart {
-    width: 9px;
-    height: 9px;
-  }
-
   .rq-line__dice {
     gap: 1px;
   }
@@ -2255,17 +2230,6 @@
 
 .rq-lesson__icon {
   color: #33291a;
-}
-
-/* How the week will change an ally's trust */
-.rq-mood {
-  color: var(--rq-good);
-  font-size: 12px;
-  font-style: normal;
-}
-
-.rq-mood--bad {
-  color: var(--rq-bad);
 }
 
 /* Dice an ally will send next week; dim while he sends none */

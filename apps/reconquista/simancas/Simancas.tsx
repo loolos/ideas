@@ -17,7 +17,6 @@ import {
   FOES,
   FORT,
   HARD,
-  HEARTS,
   JOINED,
   RELIEF,
   RIVER,
@@ -41,7 +40,6 @@ import {
   isAlly,
   isMassed,
   mine,
-  mood,
   most,
   needOf,
   newGame,
@@ -65,7 +63,7 @@ import {
 import { FortFalls, Massed, NoRelief } from './Fallen';
 import { Goal } from './Goal';
 import { HINTS } from './hints';
-import { Banners, BrokenHeart, Hearts, Move, Return, Swords, Weekly } from './icons';
+import { Banners, Move, Return, Ruin, Swords, Weekly } from './icons';
 import { GoldLesson, HelpLesson, JoinLesson } from './Lesson';
 import { ALLY } from './names';
 import { isTold, scene, summary, tell, type Play } from './settle';
@@ -456,10 +454,9 @@ export function Simancas({ hard, onHome, onHard }: { hard: boolean; onHome: () =
               <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
               <li>{tx(`西曼卡斯战线放 ${WIDTH} 颗，每有一个盟友会师多一格。退到杜罗河边（前 ${RIVER.to} 步）你 +${RIVER.points}。`, `${WIDTH} dice fit on the Simancas line, one more for every ally who has joined. Within ${RIVER.to} steps of the city the Duero gives you +${RIVER.points}.`)}</li>
               <li>{tx(`盟友每周自己掷 ${allyDice(game)} 颗骰子，对面的敌人最多 ${FOES.ally} 颗，没人帮很难守住。盟友退到城下时城墙 +${CITY.wall}。`, `Each ally rolls ${allyDice(game)} dice for his own line against up to ${FOES.ally}, so he can hardly hold it alone. At his city the wall gives him +${CITY.wall}.`)}</li>
-              <li>{tx('援助：放一颗在盟友的战线，点数算给他。那周他没输，多一颗心。', 'Help: a die on an ally’s line counts for him. If he does not lose that week, he gains a heart.')}</li>
-              <li>{tx(`盟友派兵：红心加上他自己骰子多出的点数（少了就减），满 ${SPARE.one} 下周派你一颗，满 ${SPARE.two} 派两颗。↩ 亮起就是会派。`, `Allies send dice: add his hearts and the points his own dice are ahead (or take away what he is behind). From ${SPARE.one} he sends one die next week, from ${SPARE.two} two. ↩ lights up when he does.`)}</li>
-              <li>{tx('盟友的城被围、那周又输了，你却没援助，他少一颗心。', 'If his city is besieged, he loses the week and you did not help, he loses a heart.')}</li>
-              <li>{tx(`盟友推到敌堡，多出的点数攒满 ${FORT.need} 就攻下，来会师：每周掷 ${JOINED.rolls} 颗，最大的那颗给你。心掉光或城被攻破（${CITY.need} 点），他就退出，打他的敌人转去别的战线。`, `An ally at the enemy’s fort takes it at ${FORT.need} points and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. Without hearts, or if his city falls (${CITY.need} points), he leaves and the dice against him turn on the other lines.`)}</li>
+              <li>{tx('援助：放一颗在盟友的战线，点数算给他。', 'Help: a die on an ally’s line counts for him.')}</li>
+              <li>{tx(`盟友有余力就帮你：他那条线赢 ${SPARE.one} 点以上，下周派你一颗，赢 ${SPARE.two} 点以上派两颗。↩ 亮起就是会派。`, `An ally with strength to spare helps you: if his line wins by ${SPARE.one} or more he sends one die next week, by ${SPARE.two} or more two. ↩ lights up when he does.`)}</li>
+              <li>{tx(`盟友推到敌堡，多出的点数攒满 ${FORT.need} 就攻下，来会师：每周掷 ${JOINED.rolls} 颗，最大的那颗给你。他的城被攻破（${CITY.need} 点）就退出，打他的敌人转去别的战线。`, `An ally at the enemy’s fort takes it at ${FORT.need} points and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. If his city falls (${CITY.need} points), he is out and the dice against him turn on the other lines.`)}</li>
               <li>{tx(`经济格放一颗骰子，几点得几金。${UPGRADE.price} 金升级一颗自己的骰子，每颗一次：援军骰去援助时 +${UPGRADE.aid}，守城骰在敌人打到城下时 +${UPGRADE.guard}，并肩骰和同一处的骰子同点时 +${UPGRADE.bond}。${DIE_PRICE} 金买一颗骰子，整局只能买一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade one of your dice, once each: a relief die has +${UPGRADE.aid} when it helps an ally, a guard die +${UPGRADE.guard} when the enemy is at the city, yours or an ally’s, a pair die +${UPGRADE.bond} beside the same number. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
               <li>{tx(`大营 +${CAMP.wall}，多出的点数攒满 ${CAMP.need} 就攻下；守军多几点就掉几点，掉光才被推回去。`, `The camp has +${CAMP.wall} and falls at ${CAMP.need} points. Lose by 3 and your progress drops by 3; only when it is empty are you pushed back.`)}</li>
               <li>{tx(`敌人的骰子是一个池子，开局一共 ${hard ? HARD.first : FOES.first} 颗，每 ${RELIEF.every} 周多一颗，最多 ${most(game)} 颗。每条战线至少 ${FOES.least} 颗，城快破、堡快丢的多派：盟友那边最多 ${FOES.ally} 颗，西曼卡斯最多 ${hard ? HARD.fit : FOES.fit} 颗。放不下的摆在左上角。`, `The enemy has one pool of dice: ${hard ? HARD.first : FOES.first} at first, one more every ${RELIEF.every} weeks, up to ${most(game)}. Every line gets at least ${FOES.least}, and more where a city or fort is about to fall: up to ${FOES.ally} against an ally, ${hard ? HARD.fit : FOES.fit} at Simancas. Those without room lie at the top left.`)}</li>
@@ -644,19 +641,11 @@ function Main({ game, now, phase, told, over, onPut, children }: LineProps & Spo
 
 type Spot = SpotProps & { squares: ReactNode };
 
-/** An ally's line: his dice and his mood, one square to help him and the dice he will send. */
+/** An ally's line: his dice, one square to help him and the dice he will send. */
 function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId; help: Spot }) {
   const a = game.allies[id];
   const { name } = ALLY[id];
-  // Told already, the hearts themselves show it.
-  const change = told ? null : mood(game, id);
-  const head = (
-    <h3>
-      {name} {a.state !== 'gone' && <Hearts n={now.allies[id].hearts} />}
-      {change === 'helped' && a.hearts < HEARTS.most && <em className="rq-mood">+1</em>}
-      {change === 'alone' && <em className="rq-mood rq-mood--bad">−1</em>}
-    </h3>
-  );
+  const head = <h3>{name}</h3>;
   if (a.state !== 'ally') {
     return (
       <section className={`rq-front rq-front--ally rq-front--${id} rq-front--${a.state}`}>
@@ -677,8 +666,8 @@ function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId
           </>
         ) : (
           <>
-            <span role="img" aria-label={tx('退出战争', 'Left the war')}>
-              <BrokenHeart />
+            <span role="img" aria-label={tx('城被攻破，退出战争', 'His city has fallen')}>
+              <Ruin />
             </span>
             <span className="rq-line__gift" role="img" aria-label={tx('打他的敌骰转去别的战线', 'The enemy dice here turn on the other lines')}>
               <span className="rq-foe">
