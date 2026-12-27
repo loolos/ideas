@@ -57,11 +57,11 @@ function EraBox({ game }: { game: Game }) {
               去{PORTS[p].name}
               {surges(game, p) && <SurgeTag />}
               <HardList kinds={roughKinds(game, p)} />
-              <span className="xs-ok">卖价 +{pct(roughPay(game, p))}</span>
+              {roughPay(game, p) > 0 && <span className="xs-ok">卖价 +{pct(roughPay(game, p))}</span>}
             </>, <>To {PORTS[p].name}
               {surges(game, p) && <SurgeTag />}
               <HardList kinds={roughKinds(game, p)} />
-              <span className="xs-ok">sale prices +{pct(roughPay(game, p))}</span></>)}</div>
+              {roughPay(game, p) > 0 && <span className="xs-ok">sale prices +{pct(roughPay(game, p))}</span>}</>)}</div>
           ))}
         </div>
       )}
@@ -533,7 +533,6 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
                         <span>
                           <SurgeTag /> {tx('这趟路上每种风险都更难', 'Every risk on the way is harder this trip')}
                         </span>
-                        {!danger && !(drift && drift.level > 0) && <span className="xs-ok">{tx(<>到那里所有卖价 +{pct(roughPay(game, p))}</>, <>All sale prices there +{pct(roughPay(game, p))}</>)}</span>}
                       </span>
                     )}
                     {drift && (
