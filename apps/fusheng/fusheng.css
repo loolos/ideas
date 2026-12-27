@@ -3,7 +3,8 @@
    mango and leaf green for Macondo, rouge for the mansion, sea blue for the pirates,
    Pompeian red for Rome, concrete grey and post yellow for Berlin,
    limestone and olive green for the Levant,
-   ash and ember for Mordor, lake water and cochineal for Mexico, vellum and blue initials for the press. */
+   ash and ember for Mordor, lake water and cochineal for Mexico, vellum and blue initials for the press,
+   black marble and green flame for the pyromancers. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -189,6 +190,18 @@
   --fs-on-accent: #fdf8ea;
   --fs-fact: #e8dcbd;
   color-scheme: light;
+}
+
+:root[data-theme='wildfire'] {
+  --fs-paper: #18211f;
+  --fs-card: #22302c;
+  --fs-ink: #e6efe6;
+  --fs-soft: #a9bdb1;
+  --fs-line: #41574e;
+  --fs-accent: #63d67d;
+  --fs-on-accent: #10201a;
+  --fs-fact: #2a3c36;
+  color-scheme: dark;
 }
 
 body {
