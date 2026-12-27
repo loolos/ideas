@@ -2417,3 +2417,27 @@
   border: 2px solid #2b558a;
   background: #cfe1fb;
 }
+
+.rq-app--simancas .rq-goal:not(.rq-goal--text) {
+  background: #dfe5ea;
+}
+
+.rq-app--simancas .rq-goal__target svg {
+  fill: #2f7d4a;
+}
+
+.rq-app--simancas .rq-goal__home svg {
+  fill: #2b558a;
+}
+
+.rq-app--simancas .rq-goal--text {
+  background: #dbe6f3;
+}
+
+.rq-front--castile .rq-wall--mine {
+  background: #8a6209;
+}
+
+.rq-front--navarre .rq-wall--mine {
+  background: #6b4a9e;
+}
