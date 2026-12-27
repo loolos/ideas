@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { ALLIES, CAMP, CITY, FOES, HEARTS, LOOT, RELIEF, RIVER, besieging, relief, type Game } from './engine';
+import { ALLIES, CAMP, CITY, FOES, LOOT, RELIEF, RIVER, besieging, relief, sends, type Game } from './engine';
 import { listed } from './names';
 
 export interface Hint {
@@ -7,14 +7,14 @@ export interface Hint {
   text: (g: Game) => string;
   when: (g: Game) => boolean;
   /** Shown as a picture; the text is then not used. */
-  picture?: boolean;
+  picture?: 'help' | 'join';
   /** Comes back whenever it applies. */
   again?: boolean;
 }
 
 /** One idea each, shown when its mechanic first comes up and gone with the end of the week. The first match wins. */
 export const HINTS: Hint[] = [
-  { id: 'lesson', text: () => '', picture: true, when: (g) => g.week === 1 },
+  { id: 'lesson', text: () => '', picture: 'help', when: (g) => g.week === 1 },
   {
     id: 'left',
     again: true,
@@ -29,7 +29,8 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'win-line',
-    text: () => tx('西曼卡斯先守住就好。帮盟友打赢，他会带兵来，一起往前推。', 'Just hold Simancas for now. Help an ally win, and he brings his men to push on with you.'),
+    text: () => '',
+    picture: 'join',
     when: (g) => g.week === 2 && ALLIES.every((id) => g.allies[id].state === 'ally'),
   },
   {
@@ -43,11 +44,6 @@ export const HINTS: Hint[] = [
     when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && g.allies[id].pos === 0),
   },
   {
-    id: 'hearts',
-    text: () => tx(`满 ${HEARTS.most} 颗心，这个盟友每周都多送你一颗骰子。`, `With ${HEARTS.most} hearts this ally sends you a die every week.`),
-    when: (g) => ALLIES.some((id) => g.allies[id].state !== 'gone' && g.allies[id].hearts === HEARTS.most),
-  },
-  {
     id: 'camp',
     text: () => tx(`到大营了！多出的点数攒满 ${CAMP.need} 就赢，少几点就掉几点。`, `The caliph’s camp! Your surplus adds up to ${CAMP.need} to win. Lose by 3 and it drops by 3.`),
     when: besieging,
@@ -58,9 +54,9 @@ export const HINTS: Hint[] = [
     when: (g) => g.loot === 0 && g.pos >= LOOT[0] - 3,
   },
   {
-    id: 'favour',
-    text: () => tx('你帮过他，他欠你一颗骰子。哪周他自己守得住，下周就还你。', 'You helped him, so he owes you a die. Once his own dice are enough, he sends it the week after.'),
-    when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && g.allies[id].owes > 0),
+    id: 'sends',
+    text: () => tx('↩ 亮了：盟友信任你，自己也守得住，下周派骰子给你。', '↩ is lit: this ally trusts you and can manage, so he sends you dice next week.'),
+    when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && sends(g, id) > 0),
   },
   {
     id: 'river',

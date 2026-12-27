@@ -2116,12 +2116,8 @@
 }
 
 .rq-line__spot .rq-square svg {
-  width: 20px;
-  height: 15px;
-}
-
-.rq-line__state {
-  font-size: 18px;
+  width: 26px;
+  height: 20px;
 }
 
 .rq-line__gift {
@@ -2282,39 +2278,104 @@
   color: var(--rq-bad);
 }
 
-/* What an ally owes for the help he got */
-.rq-owes {
+/* Dice an ally will send next week; dim while he sends none */
+.rq-sends {
   display: grid;
   flex: none;
   align-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: 5px;
   width: 40px;
   height: 40px;
   border-radius: 9px;
-  font: 600 12px/1.1 var(--ui-font);
-  white-space: nowrap;
+  color: var(--ui-muted);
 }
 
-.rq-owes > span {
+.rq-sends svg {
+  width: 20px;
+  height: 14px;
+}
+
+.rq-sends > span {
   display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 14px;
-  font-weight: 700;
+  gap: 2px;
 }
 
-.rq-owes .rq-foe {
-  width: 18px;
-  height: 18px;
+.rq-sends:not(.rq-sends--on) {
+  opacity: 0.4;
 }
 
-.rq-owes--none {
-  opacity: 0.45;
+.rq-sends i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--ui-muted);
+  border-radius: 3px;
 }
 
-.rq-owes--pays {
+.rq-sends i.on {
+  border-color: #33291a;
+  background: var(--rq-taken);
+}
+
+.rq-sends--on {
+  background: #ffe9a8;
+  color: #2b558a;
   box-shadow: 0 0 0 2px var(--rq-gold);
+}
+
+/* The result of a week as a sign and a number */
+.rq-out--sign {
+  gap: 4px;
+  font-size: 18px;
+}
+
+.rq-line__row .rq-out--sign {
+  gap: 2px;
+  font-size: 15px;
+}
+
+.rq-out--sign svg {
+  position: static;
+  flex: none;
+  width: 22px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.rq-line__row .rq-out--sign svg {
+  width: 19px;
+  height: 15px;
+}
+
+/* An ally who has joined or left */
+.rq-line__sign {
+  display: block;
+  width: 38px;
+  height: 38px;
+  fill: #c9382b;
+}
+
+.rq-line__sign--wide {
+  width: 58px;
+}
+
+.rq-line__sign .ally {
+  fill: var(--rq-taken);
+}
+
+.rq-line__sign .leon {
+  fill: #2b558a;
+}
+
+.rq-line__crack {
+  fill: none;
+  stroke: var(--ui-surface);
+  stroke-width: 1.6;
+}
+
+.rq-line__weekly {
+  width: 17px;
+  height: 17px;
 }
 
 /* The caliph is green here and each kingdom has the colour of its dice: León blue, Castile gold, Navarre purple. */
@@ -2440,4 +2501,38 @@
 
 .rq-front--navarre .rq-wall--mine {
   background: #6b4a9e;
+}
+
+/* The signs of an ally's card in the first pictures */
+.rq-lesson__sends {
+  color: #2b558a;
+}
+
+.rq-lesson__sends > rect:first-child {
+  fill: #ffe9a8;
+  stroke: #f0b92c;
+  stroke-width: 2.5;
+}
+
+.rq-lesson__sends .on {
+  fill: #e0ad2f;
+  stroke: #33291a;
+}
+
+.rq-lesson__sends .off {
+  fill: none;
+  stroke: #9a917d;
+}
+
+.rq-lesson__step {
+  fill: #e0ad2f;
+}
+
+.rq-lesson__castle {
+  fill: #2f7d4a;
+}
+
+.rq-lesson__banners {
+  --rq-taken: #e0ad2f;
+  color: #33291a;
 }

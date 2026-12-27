@@ -1,6 +1,7 @@
 import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
-import { Heart, Swords } from './icons';
+import { Castle } from '../parts';
+import { Banners, Heart, Return, Swords, Weekly } from './icons';
 
 function Die({ x, y, face, of }: { x: number; y: number; face: number; of: 'leon' | 'castile' | 'caliph' }) {
   return (
@@ -13,34 +14,88 @@ function Die({ x, y, face, of }: { x: number; y: number; face: number; of: 'leon
 
 const ARROW = 'M0,0H18M12,-6L18,0L12,6';
 
-/** What help brings, without words: first the ally's heart, and once his own dice are enough, a die of his. */
-export function Lesson() {
+/** The sign on an ally's card that he will send a die. */
+function Sends({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x},${y})`} className="rq-lesson__sends">
+      <rect width="28" height="28" rx="6" />
+      <svg x="5" y="3" width="18" height="12.6">
+        <Return />
+      </svg>
+      <rect x="7" y="18" width="6" height="6" rx="1.5" className="on" />
+      <rect x="15" y="18" width="6" height="6" rx="1.5" className="off" />
+    </g>
+  );
+}
+
+/** The signs of the ally's card, without words. Help brings a heart; hearts and a line that goes well light up the arrow, and a die comes. */
+export function HelpLesson() {
+  return (
+    <svg
+      className="rq-lesson"
+      viewBox="0 0 280 66"
+      role="img"
+      aria-label={tx('援助盟友，他多一颗心。红心多，自己又打得过，标记就亮起，下周派骰子给你。', 'Help an ally and he gains a heart. With many hearts and a line that goes well, the sign lights up and he sends you a die next week.')}
+    >
+      <Die x={72} y={4} face={4} of="leon" />
+      <path d={ARROW} transform="translate(102,15)" className="rq-lesson__arrow" />
+      <svg x={129} y={4} width={29} height={22} className="rq-lesson__icon">
+        <Swords />
+      </svg>
+      <path d={ARROW} transform="translate(167,15)" className="rq-lesson__arrow" />
+      <text x={194} y={21}>+</text>
+      <svg x={206} y={4} width={22} height={22}>
+        <Heart />
+      </svg>
+      <svg x={2} y={39} width={22} height={22}>
+        <Heart />
+      </svg>
+      <text x={25} y={56}>+</text>
+      <Die x={37} y={39} face={6} of="castile" />
+      <Die x={60} y={39} face={5} of="castile" />
+      <text x={84} y={56}>&gt;</text>
+      <Die x={96} y={39} face={3} of="caliph" />
+      <Die x={119} y={39} face={1} of="caliph" />
+      <Die x={142} y={39} face={2} of="caliph" />
+      <path d={ARROW} transform="translate(170,50)" className="rq-lesson__arrow" />
+      <Sends x={195} y={36} />
+      <path d={ARROW} transform="translate(229,50)" className="rq-lesson__arrow" />
+      <Die x={255} y={39} face={5} of="castile" />
+    </svg>
+  );
+}
+
+/** Why to help: an ally who gets to the end of his road joins and brings two dice every week to the camp. */
+export function JoinLesson() {
   return (
     <svg
       className="rq-lesson"
       viewBox="0 0 250 66"
       role="img"
-      aria-label={tx('援助盟友，他更信任你；等他自己守得住，就还你一颗骰子。', 'Help an ally and he trusts you more. Once his own dice are enough, he gives you one back.')}
+      aria-label={tx('帮盟友推到底，他来会师，每周带 2 颗骰子，一起打大营。', 'Help an ally to the end of his road: he joins you with 2 dice every week, and you take the camp together.')}
     >
-      <Die x={42} y={4} face={4} of="leon" />
-      <path d={ARROW} transform="translate(70,15)" className="rq-lesson__arrow" />
-      <svg x={94} y={4} width={29} height={22} className="rq-lesson__icon">
-        <Swords />
+      {Array.from({ length: 6 }, (_, i) => (
+        <rect key={i} x={46 + i * 13} y={11} width={10} height={9} rx={2} className="rq-lesson__step" />
+      ))}
+      <svg x={127} y={5} width={22} height={20} className="rq-lesson__castle">
+        <Castle />
       </svg>
-      <path d={ARROW} transform="translate(132,15)" className="rq-lesson__arrow" />
-      <text x={164} y={21}>+</text>
-      <svg x={178} y={4} width={22} height={22}>
-        <Heart />
+      <path d={ARROW} transform="translate(157,15)" className="rq-lesson__arrow" />
+      <svg x={182} y={1} width={43} height={28} className="rq-lesson__banners">
+        <Banners />
       </svg>
-      <Die x={18} y={39} face={6} of="castile" />
-      <Die x={42} y={39} face={5} of="castile" />
-      <text x={69} y={56}>&gt;</text>
-      <Die x={84} y={39} face={3} of="caliph" />
-      <Die x={108} y={39} face={1} of="caliph" />
-      <Die x={132} y={39} face={2} of="caliph" />
-      <path d={ARROW} transform="translate(161,50)" className="rq-lesson__arrow" />
-      <text x={186} y={56}>+</text>
-      <Die x={200} y={39} face={5} of="castile" />
+      <text x={24} y={56}>+</text>
+      <Die x={38} y={39} face={5} of="castile" />
+      <Die x={62} y={39} face={6} of="castile" />
+      <svg x={90} y={41} width={18} height={18} className="rq-lesson__icon">
+        <Weekly />
+      </svg>
+      <text x={116} y={56}>+</text>
+      <Die x={130} y={39} face={6} of="leon" />
+      <path d={ARROW} transform="translate(160,50)" className="rq-lesson__arrow" />
+      <svg x={187} y={39} width={26} height={24} className="rq-lesson__castle">
+        <Castle />
+      </svg>
     </svg>
   );
 }
