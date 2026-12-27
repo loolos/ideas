@@ -11,6 +11,7 @@ export type SoundId =
   | 'eat'
   | 'love'
   | 'coin'
+  | 'sigh'
   | 'angry'
   | 'end';
 
@@ -105,6 +106,11 @@ export function schedule(ctx: Context, out: AudioNode, t: number, id: SoundId, n
       if (n > 2) tones(note(step - 5), { at: 0.08, length: 0.4, volume: 0.3, type: 'triangle' });
       return;
     }
+    case 'sigh':
+      // Paying without joy: a coin dropped on wood, then two notes that sag.
+      noises(900, { length: 0.06, volume: 1 });
+      tones(392, { at: 0.04, length: 0.2, volume: 0.4, type: 'triangle', to: 349 });
+      return tones(311, { at: 0.24, length: 0.38, volume: 0.45, type: 'triangle', to: 220 });
     case 'angry':
       // A grumble and the door.
       tones(170, { length: 0.22, volume: 0.35, type: 'sawtooth', to: 120 });
