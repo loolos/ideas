@@ -1,4 +1,4 @@
-/** Small pieces that both levels use. */
+/** Small pieces that all levels use. */
 import { useEffect, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 

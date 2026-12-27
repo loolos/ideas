@@ -1,0 +1,589 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { tx } from '../../../shared/i18n';
+import { usePersistentState } from '../../../shared/storage';
+import { DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
+import { Castle, Gear, Sheet, SiegeMark, Stars, Switch } from '../parts';
+import { firstSettings, storage } from '../save';
+import { playSound, unlockSound, type SoundId } from '../sounds';
+import { useDice } from '../useDice';
+import { Flag } from '../valley/Goal';
+import { Reinforcements } from '../valley/Reinforcements';
+import {
+  ALLIES,
+  CAMP,
+  CITY,
+  DICE,
+  FOES,
+  HEARTS,
+  JOINED,
+  LOOT,
+  PRESS,
+  RELIEF,
+  RIVER,
+  ROAD,
+  SHARE,
+  STARS,
+  WEEKS,
+  WIDTH,
+  besieging,
+  canPlace,
+  divide,
+  endWeek,
+  envoy,
+  gifts,
+  inSlot,
+  isEnvoy,
+  mine,
+  newGame,
+  outcome,
+  place,
+  relief,
+  room,
+  theirs,
+  wall,
+  type AllyId,
+  type Game,
+  type LineId,
+  type Outcome,
+  type Report,
+  type SlotId,
+} from './engine';
+import { Goal } from './Goal';
+import { HINTS } from './hints';
+import { Chest, Heart, Hearts, Letter, Swords } from './icons';
+import { Lesson } from './Lesson';
+import { ALLY, listed } from './names';
+import { isTold, scene, summary, tell, type Play } from './settle';
+import { SimancasMap } from './SimancasMap';
+import { STORY } from './story';
+
+export const SIMANCAS_SAVE = 'simancas-v1';
+export const SIMANCAS_HINTS = 'simancas-hints-v1';
+
+/** The third level: hold the Duero together with two allies who have dice and a will of their own. */
+export function Simancas({ onHome }: { onHome: () => void }) {
+  const [saved, setGame] = usePersistentState<Game>(storage, SIMANCAS_SAVE, newGame());
+  const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
+  const [seen, setSeen] = usePersistentState<string[]>(storage, SIMANCAS_HINTS, []);
+  /** The week being settled on screen. The saved game is already in the next week. */
+  const [play, setPlay] = useState<Play | null>(null);
+  const game = play ? play.before : saved;
+  /** What the map and the gauges show: while a week is settled, as much of it as has been told. */
+  const now = play ? scene(play) : saved;
+  const [results, setResults] = useState<{ week: number; lines: Report['lines'] } | null>(null);
+  const [help, setHelp] = useState(false);
+  const [goal, setGoal] = useState(false);
+
+  const sound = settings.sound;
+  const hear = (id: SoundId) => {
+    if (sound) unlockSound();
+    if (sound) playSound(id);
+  };
+
+  const hint = HINTS.find((h) => (h.again || !seen.includes(h.id)) && h.when(game));
+
+  const { sel, setSel, drag, ghost, trayRow, rolling, setRolling, put, tapDie, startDrag, markEdges } = useDice(game.dice, (id, slot: SlotId | null, onto) => {
+    const next = place(game, id, slot, onto);
+    if (next !== game) hear(slot ? 'place' : 'take');
+    setGame(next);
+  });
+  const chosen = game.dice.find((d) => d.id === sel);
+
+  useEffect(() => {
+    if (!play) return;
+    const step = play.steps[play.at];
+    if (sound) playSound(step.sound);
+    const timer = setTimeout(() => {
+      if (play.at + 1 < play.steps.length) return setPlay({ ...play, at: play.at + 1 });
+      if (sound) playSound(play.last);
+      setPlay(null);
+      setRolling('all');
+    }, step.ms);
+    return () => clearTimeout(timer);
+  }, [play, sound, setRolling]);
+  const skip = () => {
+    if (play) hear(play.last);
+    setPlay(null);
+    setRolling('all');
+  };
+
+  const step = play?.steps[play.at];
+  const told = (id: LineId) => !!play && isTold(play, id);
+  const floats = play ? { week: game.week, lines: Object.fromEntries((['main', ...ALLIES] as LineId[]).filter(told).map((id) => [id, play.report.lines[id]])) } : results;
+  const late = game.result === 'lost' && game.city < CITY.need;
+
+  const dice = (slot: SlotId | null) =>
+    inSlot(game, slot).map((die, i) => (
+      <DieButton
+        // A new key every week starts the roll animation again.
+        key={`${die.id}-${game.week}`}
+        id={die.id}
+        face={die.face}
+        from={die.from}
+        order={i}
+        selected={sel === die.id}
+        roll={!play && (rolling === 'all' || rolling === die.id)}
+        dragging={drag?.id === die.id}
+        onPointerDown={startDrag(die)}
+        onClick={() => tapDie(die)}
+      />
+    ));
+
+  const squares = (slot: SlotId, inside?: ReactNode) => (
+    <>
+      {dice(slot)}
+      {Array.from({ length: room(game, slot) - inSlot(game, slot).length }, (_, i) => (
+        <button key={`empty-${i}`} type="button" className="rq-square" disabled={!chosen || (!!chosen.from && isEnvoy(slot))} aria-label={inside ? undefined : tx('放这里', 'Put here')}>
+          {inside}
+        </button>
+      ))}
+    </>
+  );
+
+  const end = () => {
+    const next = endWeek(game);
+    const story = tell(game, next.report);
+    if (hint && !hint.again) setSeen([...seen, hint.id]);
+    if (sound) unlockSound();
+    setResults({ week: game.week, lines: next.report.lines });
+    setSel(null);
+    setGame(next.game);
+    if (settings.motion) setPlay(story);
+    else {
+      hear(summary(story));
+      setRolling('all');
+    }
+  };
+
+  const split = (share: boolean) => {
+    hear('gain');
+    setRolling(share ? null : game.nextId);
+    setGame(divide(game, share).game);
+  };
+  /** Allies who would leave if the baggage were kept. */
+  const angry = ALLIES.filter((id) => game.allies[id].state === 'ally' && game.allies[id].hearts + SHARE.kept <= 0);
+
+  const start = () => {
+    setGame(newGame());
+    setRolling('all');
+    setResults(null);
+    setPlay(null);
+    setSel(null);
+    setHelp(false);
+  };
+
+  const dragDie = drag && game.dice.find((d) => d.id === drag.id);
+  const phase = (id: LineId) => (step && 'line' in step && step.line === id ? step.kind : undefined);
+  const left = relief(now);
+  const armed = (slot: SlotId) => ({
+    over: drag?.over === slot,
+    onPut: chosen && !(chosen.from && isEnvoy(slot)) ? () => put(chosen.id, slot) : undefined,
+  });
+
+  return (
+    <div className="rq-app">
+      <header className="rq-bar">
+        <a className="rq-icon" href={import.meta.env.BASE_URL} aria-label={tx('关闭，回到所有 app', 'Close and return to all ideas')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M5 5 19 19M19 5 5 19" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </a>
+        <span className="rq-bar__goal">
+          <b>{tx(`第 ${game.week} 周`, `Week ${game.week}`)}</b>/{WEEKS}
+        </span>
+        <button type="button" className="rq-aim" aria-haspopup="dialog" disabled={!!play} onClick={() => setGoal(true)}>
+          <Flag /> {tx('目标', 'Goal')}
+        </button>
+        <button type="button" className="rq-icon" onClick={() => setHelp(true)} aria-label={tx('设置和玩法', 'Settings and rules')}>
+          <Gear />
+        </button>
+      </header>
+
+      <div className="rq-stage">
+        <SimancasMap game={now} results={floats} />
+        {hint && !play && !game.result && !game.choice && (
+          <p className={`rq-hint${hint.picture ? '' : ' rq-hint--below'}`} role="status">
+            {hint.picture ? <Lesson /> : hint.text(game)}
+          </p>
+        )}
+        {step?.kind === 'relief' && <Reinforcements />}
+        <FoeStrip shining={step?.kind === 'relief'}>
+          {left !== null && <ReliefClock left={left} label={tx(`${left} 周后敌人多一颗骰子`, `One more enemy die in ${left} weeks`)} />}
+        </FoeStrip>
+      </div>
+
+      <div className="rq-fronts rq-fronts--allies">
+        <Main game={game} now={now} phase={phase('main')} told={told('main')} {...armed('main')}>
+          {squares('main')}
+        </Main>
+        {ALLIES.map((id) => (
+          <AllyLine
+            key={id}
+            id={id}
+            game={game}
+            now={now}
+            phase={phase(id)}
+            told={told(id)}
+            help={{
+              ...armed(id),
+              squares: squares(
+                id,
+                <>
+                  <Swords />
+                  {tx('援助', 'Help')}
+                </>,
+              ),
+            }}
+            envoy={{
+              ...armed(envoy(id)),
+              squares: squares(
+                envoy(id),
+                <>
+                  <Letter />
+                  {tx('出使', 'Envoy')}
+                </>,
+              ),
+            }}
+          />
+        ))}
+      </div>
+
+      <div className={`rq-tray${!play && !canPlace(game) ? ' rq-tray--idle' : ''}${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" ref={trayRow} onScroll={markEdges}>
+        {dice(null)}
+      </div>
+
+      <footer className="rq-foot">
+        <button type="button" className={`rq-btn rq-btn--main${!canPlace(game) ? ' rq-btn--ready' : ''}`} onClick={play ? skip : end}>
+          {play ? tx('跳过', 'Skip') : tx('结束本周', 'End week')}
+        </button>
+      </footer>
+
+      {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
+      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} from={dragDie.from} x={drag.x} y={drag.y} />}
+
+      {!play && game.choice && !game.result && (
+        <Sheet>
+          <h2>{tx('缴获辎重，怎么分？', 'Baggage captured. Who gets it?')}</h2>
+          <Chest />
+          <button type="button" className="rq-offer" onClick={() => split(true)}>
+            <span className="rq-offer__dice rq-offer__hearts" aria-hidden="true">
+              +{SHARE.shared} <Heart />
+            </span>
+            <span>
+              <b>{tx('分给盟友', 'Share it')}</b>
+              <small>{tx(`每个盟友 +${SHARE.shared} 颗心。满 ${HEARTS.most} 颗，他每周送你一颗骰子。`, `+${SHARE.shared} hearts for each ally. At ${HEARTS.most} he sends you a die every week.`)}</small>
+            </span>
+          </button>
+          <button type="button" className="rq-offer" onClick={() => split(false)}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die">
+                <Face face={5} />
+              </span>
+            </span>
+            <span>
+              <b>{tx('自己留下', 'Keep it')}</b>
+              <small>
+                {tx(`你永久多一颗骰子，每个盟友 −${-SHARE.kept} 颗心。`, `One more die for good, but −${-SHARE.kept} hearts for each ally.`)}
+                {angry.length > 0 && <strong>{tx(`${listed(angry)}会退出！`, ` ${listed(angry)} will leave!`)}</strong>}
+              </small>
+            </span>
+          </button>
+        </Sheet>
+      )}
+
+      {!play && game.result && (
+        <Sheet>
+          <h2>{game.result === 'won' ? tx('哈里发弃营而逃', 'The caliph flees his camp') : late ? tx('时间到了', 'Out of time') : tx('西曼卡斯失守', 'Simancas has fallen')}</h2>
+          {game.result === 'won' && (
+            <p>
+              <Stars month={game.week} limits={STARS} /> {tx(`${game.week} 周`, `${game.week} weeks`)}
+            </p>
+          )}
+          {(game.result === 'lost' || game.week > STARS[0]) && (
+            <div className="rq-goal rq-goal--text">
+              {game.result === 'won' && (
+                <p>
+                  <b>
+                    <span className="rq-stars">★★★</span> {tx(`${STARS[0]} 周内拿下大营`, `Take the camp within ${STARS[0]} weeks`)}
+                  </b>
+                  {tx(`，慢了 ${game.week - STARS[0]} 周`, `. You were ${game.week - STARS[0]} over`)}
+                </p>
+              )}
+              <p>
+                {game.result === 'won'
+                  ? tx('头几周就把大骰子派去援助，让盟友早点来会师，再一起冲大营。', 'Send your best dice to an ally in the first weeks. Once he has joined you, go for the camp together.')
+                  : late
+                    ? tx('先帮一个盟友打赢，他来会师后每周多一颗骰子，再攻大营就快了。', 'Help one ally win first. With his extra die every week the camp falls much faster.')
+                    : tx('盟友没人管就会退出，敌人全压到西曼卡斯。每周至少照顾一个盟友。', 'Allies left alone drop out, and then everyone attacks Simancas. Do something for one of them every week.')}
+              </p>
+            </div>
+          )}
+          <History />
+          <button type="button" className="rq-btn" onClick={onHome}>
+            {tx('选关', 'Choose a level')}
+          </button>
+          <button type="button" className="rq-btn rq-btn--main" onClick={start}>
+            {tx('再来一局', 'Play again')}
+          </button>
+        </Sheet>
+      )}
+
+      {goal && <Goal onClose={() => setGoal(false)} />}
+
+      {help && (
+        <Sheet onClose={() => setHelp(false)}>
+          <h2>{tx('设置', 'Settings')}</h2>
+          <Switch on={settings.sound} onFlip={() => setSettings({ ...settings, sound: !settings.sound })}>
+            {tx('声音', 'Sound')}
+          </Switch>
+          <Switch on={settings.motion} onFlip={() => setSettings({ ...settings, motion: !settings.motion })}>
+            {tx('结算动画', 'End-of-week animation')}
+          </Switch>
+          <details>
+            <summary>{tx('玩法', 'How to play')}</summary>
+            <ul>
+              <li>{tx(`${WEEKS} 周内拿下哈里发大营就赢，西曼卡斯失守就输。`, `Take the caliph’s camp within ${WEEKS} weeks to win. If Simancas falls, you lose.`)}</li>
+              <li>{tx('多几点就推进几步，少几点就后退几步。', 'Win by 3 and you go 3 steps forward, lose by 3 and you go 3 back.')}</li>
+              <li>{tx(`西曼卡斯战线放 ${WIDTH} 颗，每有一个盟友会师多一格。退到杜罗河边（前 ${RIVER.to} 步）你 +${RIVER.points}。`, `${WIDTH} dice fit on the Simancas line, one more for every ally who has joined. Within ${RIVER.to} steps of the city the Duero gives you +${RIVER.points}.`)}</li>
+              <li>{tx(`盟友每周自己掷两颗骰子守他的战线。那里的敌人 +${PRESS.points}，盟友退到城下时城墙 +${CITY.wall}。`, `Each ally rolls two dice for his own line. The enemy there has +${PRESS.points}; at his city the wall gives him +${CITY.wall}.`)}</li>
+              <li>{tx('援助：放一颗在盟友的战线，点数算给他。那周他没输，多一颗心。', 'Help: a die on an ally’s line counts for him. If he does not lose that week, he gains a heart.')}</li>
+              <li>{tx('出使：放你自己的任何一颗，下周他借你一颗骰子，只用一周。', 'Envoy: send any die of your own, and next week he lends you one, for that week.')}</li>
+              <li>{tx(`${HEARTS.most} 颗心：他每周多送一颗。盟友的城被围又没人援助，少一颗心。`, `At ${HEARTS.most} hearts he sends a die every week. If his city is besieged and nobody helps, he loses a heart.`)}</li>
+              <li>{tx(`盟友推到底就来会师，每周送 ${JOINED.dice} 颗骰子。心掉光或城被攻破（${CITY.need} 点），他就退出，西曼卡斯的敌人 +${FOES.turned} 颗。`, `An ally at the end of his road joins you with ${JOINED.dice} die a week. Without hearts, or if his city falls (${CITY.need} points), he leaves and Simancas faces ${FOES.turned} more enemy die.`)}</li>
+              <li>{tx(`推到第 ${LOOT.join('、')} 步缴获辎重：平分，每个盟友 +${SHARE.shared} 心；独吞，你永久多一颗骰子，每个盟友 −${-SHARE.kept} 心。`, `At steps ${LOOT.join(' and ')} you capture baggage. Share it: +${SHARE.shared} hearts each. Keep it: a die for good, −${-SHARE.kept} hearts each.`)}</li>
+              <li>{tx(`大营 +${CAMP.wall}，多出的点数攒满 ${CAMP.need} 就攻下；守军多几点就掉几点，掉光才被推回去。`, `The camp has +${CAMP.wall} and falls at ${CAMP.need} points. Lose by 3 and your progress drops by 3; only when it is empty are you pushed back.`)}</li>
+              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. You can own ${DICE.most}; allied dice do not count.`)}</li>
+            </ul>
+          </details>
+          <History />
+          <button type="button" className="rq-btn" onClick={start}>
+            {tx('重新开始', 'Start over')}
+          </button>
+          <button type="button" className="rq-btn" onClick={onHome}>
+            {tx('选关', 'Choose a level')}
+          </button>
+          <button type="button" className="rq-btn rq-btn--main" onClick={() => setHelp(false)}>
+            {tx('关闭', 'Close')}
+          </button>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+function History() {
+  return (
+    <details>
+      <summary>{tx('详情', 'Details')}</summary>
+      {STORY.map((s) => (
+        <details key={s.name}>
+          <summary>
+            {s.name} <small>{s.year}</small>
+          </summary>
+          <p>{s.text}</p>
+        </details>
+      ))}
+    </details>
+  );
+}
+
+function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' } {
+  switch (o.type) {
+    case 'advance':
+      return { text: tx(`推进 ${o.steps}`, `Advance ${o.steps}`), tone: 'good' };
+    case 'retreat':
+      return { text: tx(`后退 ${o.steps}`, `Retreat ${o.steps}`), tone: 'bad' };
+    case 'siege':
+      return { text: o.falls ? tx('攻下大营！', 'Camp taken!') : tx(`攻营 +${o.points}`, `Siege +${o.points}`), tone: 'good' };
+    case 'besieged':
+      return { text: o.falls ? tx('失守！', 'Lost!') : tx(`被围 +${o.points}`, `Siege +${o.points}`), tone: 'bad' };
+    case 'ease':
+      return { text: o.foe ? tx(`解围 −${o.points}`, `Siege −${o.points}`) : tx(`进度 −${o.points}`, `Siege −${o.points}`), tone: o.foe ? 'good' : 'bad' };
+    default:
+      return { text: o.type === 'hold' ? tx('守住', 'Hold') : '', tone: 'flat' };
+  }
+}
+
+interface LineProps {
+  /** The week with the dice as they lie. */
+  game: Game;
+  /** The week as far as it has been told. */
+  now: Game;
+  phase?: 'clash' | 'result' | 'relief';
+  told: boolean;
+}
+interface SpotProps {
+  over: boolean;
+  /** Missing while the chosen die may not go here. */
+  onPut?: () => void;
+}
+
+const classes = (tone: string, phase?: string) => (phase ? ` rq-front--${phase} rq-front--${tone}` : '');
+
+/** The way to the enemy, or the siege at either end of it. */
+function Progress({ id, o, now, told, siege }: { id: LineId; o: Outcome; now: Game; told: boolean; siege: boolean }) {
+  const at = id === 'main' ? now : now.allies[id];
+  const held = !siege && (o.type === 'besieged' || at.city > 0);
+  if (siege || held) {
+    const points = siege ? now.camp : at.city;
+    const need = siege ? CAMP.need : CITY.need;
+    const more = !told && (o.type === 'siege' || o.type === 'besieged') ? o.points : 0;
+    return (
+      <div className={`rq-gauge${siege ? '' : ' rq-gauge--foe'}`} role="img" aria-label={tx(`${points}，满 ${need} 攻破`, `${points} of ${need} until it falls`)}>
+        {more > 0 && <u style={{ width: `${Math.min(100, ((points + more) / need) * 100)}%` }} />}
+        <i style={{ width: `${Math.min(100, (points / need) * 100)}%` }} />
+        <SiegeMark held={held} />
+        <span>
+          {Math.min(points, need)}/{need}
+        </span>
+      </div>
+    );
+  }
+  const length = id === 'main' ? ROAD.main : ROAD.ally;
+  const next = o.type === 'advance' && !told ? o.steps : 0;
+  return (
+    <div className="rq-steps rq-steps--line" role="img" aria-label={tx(`还有 ${length - at.pos} 步`, `${length - at.pos} steps to go`)}>
+      {Array.from({ length }, (_, i) => (
+        <i key={i} className={`${i < at.pos ? 'on' : i < at.pos + next ? 'next' : ''}${id === 'main' && LOOT.slice(now.loot).includes(i + 1) ? ' loot' : ''}`} />
+      ))}
+      <Castle />
+    </div>
+  );
+}
+
+function Score({ me, foe }: { me: number; foe: number }) {
+  return (
+    <span className="rq-score" aria-label={tx(`我方 ${me}，敌方 ${foe}`, `You ${me}, enemy ${foe}`)} role="img">
+      <b className={me > foe ? 'win' : ''}>{me}</b>
+      <i>:</i>
+      <b className="foe">{foe}</b>
+    </span>
+  );
+}
+
+/** The player's own line, from Simancas to the caliph's camp. */
+function Main({ game, now, phase, told, over, onPut, children }: LineProps & SpotProps & { children: ReactNode }) {
+  const o = outcome(game, 'main');
+  const out = outcomeText(o);
+  const siege = besieging(game);
+  const river = wall(game, 'main');
+  return (
+    <section data-slot="main" className={`rq-front rq-front--main${siege ? ' rq-front--siege' : ''}${classes(out.tone, phase)}${over ? ' rq-over' : ''}${onPut ? ' rq-armed' : ''}`} onClick={onPut}>
+      <h3>{siege ? tx('哈里发大营', 'Caliph’s camp') : tx('西曼卡斯', 'Simancas')}</h3>
+      <Progress id="main" o={o} now={now} told={told} siege={siege} />
+      <div className="rq-front__foe rq-front__foe--many">
+        {game.enemy.main.map((face, i) => (
+          <FoeDie key={`${game.week}-${i}`} face={face} />
+        ))}
+      </div>
+      <div className="rq-line__score">
+        {river > 0 && (
+          <span className="rq-wall rq-wall--river" role="img" aria-label={tx(`杜罗河 +${river}`, `River Duero +${river}`)}>
+            <svg viewBox="0 0 16 12" aria-hidden="true">
+              <path d="M1,3C4,0 6,6 9,3S13,2 15,3M1,8.5C4,5.5 6,11.5 9,8.5S13,7.5 15,8.5" />
+            </svg>
+            +{river}
+          </span>
+        )}
+        <Score me={mine(game, 'main')} foe={theirs(game, 'main')} />
+        {siege && (
+          <span className="rq-wall" role="img" aria-label={tx(`营寨 +${CAMP.wall}`, `Camp +${CAMP.wall}`)}>
+            <Castle />+{CAMP.wall}
+          </span>
+        )}
+      </div>
+      <div className={`rq-front__dice${room(game, 'main') === 4 ? ' rq-front__dice--four' : ''}`}>{children}</div>
+      <div className={`rq-out rq-out--${out.tone}`}>{out.text}</div>
+    </section>
+  );
+}
+
+type Spot = SpotProps & { squares: ReactNode };
+
+/** An ally's line: his dice and his mood, one square to help him and one for an envoy. */
+function AllyLine({ id, game, now, phase, told, help, envoy: letter }: LineProps & { id: AllyId; help: Spot; envoy: Spot }) {
+  const a = game.allies[id];
+  const { name } = ALLY[id];
+  const head = (
+    <h3>
+      {name} {a.state !== 'gone' && <Hearts n={now.allies[id].hearts} />}
+    </h3>
+  );
+  if (a.state !== 'ally') {
+    const n = gifts(a);
+    return (
+      <section className={`rq-front rq-front--ally rq-front--${id} rq-front--${a.state}`}>
+        {head}
+        {a.state === 'joined' ? (
+          <>
+            <b className="rq-line__state">{tx('已会师', 'Joined you')}</b>
+            <span className="rq-line__gift" role="img" aria-label={tx(`每周 +${n} 颗骰子`, `+${n} dice a week`)}>
+              +{n}
+              <span className={`rq-foe rq-foe--${id}`}>
+                <Face face={5} />
+              </span>
+              {tx('/ 周', '/ week')}
+            </span>
+          </>
+        ) : (
+          <>
+            <b className="rq-line__state">{tx('退出战争', 'Left the war')}</b>
+            <span className="rq-line__gift">
+              +{FOES.turned}
+              <span className="rq-foe">
+                <Face face={5} />
+              </span>
+            </span>
+          </>
+        )}
+      </section>
+    );
+  }
+  const o = outcome(game, id);
+  const out = outcomeText(o);
+  const guard = wall(game, id);
+  return (
+    <section data-slot={id} className={`rq-front rq-front--ally rq-front--${id}${classes(out.tone, phase)}${help.over ? ' rq-over' : ''}${help.onPut ? ' rq-armed' : ''}`} onClick={help.onPut}>
+      {head}
+      <div className="rq-line__row">
+        <Progress id={id} o={o} now={now} told={told} siege={false} />
+        {guard > 0 && (
+          <span className="rq-wall rq-wall--mine" role="img" aria-label={tx(`城墙 +${guard}`, `Wall +${guard}`)}>
+            <Castle />+{guard}
+          </span>
+        )}
+      </div>
+      <div className="rq-line__row">
+        <span className="rq-line__dice" role="img" aria-label={tx(`${name}的骰子 ${a.dice.join('、')}`, `Dice of ${name}: ${a.dice.join(', ')}`)}>
+          {a.dice.map((face, i) => (
+            <span key={`${game.week}-${i}`} className={`rq-foe rq-foe--${id}`}>
+              <Face face={face} />
+            </span>
+          ))}
+        </span>
+        <Score me={mine(game, id)} foe={theirs(game, id)} />
+        <span className="rq-line__dice">
+          {game.enemy[id].map((face, i) => (
+            <FoeDie key={`${game.week}-${i}`} face={face} />
+          ))}
+          <small className="foe">+{PRESS.points}</small>
+        </span>
+      </div>
+      <div className="rq-line__row">
+        <span className="rq-line__spot">{help.squares}</span>
+        <span
+          data-slot={envoy(id)}
+          className={`rq-line__spot rq-line__spot--envoy${letter.over ? ' rq-over' : ''}`}
+          onClick={(e) => {
+            // Without this the card would take the die as help.
+            e.stopPropagation();
+            letter.onPut?.();
+          }}
+        >
+          {letter.squares}
+        </span>
+        <div className={`rq-out rq-out--${out.tone}`}>{out.text}</div>
+      </div>
+    </section>
+  );
+}

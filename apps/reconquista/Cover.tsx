@@ -63,6 +63,54 @@ export function Cover({ art, children, levels, level, onLevel, modes, action, pr
   );
 }
 
+/** The sun goes dark over Simancas and the river, with the caliph's tents on the near bank. */
+export function Eclipse() {
+  const tents: [number, number, number][] = [
+    [66, 372, 1],
+    [150, 352, 0.7],
+    [232, 366, 0.9],
+    [312, 350, 0.75],
+  ];
+  return (
+    <svg className="rq-cover__art" viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="rq-dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1b2140" />
+          <stop offset="0.7" stopColor="#6d5470" />
+          <stop offset="1" stopColor="#d99a6c" />
+        </linearGradient>
+        <radialGradient id="rq-corona">
+          <stop offset="0.4" stopColor="#fff2cf" />
+          <stop offset="0.55" stopColor="#ffd98a" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="360" height="270" fill="url(#rq-dusk)" />
+      <circle cx="244" cy="96" r="76" fill="url(#rq-corona)" />
+      <circle cx="244" cy="96" r="31" fill="#1a1c33" />
+      <path d="M0 236C60 216 110 232 170 222S290 206 360 226V300H0Z" fill="#4b4358" />
+      {/* The town on its hill */}
+      <path d="M10 262C40 226 66 206 96 204S150 220 188 262Z" fill="#6b5a55" />
+      <path d="M58 212V176H66V182H74V176H82V160H90V166H98V160H106V166H112V184H120V178H128V184H136V178H142V214Z" fill="#c9a77c" />
+      <path d="M94 212V196A6 6 0 0 1 106 196V212Z" fill="#4a3328" />
+      <path d="M98 160V136" stroke="#2a1d1b" strokeWidth="2" />
+      <path d="M98 136 120 141 98 147Z" fill="#e8e2f2" />
+      <path d="M0 262C80 250 150 274 220 262S320 254 360 262V304C290 292 220 318 150 304S50 296 0 306Z" fill="#7d93ad" />
+      <path d="M0 300C60 292 110 306 160 302S290 290 360 300V640H0Z" fill="#7a5a45" />
+      <path d="M0 384C90 366 200 392 360 374V640H0Z" fill="#54392f" />
+      {tents.map(([x, y, s]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+          <path d="M-40 0-6-46H6L40 0Z" fill="#c4553a" />
+          <path d="M-6-46H6L14 0H-14Z" fill="#f0dcb4" />
+          <path d="M0-14 8 0H-8Z" fill="#3a231c" />
+          <path d="M0-46V-64" stroke="#2a1d1b" strokeWidth="2.4" />
+          <path d="M0-64 18-59 0-53Z" fill="#f2f0e4" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function Ship({ x, y, size }: { x: number; y: number; size: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size})`}>

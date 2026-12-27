@@ -1,7 +1,7 @@
 import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
 
-/** A new enemy die marches in from Amaya under a red banner. */
+/** A new enemy die marches in under a red banner. */
 export function Reinforcements() {
   return (
     <div className="rq-relief" role="img" aria-label={tx('敌军增援，多一颗红骰', 'Enemy reinforcements: one more red die')}>
