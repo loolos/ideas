@@ -2,13 +2,13 @@ import { tx } from '../../../shared/i18n';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES, SKILL_AT } from './data';
-import { assign, boosts, canPost, draftTest, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { assign, boosts, canPost, draftTest, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game, surges } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { postsGuides } from './guides';
 import { POST_HEADS, POST_STORIES } from './stories';
 import { CrewAbout } from './CrewAbout';
-import { Face, HardTag, StatLine } from './parts';
+import { SurgeTag, Face, HardTag, StatLine } from './parts';
 
 const postName = (id: Post) => POSTS.find((p) => p.id === id)!.name;
 const MARK = { safe: '✓', likely: '○', even: '?', risky: '△', lost: '✕' } as const;
@@ -219,6 +219,11 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           ))}
           {draft && <DraftChip d={draft} load={plan(game).used} />}
         </div>
+      )}
+      {surges(game, game.to!) && (
+        <p className="xs-small">
+          <SurgeTag /> {tx('这趟路上每种风险都更难', 'Every risk on the way is harder this trip')}
+        </p>
       )}
       {helped.length > 0 && (
         <ul className="xv-boosts">

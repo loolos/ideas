@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import type { Guide } from '../guides';
-import { CALM_EASE, DEEP_LOAD, GAP_NAME, GAP_STEP, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES, SKILL_AT } from './data';
+import { CALM_EASE, DEEP_LOAD, GAP_NAME, GAP_STEP, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES, SKILL_AT, SURGE } from './data';
 
 /*
  * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
@@ -64,7 +64,7 @@ export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; c
 ];
 
 /** Tutorials of the page that picks the next port. */
-export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean; tunis: boolean }): Guide[] => [
+export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean; surge: boolean; tunis: boolean }): Guide[] => [
   {
     id: 'v-choose',
     title: tx('选下一站', 'Choose next port'),
@@ -88,6 +88,22 @@ export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean;
     title: tx('各城有了近况', 'News from the cities'),
     when: at.news,
     body: tx('各城会涨价、加税，或卖珍稀货。绿字有利，红字不利，一两趟就过去。', 'Cities may pay more, add a tax or sell rare goods. Green is good, red is bad; it passes in a trip or two.'),
+  },
+  {
+    id: 'v-surge',
+    title: tx('最后五趟，风浪更大', 'The last five trips'),
+    when: at.surge,
+    body: tx(`标「${SURGE.name}」的港口，路上每种风险都更难，卖价也更高。每趟会换。`, `On the way to ports marked “${SURGE.name}”, every risk is harder, and they pay more. They change each trip.`),
+    more: (
+      <>
+        <li>{tx(<>
+          <b>多赚多少</b>：那里所有卖价再加 {Math.round(SURGE.pay * 100)}%，和险路的加价可以叠加。
+        </>, <><b>How much more</b>: all sale prices there rise by another {Math.round(SURGE.pay * 100)}%, on top of what a hard route pays.</>)}</li>
+        <li>{tx(<>
+          <b>总有退路</b>：每趟至少留一个目的地，不「{SURGE.name}」，最难的风险也只到「{HARD[1].name}」。
+        </>, <><b>Always a way out</b>: every trip one port is not “{SURGE.name}” and has nothing worse than “{HARD[1].name}”.</>)}</li>
+      </>
+    ),
   },
   {
     id: 'v-rough-2',

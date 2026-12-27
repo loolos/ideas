@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import { PortraitArt } from '../Portrait';
-import { CREW, GOODS, HARD, KIND_NAME, PORTS, STATS, STAT_NAME, type CrewId, type Hard, type Kind, type Stat } from './data';
+import { CREW, GOODS, HARD, KIND_NAME, PORTS, STATS, SURGE, STAT_NAME, type CrewId, type Hard, type Kind, type Stat } from './data';
 import type { Game, Note } from './engine';
 import type { News } from './news';
 
@@ -20,6 +20,13 @@ export const KindChip = ({ kind }: { kind: Kind }) => <span className={`xs-chip 
 
 /** Marks a kind that is harder than usual, in three strengths. */
 export const HardTag = ({ level }: { level: Hard }) => <span className={`xv-hard xv-hard--${level}`}>{HARD[level].name}</span>;
+
+/** Marks a port where every risk on the way is harder this trip. */
+export const SurgeTag = () => (
+  <span className="xs-nowrap xv-surge">
+    <span className="xv-hard xv-hard--2">{SURGE.name}</span>
+  </span>
+);
 
 /** 「海盗 很难 海关 有些难」, the worst first. */
 export function HardList({ kinds }: { kinds: Partial<Record<Kind, Hard>> }) {
