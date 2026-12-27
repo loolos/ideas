@@ -1,6 +1,7 @@
 import * as alley from './alley';
 import * as deterrence from './deterrence';
 import * as empire from './empire';
+import * as granada from './granada';
 import * as levant from './levant';
 import * as macondo from './macondo';
 import * as mansion from './mansion';
@@ -243,6 +244,21 @@ export const SCENES = {
   'e-cells': wildfire.DeepestCell,
   'e-bread': wildfire.KingsroadBakery,
   'e-watch': wildfire.SandBucketWatch,
+  silkgate: granada.SilkMarketGate,
+  genoese: granada.GenoeseBuyer,
+  malaga: granada.OnlyOne,
+  santafe: granada.StoneCamp,
+  surrender: granada.NewBanner,
+  isaac: granada.DonkeyPrice,
+  adra: granada.LastShip,
+  bookfire: granada.BooksBurning,
+  albaicin: granada.SilkBarricade,
+  deadlineday: granada.TwoRoads,
+  'e-bookwall': granada.BooksInWall,
+  'e-twonames': granada.DiegoSalim,
+  'e-dyer': granada.DyersOfFez,
+  'e-tetouan': granada.WhiteTown,
+  'e-mulberry': granada.MountainSilk,
 };
 
 export type SceneId = keyof typeof SCENES;

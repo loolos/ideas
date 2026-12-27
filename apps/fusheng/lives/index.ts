@@ -6,6 +6,7 @@ import { ipi } from './ipi';
 import { jost } from './jost';
 import { luhuaian } from './luhuaian';
 import { quintus } from './quintus';
+import { salim } from './salim';
 import { shenhe } from './shenhe';
 import { citlali } from './citlali';
 import { cobb } from './cobb';
@@ -15,4 +16,4 @@ import { tadeo } from './tadeo';
 import { tilda } from './tilda';
 import { yusuf } from './yusuf';
 
-export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter, yusuf, grish, citlali, jost, cobb];
+export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter, yusuf, grish, citlali, jost, cobb, salim];
