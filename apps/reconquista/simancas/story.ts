@@ -14,8 +14,8 @@ export const STORY: { name: string; year: string; text: string }[] = [
     name: tx('三方联军', 'The allies'),
     year: '939',
     text: tx(
-      '莱昂国王拉米罗二世，卡斯蒂利亚伯爵费尔南·冈萨雷斯，纳瓦拉国王加西亚·桑切斯一世，都派兵来了。其实他们在西曼卡斯一起打，各守一条战线是游戏的简化。',
-      'Ramiro II of León, Count Fernán González of Castile and King García Sánchez I of Navarre all sent men. They really fought together at Simancas; a line for each of them is how this game simplifies it.',
+      '莱昂国王拉米罗二世，卡斯蒂利亚伯爵费尔南·冈萨雷斯，纳瓦拉国王加西亚·桑切斯一世，都派兵来了。其实他们在西曼卡斯一起打，各守一条战线、各攻一座敌堡是游戏的简化。',
+      'Ramiro II of León, Count Fernán González of Castile and King García Sánchez I of Navarre all sent men. They really fought together at Simancas; a line and an enemy fort for each of them are how this game simplifies it.',
     ),
   },
   {

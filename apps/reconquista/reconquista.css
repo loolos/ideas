@@ -2040,11 +2040,6 @@
   height: 18px;
 }
 
-.rq-steps--line i.loot {
-  height: 16px;
-  background: var(--rq-gold);
-}
-
 .rq-front--ally .rq-steps svg {
   width: 14px;
 }
@@ -2200,48 +2195,12 @@
   stroke-linejoin: round;
 }
 
-.rq-road .loot {
-  stroke: #ffd44d;
-  stroke-width: 8;
-}
-
 .rq-goal.rq-goal--text {
   display: block;
 }
 
 .rq-goal--text span {
   display: inline;
-}
-
-.rq-chest {
-  align-self: center;
-  width: 88px;
-  fill: #9a6232;
-  stroke: #4a2c12;
-  stroke-width: 2;
-}
-
-.rq-chest .rq-chest__band {
-  fill: none;
-}
-
-.rq-chest circle {
-  fill: var(--rq-gold);
-}
-
-.rq-offer__hearts {
-  align-items: center;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.rq-offer__hearts .rq-heart {
-  width: 24px;
-  height: 24px;
-}
-
-.rq-offer strong {
-  color: var(--rq-bad);
 }
 
 .rq-lesson__die.leon rect {
@@ -2600,7 +2559,7 @@
   stroke-dasharray: 4 3;
 }
 
-.rq-lesson .rq-lesson__better .leon rect {
+.rq-lesson .rq-lesson__better rect {
   stroke: #f0b92c;
   stroke-width: 3;
 }
@@ -2614,4 +2573,41 @@
   width: 20px;
   height: 20px;
   opacity: 0.45;
+}
+
+/* An ally who has joined: his three dice, of which the best one is sent */
+.rq-line__best .rq-foe {
+  box-shadow: 0 0 0 2px var(--rq-gold);
+}
+
+.rq-line__best .rq-foe--spare {
+  box-shadow: none;
+  opacity: 0.4;
+}
+
+.rq-lesson__siege {
+  fill: #33291a;
+  color: #33291a;
+}
+
+.rq-lesson__siege svg {
+  position: static;
+}
+
+.rq-die .rq-die__pair {
+  width: 24px;
+  height: 13px;
+  fill: #ffe08a;
+  stroke: #33291a;
+  stroke-width: 1.5;
+}
+
+.rq-die .rq-die__pair circle {
+  fill: #33291a;
+  stroke: none;
+}
+
+/* Dice of the caliph that found no room: a greyed green */
+.rq-app--simancas .rq-foes__bench .rq-foe:not(.rq-foe--castile, .rq-foe--navarre) {
+  background: #6d8a75;
 }

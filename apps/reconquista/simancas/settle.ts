@@ -46,8 +46,8 @@ export function scene(play: Play): Game {
   const { after } = report;
   const ally = (id: 'castile' | 'navarre') => {
     if (!isTold(play, id)) return before.allies[id];
-    const { hearts, pos, city } = after.allies[id];
-    return { ...before.allies[id], hearts, pos, city };
+    const { hearts, pos, siege, city } = after.allies[id];
+    return { ...before.allies[id], hearts, pos, siege, city };
   };
   return {
     ...before,

@@ -31,18 +31,6 @@ export function Swords() {
   );
 }
 
-/** Baggage left behind by the enemy. */
-export function Chest() {
-  return (
-    <svg className="rq-chest" viewBox="0 0 44 34" aria-hidden="true">
-      <path d="M3,15C3,6 8,3 13,3H31C36,3 41,6 41,15Z" />
-      <path d="M3,15H41V31H3Z" />
-      <path d="M12,3V31M32,3V31M3,15H41" className="rq-chest__band" />
-      <circle cx="22" cy="17" r="4" />
-    </svg>
-  );
-}
-
 /** An ally's die on its way to the player. */
 export function Return() {
   return (

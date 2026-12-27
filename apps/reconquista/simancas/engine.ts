@@ -26,37 +26,37 @@ export interface Die {
 /** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. */
 export type Upgrade = 'bond' | 'aid';
 export const UPGRADE = { price: 6, bond: 2, aid: 2 };
-/** One die can be bought in the whole game; the others have to come from allies and baggage. */
+/** One die can be bought in the whole game; the others have to come from the allies. */
 export const DIE_PRICE = 12;
 
 /** The player's own dice at the start and at most. */
-export const DICE = { first: 3, most: 6 };
+export const DICE = { first: 3, most: 4 };
 /** Dice of each ally. */
 export const ALLY_DICE = 2;
 /** An ally sends a die next week when his hearts and the points his own dice are ahead make `one`, and two dice at `two`. */
-export const SPARE = { one: 4, two: 7, joined: 2 };
-/** The enemy's dice on each line at first, and most that fit on the main one. */
-export const FOES = { main: 4, ally: 3, most: 6, turned: 1 };
+export const SPARE = { one: 4, two: 7 };
+/** An ally who has won rolls this many dice every week and sends the best one. */
+export const JOINED = { rolls: 3 };
+/** The enemy's dice on each line at first, the most he can have before Simancas, and how many of those fit in the line: he sends the highest. */
+export const FOES = { main: 5, ally: 3, most: 7, turned: 2, fit: 3 };
 /** Weeks between two new enemy dice on the main line. */
-export const RELIEF = { every: 7 };
+export const RELIEF = { every: 8 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
 export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
 export const RIVER = { to: 5, points: 5 };
 /** Steps of a line from the city, at 0, to the enemy's camp, and where the armies meet at first. */
-export const ROAD = { main: 18, ally: 12 };
-export const START = { main: 5, ally: 6 };
-/** Steps of the main line where baggage is captured. */
-export const LOOT = [10, 14];
-export const CAMP = { wall: 2, need: 15 };
-export const CITY = { wall: 2, need: 10 };
+export const ROAD = { main: 14, ally: 10 };
+export const START = { main: 5, ally: 7 };
+export const CAMP = { wall: 2, need: 8 };
+export const CITY = { wall: 2, need: 12 };
+/** Siege points an ally needs to take the enemy's stronghold at the end of his road. */
+export const FORT = { need: 4 };
 export const HEARTS = { first: 3, most: 5 };
-/** What captured baggage does to the hearts of both allies. */
-export const SHARE = { shared: 2, kept: -2 };
 /** The last week to take the camp. */
 export const WEEKS = 24;
 /** Win by these weeks for three and for two stars. */
-export const STARS = [9, 13] as const;
+export const STARS = [13, 18] as const;
 
 export interface Ally {
   hearts: number;
@@ -67,6 +67,8 @@ export interface Ally {
   /** Dice he sends for the coming week. */
   sends: number;
   pos: number;
+  /** His siege points against the stronghold. */
+  siege: number;
   /** The enemy's siege points against his city. */
   city: number;
 }
@@ -79,19 +81,17 @@ export interface Game {
   gold: number;
   /** The one die for sale is taken. */
   bought: boolean;
-  /** Enemy dice on the main line. */
+  /** Enemy dice before Simancas that found no room this week. */
+  bench: number[];
+  /** All enemy dice before Simancas. */
   foes: number;
   allies: Record<AllyId, Ally>;
   pos: number;
   /** Siege points against the camp, and the enemy's against Simancas. */
   camp: number;
   city: number;
-  /** Baggage captured so far. */
-  loot: number;
   /** Allies who joined or left at the end of last week. */
   news?: { joined: AllyId[]; left: AllyId[] };
-  /** Captured baggage waits to be shared or kept. */
-  choice?: boolean;
   result: 'won' | 'lost' | null;
 }
 
@@ -99,7 +99,7 @@ export type Outcome =
   | { type: 'advance'; steps: number; arrives: boolean }
   | { type: 'retreat'; steps: number }
   | { type: 'hold' }
-  /** The player besieges the camp. */
+  /** The player besieges the camp, or an ally a stronghold. */
   | { type: 'siege'; points: number; falls: boolean }
   /** The enemy besieges the city of a line. */
   | { type: 'besieged'; points: number; falls: boolean }
@@ -139,7 +139,10 @@ export const room = (g: Game, slot: SlotId) => {
 };
 const posOf = (g: Game, id: LineId) => (isAlly(id) ? g.allies[id].pos : g.pos);
 const roadOf = (id: LineId) => (isAlly(id) ? ROAD.ally : ROAD.main);
-export const besieging = (g: Game) => g.pos >= ROAD.main;
+/** Whether the army of a line stands before the enemy's camp or stronghold. */
+export const besieging = (g: Game, id: LineId = 'main') => posOf(g, id) >= roadOf(id);
+const siegeOf = (g: Game, id: LineId) => (isAlly(id) ? g.allies[id].siege : g.camp);
+export const needOf = (id: LineId) => (isAlly(id) ? FORT.need : CAMP.need);
 /** The city behind a line gives its defenders these points. */
 export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to ? RIVER.points : 0) : posOf(g, id) === 0 ? CITY.wall : 0);
 /** What an upgrade adds to a die where it lies. */
@@ -160,12 +163,12 @@ export const theirs = (g: Game, id: LineId) => sum(g.enemy[id]) + (id === 'main'
 export function sends(g: Game, id: AllyId) {
   const a = g.allies[id];
   if (a.state === 'gone') return 0;
-  if (a.state === 'joined') return SPARE.joined + Number(a.hearts >= HEARTS.most);
+  if (a.state === 'joined') return 1;
   const by = mood(g, id);
   const hearts = Math.min(HEARTS.most, a.hearts + (by === 'helped' ? 1 : by === 'alone' ? -1 : 0));
   const o = outcome(g, id);
   if (hearts <= 0 || (o.type === 'besieged' && o.falls)) return 0;
-  if (o.type === 'advance' && o.arrives) return SPARE.joined + Number(a.hearts >= HEARTS.most);
+  if (o.type === 'siege' && o.falls) return 1;
   const will = hearts + sum(a.dice) + wall(g, id) - theirs(g, id);
   return will >= SPARE.two ? 2 : will >= SPARE.one ? 1 : 0;
 }
@@ -178,14 +181,14 @@ export function outcome(g: Game, id: LineId): Outcome {
   const city = isAlly(id) ? g.allies[id].city : g.city;
   if (diff === 0) return { type: 'hold' };
   if (diff > 0) {
-    if (id === 'main' && besieging(g)) return { type: 'siege', points: diff, falls: g.camp + diff >= CAMP.need };
+    if (besieging(g, id)) return { type: 'siege', points: diff, falls: siegeOf(g, id) + diff >= needOf(id) };
     if (city > 0 && diff <= city) return { type: 'ease', points: diff, foe: true };
     const steps = Math.min(diff - city, end - pos);
     return { type: 'advance', steps, arrives: pos + steps >= end };
   }
-  if (id === 'main' && besieging(g) && g.camp >= -diff) return { type: 'ease', points: -diff, foe: false };
+  if (besieging(g, id) && siegeOf(g, id) >= -diff) return { type: 'ease', points: -diff, foe: false };
   if (pos === 0) return { type: 'besieged', points: -diff, falls: city - diff >= CITY.need };
-  const back = -diff - (id === 'main' ? g.camp : 0);
+  const back = -diff - siegeOf(g, id);
   return { type: 'retreat', steps: Math.min(back, pos) };
 }
 
@@ -205,20 +208,26 @@ function rollWeek(g: Game, rng: Rng) {
     d.slot = null;
   }
   g.dice = own;
-  g.enemy = { main: Array.from({ length: g.foes }, () => roll(rng)).sort((a, b) => b - a), castile: [], navarre: [] };
+  const foes = Array.from({ length: g.foes }, () => roll(rng)).sort((a, b) => b - a);
+  g.enemy = { main: foes.slice(0, FOES.fit), castile: [], navarre: [] };
+  g.bench = foes.slice(FOES.fit);
   for (const id of ALLIES) {
     const a = g.allies[id];
     a.dice = [];
     if (a.state === 'gone') continue;
+    if (a.state === 'joined') {
+      a.dice = Array.from({ length: JOINED.rolls }, () => roll(rng)).sort((x, y) => y - x);
+      g.dice.push({ id: g.nextId++, face: a.dice[0], slot: null, from: id });
+      continue;
+    }
     for (let i = 0; i < a.sends; i++) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null, from: id });
-    if (a.state === 'joined') continue;
     a.dice = Array.from({ length: ALLY_DICE }, () => roll(rng));
     g.enemy[id] = Array.from({ length: FOES.ally }, () => roll(rng));
   }
 }
 
 export function newGame(rng: Rng = Math.random): Game {
-  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], sends: 0, pos: START.ally, city: 0 });
+  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], sends: 0, pos: START.ally, siege: 0, city: 0 });
   const g: Game = {
     week: 1,
     nextId: DICE.first,
@@ -226,12 +235,12 @@ export function newGame(rng: Rng = Math.random): Game {
     enemy: { main: [], castile: [], navarre: [] },
     gold: 0,
     bought: false,
+    bench: [],
     foes: FOES.main,
     allies: { castile: ally(), navarre: ally() },
     pos: START.main,
     camp: 0,
     city: 0,
-    loot: 0,
     result: null,
   };
   rollWeek(g, rng);
@@ -316,10 +325,14 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
       a.pos += o.steps;
       a.city = 0;
     }
-    if (o.type === 'retreat') a.pos -= o.steps;
+    if (o.type === 'retreat') {
+      a.pos -= o.steps;
+      a.siege = 0;
+    }
+    if (o.type === 'siege') a.siege += o.points;
     if (o.type === 'besieged') a.city += o.points;
-    if (o.type === 'ease') a.city -= o.points;
-    if (o.type === 'advance' && o.arrives) {
+    if (o.type === 'ease') a[o.foe ? 'city' : 'siege'] -= o.points;
+    if (o.type === 'siege' && o.falls) {
       a.state = 'joined';
       report.joined.push(id);
     } else if (o.type === 'besieged' && o.falls) leave(g, id, report);
@@ -332,10 +345,6 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
   if (o.type === 'siege' && o.falls) g.result = 'won';
   else if (o.type === 'besieged' && o.falls) g.result = 'lost';
   else if (g.week >= WEEKS) g.result = 'lost';
-  if (!g.result && g.loot < LOOT.length && g.pos >= LOOT[g.loot]) {
-    g.loot += 1;
-    g.choice = true;
-  }
   if (g.week % RELIEF.every === 0 && g.foes < FOES.most) {
     g.foes += 1;
     report.relief = true;
@@ -347,22 +356,4 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
     rollWeek(g, rng);
   }
   return { game: g, report: { ...report, after } };
-}
-
-/** Captured baggage: shared, it pleases both allies; kept, it pays for a new die and annoys them. */
-export function divide(before: Game, share: boolean, rng: Rng = Math.random): { game: Game; left: AllyId[] } {
-  const g = structuredClone(before);
-  const report = { left: [] as AllyId[] };
-  delete g.choice;
-  for (const id of ALLIES) trust(g, id, share ? SHARE.shared : SHARE.kept, report);
-  if (!share && g.dice.filter((d) => !d.from).length < DICE.most) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null });
-  // Whoever leaves takes his die along, and his enemy is before Simancas at once.
-  for (const id of report.left) {
-    g.dice = g.dice.filter((d) => d.from !== id);
-    g.enemy[id] = [];
-    g.allies[id].dice = [];
-  }
-  if (report.left.length) g.news = { joined: g.news?.joined ?? [], left: [...(g.news?.left ?? []), ...report.left] };
-  while (g.enemy.main.length < g.foes) g.enemy.main.push(roll(rng));
-  return { game: g, left: report.left };
 }
