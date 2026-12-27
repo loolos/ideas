@@ -14,7 +14,7 @@ export const teaGuides = (at: { news: boolean; trouble: boolean; /** Who has jus
       <>
         <li>{tx('每个地方一季能运走的茶有限。运不完的留在原地，下一季再走。', 'Each point sends on only so much a season. What is left waits for the next one.')}</li>
         <li>{tx('掌柜在拿手的路上加得最多。每个地方最多一个人。', 'Managers add most on the roads they know. One person per point.')}</li>
-        <li>{tx(`同一季在一个地方卖得越多，后面每担便宜 ${PRICE_DROP * 100}%。每位掌柜每季工钱 ${WAGE} 两。`, `Each further load sold in one place in one season brings ${PRICE_DROP * 100}% less. Each manager costs ${WAGE} taels a season.`)}</li>
+        <li>{tx(`同一季在一个地方卖得越多，后面每担便宜 ${Math.round(PRICE_DROP * 100)}%。每位掌柜每季工钱 ${WAGE} 两。`, `Each further load sold in one place in one season brings ${Math.round(PRICE_DROP * 100)}% less. Each manager costs ${WAGE} taels a season.`)}</li>
         <li>{tx(`最后没运到的茶，每担只值 ${LEFTOVER} 两。`, `Tea that never arrives is worth only ${LEFTOVER} taels a load at the end.`)}</li>
       </>
     ),

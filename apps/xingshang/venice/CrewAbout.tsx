@@ -46,8 +46,8 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
           {id === 'joao' && <div>{tx('船上有他，货舱多装 1 份。', 'With him aboard, the hold takes 1 more.')}</div>}
           {id === 'sofia' && (
             <div>{tx(<>
-              船上有她，{KIN_PORTS.map((k) => PORTS[k].name).join('和')}的卖价 +{KIN_PAY * 100}%，那里有她父亲的熟人。
-            </>, <>With her aboard, sale prices in {KIN_PORTS.map((k) => PORTS[k].name).join(' and ')} are +{KIN_PAY * 100}%: her father had friends there.</>)}</div>
+              船上有她，{KIN_PORTS.map((k) => PORTS[k].name).join('和')}的卖价 +{Math.round(KIN_PAY * 100)}%，那里有她父亲的熟人。
+            </>, <>With her aboard, sale prices in {KIN_PORTS.map((k) => PORTS[k].name).join(' and ')} are +{Math.round(KIN_PAY * 100)}%: her father had friends there.</>)}</div>
           )}
           {game.weak.includes(id) && <div className="xs-bad">{tx('还没养好，这趟不能上岗，能力各 −1。', 'Not recovered yet: no post this trip, all abilities −1.')}</div>}
         </div>
