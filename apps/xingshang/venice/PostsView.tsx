@@ -2,7 +2,7 @@ import { tx } from '../../../shared/i18n';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
 import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES } from './data';
-import { assign, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { assign, boosts, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { postsGuides } from './guides';
@@ -13,9 +13,6 @@ import { Face, HardTag, StatLine } from './parts';
 const postName = (id: Post) => POSTS.find((p) => p.id === id)!.name;
 const MARK = { safe: '✓', likely: '○', even: '?', risky: '△', lost: '✕' } as const;
 const LOOK = { safe: tx('稳过', 'Safe'), likely: tx('较稳', 'Likely'), even: tx('看运气', 'Even odds'), risky: tx('很悬', 'Unlikely'), lost: tx('过不了', 'Will fail') } as const;
-
-/** Something aboard that settles this kind of trouble whatever the total. */
-const freePass = (game: Game, f: Forecast) => (f.kind === 'doc' && game.medicine ? tx('有老师给的药', 'teacher’s medicine') : f.kind === 'scr' && game.letter ? tx('有港务官的信', 'harbour master’s letter') : undefined);
 
 /** What to do about a calm or a leak, which no post guards against: sail with room to spare. */
 function calmTip(game: Game, f: Forecast) {
@@ -45,7 +42,7 @@ function ForecastChip({ game, f }: { game: Game; f: Forecast }) {
         {level && <HardTag level={level} />}
       </span>
       <span className="xv-fore__need">
-        {freePass(game, f) ?? (f.kind === 'calm' ? calmTip(game, f) : tx(`看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`, `Uses the whole crew’s ${STAT_NAME[KIND_STAT[f.kind]]}; no post can help`))}
+        {f.kind === 'calm' ? calmTip(game, f) : tx(`看全船${STAT_NAME[KIND_STAT[f.kind]]}，没有岗位能帮忙`, `Uses the whole crew’s ${STAT_NAME[KIND_STAT[f.kind]]}; no post can help`)}
       </span>
     </div>
   );
@@ -151,6 +148,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
   const unseen = hiddenKinds(game, game.to!);
   const loose = list.filter((f) => f.hidden || !open.some((p) => p.id === f.kind));
   const draft = draftTest(game, game.to!, plan(game).used);
+  const helped = boosts(game);
   const guide = useGuides(storage, postsGuides({
     trip: game.trip,
     draft: !!draft,
@@ -222,6 +220,16 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           ))}
           {draft && <DraftChip d={draft} load={plan(game).used} />}
         </div>
+      )}
+      {helped.length > 0 && (
+        <ul className="xv-boosts">
+          {helped.map((b, i) => (
+            <li key={i}>
+              <b>{b.maybe ? tx(`✓ 万一有${KIND_NAME[b.kind]}，也稳过`, `✓ ${KIND_NAME[b.kind]}, if it comes: safe`) : tx(`✓ ${KIND_NAME[b.kind]}稳过${b.free && list.filter((f) => !f.hidden && f.kind === b.kind).length > 1 ? '一次' : ''}`, `✓ ${KIND_NAME[b.kind]}: safe${b.free && list.filter((f) => !f.hidden && f.kind === b.kind).length > 1 ? ' once' : ''}`)}</b>
+              {tx(`：多亏${b.why}${b.free ? '，不用派人' : ''}`, `, thanks to ${b.why}${b.free ? '. No one needed' : ''}`)}
+            </li>
+          ))}
+        </ul>
       )}
       {placed && step === 3 && (
         <div ref={tip} className="xs-tip" role="status">

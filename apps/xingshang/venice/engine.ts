@@ -91,6 +91,8 @@ export interface Game {
   medicine: boolean;
   letter: boolean;
   consul: boolean;
+  /** The story each of the three came from, for telling the player. Missing in older saves. */
+  from?: Partial<Record<'medicine' | 'letter' | 'consul', string>>;
   mates: boolean;
   recipe: boolean;
   wisdom: number;
@@ -409,8 +411,67 @@ function lookAt(sum: number, lo: number, hi: number): Look {
   const p = (sum - lo + 1) / (hi - lo + 1);
   return p >= 1 ? 'safe' : p >= 0.6 ? 'likely' : p >= 0.4 ? 'even' : p > 0 ? 'risky' : 'lost';
 }
+/**
+ * Medicine or a letter in store settles one trouble of its kind: the first the forecast shows, or a hidden one when
+ * it shows none, so that what the player was told holds.
+ */
+function favour(g: Game, f: Forecast, list: Forecast[]): 'medicine' | 'letter' | undefined {
+  const key = f.kind === 'doc' ? 'medicine' : f.kind === 'scr' ? 'letter' : undefined;
+  if (!key || !g[key]) return undefined;
+  const same = list.filter((x) => x.kind === f.kind);
+  const first = same.find((x) => !x.hidden) ?? same[0];
+  // The same card can come twice, so compare the entries; those for cargo are made afresh but come only once each.
+  return first === f || (first?.card === f.card && f.card.startsWith('x-')) ? key : undefined;
+}
+const storyName = (id?: string) => (id ? (TALE[id]?.name ?? PERSONAL[id as PersonalId]?.name) : undefined);
+
+/** A trouble that is safe thanks to something from earlier, and what that is. */
+export interface Boost {
+  kind: Kind;
+  why: string;
+  /** Nobody needs to take the post for it. */
+  free: boolean;
+  /** Not in the forecast; it only might come. */
+  maybe?: boolean;
+}
+export function boosts(g: Game): Boost[] {
+  const list = voyageCards(g, g.to!);
+  const out: Boost[] = [];
+  const said = (key: 'medicine' | 'letter') => {
+    const name = storyName(g.from?.[key]);
+    const what = key === 'medicine' ? tx('备好的药', 'medicine') : tx('留下的人情', 'a favour owed');
+    return name ? tx(`「${name}」${what}`, `${what} from “${name}”`) : tx(`之前${what}`, `${what} from earlier`);
+  };
+  for (const f of list.filter((x) => !x.hidden)) {
+    const key = favour(g, f, list);
+    if (key) {
+      out.push({ kind: f.kind, why: said(key), free: true });
+      continue;
+    }
+    if (outlook(g, f) !== 'safe') continue;
+    // Safe, but would it be without what earlier trips brought?
+    const load = plan(g);
+    const bare: Game = { ...g, consul: false, recipe: false, mates: false, wisdom: 0, exp: {} };
+    const [, hi] = range(bare, f, { ...load, cargo: {} });
+    if (total(bare, f.kind) >= hi) continue;
+    const why: string[] = [];
+    const holder = f.kind === 'calm' ? undefined : g.posts[f.kind];
+    if (f.kind === 'scr' && g.consul) why.push(storyName(g.from?.consul) ? tx(`「${storyName(g.from?.consul)}」领事打过招呼`, `the consul’s word from “${storyName(g.from?.consul)}”`) : tx('领事打过招呼', 'the consul’s word'));
+    if (f.kind === 'doc' && g.recipe) why.push(tx(`「${PAIRS.recipe.name}」`, `“${PAIRS.recipe.name}”`));
+    if (g.mates && total(g, f.kind) > total({ ...g, mates: false }, f.kind)) why.push(tx(`「${PAIRS.mates.name}」`, `“${PAIRS.mates.name}”`));
+    if (KIND_STAT[f.kind] === 'mind' && g.wisdom) why.push(tx(`全船学来的知识 +${g.wisdom}`, `the crew’s learning +${g.wisdom}`));
+    if (holder && expBonus(g, holder, f.kind as Post)) why.push(tx(`${CREW[holder].name}岗位熟练`, `${CREW[holder].name}’s practice`));
+    for (const k of riskyIn(load.cargo)) if (GOODS[k].risky!.ease === f.kind) why.push(tx(`船上的${GOODS[k].name}`, `the ${GOODS[k].name} aboard`));
+    if (why.length) out.push({ kind: f.kind, why: why.join(tx('、', ', ')), free: false });
+  }
+  for (const kind of hiddenKinds(g, g.to!)) {
+    const key = kind === 'doc' ? 'medicine' : kind === 'scr' ? 'letter' : undefined;
+    if (key && g[key] && !out.some((b) => b.kind === kind)) out.push({ kind, why: said(key), free: true, maybe: true });
+  }
+  return out;
+}
 export function outlook(g: Game, f: Forecast, posts: Posting = g.posts): Look {
-  if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) return 'safe';
+  if (favour(g, f, g.to ? voyageCards(g, g.to) : [f])) return 'safe';
   const [lo, hi] = range(g, f);
   return lookAt(total(g, f.kind, posts), lo, hi);
 }
@@ -625,13 +686,19 @@ function pickTale(r: () => number, list: Tale[]): Tale | undefined {
 }
 
 /** Apply what a story leaves behind, to a copy of the game. */
-function gain(g0: Game, x: Gain): Game {
+function gain(g0: Game, x: Gain, id: string): Game {
   const g: Game = { ...g0, stats: structuredClone(g0.stats), weak: [...g0.weak] };
   g.money += (x.money ?? 0) - (x.cost ?? 0);
   for (const [who, s] of x.stat ?? []) g.stats[who][s] += 1;
   if (x.wisdom) g.wisdom += 1;
-  if (x.medicine) g.medicine = true;
-  if (x.letter) g.letter = true;
+  if (x.medicine) {
+    if (!g.medicine) g.from = { ...g.from, medicine: id };
+    g.medicine = true;
+  }
+  if (x.letter) {
+    if (!g.letter) g.from = { ...g.from, letter: id };
+    g.letter = true;
+  }
   if (x.mend) {
     g.damage = 0;
     g.weak = [];
@@ -814,7 +881,7 @@ export function sail(g0: Game): Voyage {
   };
 
   if (tale) {
-    g = gain(g, tale.gain!);
+    g = gain(g, tale.gain!, tale.id);
     g.doneTales = [...(g.doneTales ?? []), tale.id];
     push({ type: 'pair', id: tale.id, tone: 'good', title: tale.name, text: tale.text, history: tale.history, who: tale.who, outcome: gainText(tale.gain!) });
   }
@@ -824,17 +891,17 @@ export function sail(g0: Game): Voyage {
     const card = RISK[f.card];
     const { spread } = DIFFICULTY(g.trip);
     const base = { type: 'risk' as const, id: card.id, title: card.name, text: card.text, history: card.history, kind: f.kind, wasHidden: f.hidden };
-    if ((f.kind === 'doc' && g.medicine) || (f.kind === 'scr' && g.letter)) {
-      const med = f.kind === 'doc';
+    const key = favour(g, f, forecast);
+    if (key) {
+      const med = key === 'medicine';
       if (med) g.medicine = false;
       else g.letter = false;
       rec.blocked += 1;
-      return push({ ...base, tone: 'ok', who: ['jacob'], outcome: med ? tx('老师给的药派上了用场，挡住了', 'The teacher’s medicine did its work: blocked') : tx('港务官的信递上去，直接放行', 'You showed the harbour master’s letter and were waved through') });
+      return push({ ...base, tone: 'ok', outcome: med ? tx('早先备好的药派上了用场，挡住了', 'The medicine you had in store did its work: blocked') : tx('早先留下的人情派上了用场，直接放行', 'A favour from earlier paid off, and you were waved through') });
     }
     const extra = f.kind === 'nav' ? navExtra : 0;
     // What was loaded counts to the end, even if some of it is lost on the way.
     const [lo, hi] = range(g, f, p);
-    if (f.kind === 'scr') g.consul = false;
     const need = lo + int(r, 0, spread * 2) + extra;
     const t = total(g, f.kind);
     const post = f.kind === 'calm' ? undefined : g.posts[f.kind];
@@ -856,6 +923,8 @@ export function sail(g0: Game): Voyage {
     }
     push({ ...base, ...score, tone: 'bad', tier, outcome: tx(`差 ${need - t}，${GAP_NAME[tier]}。${parts.join('，')}`, `${need - t} short: ${GAP_NAME[tier].toLowerCase()}. ${parts.join(', ')}`) });
   });
+  // The consul's word holds for the whole voyage, as the forecast says.
+  if (forecast.some((f) => f.kind === 'scr')) g.consul = false;
   if (luckAt === forecast.length) runLuck();
   if (!pair && g.trip >= 3 && ill.size && !g.donePairs.includes('herbs')) runPair('herbs');
 
@@ -990,7 +1059,7 @@ export function settleTale(g0: Game, option = 0): Game {
   const [id, ...rest] = g0.tales ?? [];
   const t = id ? TALE[id] : undefined;
   const pick = t?.choices ? (option === 0 && g0.money >= (t.choices[0].gain.cost ?? 0) ? t.choices[0].gain : t.choices[1].gain) : t?.gain;
-  const g = { ...gain(g0, pick ?? {}), tales: rest, doneTales: [...(g0.doneTales ?? []), ...(id ? [id] : [])] };
+  const g = { ...gain(g0, pick ?? {}, id ?? ''), tales: rest, doneTales: [...(g0.doneTales ?? []), ...(id ? [id] : [])] };
   return { ...g, phase: firstScene(g) };
 }
 
@@ -1108,6 +1177,7 @@ export function settlePersonal(g0: Game, option = 0): Game {
       g.wisdom += 1;
       break;
   }
+  for (const key of ['medicine', 'letter', 'consul'] as const) if (g[key] && !g0[key]) g.from = { ...g.from, [key]: id };
   return g;
 }
 

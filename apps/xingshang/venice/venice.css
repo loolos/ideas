@@ -305,6 +305,19 @@
 .xv-fore--hidden {
   border-style: dashed;
 }
+.xv-boosts {
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border-radius: 8px;
+  border: 1.5px solid var(--xs-ok);
+  background: var(--xs-surface);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.xv-boosts b {
+  color: var(--xs-ok);
+}
 .xv-deck {
   position: relative;
   padding: 6px 6px 8px;
