@@ -100,7 +100,7 @@ export function Eclipse() {
       <path d="M0 384C90 366 200 392 360 374V640H0Z" fill="#54392f" />
       {tents.map(([x, y, s]) => (
         <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
-          <path d="M-40 0-6-46H6L40 0Z" fill="#c4553a" />
+          <path d="M-40 0-6-46H6L40 0Z" fill="#3f8a55" />
           <path d="M-6-46H6L14 0H-14Z" fill="#f0dcb4" />
           <path d="M0-14 8 0H-8Z" fill="#3a231c" />
           <path d="M0-46V-64" stroke="#2a1d1b" strokeWidth="2.4" />

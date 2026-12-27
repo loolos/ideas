@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import { Castle, Sheet } from '../parts';
-import { CAMP, HEARTS, WEEKS } from './engine';
+import { HEARTS, JOINED, RIVER, WEEKS } from './engine';
 
 /** How the level is won and lost, and what helps. */
 export function Goal({ onClose }: { onClose: () => void }) {
@@ -21,10 +21,10 @@ export function Goal({ onClose }: { onClose: () => void }) {
       <p>{tx(`限 ${WEEKS} 周。西曼卡斯失守就输。`, `Win within ${WEEKS} weeks. Lose Simancas and you lose.`)}</p>
       <h3>{tx('提示', 'Tips')}</h3>
       <ul>
-        <li>{tx('别只顾自己：盟友的城丢了，那边的敌人会来打你。', 'Look after your allies: if one falls, his enemy turns on you.')}</li>
-        <li>{tx('先帮盟友打赢，他就来会师，每周送你骰子。', 'Help an ally win first. He then joins you with a die every week.')}</li>
-        <li>{tx(`小点数拿去出使，换盟友的骰子。${HEARTS.most} 颗心时他每周白送。`, `Send low dice as envoys for a die of theirs. At ${HEARTS.most} hearts it comes free.`)}</li>
-        <li>{tx(`人多了再攻大营，要攒满 ${CAMP.need} 点。`, `Attack the camp with many dice: it takes ${CAMP.need} points.`)}</li>
+        <li>{tx(`前期西曼卡斯只守不攻，退到杜罗河边有 +${RIVER.points}。`, `At first only hold Simancas; by the Duero you get +${RIVER.points}.`)}</li>
+        <li>{tx('好骰子先派去援助。盟友没人帮，迟早被打垮，那边的敌人再来打你。', 'Send your good dice to an ally. Left alone he will fall, and his enemy turns on you.')}</li>
+        <li>{tx(`盟友打赢就来会师，每周带 ${JOINED.dice} 颗骰子，再一起往前推。`, `An ally who wins joins you with ${JOINED.dice} dice a week. Then push on together.`)}</li>
+        <li>{tx(`帮过的盟友，等他自己守得住时会还你骰子。${HEARTS.most} 颗心时每周白送。`, `An ally you helped sends a die back once he can manage alone. At ${HEARTS.most} hearts you get one every week.`)}</li>
       </ul>
       <button type="button" className="rq-btn rq-btn--main" onClick={onClose}>
         {tx('知道了', 'Got it')}
