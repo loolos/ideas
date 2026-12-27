@@ -25,12 +25,20 @@ export interface LevelEvent {
   boss?: { x: number; hp: number; name: string; kind?: 'guard' | 'rider' | 'gate' | 'depot'; time?: number };
   /** A granary at the roadside: burn it (spearmen set it alight, fire burns it) and bonus prisoners join you. */
   granary?: { x: number; hp: number; bonus: number };
+  /** Mud from x0 to x1, h deep: the army wades through it, slower the bigger it is. */
+  mud?: { x0: number; x1: number; h: number };
+  /** The way out: the army centre crossing this line wins a level without a boss. */
+  finish?: boolean;
 }
 
 export interface Level {
   name: string;
   /** Darker ground for night battles. */
   night?: boolean;
+  /** A retreat: a wall of fire follows along the bottom of the screen, burning stragglers. */
+  blaze?: boolean;
+  /** Camera speed for this level, if not the usual. */
+  speed?: number;
   year: string;
   /** One or two sentences of story, shown before the battle. */
   story: string;
@@ -266,4 +274,55 @@ const WUCHAO: Level = {
   ],
 };
 
-export const LEVELS: Level[] = [HUANGJIN, PUYANG, XIAPI, WUCHAO];
+const CHIBI: Level = {
+  name: tx('赤壁败退', 'Retreat from Red Cliffs'),
+  year: tx('建安十三年（208）', '208 AD'),
+  winTitle: tx('逃出华容道！', 'Out of Huarong!'),
+  tip: tx('别落在屏幕最下面，后面的火会烧到掉队的人。泥沼里人越多走得越慢，能绕就绕，绕不开就快点穿过去。', 'Don’t fall to the bottom of the screen: the fire behind burns stragglers. In mud, the bigger the army the slower it goes: go round if you can, and cross fast if you can’t.'),
+  blaze: true,
+  speed: 50,
+  story: tx('赤壁一把大火，曹军的战船全烧了。曹操带着残兵从华容道往回逃，阿牛也在里面。背后火光冲天，前面的路全是烂泥。', 'At Red Cliffs fire has burned Cao Cao’s whole fleet. He flees back through Huarong with what is left of his army, and Niu is among them. Behind them the sky is on fire; ahead the road is all mud.'),
+  goal: tx('逃到终点就赢，剩下的人越多星越多。', 'Reach the end of the road to win. The more soldiers are left, the more stars.'),
+  rules: [
+    tx('屏幕最下面是追着烧过来的大火，落在那里的人每过一会儿就会被烧死。', 'Fire follows along the bottom of the screen. Anyone left down there burns.'),
+    tx('路上有泥沼。队伍走进泥里会变慢，人越多越慢，掉在后面的人就会被火吞掉。所以这一关人多不一定好。', 'Mud slows the army down, and the bigger the army the slower it goes, so men fall back into the fire. Here a big army is not always better.'),
+    tx('孙刘联军在路上设了伏兵，弓兵和骑兵都有。', 'Sun Quan’s and Liu Bei’s men lie in wait along the road, archers and riders among them.'),
+    tx('这一关没有敌将，逃到终点就赢。', 'There is no enemy commander here: reach the end and you win.'),
+  ],
+  start: { inf: 6, arc: 3 },
+  recruitEvery: 3.5,
+  recruitCount: 3,
+  bannerBonus: 3,
+  stars: [12, 25],
+  events: [
+    pair(200, inf('+', 6), arc('+', 4)),
+    { y: 330, squad: { x: 110, n: 6 } },
+    { y: 360, squad: { x: 260, n: 6 } },
+    { y: 480, mud: { x0: 0, x1: 220, h: 120 } },
+    pair(700, inf('x', 2), arc('+', 5)),
+    { y: 820, squad: { x: 320, n: 4, bow: true } },
+    { y: 860, mud: { x0: 0, x1: 360, h: 90 } },
+    { y: 1040, squad: { x: 180, n: 10, hp: 2 } },
+    { y: 1120, squad: { x: 60, n: 5, cav: true } },
+    pair(1260, inf('-', 6), arc('-', 3)),
+    { y: 1380, mud: { x0: 140, x1: 360, h: 140 } },
+    { y: 1420, squad: { x: 60, n: 10, banner: true } },
+    { y: 1600, squad: { x: 180, n: 20, wide: 300 } },
+    pair(1760, inf('+', 8), arrow),
+    { y: 1880, mud: { x0: 0, x1: 360, h: 110 } },
+    { y: 1900, squad: { x: 40, n: 3, bow: true } },
+    { y: 1920, squad: { x: 320, n: 3, bow: true } },
+    { y: 2120, squad: { x: 120, n: 9, hp: 2 } },
+    { y: 2150, squad: { x: 260, n: 9, hp: 2 } },
+    pair(2280, inf('x', 2), arc('x', 2)),
+    { y: 2400, mud: { x0: 0, x1: 150, h: 130 } },
+    { y: 2420, mud: { x0: 210, x1: 360, h: 130 } },
+    { y: 2480, squad: { x: 300, n: 5, cav: true } },
+    { y: 2640, squad: { x: 180, n: 24, wide: 300, hp: 2 } },
+    pair(2780, inf('-', 8), arc('-', 4)),
+    { y: 2860, mud: { x0: 0, x1: 360, h: 100 } },
+    { y: 3050, finish: true },
+  ],
+};
+
+export const LEVELS: Level[] = [HUANGJIN, PUYANG, XIAPI, WUCHAO, CHIBI];

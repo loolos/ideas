@@ -19,6 +19,9 @@ const TIPS = {
   guard: tx('敌将铠甲厚，箭射不动：让步兵围上去砍', 'Arrows bounce off his thick armour: surround him with infantry'),
   rider: tx('敌将冲锋时躲开，他停下喘气才砍得动', 'Dodge his charge. Only when he stops for breath can you hurt him'),
   gate: tx('步兵贴着城门砍，砍破就赢', 'Press your infantry against the gate until it breaks'),
+  blaze: tx('背后的大火追着烧过来，别落在屏幕最下面', 'Fire is coming from behind: don’t fall to the bottom of the screen'),
+  mud: tx('泥沼：人越多走得越慢，能绕就绕', 'Mud: the bigger the army, the slower it wades. Go round if you can'),
+  finish: tx('冲过出口就逃出去了', 'Cross the way out and you are safe'),
   depot: tx('倒数结束前烧光大粮仓，不然援兵一波波杀到', 'Burn the great depot before the countdown ends, or relief comes wave after wave'),
 } as const;
 
@@ -32,6 +35,9 @@ export function nextTip(w: World, seen: ReadonlySet<string>): TipId | null {
   const found: TipId[] = [];
   const b = w.boss;
   if (b && b.alive && shown(b.y)) found.push(b.kind);
+  if (w.level.blaze) found.push('blaze');
+  if (w.muds.some((m) => shown(m.y0))) found.push('mud');
+  if (shown(w.finishY)) found.push('finish');
   for (const sq of w.squads) {
     if (sq.foes.length === 0 || !shown(sq.y)) continue;
     if (sq.bow) found.push(b?.kind === 'gate' && sq.y > b.y ? 'wall' : 'bow');
