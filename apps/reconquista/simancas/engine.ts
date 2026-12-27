@@ -4,7 +4,7 @@
  * computer, hold one each with dice of their own. The player can put a die beside theirs.
  * Hearts say how much an ally trusts the player. He sends dice to León when his trust and the
  * state of his own line allow it. Without hearts he makes peace with Córdoba and the enemy before him
- * turns on Simancas; an ally who has won his line comes to help.
+ * turns on the others; an ally who has won his line comes to help.
  * Alone the player can hold Simancas but hardly advance; the way south opens with the allies.
  * Taking the caliph's camp wins the level, losing Simancas loses it.
  */
@@ -38,14 +38,16 @@ export const SPARE = { one: 4, two: 7 };
 /** An ally who has won rolls this many dice every week and sends the best one. */
 export const JOINED = { rolls: 3 };
 /**
- * The enemy has one pool of dice for all lines: how many at first and at most. Every week `ally`
- * of them go to each ally's line and the highest `fit` of the rest to Simancas. When an ally
- * takes his stronghold, `routed` dice are lost for good. Once both have, `massed` dice fit
- * before Simancas and no new ones come.
+ * The enemy has one pool of dice for all lines: how many at first and at most. Every week each
+ * line gets `least` of them, Simancas `hold`, and the others go where they matter most, up to
+ * `ally` on an ally's line and `fit` before Simancas; each die counts for `gap` of urgency. When an ally takes his stronghold, `routed` dice are lost for
+ * good. Once both have, `massed` dice fit before Simancas and no new ones come.
  */
-export const FOES = { first: 9, most: 12, ally: 3, fit: 3, routed: 2, massed: 4 };
+export const FOES = { first: 9, most: 12, least: 2, hold: 3, ally: 4, fit: 3, routed: 2, massed: 4, gap: 0.2 };
+/** On hard the enemy has more dice and shares them out more freely, up to four on any line; each ally has `allied` dice of his own. */
+export const HARD = { first: 11, most: 13, hold: 2, fit: 4, allied: 3 };
 /** Weeks between two new enemy dice. */
-export const RELIEF = { every: 6 };
+export const RELIEF = { every: 10 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
 export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
@@ -79,6 +81,7 @@ export interface Ally {
 }
 
 export interface Game {
+  hard?: boolean;
   week: number;
   nextId: number;
   dice: Die[];
@@ -209,8 +212,36 @@ export function mood(g: Game, id: AllyId): Mood {
 
 /** Both strongholds have fallen: the caliph is left with the army before Simancas. */
 export const isMassed = (g: Game) => ALLIES.every((id) => g.allies[id].state === 'joined');
-/** Enemy dice that fit in the line before Simancas. */
-export const foeRoom = (g: Game) => (isMassed(g) ? FOES.massed : FOES.fit);
+/** The most dice the enemy ever has. */
+export const most = (g: Game) => (g.hard ? HARD.most : FOES.most);
+/** Dice every ally has for his own line. */
+export const allyDice = (g: Game) => (g.hard ? HARD.allied : ALLY_DICE);
+/** Enemy dice that fit on a line. */
+export const foeRoom = (g: Game, id: LineId) => (isAlly(id) ? (open(g, id) ? FOES.ally : 0) : isMassed(g) ? FOES.massed : g.hard ? HARD.fit : FOES.fit);
+/** How much a line matters to the enemy, 0 to 2: most when a city is about to fall to him or a camp of his to the other side. */
+function urgency(g: Game, id: LineId) {
+  const city = isAlly(id) ? g.allies[id].city : g.city;
+  const south = posOf(g, id) / roadOf(id);
+  return Math.max(1 - south + city / CITY.need, south + siegeOf(g, id) / needOf(id));
+}
+
+/** The enemy shares out his dice: a few for every line and the others where they matter most. */
+function deploy(g: Game, pool: number[]) {
+  g.enemy = { main: [], castile: [], navarre: [] };
+  const lines = LINES.filter((id) => foeRoom(g, id) > 0);
+  const count = { main: 0, castile: 0, navarre: 0 };
+  for (const id of lines) count[id] = id === 'main' ? (g.hard ? HARD.hold : FOES.hold) : FOES.least;
+  for (let left = pool.length - sum(Object.values(count)); left > 0; left--) {
+    const free = lines.filter((id) => count[id] < foeRoom(g, id));
+    if (!free.length) break;
+    // Every die already there makes a line a little less pressing.
+    count[free.reduce((a, b) => (urgency(g, b) - count[b] * FOES.gap > urgency(g, a) - count[a] * FOES.gap ? b : a))]++;
+  }
+  // The lowest dice stay behind when not all fit.
+  g.bench = [...pool].sort((a, b) => b - a).slice(sum(Object.values(count)));
+  for (const face of g.bench) pool.splice(pool.indexOf(face), 1);
+  for (const id of lines) g.enemy[id] = pool.splice(0, count[id]).sort((a, b) => b - a);
+}
 
 function rollWeek(g: Game, rng: Rng) {
   const own = g.dice.filter((d) => !d.from);
@@ -220,7 +251,6 @@ function rollWeek(g: Game, rng: Rng) {
   }
   g.dice = own;
   const pool = Array.from({ length: g.foes }, () => roll(rng));
-  g.enemy = { main: [], castile: [], navarre: [] };
   for (const id of ALLIES) {
     const a = g.allies[id];
     a.dice = [];
@@ -231,17 +261,15 @@ function rollWeek(g: Game, rng: Rng) {
       continue;
     }
     for (let i = 0; i < a.sends; i++) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null, from: id });
-    a.dice = Array.from({ length: ALLY_DICE }, () => roll(rng));
-    g.enemy[id] = pool.splice(0, FOES.ally);
+    a.dice = Array.from({ length: allyDice(g) }, () => roll(rng));
   }
-  pool.sort((a, b) => b - a);
-  g.enemy.main = pool.splice(0, foeRoom(g));
-  g.bench = pool;
+  deploy(g, pool);
 }
 
-export function newGame(rng: Rng = Math.random): Game {
+export function newGame(rng: Rng = Math.random, hard = false): Game {
   const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], sends: 0, pos: START.ally, siege: 0, city: 0 });
   const g: Game = {
+    hard,
     week: 1,
     nextId: DICE.first,
     dice: Array.from({ length: DICE.first }, (_, id) => ({ id, face: 1, slot: null })),
@@ -249,7 +277,7 @@ export function newGame(rng: Rng = Math.random): Game {
     gold: 0,
     bought: false,
     bench: [],
-    foes: FOES.first,
+    foes: hard ? HARD.first : FOES.first,
     allies: { castile: ally(), navarre: ally() },
     pos: START.main,
     camp: 0,
@@ -297,7 +325,7 @@ function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
   if (a.hearts === 0 && a.state === 'ally') leave(g, id, report);
 }
 
-/** An ally is out of the war; the enemy dice before him are free for Simancas. */
+/** An ally is out of the war; the enemy dice before him are free for the other lines. */
 function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
   const a = g.allies[id];
   a.state = 'gone';
@@ -306,7 +334,7 @@ function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
 }
 
 /** Weeks until the next enemy die arrives; null when no more will come. */
-export const relief = (g: Game) => (g.foes < FOES.most && !isMassed(g) ? RELIEF.every - ((g.week - 1) % RELIEF.every) : null);
+export const relief = (g: Game) => (g.foes < most(g) && !isMassed(g) ? RELIEF.every - ((g.week - 1) % RELIEF.every) : null);
 
 /** Settles the week and, unless the game is over, rolls the next one. */
 export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
@@ -358,7 +386,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
   if (o.type === 'siege' && o.falls) g.result = 'won';
   else if (o.type === 'besieged' && o.falls) g.result = 'lost';
   else if (g.week >= WEEKS) g.result = 'lost';
-  if (g.week % RELIEF.every === 0 && g.foes < FOES.most && !isMassed(g)) {
+  if (g.week % RELIEF.every === 0 && g.foes < most(g) && !isMassed(g)) {
     g.foes += 1;
     report.relief = true;
   }

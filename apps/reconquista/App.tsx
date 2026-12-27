@@ -6,8 +6,8 @@ import { Conquest } from './Conquest';
 import { Cover, Crossing, Eclipse, Mountains } from './Cover';
 import { citiesTaken, newGame, type Game } from './engine';
 import { firstSettings, storage } from './save';
-import { newGame as newSimancas, type Game as SimancasGame } from './simancas/engine';
-import { SIMANCAS_HINTS, SIMANCAS_SAVE, Simancas } from './simancas/Simancas';
+import { FOES, HARD, newGame as newSimancas, type Game as SimancasGame } from './simancas/engine';
+import { SIMANCAS_HINTS, SIMANCAS_WON, Simancas, simancasSave } from './simancas/Simancas';
 import { playSound, unlockSound } from './sounds';
 import { DICE, newGame as newValley, type Game as ValleyGame } from './valley/engine';
 import { Valley, VALLEY_HINTS, VALLEY_WON, valleySave } from './valley/Valley';
@@ -18,7 +18,7 @@ type Level = 1 | 2 | 3;
 /** What the first screen says about the saved game of a level. */
 function saved(level: Level, hard: boolean): { state: 'new' | 'going' | 'over'; progress?: string } {
   if (level === 3) {
-    const g = storage.get<SimancasGame | null>(SIMANCAS_SAVE, null);
+    const g = storage.get<SimancasGame | null>(simancasSave(hard), null);
     if (!g || (g.week === 1 && !g.result)) return { state: 'new' };
     return g.result ? { state: 'over' } : { state: 'going', progress: tx(`第 ${g.week} 周`, `Week ${g.week}`) };
   }
@@ -35,13 +35,19 @@ function saved(level: Level, hard: boolean): { state: 'new' | 'going' | 'over'; 
   return { state: 'going', progress: tx(`第 ${g.month} 月，拿下 ${citiesTaken(g)}/${total} 城`, `Month ${g.month}, ${citiesTaken(g)} of ${total} cities taken`) };
 }
 
-/** The hard game opens once the normal one is won. */
-const isHardOpen = () => storage.get(VALLEY_WON, false) || storage.get<ValleyGame | null>(valleySave(false), null)?.result === 'won';
+/** The hard game of a level opens once the normal one is won. */
+const isHardOpen = (level: Level) => {
+  if (level === 1) return false;
+  if (level === 3) return storage.get(SIMANCAS_WON, false) || ['simancas-v3', simancasSave(false)].some((key) => storage.get<SimancasGame | null>(key, null)?.result === 'won');
+  return storage.get(VALLEY_WON, false) || storage.get<ValleyGame | null>(valleySave(false), null)?.result === 'won';
+};
+const hardKey = (level: Level) => (level === 3 ? 'simancas-hard' : 'valley-hard');
+const isHard = (level: Level) => storage.get(hardKey(level), false) && isHardOpen(level);
 
 /** Puts a new game in the place of the saved one. */
 function restart(level: Level, hard: boolean) {
   if (level === 3) {
-    storage.set(SIMANCAS_SAVE, newSimancas());
+    storage.set(simancasSave(hard), newSimancas(undefined, hard));
     storage.set(SIMANCAS_HINTS, []);
     return;
   }
@@ -59,14 +65,15 @@ function restart(level: Level, hard: boolean) {
 
 export function App() {
   const [level, setLevel] = useState<Level>(() => storage.get<Level>('level', 1));
-  const [hard, setHard] = useState(() => storage.get('valley-hard', false) && isHardOpen());
+  const [hard, setHard] = useState(() => isHard(level));
   const [playing, setPlaying] = useState(false);
   const choose = (l: Level) => {
     storage.set('level', l);
     setLevel(l);
+    setHard(isHard(l));
   };
   const chooseHard = (h: boolean) => {
-    storage.set('valley-hard', h);
+    storage.set(hardKey(level), h);
     setHard(h);
   };
 
@@ -76,17 +83,18 @@ export function App() {
       choose(l);
       setPlaying(false);
     };
-    if (level === 3) return <Simancas onHome={home} />;
+    const toHard = () => {
+      if (saved(level, true).state === 'over') restart(level, true);
+      chooseHard(true);
+    };
+    if (level === 3) return <Simancas key={String(hard)} hard={hard} onHome={home} onHard={toHard} />;
     return level === 2 ? (
       <Valley
         key={String(hard)}
         hard={hard}
         onHome={home}
         onNext={next(3)}
-        onHard={() => {
-          if (saved(2, true).state === 'over') restart(2, true);
-          chooseHard(true);
-        }}
+        onHard={toHard}
       />
     ) : (
       <Conquest onHome={home} onNext={next(2)} />
@@ -114,11 +122,11 @@ export function App() {
       level={level}
       onLevel={(l) => choose(l as Level)}
       modes={
-        level === 2
+        level !== 1
           ? [
-              { id: 'normal', name: tx(`普通 · ${DICE.normal} 颗骰子`, `Normal · ${DICE.normal} dice`), on: !hard, onPick: () => chooseHard(false) },
-              isHardOpen()
-                ? { id: 'hard', name: tx(`困难 · ${DICE.hard} 颗骰子`, `Hard · ${DICE.hard} dice`), on: hard, onPick: () => chooseHard(true) }
+              { id: 'normal', name: level === 3 ? tx(`普通 · 敌人 ${FOES.first} 颗`, `Normal · ${FOES.first} enemy dice`) : tx(`普通 · ${DICE.normal} 颗骰子`, `Normal · ${DICE.normal} dice`), on: !hard, onPick: () => chooseHard(false) },
+              isHardOpen(level)
+                ? { id: 'hard', name: level === 3 ? tx(`困难 · 敌人 ${HARD.first} 颗`, `Hard · ${HARD.first} enemy dice`) : tx(`困难 · ${DICE.hard} 颗骰子`, `Hard · ${DICE.hard} dice`), on: hard, onPick: () => chooseHard(true) }
                 : { id: 'hard', name: tx('困难 · 通关后解锁', 'Hard · win to unlock'), on: false },
             ]
           : undefined
