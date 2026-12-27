@@ -31,7 +31,7 @@ import {
   type Step,
   type TrayDish,
 } from './engine';
-import { LEVEL_IDS, LevelPicker, LevelPicture } from './Levels';
+import { LEVEL_IDS, LevelPicture, LevelsPage } from './Levels';
 import { MenuPanel } from './Menu';
 import { justPlayed, playSound, setMuted, unlockSound } from './sounds';
 import './tapas.css';
@@ -157,7 +157,6 @@ export function App() {
   };
   const [selected, setSelected] = useState<number | null>(null);
   const [looking, setLooking] = useState<DishId | null>(null);
-  const [asking, setAsking] = useState(false);
   /** Opens the picture of the current level again. */
   const [picture, setPicture] = useState(false);
   const [menu, setMenu] = useState<{ dish: DishId | null } | null>(null);
@@ -174,7 +173,11 @@ export function App() {
   /** One star opens the next level, and a level played before stays open. */
   const isOpen = (l: LevelId) =>
     l === 1 || LEVEL_IDS.some((other) => other >= l && bestOf(other) > 0) || starsFor(bestOf((l - 1) as LevelId), (l - 1) as LevelId) > 0;
-  const showPicture = !game.over && (picture || !pictured.includes(level));
+  /** The levels page is open. It also greets a returning player who has no game under way. */
+  const [asking, setAsking] = useState(() => isOpen(2) && (game.over || (game.round === 0 && game.tray.every((d) => d.cell === null))));
+  /** The level just opened by this game, else the one being played. */
+  const opened = game.over ? LEVEL_IDS.find((l) => l > level && isOpen(l) && bestOf(l) === 0) : undefined;
+  const showPicture = !asking && !game.over && (picture || !pictured.includes(level));
 
   // --- What is on the table right now, including the dish being dragged ---
   const dragging = drag?.moved ? drag : null;
@@ -827,7 +830,7 @@ export function App() {
       {menu && (
         <MenuPanel open={menu.dish} hints={hints} onHints={setHints} glow={glow} onGlow={setGlow} onPicture={() => { setMenu(null); setPicture(true); }} onClose={() => setMenu(null)} />
       )}
-      {game.over && !menu && <Bill game={game} best={bestOf(level)} onStart={start} onLevels={isOpen(2) ? () => setAsking(true) : undefined} />}
+      {game.over && !menu && !asking && <Bill game={game} best={bestOf(level)} onStart={start} onLevels={isOpen(2) ? () => setAsking(true) : undefined} />}
       {showPicture && (
         <LevelPicture
           level={level}
@@ -838,9 +841,9 @@ export function App() {
         />
       )}
       {asking && (
-        <LevelPicker
+        <LevelsPage
           losing={game.over || (game.round === 0 && !playing) ? null : income}
-          current={level}
+          next={opened ?? level}
           bestOf={bestOf}
           isOpen={isOpen}
           onPick={start}
@@ -909,7 +912,6 @@ function Bill({ game, best, onStart, onLevels }: BillProps) {
   const stars = starsFor(total, level);
   const next = goals.stars[stars];
   const perfect = total >= goals.perfect;
-  const nextLevel = stars > 0 ? LEVEL_IDS.find((l) => l > level) : undefined;
   return (
     <div className="tp-veil" role="dialog" aria-modal="true" aria-label={tx("今晚的收入", 'Tonight’s takings')}>
       <div className="tp-bill">
@@ -938,12 +940,10 @@ function Bill({ game, best, onStart, onLevels }: BillProps) {
         </dl>
         <p>{total >= best ? tx('新纪录！', 'New record!') : tx(`最高纪录 €${best}`, `Best €${best}`)}{next ? tx(` 下一颗星要 €${next}`, ` Next star at €${next}`) : perfect ? '' : tx(` Perfect 要 €${goals.perfect}`, ` Perfect at €${goals.perfect}`)}</p>
         <div className="tp-next">
-          {nextLevel ? (
+          {onLevels && stars > 0 ? (
             <>
               <Button onClick={() => onStart(level)}>{tx('再来一局', 'Play again')}</Button>
-              <Button variant="primary" autoFocus onClick={() => onStart(nextLevel)}>{tx(<>
-                第 {nextLevel} 关
-              </>, <>Level {nextLevel}</>)}</Button>
+              <Button variant="primary" autoFocus onClick={onLevels}>{tx('选关', 'Levels')}</Button>
             </>
           ) : (
             <>

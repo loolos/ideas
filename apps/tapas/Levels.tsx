@@ -181,33 +181,54 @@ export function LevelPicture({ level, onClose }: { level: LevelId; onClose: () =
   );
 }
 
-interface PickerProps {
+interface PageProps {
   /** Income that would be lost, or null when nothing is at stake. */
   losing: number | null;
-  current: LevelId;
+  /** The level to play next; its card glows. */
+  next: LevelId;
   bestOf: (level: LevelId) => number;
   isOpen: (level: LevelId) => boolean;
   onPick: (level: LevelId) => void;
   onClose: () => void;
 }
 
-/** Starting again: choose any level that is open already. */
-export function LevelPicker({ losing, current, bestOf, isOpen, onPick, onClose }: PickerProps) {
+/** All levels on a page of their own: any level that is open can be played again. */
+export function LevelsPage({ losing, next, bestOf, isOpen, onPick, onClose }: PageProps) {
   return (
-    <div className="tp-veil" role="dialog" aria-modal="true" aria-label={tx("重新开始", 'Restart')} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="tp-bill tp-ask">
-        <p>{tx(<>重新开始，选一关{losing !== null && <small>这局的 €{losing} 不会保留</small>}</>, <>Restart from a level{losing !== null && <small>The €{losing} of this game will be lost</small>}</>)}</p>
-        <div className="tp-levels">
-          {LEVEL_IDS.map((level) => {
-            const open = isOpen(level);
-            const stars = starsFor(bestOf(level), level);
-            return (
-              <button key={level} type="button" className={level === current ? 'tp-level tp-level--now' : 'tp-level'} disabled={!open} onClick={() => onPick(level)}>
-                <b>{tx(<>第 {level} 关</>, <>Level {level}</>)}</b>
+    <div className="tp-levels" role="dialog" aria-modal="true" aria-label={tx('选关', 'Levels')}>
+      <header>
+        <button type="button" className="tp-icon-btn" aria-label={tx('返回', 'Back')} onClick={onClose}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <h2>{tx('选关', 'Levels')}</h2>
+        {losing !== null && <small>{tx(`这局的 €${losing} 不会保留`, `This game’s €${losing} will be lost`)}</small>}
+      </header>
+      <ol>
+        {LEVEL_IDS.map((level) => {
+          const open = isOpen(level);
+          const best = bestOf(level);
+          const stars = starsFor(best, level);
+          return (
+            <li key={level}>
+              <button type="button" className={level === next ? 'tp-level tp-level--next' : 'tp-level'} disabled={!open} autoFocus={level === next} onClick={() => onPick(level)}>
                 <span className="tp-level__art">
                   <DishArt id={LEVEL_ICON[level]} />
                   {level === 3 && <HeartIcon />}
                   {level === 4 && <HateIcon taste="veg" />}
+                </span>
+                <span className="tp-level__name">
+                  <b>{tx(<>第 {level} 关</>, <>Level {level}</>)}</b>
+                  <small>
+                    {!open
+                      ? tx(`第 ${level - 1} 关拿一颗星解锁`, `Earn a star in level ${level - 1}`)
+                      : best >= LEVELS[level].perfect
+                        ? `€${best} · Perfect`
+                        : best > 0
+                          ? tx(`最好 €${best}`, `Best €${best}`)
+                          : tx('还没玩过', 'Not played yet')}
+                  </small>
                 </span>
                 {open ? (
                   <span className="tp-level__stars" role="img" aria-label={tx(`最高 ${stars} 颗星`, `Best: ${stars} stars`)}>
@@ -216,14 +237,16 @@ export function LevelPicker({ losing, current, bestOf, isOpen, onPick, onClose }
                     ))}
                   </span>
                 ) : (
-                  <small>{tx('上一关一颗星', 'One star in the last level')}</small>
+                  <svg className="tp-level__lock" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" strokeWidth="2.4" />
+                    <rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor" />
+                  </svg>
                 )}
               </button>
-            );
-          })}
-        </div>
-        <Button autoFocus onClick={onClose}>{tx('返回', 'Back')}</Button>
-      </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
