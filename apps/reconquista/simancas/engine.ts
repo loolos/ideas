@@ -23,7 +23,7 @@ export interface Die {
   upgrade?: Upgrade;
 }
 
-/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. `guard`: more where the river or a wall helps the defenders. */
+/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. `guard`: more while the enemy stands before the city of its line. */
 export type Upgrade = 'bond' | 'aid' | 'guard';
 export const UPGRADE = { price: 6, bond: 2, aid: 2, guard: 2 };
 /** One die can be bought in the whole game; the others have to come from the allies. */
@@ -37,8 +37,8 @@ export const ALLY_DICE = 2;
 export const SPARE = { one: 4, two: 7 };
 /** An ally who has won rolls this many dice every week and sends the best one. */
 export const JOINED = { rolls: 3 };
-/** The enemy's dice on each line at first, the most he can have before Simancas, and how many of those fit in the line: he sends the highest. An ally who takes his stronghold costs him `fort` dice. Once both have, his main army meets the player with `massed` dice in the line and no new ones come. */
-export const FOES = { main: 5, ally: 3, most: 7, turned: 2, fit: 3, fort: 1, massed: 4 };
+/** The enemy's dice on each line at first, the most he can have before Simancas, and how many of those fit in the line: he sends the highest. When an ally takes his stronghold, `routed` of the dice before that ally are lost and the rest join the line before Simancas. Once both have, his main army meets the player with `massed` dice in the line and no new ones come. */
+export const FOES = { main: 5, ally: 3, most: 7, turned: 2, fit: 3, routed: 2, massed: 4 };
 /** Weeks between two new enemy dice on the main line. */
 export const RELIEF = { every: 8 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
@@ -46,9 +46,9 @@ export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
 export const RIVER = { to: 5, points: 5 };
 /** Steps of a line from the city, at 0, to the enemy's camp, and where the armies meet at first. */
-export const ROAD = { main: 14, ally: 10 };
+export const ROAD = { main: 13, ally: 10 };
 export const START = { main: 5, ally: 7 };
-export const CAMP = { wall: 2, need: 8 };
+export const CAMP = { wall: 2, need: 6 };
 export const CITY = { wall: 2, need: 12 };
 /** Siege points an ally needs to take the enemy's stronghold at the end of his road. */
 export const FORT = { need: 4 };
@@ -56,7 +56,7 @@ export const HEARTS = { first: 3, most: 5 };
 /** The last week to take the camp. */
 export const WEEKS = 24;
 /** Win by these weeks for three and for two stars. */
-export const STARS = [13, 18] as const;
+export const STARS = [14, 19] as const;
 
 export interface Ally {
   hearts: number;
@@ -149,7 +149,7 @@ export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to
 export function extra(g: Game, d: Die) {
   if (!d.upgrade || !d.slot || d.slot === 'economy') return 0;
   if (d.upgrade === 'aid') return isAlly(d.slot) ? UPGRADE.aid : 0;
-  if (d.upgrade === 'guard') return wall(g, d.slot) > 0 ? UPGRADE.guard : 0;
+  if (d.upgrade === 'guard') return posOf(g, d.slot) === 0 ? UPGRADE.guard : 0;
   const beside = [...inSlot(g, d.slot).filter((o) => o !== d).map((o) => o.face), ...(isAlly(d.slot) ? g.allies[d.slot].dice : [])];
   return beside.includes(d.face) ? UPGRADE.bond : 0;
 }
@@ -204,6 +204,8 @@ export function mood(g: Game, id: AllyId): Mood {
 
 /** Both strongholds have fallen: the caliph is left with the army before Simancas. */
 export const isMassed = (g: Game) => ALLIES.every((id) => g.allies[id].state === 'joined');
+/** Dice that get away when a stronghold falls. */
+export const ESCAPED = FOES.ally - FOES.routed;
 /** Enemy dice that fit in the line before Simancas. */
 export const foeRoom = (g: Game) => (isMassed(g) ? FOES.massed : FOES.fit);
 
@@ -341,7 +343,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
     if (o.type === 'siege' && o.falls) {
       a.state = 'joined';
       report.joined.push(id);
-      g.foes -= FOES.fort;
+      g.foes = Math.min(FOES.most, g.foes + ESCAPED);
     } else if (o.type === 'besieged' && o.falls) leave(g, id, report);
     else {
       report.moods[id] = mood(before, id);

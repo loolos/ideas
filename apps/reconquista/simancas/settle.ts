@@ -4,7 +4,7 @@ import { LINES, isAlly, isMassed, type AllyId, type Game, type LineId, type Outc
 
 /**
  * `clash`: the dice are compared. `result`: what comes of it. `gold`: what the economy brings. `relief`: a new enemy die.
- * `fort`: a stronghold falls and costs the enemy a die. `massed`: both have, and he brings his main army. */
+ * `fort`: a stronghold falls and the enemy before it is routed. `massed`: both have, and he brings his main army. */
 export type Step = { kind: 'clash' | 'result'; line: LineId; ms: number; sound: SoundId } | { kind: 'fort'; ally: AllyId; ms: number; sound: SoundId } | { kind: 'gold' | 'relief' | 'massed'; ms: number; sound: SoundId };
 
 export interface Play {
@@ -34,7 +34,7 @@ export function tell(before: Game, report: Report): Play {
     const big = joins || ((o.type === 'siege' || o.type === 'besieged') && o.falls);
     steps.push({ kind: 'clash', line, ms: 400, sound: 'clash' });
     steps.push({ kind: 'result', line, ms: big ? 1000 : o.type === 'hold' ? 260 : 560, sound: joins ? 'gain' : soundOf(o) });
-    if (joins && !report.after.result) steps.push({ kind: 'fort', ally: line, ms: 1700, sound: 'ambush' });
+    if (joins && !report.after.result) steps.push({ kind: 'fort', ally: line, ms: 2100, sound: 'ambush' });
   }
   if (report.joined.length && isMassed(report.after) && !report.after.result) steps.push({ kind: 'massed', ms: 2300, sound: 'relief' });
   if (report.after.gold !== before.gold) steps.push({ kind: 'gold', ms: 380, sound: 'coin' });
