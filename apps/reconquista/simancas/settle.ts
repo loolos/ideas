@@ -1,6 +1,6 @@
 /** The end of a week, told line by line: which steps there are, how long each takes and how it sounds. */
 import type { SoundId } from '../sounds';
-import { LINES, isAlly, isMassed, type AllyId, type Game, type LineId, type Outcome, type Report } from './engine';
+import { FOES, LINES, isAlly, isMassed, type AllyId, type Game, type LineId, type Outcome, type Report } from './engine';
 
 /**
  * `clash`: the dice are compared. `result`: what comes of it. `gold`: what the economy brings. `relief`: a new enemy die.
@@ -53,11 +53,13 @@ export function scene(play: Play): Game {
     const { hearts, pos, siege, city } = after.allies[id];
     return { ...before.allies[id], hearts, pos, siege, city };
   };
+  const told = play.steps.slice(0, play.at + 1);
   return {
     ...before,
+    foes: before.foes - FOES.routed * told.filter((s) => s.kind === 'fort').length + told.filter((s) => s.kind === 'relief').length,
     allies: { castile: ally('castile'), navarre: ally('navarre') },
     ...(isTold(play, 'main') && { pos: after.pos, camp: after.camp, city: after.city }),
-    ...(play.steps.slice(0, play.at + 1).some((s) => s.kind === 'gold') && { gold: after.gold }),
+    ...(told.some((s) => s.kind === 'gold') && { gold: after.gold }),
   };
 }
 

@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { ALLIES, CAMP, CITY, ESCAPED, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, relief, sends, type Game } from './engine';
+import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, relief, sends, type Game } from './engine';
 import { listed } from './names';
 
 export interface Hint {
@@ -18,7 +18,7 @@ export const HINTS: Hint[] = [
   {
     id: 'left',
     again: true,
-    text: (g) => tx(`${listed(g.news!.left)}退出了战争！他面前的敌人转向西曼卡斯，绿骰 +${FOES.turned}。`, `${listed(g.news!.left)} left the war! The enemy there turns on Simancas: +${FOES.turned} green dice.`),
+    text: (g) => tx(`${listed(g.news!.left)}退出了战争！打他的 ${FOES.ally} 颗绿骰都转向西曼卡斯。`, `${listed(g.news!.left)} left the war! The ${FOES.ally} green dice there turn on Simancas.`),
     when: (g) => !!g.news?.left.length,
   },
   {
@@ -29,7 +29,7 @@ export const HINTS: Hint[] = [
   {
     id: 'joined',
     again: true,
-    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。逃走的 ${ESCAPED} 颗绿骰去了西曼卡斯。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. ${ESCAPED} green die fled to Simancas.`),
+    text: (g) => tx(`${listed(g.news!.joined)}打赢了，来会师！他每周掷 ${JOINED.rolls} 颗，最大的给你。敌方少 ${FOES.routed} 颗骰子。`, `${listed(g.news!.joined)} won and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. The enemy loses ${FOES.routed} dice.`),
     when: (g) => !!g.news?.joined.length,
   },
   {
@@ -71,7 +71,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'relief',
-    text: () => tx(`哈里发每 ${RELIEF.every} 周多一颗绿骰，最多 ${FOES.most} 颗。`, `The caliph gets a green die every ${RELIEF.every} weeks, up to ${FOES.most}.`),
+    text: () => tx(`哈里发每 ${RELIEF.every} 周多一颗绿骰，一共最多 ${FOES.most} 颗。`, `The caliph gets a green die every ${RELIEF.every} weeks, up to ${FOES.most} in all.`),
     when: (g) => (relief(g) ?? 9) <= 3,
   },
 ];
