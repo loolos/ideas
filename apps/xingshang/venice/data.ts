@@ -29,6 +29,8 @@ export const REFITS: { name: string; from: number; cost: number; what: string; w
 ];
 /** How many times the stat of the person at the post counts against the trouble that post guards against. */
 export const POST_TIMES = 3;
+/** After this many trips at one post, the stat it uses grows by one. */
+export const SKILL_AT = [2, 5, 8];
 
 /** Units the ship holds before any refit; it grows only in the yard. */
 export const HOLD = 6;

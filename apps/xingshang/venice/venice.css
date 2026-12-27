@@ -594,13 +594,6 @@
 .xv-news b {
   color: var(--xs-accent);
 }
-.xv-hand__skill {
-  color: var(--xs-muted);
-  white-space: nowrap;
-}
-.xv-hand__skill b {
-  color: var(--xs-ok);
-}
 .xv-skill {
   display: block;
 }
@@ -645,11 +638,11 @@
 }
 .xv-pips {
   display: inline-flex;
-  gap: 3px;
+  gap: 2px;
 }
 .xv-pip {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   border: 1px solid var(--xs-muted);
 }
