@@ -1,7 +1,7 @@
 // Draws a World on a canvas. Everything is in world units (the road is W wide);
 // one transform scales them to the canvas, and Y() turns world y into screen y.
 import { tx } from '../../shared/i18n';
-import { BOSS_REACH, CAV_RANGE, RAIN_WARN, DEPOT_R, GATE_HALF, GRANARY_R, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
+import { BLAZE_H, BOSS_REACH, CAV_RANGE, RAIN_WARN, DEPOT_R, GATE_HALF, GRANARY_R, RAM_COVER, RAM_HP, W, fireBurning, fireWarning, type Fire, type World } from './engine';
 import { ATK_FRAMES, ATTACK_UP, FIRE, FIRE_FRAMES, GROUND, IDLE_DOWN, MOV_FRAMES, SPRITES, TREES, WALK_DOWN, WALK_LEFT, WALK_UP } from './sprites';
 
 const SIZE = 22; // soldier sprite size
@@ -60,6 +60,8 @@ export class Renderer {
     const Y = (y: number) => vh - (y - w.camY);
 
     this.ground(w, Y);
+    for (const m of w.muds) this.mud(m, Y, vh);
+    if (w.finishY < Infinity) this.finish(Y(w.finishY), vh);
     for (const f of w.fires) this.fire(f, Y, now, vh);
     // Night darkens only the ground, so units, gates and warnings stay easy to read.
     if (w.level.night) this.night(w, Y);
@@ -285,6 +287,9 @@ export class Renderer {
       ctx.fill();
       this.text(label, bx, by, 13, '#fff', false);
     }
+
+    // A retreat: the wall of fire along the bottom of the screen.
+    if (w.level.blaze) this.blaze(vh, now);
 
     // Floating texts
     for (const f of w.floats) {
@@ -535,6 +540,51 @@ export class Renderer {
       ctx.fill();
     }
     this.bar(x, sy - r - 10, Math.max(30, r * 1.6), p, '#ff8a1c');
+  }
+
+  /** Mud: dark wet ground with a few puddles. */
+  private mud(m: World['muds'][number], Y: (y: number) => number, vh: number) {
+    const ctx = this.ctx;
+    const top = Y(m.y1);
+    const bot = Y(m.y0);
+    if (bot < -10 || top > vh + 10) return;
+    ctx.fillStyle = 'rgba(92,64,38,0.82)';
+    ctx.fillRect(m.x0, top, m.x1 - m.x0, bot - top);
+    ctx.fillStyle = 'rgba(140,110,80,0.55)';
+    for (let i = 0; i < 6; i++) {
+      const x = m.x0 + 14 + hash(i, Math.round(m.y0)) * Math.max(0, m.x1 - m.x0 - 28);
+      const y = top + 10 + hash(Math.round(m.x0), i) * Math.max(0, bot - top - 20);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 12, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /** The way out of a retreat: a line across the road with a label. */
+  private finish(sy: number, vh: number) {
+    const ctx = this.ctx;
+    if (sy < -20 || sy > vh + 20) return;
+    for (let x = 0; x < W; x += 20) {
+      ctx.fillStyle = (x / 20) % 2 ? '#ffffff' : '#222222';
+      ctx.fillRect(x, sy - 4, 20, 8);
+    }
+    this.text(tx('出口', 'Way out'), W / 2, sy - 16, 14, '#fff27a');
+  }
+
+  /** Flames along the bottom of the screen, where stragglers burn. */
+  private blaze(vh: number, now: number) {
+    const ctx = this.ctx;
+    const g = ctx.createLinearGradient(0, vh, 0, vh - BLAZE_H - 30);
+    g.addColorStop(0, 'rgba(255,90,20,0.85)');
+    g.addColorStop(0.6, 'rgba(255,140,40,0.35)');
+    g.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, vh - BLAZE_H - 30, W, BLAZE_H + 30);
+    if (!ready(IMG.fire)) return;
+    for (let x = 12; x < W; x += 24) {
+      const i = Math.floor(now * 12 + hash(x, 7) * 10) % FIRE_FRAMES;
+      this.frame(IMG.fire, FIRE_FRAMES, i, x, vh - BLAZE_H / 2, 32);
+    }
   }
 
   private chevrons(x: number, y: number, n: number) {

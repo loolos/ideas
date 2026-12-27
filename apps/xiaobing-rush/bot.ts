@@ -4,7 +4,7 @@
 // The bot plays like a careful human: it picks the gates it is told to, dodges arrow
 // rain, fire and the cavalry captain's charges, lets its archers thin out a squad before the spearmen
 // go in, charges banner bearers at once, and at a city wall keeps to the ram.
-import { CAV_RANGE, RAM_COVER, W, World, fireBurning, fireWarning, type Squad } from './engine';
+import { BLAZE_H, CAV_RANGE, RAM_COVER, W, World, fireBurning, fireWarning, type Squad } from './engine';
 import type { Level } from './level';
 
 const STEP = 1 / 60;
@@ -106,6 +106,18 @@ function steer(w: World, rows: number[], mask: number, cautious: boolean) {
       else gy = Math.min(gy, f.y0 - r - 20); // no way round: wait for it to die down
     }
   }
+
+  // Mud ahead: walk round it through a gap if there is one.
+  for (const m of w.muds) {
+    if (m.y0 > w.ay + r + 120 || m.y1 < w.ay - r) continue;
+    if (gx + r < m.x0 || gx - r > m.x1) continue;
+    const left = m.x0 - r - 6;
+    const right = m.x1 + r + 6;
+    if (left > 16 && (right > W - 16 || Math.abs(gx - left) < Math.abs(gx - right))) gx = left;
+    else if (right < W - 16) gx = right;
+  }
+  // A retreat: keep the whole army clear of the fire along the bottom of the screen.
+  if (w.level.blaze) gy = Math.max(gy, w.camY + BLAZE_H + r + 30);
 
   w.tx = Math.max(r, Math.min(W - r, gx));
   w.tyScreen = Math.max(0.06, Math.min(0.9, (gy - w.camY) / w.viewH));

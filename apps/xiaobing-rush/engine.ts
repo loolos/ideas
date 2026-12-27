@@ -35,6 +35,12 @@ const GATE_SALLY_EVERY = 8;
 /** Granaries: how close spearmen must stand to set them alight, and the great granary's size. */
 export const GRANARY_R = 20;
 export const DEPOT_R = 44;
+/** A retreat's wall of fire: how far up from the bottom of the screen it burns, and how often. */
+export const BLAZE_H = 40;
+const BLAZE_TICK = 0.5;
+/** In mud the army slows down, more the bigger it is: at MUD_CROWD soldiers it barely moves. */
+const MUD_CROWD = 60;
+const MUD_MIN = 0.3;
 /** Seconds between waves of relief troops once the great granary's clock runs out. */
 const RELIEF_EVERY = 3;
 /** The battering ram: hit points, how hard and how often it strikes the gate, and the shelter it gives. */
@@ -165,6 +171,14 @@ export interface Granary {
   hurt: number;
 }
 
+/** Mud the army wades through. */
+export interface Mud {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
 export interface Ram {
   x: number;
   y: number;
@@ -256,6 +270,10 @@ export class World {
   fireArrows = false;
   ram: Ram | null = null;
   granaries: Granary[] = [];
+  muds: Mud[] = [];
+  /** The finish line of a retreat, once it is in sight. */
+  finishY = Infinity;
+  private blazeTick = 0;
   /** Soldiers the boss rider has already ridden over in this charge. */
   private trampled = new Set<Soldier>();
   private firePatches = 0;
@@ -452,7 +470,7 @@ export class World {
     this.spawnAhead();
 
     // Camera
-    this.camY = Math.min(this.camStop, this.camY + CAMERA_SPEED * dt);
+    this.camY = Math.min(this.camStop, this.camY + (this.level.speed ?? CAMERA_SPEED) * dt);
 
     // Army centre walks toward the steered point, which rides along with the camera.
     const wantY = this.camY + this.tyScreen * this.viewH;
@@ -463,7 +481,7 @@ export class World {
     const d = Math.hypot(dx, dy);
     const prevY = this.ay;
     if (d > 0.5) {
-      const m = Math.min(d, ARMY_SPEED * dt);
+      const m = Math.min(d, ARMY_SPEED * this.mudFactor(this.ax, this.ay) * dt);
       this.ax += (dx / d) * m;
       this.ay += (dy / d) * m;
     }
@@ -491,7 +509,8 @@ export class World {
       const gy = this.ay + s.sy - s.y;
       const gd = Math.hypot(gx, gy);
       if (gd > 0.3) {
-        const m = Math.min(gd, SOLDIER_SPEED * dt);
+        // Soldiers stuck in mud fall behind their slots.
+        const m = Math.min(gd, SOLDIER_SPEED * (this.inMud(s.x, s.y) ? 0.45 : 1) * dt);
         s.x += (gx / gd) * m;
         s.y += (gy / gd) * m;
       }
@@ -516,6 +535,7 @@ export class World {
     this.melee();
     this.tickRains(dt);
     this.tickFires(dt);
+    this.tickBlaze(dt);
     this.shoot(dt);
     this.moveArrows(dt);
     this.tickEffects(dt);
@@ -524,6 +544,7 @@ export class World {
     this.bestArmy = Math.max(this.bestArmy, this.soldiers.length);
     if (this.soldiers.length === 0) this.status = 'lost';
     else if (this.boss && !this.boss.alive) this.status = 'won';
+    else if (this.ay >= this.finishY) this.status = 'won';
     if (this.status !== 'playing') this.sounds.push(this.status === 'won' ? 'win' : 'lose');
   }
 
@@ -540,6 +561,8 @@ export class World {
         const f = e.fire;
         this.fires.push({ x0: f.x0, x1: f.x1, y0: e.y, y1: e.y + f.h, on: f.on, off: f.off, t: f.phase ?? 0, tick: 0, ours: false, ttl: 0 });
       }
+      if (e.mud) this.muds.push({ x0: e.mud.x0, x1: e.mud.x1, y0: e.y, y1: e.y + e.mud.h });
+      if (e.finish) this.finishY = e.y;
       if (e.granary) {
         const g = e.granary;
         this.granaries.push({ x: g.x, y: e.y, hp: g.hp, maxHp: g.hp, bonus: g.bonus, alive: true, hurt: 0 });
@@ -956,6 +979,32 @@ export class World {
     this.puffs.push({ x: ram.x, y: ram.y, t: 0, red: false });
     this.float(ram.x, ram.y + 20, tx('冲车被毁', 'Ram destroyed'), false);
     this.ram = null;
+  }
+
+  inMud(x: number, y: number): boolean {
+    return this.muds.some((m) => x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1);
+  }
+
+  /** How fast the army moves here: in mud, slower the more soldiers it has. */
+  mudFactor(x: number, y: number): number {
+    if (!this.inMud(x, y)) return 1;
+    return Math.max(MUD_MIN, 1 - this.soldiers.length / MUD_CROWD);
+  }
+
+  /** The wall of fire behind a retreating army burns whoever lags at the bottom of the screen. */
+  private tickBlaze(dt: number) {
+    if (!this.level.blaze) return;
+    this.blazeTick -= dt;
+    if (this.blazeTick > 0) return;
+    this.blazeTick = BLAZE_TICK;
+    const line = this.camY + BLAZE_H;
+    for (const s of this.soldiers) {
+      if (!s.alive || s.y > line) continue;
+      s.hp -= RAIN_DAMAGE;
+      if (s.hp <= 0) this.kill(s);
+    }
+    for (const sq of this.squads) for (const f of sq.foes) if (f.alive && f.y < line) this.hitFoe(f, 2);
+    this.muds = this.muds.filter((m) => m.y1 > this.camY - 20);
   }
 
   private hitGranary(g: Granary, dmg: number) {
