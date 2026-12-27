@@ -2,8 +2,8 @@ import { tx } from '../../shared/i18n';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createStorage, usePersistentState } from '../../shared/storage';
 import { AppShell, Button } from '../../shared/ui';
-import { ArtDefs, CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, HourglassIcon, PassIcon, StarIcon, TasteIcon, type Mood } from './art';
-import { DISHES, DRINK_FOR, partnersOf, TASTES, type DishId, type Taste } from './dishes';
+import { ArtDefs, ChatIcon, CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, HourglassIcon, PassIcon, StarIcon, TasteIcon, type Mood } from './art';
+import { BIG_DISH, DISHES, DRINK_FOR, partnersOf, TASTES, type DishId, type Taste } from './dishes';
 import {
   advance,
   BAD_FINE,
@@ -15,8 +15,9 @@ import {
   LEVELS,
   matches,
   menuOf,
-  MAX_PORTIONS,
+  mostPortions,
   neighbours,
+  reachOf,
   newGame,
   ROUNDS,
   serve,
@@ -523,7 +524,7 @@ export function App() {
     const mine = game.tray.findIndex((d) => d.cell === cell);
     const ghost = dragging && dragging.over === cell ? game.tray[dragging.index] : null;
     const aura = auraOf(cell);
-    const reach = dragging?.over != null && (neighbours(dragging.over).includes(cell) || bridges.some(({ path }) => path.includes(dragging.over!) && path[2] === cell));
+    const reach = dragging?.over != null && (reachOf(game.tray[dragging.index].dish, dragging.over).includes(cell) || bridges.some(({ path }) => path.includes(dragging.over!) && path[2] === cell));
     const eating = current?.kind === 'eat' && current.cell === cell;
     const cls = [
       'tp-cell',
@@ -567,13 +568,14 @@ export function App() {
               mine >= 0 && mine === selected && 'tp-plate--picked',
               paired.has(cell) && 'tp-plate--paired',
               lifted && 'tp-plate--lifted',
+              shown.dish === BIG_DISH && 'tp-plate--big',
               eating && 'tp-plate--eaten',
               portions === 0 && 'tp-plate--empty',
             ]
               .filter(Boolean)
               .join(' ')}
           >
-            <DishArt id={shown.dish} full={portions / MAX_PORTIONS} />
+            <DishArt id={shown.dish} full={portions / mostPortions(shown.dish)} />
             <TasteIcon taste={DISHES[shown.dish].taste} />
             <GoesWith dish={shown.dish} />
             <span className="tp-portions" key={portions}>{tx(<>
@@ -584,7 +586,7 @@ export function App() {
         )}
         {ghost && mine !== dragging!.index && mine < 0 && (
           <span className={paired.has(cell) ? 'tp-plate tp-plate--ghost tp-plate--paired' : 'tp-plate tp-plate--ghost'}>
-            <DishArt id={ghost.dish} full={ghost.portions / MAX_PORTIONS} />
+            <DishArt id={ghost.dish} full={ghost.portions / mostPortions(ghost.dish)} />
           </span>
         )}
       </button>
@@ -624,6 +626,36 @@ export function App() {
           </span>
         )}
       </Fragment>
+    );
+  });
+
+  // The big pan feeds everybody around it: a dashed frame shows how far it reaches.
+  const pans = playing || game.over
+    ? []
+    : table.flatMap((plate, cell) => {
+        if (plate?.dish !== BIG_DISH) return [];
+        const [x, y] = [cell % SIZE, Math.floor(cell / SIZE)];
+        const [left, top] = [Math.max(0, x - 1), Math.max(0, y - 1)];
+        const share = (n: number) => `${(n / SIZE) * 100}%`;
+        const box = { left: share(left), top: share(top), width: share(Math.min(SIZE, x + 2) - left), height: share(Math.min(SIZE, y + 2) - top) };
+        return [<span key={plate.id} className="tp-range" style={box} />];
+      });
+
+  // Guests side by side who share the pan: a speech bubble between them.
+  const chats = preview.steps.flatMap((s) => {
+    if (s.kind !== 'eat' || (playing && s !== current)) return [];
+    const talking = s.bites.filter((b) => b.chat).map((b) => b.cell);
+    return talking.flatMap((a) =>
+      neighbours(a)
+        .filter((b) => b > a && talking.includes(b))
+        .map((b) => {
+          const [[ax, ay], [bx, by]] = [at(a), at(b)];
+          return (
+            <span key={`${a}-${b}`} className={playing ? 'tp-link tp-link--chat tp-link--on' : 'tp-link tp-link--chat'} style={{ left: `${((ax + bx) / 2 / SIZE) * 100}%`, top: `${((ay + by) / 2 / SIZE) * 100}%` }}>
+              <ChatIcon />
+            </span>
+          );
+        }),
     );
   });
 
@@ -715,7 +747,9 @@ export function App() {
             <span className="tp-flash" key={`f${current.chain}`} style={chainStyle(current.chain)} />
           )}
           {cells}
+          {pans}
           {links}
+          {chats}
           {bridgeViews}
         </div>
 
@@ -761,7 +795,7 @@ export function App() {
                 {...dragProps(i)}
               >
                 <span className="tp-dish__plate">
-                  <DishArt id={d.dish} full={d.portions / MAX_PORTIONS} />
+                  <DishArt id={d.dish} full={d.portions / mostPortions(d.dish)} />
                   <TasteIcon taste={dish.taste} />
                   <GoesWith dish={d.dish} />
                   <span className="tp-portions">{tx(<>{d.portions}份</>, <>×{d.portions}</>)}</span>
@@ -786,7 +820,7 @@ export function App() {
 
       {dragging && dragged && (
         <span className="tp-drag" style={{ left: dragging.x, top: dragging.y - dragging.lift }}>
-          <DishArt id={dragged.dish} full={dragged.portions / MAX_PORTIONS} />
+          <DishArt id={dragged.dish} full={dragged.portions / mostPortions(dragged.dish)} />
         </span>
       )}
 

@@ -1,13 +1,13 @@
 import { tx } from '../../shared/i18n';
 import { Button } from '../../shared/ui';
-import { CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, PassIcon, StarIcon, TasteIcon } from './art';
+import { ChatIcon, CoinIcon, DishArt, ForkIcon, GuestArt, HateIcon, HeartIcon, PassIcon, StarIcon, TasteIcon } from './art';
 import { DISH_IDS, DISHES, DRINK_FOR, type DishId } from './dishes';
 import { LEVELS, starsFor, type LevelId } from './engine';
 
-export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4];
+export const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5];
 
 /** What a level is about, as one picture. */
-const LEVEL_ICON: Record<LevelId, DishId> = { 1: 'gambas', 2: 'tinto', 3: 'jamon', 4: 'padron' };
+const LEVEL_ICON: Record<LevelId, DishId> = { 1: 'gambas', 2: 'tinto', 3: 'jamon', 4: 'padron', 5: 'paella' };
 
 const DRINKS = DISH_IDS.filter((d) => DRINK_FOR[d]);
 
@@ -16,6 +16,7 @@ const PICTURE_LABEL: Record<LevelId, string> = {
   2: tx('酒挨着配对的菜，顾客隔着酒也能吃到', 'Next to its match, a wine lets guests reach the food across the glass'),
   3: tx('绝配的两盘挨着放，旁边的顾客多给小费', 'Put a perfect pair side by side and the guests around it tip more'),
   4: tx('打叉的菜放在旁边，顾客浪费一把叉子，还要扣钱', 'Next to a dish they cross out, guests waste a fork and you pay for it'),
+  5: tx('一大锅海鲜饭，周围八格的顾客都能吃到，讨厌海鲜的也躲不开。相邻的顾客边吃边聊，多给小费', 'One big paella feeds the guests in all eight places around it, and those who dislike seafood cannot avoid it. Guests side by side chat over it and tip more'),
 };
 
 /** A guest who loves meat, and what they think of the dish that flies to them. */
@@ -92,6 +93,37 @@ function PickyScenes() {
   });
 }
 
+/** Level 5: one pan feeds everybody around it, also diagonally. Those side by side chat and tip more. */
+function PanScene() {
+  const around: Record<number, 'loves' | 'likes' | 'hates'> = { 0: 'loves', 2: 'hates', 3: 'likes', 7: 'likes', 8: 'loves' };
+  return (
+    <div className="tp-scene tp-scene--pan">
+      {Array.from({ length: 9 }, (_, i) => {
+        const mood = around[i];
+        return (
+          <span key={i} className="tp-scene__cell">
+            {i === 4 && <DishArt id="paella" />}
+            {mood && (
+              <>
+                <GuestArt look={i + 1} mood={mood === 'hates' ? 'angry' : mood === 'loves' ? 'delighted' : 'pleased'} />
+                {mood !== 'likes' && <span className="tp-scene__want">{mood === 'hates' ? <HateIcon taste="sea" /> : <TasteIcon taste="sea" />}</span>}
+                <span className="tp-scene__face">{{ hates: '😖', loves: '😍', likes: '😊' }[mood]}</span>
+              </>
+            )}
+          </span>
+        );
+      })}
+      {['left', 'low'].map((spot) => (
+        <span key={spot} className={`tp-scene__chat tp-scene__chat--${spot}`}>
+          <ChatIcon />
+          <CoinIcon />
+        </span>
+      ))}
+      <i className="tp-scene__wave" />
+    </div>
+  );
+}
+
 /** Level 2: food reaches a guest across the drink. Level 3: two dishes that go together earn more. */
 function PairScene({ pairs }: { pairs: boolean }) {
   return (
@@ -137,7 +169,7 @@ export function LevelPicture({ level, onClose }: { level: LevelId; onClose: () =
     <div className="tp-veil" role="dialog" aria-modal="true" aria-label={PICTURE_LABEL[level]} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="tp-bill tp-picture">
         <div role="img" aria-label={PICTURE_LABEL[level]}>
-          {level === 1 ? <TasteScenes /> : level === 4 ? <PickyScenes /> : <PairScene pairs={LEVELS[level].pairs} />}
+          {level === 1 ? <TasteScenes /> : level === 4 ? <PickyScenes /> : level === 5 ? <PanScene /> : <PairScene pairs={LEVELS[level].pairs} />}
         </div>
         <Button variant="primary" className="tp-again" autoFocus aria-label={tx("开始", 'Start')} onClick={onClose}>
           <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">

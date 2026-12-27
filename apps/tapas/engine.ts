@@ -1,5 +1,5 @@
 // Pure rules of the game: no React, no DOM. Every function returns new state.
-import { DISHES, DISH_IDS, isPair, type DishId, type Taste } from './dishes';
+import { BIG_DISH, DISHES, DISH_IDS, isPair, type DishId, type Taste } from './dishes';
 
 export const SIZE = 4;
 export const CELLS = SIZE * SIZE;
@@ -17,6 +17,10 @@ export const PATIENCE = 3;
 export const TABLE_LIFE = 2;
 /** Any plate or glass holds 1 to this many portions, depending on who is in the room. */
 export const MAX_PORTIONS = 3;
+/** The big pan holds more, and comes every so many rounds, from the first one on. */
+export const PAN_PORTIONS = 6;
+const MIN_PAN = 4;
+export const PAN_EVERY = 3;
 /** Portions the new dishes of a round are expected to bring, when guests are invited. */
 const NEW_PORTIONS = 8;
 export const PRICE_PER_DISH = 3;
@@ -30,27 +34,30 @@ export const BAD_FINE = 3;
 /** In the level with picky guests, the share of new guests who are. */
 const PICKY = 0.4;
 
-export type LevelId = 1 | 2 | 3 | 4;
+export type LevelId = 1 | 2 | 3 | 4 | 5;
 
 interface Level {
   drinks: boolean;
   pairs: boolean;
   picky: boolean;
+  /** Now and then a big pan comes that feeds all eight cells around it. */
+  pan: boolean;
   stars: readonly [number, number, number];
   perfect: number;
 }
 
 /**
  * Every level adds one thing: the first is a short menu of food, the second brings drinks, which pass
- * food on, the third pays tips for dishes that go together, with the rest of the menu, and the fourth
- * has picky guests. `stars` is the total income for one, two and three stars, and `perfect` is about
+ * food on, the third pays tips for dishes that go together, with the rest of the menu, the fourth
+ * has picky guests, and the fifth a big pan that also feeds the cells diagonally next to it. `stars` is the total income for one, two and three stars, and `perfect` is about
  * the best game in twenty when every dish follows the light.
  */
 export const LEVELS: Record<LevelId, Level> = {
-  1: { drinks: false, pairs: false, picky: false, stars: [130, 180, 215], perfect: 355 },
-  2: { drinks: true, pairs: false, picky: false, stars: [150, 205, 250], perfect: 400 },
-  3: { drinks: true, pairs: true, picky: false, stars: [180, 250, 300], perfect: 515 },
-  4: { drinks: true, pairs: true, picky: true, stars: [170, 235, 280], perfect: 495 },
+  1: { drinks: false, pairs: false, picky: false, pan: false, stars: [130, 180, 215], perfect: 355 },
+  2: { drinks: true, pairs: false, picky: false, pan: false, stars: [150, 205, 250], perfect: 400 },
+  3: { drinks: true, pairs: true, picky: false, pan: false, stars: [180, 250, 300], perfect: 515 },
+  4: { drinks: true, pairs: true, picky: true, pan: false, stars: [170, 235, 280], perfect: 495 },
+  5: { drinks: true, pairs: true, picky: true, pan: true, stars: [190, 265, 320], perfect: 540 },
 };
 
 export interface Guest {
@@ -121,6 +128,15 @@ export const neighbours = (cell: number): number[] => {
   return out;
 };
 
+/** The cells a dish feeds: the four beside it, or all eight around the big pan. */
+export const reachOf = (dish: DishId, cell: number): number[] => {
+  if (dish !== BIG_DISH) return neighbours(cell);
+  const [x, y] = [cell % SIZE, Math.floor(cell / SIZE)];
+  return Array.from({ length: CELLS }, (_, c) => c).filter((c) => c !== cell && Math.abs((c % SIZE) - x) <= 1 && Math.abs(Math.floor(c / SIZE) - y) <= 1);
+};
+
+export const mostPortions = (dish: DishId) => (dish === BIG_DISH ? PAN_PORTIONS : MAX_PORTIONS);
+
 export interface Bite {
   cell: number;
   taste: Taste;
@@ -129,6 +145,8 @@ export interface Bite {
   hearts: number;
   /** The guest cannot stand it: the bite is wasted and costs BAD_FINE. */
   bad?: boolean;
+  /** Shares the big pan with the guest in the next cell: they chat, which is worth a heart. */
+  chat?: boolean;
   /** Cell of the plate the guest reached across: a drink on the way to food, or the other way round. */
   via?: number;
 }
@@ -154,7 +172,7 @@ export const levelOf = (game: Game): LevelId => game.level ?? 3;
 const LATE_DISHES: DishId[] = ['boquerones', 'albondigas', 'pan'];
 
 export const menuOf = (level: LevelId): DishId[] =>
-  DISH_IDS.filter((d) => (LEVELS[level].drinks || DISHES[d].taste !== 'drink') && (LEVELS[level].pairs || !LATE_DISHES.includes(d)));
+  DISH_IDS.filter((d) => (LEVELS[level].pan || d !== BIG_DISH) && (LEVELS[level].drinks || DISHES[d].taste !== 'drink') && (LEVELS[level].pairs || !LATE_DISHES.includes(d)));
 
 /** Do these two do anything for each other in this level? Before the third, only a drink and its food do. */
 export const matches = (level: LevelId, a: DishId, b: DishId) =>
@@ -169,12 +187,12 @@ export function tableOf(game: Game, tray: TrayDish[] = game.tray): (Plate | null
 
 /**
  * Works out one serving: what every guest eats, who is full, and what they pay.
- * A guest takes one portion of each neighbouring dish, never the same dish twice, and stops
+ * A guest takes one portion of each dish that reaches them, never the same dish twice, and stops
  * when full. A drink and food that goes with it pass each other on: across a neighbouring drink,
  * a guest also reaches the food beside it, and across food the drink beside it.
  * Favourite and paired dishes are eaten first; when a plate runs short, the guest who is
- * closest to being full goes first. What a picky guest cannot stand comes last, only from the next
- * cell, and only while they are still hungry.
+ * closest to being full goes first. What a picky guest cannot stand comes last, only straight from
+ * its plate, and only while they are still hungry.
  */
 export function serve(game: Game, table: (Plate | null)[]): Serving {
   const { guests } = game;
@@ -200,7 +218,7 @@ export function serve(game: Game, table: (Plate | null)[]): Serving {
       if (!guests[cell] || offers.some((o) => o.from === from && o.cell === cell)) return;
       offers.push(via === undefined ? { from, cell } : { from, cell, via });
     };
-    for (const n of neighbours(from)) add(n);
+    for (const n of reachOf(plate.dish, from)) add(n);
     for (const via of neighbours(from)) {
       const other = table[via];
       if (other && isDrink(other) !== isDrink(plate) && isPair(other.dish, plate.dish)) for (const n of neighbours(via)) add(n, via);
@@ -242,6 +260,17 @@ export function serve(game: Game, table: (Plate | null)[]): Serving {
     eaten[cell]++;
     hearts[cell] += bite.hearts;
     bites.set(from, [...(bites.get(from) ?? []), bite]);
+  }
+  // Neighbours who eat from the same big pan chat over it, and each of them is happier.
+  for (const [from, list] of bites) {
+    if (table[from]!.dish !== BIG_DISH) continue;
+    const happy = list.filter((b) => !b.bad);
+    for (const b of happy) {
+      if (!happy.some((other) => neighbours(b.cell).includes(other.cell))) continue;
+      b.chat = true;
+      b.hearts++;
+      hearts[b.cell]++;
+    }
   }
   for (const [cell, list] of [...bites].sort(([a], [b]) => a - b)) {
     out.steps.push({ kind: 'eat', cell, paired: paired[cell], bites: list });
@@ -300,13 +329,13 @@ function chooseDish(level: LevelId, options: DishId[], guests: Game['guests'], p
 /** As many portions as the best free cell could use: one per fan there, and some for the others. */
 function portionsFor(dish: DishId, guests: Game['guests'], open: number[]): number {
   const useful = open.map((cell) =>
-    neighbours(cell).reduce((n, c) => {
+    reachOf(dish, cell).reduce((n, c) => {
       const g = guests[c];
       if (!g || g.tasted.includes(dish) || g.hates === DISHES[dish].taste) return n;
       return n + (g.wants.includes(DISHES[dish].taste) ? 1 : 0.5);
     }, 0),
   );
-  return Math.min(MAX_PORTIONS, Math.max(1, Math.ceil(Math.max(0, ...useful))));
+  return Math.min(mostPortions(dish), Math.max(dish === BIG_DISH ? MIN_PAN : 1, Math.ceil(Math.max(0, ...useful))));
 }
 
 const hungerOf = (guests: Game['guests']) => guests.reduce((n, g) => n + (g ? g.need - g.eaten : 0), 0);
@@ -319,11 +348,12 @@ const hungerOf = (guests: Game['guests']) => guests.reduce((n, g) => n + (g ? g.
 function deal(game: Game, rng: Rng): Game {
   const guests = [...game.guests];
   const level = levelOf(game);
-  const { drinks, pairs, picky } = LEVELS[level];
+  const { drinks, pairs, picky, pan } = LEVELS[level];
+  const panNow = pan && game.round % PAN_EVERY === 0;
   const tastes = TASTE_IDS.filter((t) => drinks || t !== 'drink');
   let nextId = game.nextId;
   const leftovers = game.plates.reduce((n, p) => n + (p?.portions ?? 0), 0);
-  const food = leftovers + NEW_PORTIONS;
+  const food = leftovers + NEW_PORTIONS + (panNow ? MAX_PORTIONS : 0);
   let arrived = 0;
   for (;;) {
     const free = guests.flatMap((g, i) => (g || game.plates[i] ? [] : [i]));
@@ -338,7 +368,7 @@ function deal(game: Game, rng: Rng): Game {
     // The very first guest shows what is new. Three wishes leave no room for a dislike.
     const dislike = picky && wants.length < 3 && (nextId === 1 || rng() < PICKY) ? pick(tastes.filter((t) => !wants.includes(t)), rng) : undefined;
     // Nobody sits down next to what they cannot stand; without such a seat they are not picky.
-    const calm = seats.filter((c) => !neighbours(c).some((n) => game.plates[n] && DISHES[game.plates[n].dish].taste === dislike));
+    const calm = seats.filter((c) => !game.plates.some((p, n) => p && DISHES[p.dish].taste === dislike && reachOf(p.dish, n).includes(c)));
     const hates = calm.length ? dislike : undefined;
     guests[pick(calm.length ? calm : seats, rng)] = {
       id: nextId,
@@ -360,11 +390,11 @@ function deal(game: Game, rng: Rng): Game {
   const present: Plate[] = game.plates.flatMap((p) => p ?? []);
   const tray: TrayDish[] = [];
   while (tray.length < DISHES_PER_ROUND) {
-    const firstDrink = drinks && game.round === 0 && tray.length === 0;
+    const firstDrink = drinks && game.round === 0 && tray.length === (panNow ? 1 : 0);
     // Never the same dish twice in a round. The short menus may send one that is still on the table.
     const taken = pairs ? present : tray;
-    const options = menuOf(level).filter((d) => (!firstDrink || DISHES[d].taste === 'drink') && !taken.some((p) => p.dish === d));
-    const dish = chooseDish(level, options, guests, present, rng);
+    const options = menuOf(level).filter((d) => d !== BIG_DISH && (!firstDrink || DISHES[d].taste === 'drink') && !taken.some((p) => p.dish === d));
+    const dish = panNow && !tray.length ? BIG_DISH : chooseDish(level, options, guests, present, rng);
     const plate = { id: nextId++, dish, portions: portionsFor(dish, guests, open), servings: TABLE_LIFE };
     present.push(plate);
     tray.push({ ...plate, cell: null });
@@ -372,7 +402,7 @@ function deal(game: Game, rng: Rng): Game {
   // Fill up the dishes with the most fans until there is enough for everybody.
   let short = hungerOf(guests) - leftovers - tray.reduce((n, d) => n + d.portions, 0);
   for (const d of [...tray].sort((a, b) => lovers(guests, b.dish) - lovers(guests, a.dish))) {
-    const extra = Math.max(0, Math.min(short, MAX_PORTIONS - d.portions));
+    const extra = Math.max(0, Math.min(short, mostPortions(d.dish) - d.portions));
     d.portions += extra;
     short -= extra;
   }
