@@ -1,8 +1,8 @@
 import { tx } from '../../../shared/i18n';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES } from './data';
-import { assign, boosts, canPost, draftTest, expBonus, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
+import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES, SKILL_AT } from './data';
+import { assign, boosts, canPost, draftTest, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
 import { postsGuides } from './guides';
@@ -78,7 +78,6 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
   const c = game.posts[post];
   const stat = STAT_NAME[p.stat];
   const kind = KIND_NAME[post];
-  const bonus = c ? expBonus(game, c, post) : 0;
   return (
     <div className="xs-good xv-about" id="xv-post-about">
       <div className="xv-about__rule">
@@ -90,7 +89,7 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
           全船{stat} {total(game, post, {})}，
           {c ? (
             <>
-              {CREW[c].name}在岗{bonus > 0 && `（熟练 +${bonus}）`}，{kind}合计 <b>{total(game, post)}</b>
+              {CREW[c].name}在岗，{kind}合计 <b>{total(game, post)}</b>
             </>
           ) : (
             `现在空着，没人×${POST_TIMES}`
@@ -99,7 +98,7 @@ function PostAbout({ game, post }: { game: Game; post: Post }) {
         </>, <>Whole crew’s {stat} {total(game, post, {})};{' '}
           {c ? (
             <>
-              with {CREW[c].name} at the post{bonus > 0 && ` (practice +${bonus})`}, {kind} total <b>{total(game, post)}</b>
+              with {CREW[c].name} at the post, {kind} total <b>{total(game, post)}</b>
             </>
           ) : (
             `empty now, so no one counts ×${POST_TIMES}`
@@ -270,7 +269,6 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
         <div className={`xv-slots xv-slots--${open.length}`}>
           {open.map((p) => {
             const c = game.posts[p.id];
-            const bonus = c ? expBonus(game, c, p.id) : 0;
             const risks = list.filter((f) => !f.hidden && f.kind === p.id);
             return (
               <div key={p.id} className="xv-berth">
@@ -287,7 +285,6 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                     {c ? (
                       <>
                         <Face id={c} size={22} /> {CREW[c].name}
-                        {bonus > 0 && <b className="xs-ok">+{bonus}</b>}
                       </>
                     ) : (
                       <span className="xs-muted">{tx('空着', 'Empty')}</span>
@@ -353,11 +350,6 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
                     </span>
                   </span>
                   <StatLine stats={game.stats[c]} weak={weak} use={useful} base={CREW[c].stats} />
-                  {POSTS.filter((x) => expBonus(game, c, x.id)).map((x) => (
-                    <span key={x.id} className="xv-hand__skill">
-                      {x.name} <b>+{expBonus(game, c, x.id)}</b>
-                    </span>
-                  ))}
                   {second && <span className="xv-hand__streak">{tx('上趟在岗', 'On duty last trip')}</span>}
                 </button>
                 <button type="button" className="xv-berth__more" aria-expanded={person === c} aria-controls="xv-crew-about" aria-label={tx(`${CREW[c].name}的详情`, `About ${CREW[c].name}`)} onClick={() => setPerson(person === c ? null : c)}>
@@ -369,7 +361,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           );
         })}
       </div>
-      {game.trip > 1 && <p className="xs-small xs-muted">{tx('在同一个岗位干满 2 趟，以后在这个岗位合计 +1，满 5 趟 +2。绿色数字是涨过的能力。', 'After 2 trips at the same post a person adds +1 to its total, after 5 trips +2. Green numbers are abilities that have grown.')}</p>}
+      {game.trip > 1 && <p className="xs-small xs-muted">{tx(`在同一个岗位干满 ${SKILL_AT.join('、')} 趟，那项能力各涨 1 点。绿色数字是涨过的能力。`, `After ${SKILL_AT.join(', ')} trips at the same post, the ability it uses grows by 1. Green numbers are abilities that have grown.`)}</p>}
       {game.trip > REST_FROM && <p className="xs-small xs-muted">{tx('连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。', 'After two trips on duty in a row a person rests the next one as a sailor. Anyone marked “On duty last trip” who serves again now must rest next trip.')}</p>}
       {game.weak.length > 0 && <p className="xs-small xs-muted">{tx('标「伤」的人还没养好，这趟不能上岗，只当水手，能力各 −1（红字已经减过）。', 'Anyone marked “Hurt” hasn’t recovered: no post this trip, sailor only, all abilities −1 (red numbers already include it).')}</p>}
       <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('v-posts')}>{tx('怎么派岗？', 'How do posts work?')}</button>

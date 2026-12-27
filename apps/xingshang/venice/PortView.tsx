@@ -420,10 +420,10 @@ function CrewList({ game }: { game: Game }) {
               const { bonus, next } = skill(n);
               return (
                 <span key={x.id} className="xs-small xs-ok xv-skill">{tx(<>
-                  {x.name}干过 {n} 趟{bonus > 0 && `，合计 +${bonus}`}
-                  {next && `，满 ${next} 趟 +${bonus + 1}`}
-                </>, <>{x.name}: {n} trips{bonus > 0 && `, total +${bonus}`}
-                  {next && `; at ${next} trips +${bonus + 1}`}</>)}</span>
+                  {x.name}干过 {n} 趟{bonus > 0 && `，${STAT_NAME[x.stat]} +${bonus}`}
+                  {next && `，满 ${next} 趟${bonus ? '再' : STAT_NAME[x.stat]} +1`}
+                </>, <>{x.name}: {n} trips{bonus > 0 && `, ${STAT_NAME[x.stat]} +${bonus}`}
+                  {next && `; at ${next} trips ${bonus ? 'another' : STAT_NAME[x.stat]} +1`}</>)}</span>
               );
             })}
             <Home id={c} />

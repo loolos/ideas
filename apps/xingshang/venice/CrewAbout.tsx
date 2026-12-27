@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { CREW, KIND_NAME, KIN_PAY, KIN_PORTS, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
+import { CREW, KIND_NAME, KIN_PAY, KIN_PORTS, PORTS, POSTS, REST_AFTER, SKILL_AT, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
 import { PAIRS, PERSONALS, RESTS, type PairId } from './cards';
 import { TALES } from './tales';
 import { Home } from './parts';
@@ -62,14 +62,14 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
                   {x.name} <span className="xs-muted">{tx(<>防{KIND_NAME[x.id]}</>, <>vs {KIND_NAME[x.id]}</>)}</span>
                 </span>
                 <span className="xv-pips" aria-hidden>
-                  {[1, 2, 3, 4, 5].map((i) => (
+                  {Array.from({ length: SKILL_AT[SKILL_AT.length - 1] }, (_, i) => i + 1).map((i) => (
                     <i key={i} className={i <= n ? 'xv-pip xv-pip--on' : 'xv-pip'} />
                   ))}
                 </span>
                 <span className={bonus ? 'xs-ok' : 'xs-muted'}>
-                  {bonus > 0 && tx(`合计 +${bonus}`, `total +${bonus}`)}
+                  {bonus > 0 && tx(`${STAT_NAME[x.stat]} +${bonus}`, `${STAT_NAME[x.stat]} +${bonus}`)}
                   {bonus > 0 && next && tx('，', ', ')}
-                  {next ? tx(`再干 ${next - n} 趟 +${bonus + 1}`, `${next - n} more trips: +${bonus + 1}`) : tx('，练到头了', ', fully trained')}
+                  {next ? tx(`再干 ${next - n} 趟${bonus ? '再' : STAT_NAME[x.stat]} +1`, `${next - n} more trips: ${bonus ? '' : `${STAT_NAME[x.stat]} `}+1`) : tx('，练到头了', ', fully trained')}
                 </span>
               </div>
             );

@@ -6,6 +6,7 @@ import {
   HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SWING, TEACH_UNTIL, TRIPS, routeKey,
   type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
   POST_TIMES,
+  SKILL_AT, STATS,
 } from './data';
 import { DRIFTS, NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
 import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RESTS, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
@@ -60,6 +61,8 @@ export interface Game {
   /** Raises that take effect once the coming trip is over. */
   later: { who: CrewId; stat: Stat | 'all' }[];
   exp: Partial<Record<CrewId, Partial<Record<Post, number>>>>;
+  /** Practice is already part of `stats`. Missing in older saves. */
+  drilled?: boolean;
   /** Trips in a row on a post; missing in saves from before the rest rule. */
   streak?: Partial<Record<CrewId, number>>;
   posts: Posting;
@@ -134,7 +137,7 @@ export function newGame(seed: number): Game {
     seed: 0, trip: 1, phase: 'port', at: 'V', money: START_MONEY, loan: 0, cargo: {}, damage: 0, team: [...STARTERS],
     remixed: true,
     stats: Object.fromEntries(Object.values(CREW).map((p) => [p.id, { ...p.stats }])) as Game['stats'],
-    weak: [], later: [], exp: {}, posts: {}, market: rollMarket(r), nextMarket: rollMarket(r), glut: table(() => ({})),
+    weak: [], later: [], exp: {}, drilled: true, posts: {}, market: rollMarket(r), nextMarket: rollMarket(r), glut: table(() => ({})),
     here: { all: 1 }, forecast: {}, sell: {}, buy: {}, repair: 0, medicine: false, letter: false, consul: false,
     mates: false, recipe: false, wisdom: 0, clue: false, donePersonal: [], donePairs: [], notes: [], log: [], trips: [],
   };
@@ -159,7 +162,9 @@ function remix(g: Game): Game {
 
 /** Bring a saved game up to the current rules: 索菲亚 used to start with one 体力 less, and the hurt could take posts. */
 export function refresh(old: Game): Game {
-  const g0 = remix(old);
+  const mixed = remix(old);
+  // Practice used to count only at the post itself; now it is part of the stats.
+  const g0 = mixed.drilled ? mixed : { ...drill(mixed, 1), drilled: true };
   const posted = g0.phase === 'posts' && Object.values(g0.posts).some((c) => g0.weak.includes(c)) ? { ...g0, posts: defaultPosts(g0) } : g0;
   // Every rough route used to pay the same, and saves only said whether it was one.
   const g = (posted.roughHere as unknown) === true ? { ...posted, roughHere: 0.2 } : posted;
@@ -369,11 +374,16 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
 export const postsOpen = (trip: number) => POSTS.filter((p) => trip >= p.from);
 export const maxPosted = (trip: number) => Math.min(MAX_POSTED, postsOpen(trip).length);
 export const postOf = (posts: Posting, c: CrewId) => (Object.keys(posts) as Post[]).find((p) => posts[p] === c);
-/** Practice at one post: the bonus it gives and the trip count of the next step. */
-export const skill = (trips: number): { bonus: number; next?: number } => (trips >= 5 ? { bonus: 2 } : trips >= 2 ? { bonus: 1, next: 5 } : { bonus: 0, next: 2 });
-export const expBonus = (g: Game, c: CrewId, p: Post) => {
-  return skill(g.exp[c]?.[p] ?? 0).bonus;
-};
+/** Practice at one post: how much the post's stat has grown by it, and the trip count of the next step. */
+export const skill = (trips: number): { bonus: number; next?: number } => ({ bonus: SKILL_AT.filter((n) => trips >= n).length, next: SKILL_AT.find((n) => trips < n) });
+/** How much of a stat somebody owes to practice at the posts that use it. */
+export const practised = (g: Pick<Game, 'exp'>, c: CrewId, stat: Stat) => POSTS.filter((p) => p.stat === stat).reduce((a, p) => a + skill(g.exp[c]?.[p.id] ?? 0).bonus, 0);
+/** Adds practice to the stats, or takes it off again. */
+function drill(g: Game, sign: 1 | -1): Game {
+  const stats = structuredClone(g.stats);
+  for (const c of Object.keys(g.exp) as CrewId[]) for (const s of STATS) stats[c][s] += sign * practised(g, c, s);
+  return { ...g, stats };
+}
 
 /** Worn out by two trips in a row on duty: still sails as a sailor, but takes no post this trip. */
 export const mustRest = (g: Game, c: CrewId) => (g.streak?.[c] ?? 0) >= REST_AFTER;
@@ -389,7 +399,6 @@ export function total(g: Game, kind: Kind, posts: Posting = g.posts): number {
   const holder = kind === 'calm' ? undefined : posts[kind];
   let sum = 0;
   for (const c of g.team) sum += statNow(g, c, stat) * (c === holder ? POST_TIMES : 1);
-  if (holder) sum += expBonus(g, holder, kind as Post);
   if (stat === 'mind') sum += g.wisdom;
   if (g.mates && (kind === 'nav' || kind === 'bos') && posts.nav === 'manoli' && posts.bos === 'luka') sum += 1;
   if (g.recipe && kind === 'doc') sum += 2;
@@ -451,16 +460,16 @@ export function boosts(g: Game): Boost[] {
     if (outlook(g, f) !== 'safe') continue;
     // Safe, but would it be without what earlier trips brought?
     const load = plan(g);
-    const bare: Game = { ...g, consul: false, recipe: false, mates: false, wisdom: 0, exp: {} };
+    const bare: Game = { ...drill(g, -1), consul: false, recipe: false, mates: false, wisdom: 0 };
     const [, hi] = range(bare, f, { ...load, cargo: {} });
     if (total(bare, f.kind) >= hi) continue;
     const why: string[] = [];
-    const holder = f.kind === 'calm' ? undefined : g.posts[f.kind];
+    const trained = g.team.filter((c) => practised(g, c, KIND_STAT[f.kind]));
     if (f.kind === 'scr' && g.consul) why.push(storyName(g.from?.consul) ? tx(`「${storyName(g.from?.consul)}」领事打过招呼`, `the consul’s word from “${storyName(g.from?.consul)}”`) : tx('领事打过招呼', 'the consul’s word'));
     if (f.kind === 'doc' && g.recipe) why.push(tx(`「${PAIRS.recipe.name}」`, `“${PAIRS.recipe.name}”`));
     if (g.mates && total(g, f.kind) > total({ ...g, mates: false }, f.kind)) why.push(tx(`「${PAIRS.mates.name}」`, `“${PAIRS.mates.name}”`));
     if (KIND_STAT[f.kind] === 'mind' && g.wisdom) why.push(tx(`全船学来的知识 +${g.wisdom}`, `the crew’s learning +${g.wisdom}`));
-    if (holder && expBonus(g, holder, f.kind as Post)) why.push(tx(`${CREW[holder].name}岗位熟练`, `${CREW[holder].name}’s practice`));
+    if (trained.length) why.push(tx(`${names(trained)}练出来的${STAT_NAME[KIND_STAT[f.kind]]}`, `${STAT_NAME[KIND_STAT[f.kind]]} from practice (${names(trained)})`));
     for (const k of riskyIn(load.cargo)) if (GOODS[k].risky!.ease === f.kind) why.push(tx(`船上的${GOODS[k].name}`, `the ${GOODS[k].name} aboard`));
     if (why.length) out.push({ kind: f.kind, why: why.join(tx('、', ', ')), free: false });
   }
@@ -951,7 +960,10 @@ export function sail(g0: Game): Voyage {
   for (const [post, c] of Object.entries(g.posts) as [Post, CrewId][]) {
     const e = (g.exp[c] ??= {});
     e[post] = (e[post] ?? 0) + 1;
-    if (e[post] === 2 || e[post] === 5) g.notes.push({ tone: 'good', who: [c], text: tx(`${CREW[c].name}当${POSTS.find((x) => x.id === post)!.name}越来越熟，以后在这个岗位合计 +${e[post] === 2 ? 1 : 2}`, `${CREW[c].name} is getting better as ${POSTS.find((x) => x.id === post)!.name}: total +${e[post] === 2 ? 1 : 2} at this post from now on`) });
+    if (!SKILL_AT.includes(e[post])) continue;
+    const { name, stat } = POSTS.find((x) => x.id === post)!;
+    g.stats[c][stat] += 1;
+    g.notes.push({ tone: 'good', who: [c], text: tx(`${CREW[c].name}当满 ${e[post]} 趟${name}，练出来了：${STAT_NAME[stat]} +1`, `${e[post]} trips as ${name} have made ${CREW[c].name} better: ${STAT_NAME[stat]} +1`) });
   }
   if (g.trip >= REST_FROM) {
     g.streak = Object.fromEntries(g.team.map((c) => [c, postOf(g.posts, c) ? (g0.streak?.[c] ?? 0) + 1 : 0]));
