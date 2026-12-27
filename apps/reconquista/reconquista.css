@@ -1369,21 +1369,22 @@
   animation: rq-shake 0.3s 0.3s 2;
 }
 
-.rq-ambush__die span {
+.rq-ambush__die span,
+.rq-ambush__die > svg {
   position: absolute;
   inset: 0;
-  border-radius: 11px;
+  width: 100%;
+  height: 100%;
+}
+
+/* Whole until the arrows have hit, then the two halves */
+.rq-ambush__die span {
+  border-radius: 10px;
   background: #b4482a;
-  clip-path: polygon(0 0, 62% 0, 42% 48%, 58% 100%, 0 100%);
-  animation: rq-split-left 0.75s 0.68s cubic-bezier(0.3, 0, 0.8, 0.6) forwards;
+  animation: rq-fade 1ms 0.68s forwards;
 }
 
-.rq-ambush__die span + span {
-  clip-path: polygon(62% 0, 100% 0, 100% 100%, 58% 100%, 42% 48%);
-  animation-name: rq-split-right;
-}
-
-.rq-ambush__die svg {
+.rq-ambush__die span svg {
   width: 100%;
   height: 100%;
   fill: #fff;
@@ -1393,8 +1394,81 @@
   background: #fffaf0;
 }
 
-.rq-ambush--own .rq-ambush__die svg {
+.rq-ambush--own .rq-ambush__die span svg {
   fill: #262a31;
+}
+
+.rq-ambush__die > svg {
+  animation: rq-fade 1ms 0.68s reverse backwards;
+}
+
+.rq-ambush__die .rq-broken__half,
+.rq-ambush__die .rq-broken__bits {
+  animation: rq-burst 0.3s 0.68s cubic-bezier(0.1, 0.8, 0.3, 1) backwards;
+}
+
+/* A die in two halves */
+.rq-broken {
+  overflow: visible;
+}
+
+.rq-broken__body {
+  fill: #b4482a;
+}
+
+.rq-broken__face {
+  fill: #fff;
+}
+
+.rq-broken__edge {
+  fill: none;
+  stroke: #ffd9a8;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+
+.rq-broken__bits {
+  fill: #b4482a;
+  stroke: #ffd9a8;
+  stroke-width: 1;
+}
+
+.rq-broken--own .rq-broken__body,
+.rq-broken--own .rq-broken__bits {
+  fill: #fffaf0;
+}
+
+.rq-broken--own .rq-broken__face {
+  fill: #262a31;
+}
+
+.rq-broken--own .rq-broken__edge,
+.rq-broken--own .rq-broken__bits {
+  stroke: #8d7a5c;
+}
+
+/* On the light card a dark edge shows the crack */
+.rq-lesson .rq-broken__edge {
+  stroke: #4a1a0c;
+}
+
+.rq-lesson .rq-broken__bits {
+  display: none;
+}
+
+.rq-broken__half {
+  transform-origin: 22px 44px;
+  transform: translate(-7px, 1px) rotate(-15deg);
+}
+
+.rq-broken__half + .rq-broken__half {
+  transform: translate(7px, 1px) rotate(15deg);
+}
+
+@keyframes rq-burst {
+  from {
+    transform: none;
+  }
 }
 
 .rq-ambush__arrow {
@@ -1451,20 +1525,6 @@
 @keyframes rq-fade {
   to {
     opacity: 0;
-  }
-}
-
-@keyframes rq-split-left {
-  to {
-    opacity: 0;
-    transform: translate(-34px, 46px) rotate(-55deg);
-  }
-}
-
-@keyframes rq-split-right {
-  to {
-    opacity: 0;
-    transform: translate(34px, 46px) rotate(55deg);
   }
 }
 
@@ -1708,10 +1768,6 @@
   fill: none;
   stroke: #b4482a;
   stroke-width: 3;
-}
-
-.rq-lesson__broken {
-  fill: #b4482a;
 }
 
 .rq-lesson text {
