@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import { Face } from '../DieView';
-import { Castle } from '../parts';
+import { Castle, Coin } from '../parts';
 import { Banners, Heart, Return, Swords, Weekly } from './icons';
 
 function Die({ x, y, face, of }: { x: number; y: number; face: number; of: 'leon' | 'castile' | 'caliph' }) {
@@ -96,6 +96,43 @@ export function JoinLesson() {
       <svg x={187} y={39} width={26} height={24} className="rq-lesson__castle">
         <Castle />
       </svg>
+    </svg>
+  );
+}
+
+/** A die in the economy brings gold, and gold makes a die better: here +2 when it helps an ally. */
+export function GoldLesson() {
+  return (
+    <svg
+      className="rq-lesson"
+      viewBox="0 0 250 66"
+      role="img"
+      aria-label={tx('骰子放进经济格，几点得几金。金币用来升级骰子，升级过的去援助时 +2。', 'A die in the economy brings its points in gold. Gold upgrades a die; upgraded, it adds 2 when it helps an ally.')}
+    >
+      <Die x={62} y={4} face={3} of="leon" />
+      <path d={ARROW} transform="translate(92,15)" className="rq-lesson__arrow" />
+      <rect x={119} y={2} width={26} height={26} rx={6} className="rq-lesson__square" />
+      <svg x={124} y={7} width={16} height={16} opacity={0.45}>
+        <Coin />
+      </svg>
+      <path d={ARROW} transform="translate(153,15)" className="rq-lesson__arrow" />
+      <text x={179} y={21}>3</text>
+      <svg x={191} y={4} width={22} height={22}>
+        <Coin />
+      </svg>
+      <text x={25} y={56}>6</text>
+      <svg x={37} y={39} width={22} height={22}>
+        <Coin />
+      </svg>
+      <path d={ARROW} transform="translate(67,50)" className="rq-lesson__arrow" />
+      <g className="rq-lesson__better">
+        <Die x={95} y={39} face={4} of="leon" />
+      </g>
+      <path d={ARROW} transform="translate(126,50)" className="rq-lesson__arrow" />
+      <svg x={153} y={39} width={29} height={22} className="rq-lesson__icon">
+        <Swords />
+      </svg>
+      <text x={189} y={56}>4+2</text>
     </svg>
   );
 }

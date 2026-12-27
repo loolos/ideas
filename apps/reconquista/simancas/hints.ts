@@ -7,7 +7,7 @@ export interface Hint {
   text: (g: Game) => string;
   when: (g: Game) => boolean;
   /** Shown as a picture; the text is then not used. */
-  picture?: 'help' | 'join';
+  picture?: 'help' | 'join' | 'gold';
   /** Comes back whenever it applies. */
   again?: boolean;
 }
@@ -33,6 +33,7 @@ export const HINTS: Hint[] = [
     picture: 'join',
     when: (g) => g.week === 2 && ALLIES.every((id) => g.allies[id].state === 'ally'),
   },
+  { id: 'gold', text: () => '', picture: 'gold', when: (g) => g.week === 3 },
   {
     id: 'city',
     text: () => tx(`西曼卡斯被围！绿条满 ${CITY.need} 就输，你多几点就掉几点。`, `Simancas is under siege! At ${CITY.need} you lose. Win by 3 and the green bar drops by 3.`),

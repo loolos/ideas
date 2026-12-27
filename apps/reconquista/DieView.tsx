@@ -29,6 +29,15 @@ export function HillMark() {
   );
 }
 
+/** The mark of a die that fights better beside an ally. */
+export function AidMark() {
+  return (
+    <svg className="rq-die__hill rq-die__aid" viewBox="0 0 18 16" aria-hidden="true">
+      <path d="M3,2L14,13M15,2L4,13" />
+    </svg>
+  );
+}
+
 interface Props {
   id: number;
   face: number;
@@ -42,7 +51,9 @@ interface Props {
   bond?: boolean;
   /** Upgraded for the mountains: a green edge and a peak. */
   hill?: boolean;
-  /** Lent by an ally: it has his colour. */
+  /** Upgraded to help allies: a gold edge and swords. */
+  aid?: boolean;
+  /** Whose die it is, where several kingdoms play: it has his colour. */
   from?: string;
   /** It will be lost at the end of the month. */
   doomed?: boolean;
@@ -56,14 +67,16 @@ interface Props {
   onClick: () => void;
 }
 
-export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
+const kindOf = ({ bond, hill, aid, from }: Pick<Props, 'bond' | 'hill' | 'aid' | 'from'>) => `${from ? ` rq-die--${from}` : ''}${bond || aid ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}`;
+
+export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, aid, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : from ? ` rq-die--${from}` : ''}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${kindOf({ bond, hill, aid, from })}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
-      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
+      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : aid ? tx(`援军骰 ${face}`, `Relief die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
       onPointerDown={onPointerDown}
       onClick={(e) => {
@@ -73,18 +86,20 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
     >
       <Face face={face} />
       {hill && <HillMark />}
+      {aid && <AidMark />}
       {plus !== undefined && <em>+{plus}</em>}
     </button>
   );
 }
 
 /** The die in the air. It starts at x, y; the drag then moves the element itself, which is smoother than rendering. */
-export function GhostDie({ ref, face, bond, hill, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; from?: string; x: number; y: number }) {
+export function GhostDie({ ref, face, bond, hill, aid, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; aid?: boolean; from?: string; x: number; y: number }) {
   return (
     <div ref={ref} className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
-      <span className={`rq-die${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : from ? ` rq-die--${from}` : ''}`}>
+      <span className={`rq-die${kindOf({ bond, hill, aid, from })}`}>
         <Face face={face} />
         {hill && <HillMark />}
+      {aid && <AidMark />}
       </span>
     </div>
   );
