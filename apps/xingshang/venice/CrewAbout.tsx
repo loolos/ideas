@@ -1,6 +1,8 @@
 import { tx } from '../../../shared/i18n';
 import { CREW, KIND_NAME, KIN_PAY, KIN_PORTS, PORTS, POSTS, REST_AFTER, STATS, STAT_NAME, TRIPS, type CrewId } from './data';
 import { PAIRS, PERSONALS, RESTS, type PairId } from './cards';
+import { TALES } from './tales';
+import { Home } from './parts';
 import { mustRest, skill, type Game } from './engine';
 
 /** Everything about one of the crew: background, how they have grown, practice at each post, and their stories. */
@@ -10,7 +12,14 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
   const streak = game.streak?.[id] ?? 0;
   const mine = PERSONALS.filter((e) => e.who === id);
   const lived = [...mine, ...RESTS.filter((e) => e.who === id)].filter((e) => game.donePersonal.includes(e.id));
-  const ahead = [...new Set(mine.filter((e) => !game.donePersonal.includes(e.id) && game.trip <= (e.until ?? TRIPS)).map((e) => PORTS[e.port!].name))];
+  const told = TALES.filter((t) => t.who.includes(id) && game.doneTales?.includes(t.id));
+  const ahead = [
+    ...new Set(
+      [...mine.filter((e) => !game.donePersonal.includes(e.id)), ...TALES.filter((t) => t.port && t.who.includes(id) && t.who.every((c) => game.team.includes(c)) && !told.includes(t))]
+        .filter((e) => game.trip <= (e.until ?? TRIPS))
+        .map((e) => PORTS[e.port!].name),
+    ),
+  ];
   const pairs = (Object.keys(PAIRS) as PairId[]).filter((k) => PAIRS[k].who.includes(id));
   const other = (k: PairId) => PAIRS[k].who.find((c) => c !== id)!;
   const met = pairs.filter((k) => game.donePairs.includes(k));
@@ -22,6 +31,7 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
           <b>
             {p.name} · {p.role}
           </b>
+          <Home id={id} />
           {p.bio}
         </p>
         <div>
@@ -73,6 +83,13 @@ export function CrewAbout({ game, id }: { game: Game; id: CrewId }) {
           {lived.map((e) => (
             <div key={e.id}>
               {e.port ? PORTS[e.port].name : tx('休整', 'a rest in port')}{tx('：', ': ')}{e.name}
+            </div>
+          ))}
+          {told.map((t) => (
+            <div key={t.id}>
+              {[t.port ? PORTS[t.port].name : tx('船上', 'Aboard'), ...t.who.filter((c) => c !== id).map((c) => tx(`和${CREW[c].name}`, `with ${CREW[c].name}`))].join(tx('，', ', '))}
+              {tx('：', ': ')}
+              {t.name}
             </div>
           ))}
           {met.map((k) => (

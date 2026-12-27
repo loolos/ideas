@@ -163,6 +163,11 @@ export const RECRUIT_GUIDE: Guide = {
   title: tx('挑一个新船员', 'Choose a new crew member'),
   body: tx('只能选一个，会一直留在船上。比一比四项能力，看谁更能补上短处。', 'Pick only one, who stays for good. Compare the four abilities and see who fills your gaps.'),
 };
+export const PORT_EVENT_GUIDE: Guide = {
+  id: 'v-port-event',
+  title: tx('港口的大事', 'Great events'),
+  body: tx('从第六趟起，进港可能赶上当时的大事，价钱和海关会跟着变。', 'From trip 6 you may arrive at a great event of the times. Prices and customs change with it.'),
+};
 export const PERSONAL_GUIDE: Guide = {
   id: 'v-personal',
   title: tx('船员自己的事', 'Personal events'),

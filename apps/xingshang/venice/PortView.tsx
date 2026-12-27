@@ -15,7 +15,8 @@ import { chooseGuides, portGuides } from './guides';
 import { PORT_HEADS, STORIES, portStory } from './stories';
 import { SeaMap } from './SeaMap';
 import { NEWS_FROM } from './news';
-import { HardList, KindChip, NewsBox, Notes, StatLine, VoyageLog, Face } from './parts';
+import { gainText } from './tales';
+import { HardList, KindChip, NewsBox, Notes, StatLine, VoyageLog, Face, Home } from './parts';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -46,6 +47,7 @@ function EraBox({ game }: { game: Game }) {
               这次到得{all > 1 ? '早' : '晚'}，这里的卖价整体{all > 1 ? '高' : '低'} {Math.abs(Math.round((all - 1) * 100))}%。
             </>, <>You came {all > 1 ? 'early' : 'late'}: sale prices here are {all > 1 ? 'up' : 'down'} {Math.abs(Math.round((all - 1) * 100))}%.</>)}</div>
           )}
+          {game.fair && <div className="xs-small xs-ok">{gainText({ fair: game.fair })}{tx('。', '.')}</div>}
           {good && <div className="xs-small xs-ok">{tx(<>这里正缺{GOODS[good].name}，卖价高 25%。</>, <>{GOODS[good].name} is short here: sells for 25% more.</>)}</div>}
         </div>
       </details>
@@ -321,9 +323,9 @@ export function PortView({ game, storage, onChange, onNext }: { game: Game; stor
                 <>
                   <div>{tx(<>
                     买 <b>{buyPrice(game, k)}</b>
-                    {game.deal?.good === k && <span className="xs-ok"> 熟人价</span>}
+                    {game.deal?.good === k && <span className="xs-ok"> 这次特价</span>}
                   </>, <>Buy <b>{buyPrice(game, k)}</b>
-                    {game.deal?.good === k && <span className="xs-ok"> friend’s price</span>}</>)}</div>
+                    {game.deal?.good === k && <span className="xs-ok"> special price</span>}</>)}</div>
                   <Best game={game} good={k} />
                 </>
               }
@@ -424,6 +426,7 @@ function CrewList({ game }: { game: Game }) {
                   {next && `; at ${next} trips +${bonus + 1}`}</>)}</span>
               );
             })}
+            <Home id={c} />
             <span className="xs-small">{CREW[c].bio}</span>
           </span>
         </div>

@@ -9,6 +9,7 @@ import {
 } from './data';
 import { DRIFTS, NEWS, NEWS_BY_ID, NEWS_CHANCE, NEWS_FROM, type News } from './news';
 import { CARGO_RISKS, GOLDEN_HORN, LUCK, PAIRS, PERSONALS, PERSONAL, RESTS, RISK, RISKS, type LuckId, type PairId, type PersonalId } from './cards';
+import { TALE, TALES, gainText, type Gain, type Tale } from './tales';
 
 export type Cargo = Partial<Record<GoodId, number>>;
 export type Posting = Partial<Record<Post, CrewId>>;
@@ -43,7 +44,7 @@ export interface Game {
   seed: number;
   /** The trip about to start or under way, 1..TRIPS. */
   trip: number;
-  phase: 'recruit' | 'personal' | 'port' | 'choose' | 'posts' | 'travel' | 'end';
+  phase: 'recruit' | 'tale' | 'personal' | 'port' | 'choose' | 'posts' | 'travel' | 'end';
   at: PortId;
   to?: PortId;
   money: number;
@@ -69,6 +70,8 @@ export interface Game {
   /** Changes to selling prices for this stay only. */
   here: { all: number; good?: GoodId; goodMult?: number };
   deal?: { good: GoodId; mult: number };
+  /** Selling prices changed by a story, for this stay only. */
+  fair?: { good?: GoodId; mult: number };
   /** News of the port the ship is in, and of the others as it will stand on the next arrival. `left` counts trips. Missing in older saves. */
   newsHere?: string;
   news?: Partial<Table<{ id: string; left: number }>>;
@@ -93,6 +96,9 @@ export interface Game {
   wisdom: number;
   clue: boolean;
   personal?: PersonalId;
+  /** Stories of the times waiting to be read at this port, and those already told. Missing in older saves. */
+  tales?: string[];
+  doneTales?: string[];
   donePersonal: PersonalId[];
   donePairs: PairId[];
   /** What happened to the ship on arrival, shown at the port. */
@@ -484,7 +490,7 @@ export function sellPrice(g: Game, good: GoodId, sold = 0): number {
   const base = GOODS[good].sell[g.at];
   if (!base) return 0;
   const glut = Math.max(MIN_GLUT, (g.glut[g.at][good] ?? 1) - sold * DROP);
-  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (1 + (g.roughHere ?? 0)) * kin(g, g.at) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
+  return Math.round(base * (g.market[g.at][good] ?? 1) * glut * (1 + scarceHere(g)) * newsSell(newsHere(g), good) * (1 + (g.roughHere ?? 0)) * kin(g, g.at) * (g.fair && (!g.fair.good || g.fair.good === good) ? g.fair.mult : 1) * g.here.all * (g.here.good === good ? (g.here.goodMult ?? 1) : 1));
 }
 export const sellTotal = (g: Game, good: GoodId, n: number) => Array.from({ length: n }, (_, i) => sellPrice(g, good, i)).reduce((a, b) => a + b, 0);
 /** First-unit price expected at another port on the next arrival. */
@@ -605,13 +611,47 @@ function pairFor(g: Game, r: () => number): PairId | null {
   return list.length ? pickOne(r, list) : null;
 }
 
+/** Stories of the times that could come up now: on arrival at `port`, or on board without one. */
+const talesFor = (g: Game, port?: PortId) => TALES.filter((t) => t.port === port && g.trip >= t.from && g.trip <= t.until && t.who.every((c) => g.team.includes(c)) && !g.doneTales?.includes(t.id));
+
+/** Chance of a story on board, on a voyage that has one to tell. */
+const TALE_ABOARD = 0.7;
+
+/** Those about to run out come first, so that a story of the times is not lost to one that can wait. */
+function pickTale(r: () => number, list: Tale[]): Tale | undefined {
+  if (!list.length) return undefined;
+  const soonest = Math.min(...list.map((t) => t.until));
+  return pickOne(r, list.filter((t) => t.until <= soonest + 1));
+}
+
+/** Apply what a story leaves behind, to a copy of the game. */
+function gain(g0: Game, x: Gain): Game {
+  const g: Game = { ...g0, stats: structuredClone(g0.stats), weak: [...g0.weak] };
+  g.money += (x.money ?? 0) - (x.cost ?? 0);
+  for (const [who, s] of x.stat ?? []) g.stats[who][s] += 1;
+  if (x.wisdom) g.wisdom += 1;
+  if (x.medicine) g.medicine = true;
+  if (x.letter) g.letter = true;
+  if (x.mend) {
+    g.damage = 0;
+    g.weak = [];
+  }
+  if (x.deal) g.deal = x.deal;
+  if (x.fair) g.fair = x.fair;
+  g.weak = [...new Set([...g.weak, ...(x.tire ?? [])])];
+  return g;
+}
+
+/** What comes up first on arrival. */
+const firstScene = (g: Game): Game['phase'] => (g.tales?.length ? 'tale' : g.personal ? 'personal' : 'port');
+
 /** Commit the plan and sail: returns every card in order and the game on arrival. */
 export function sail(g0: Game): Voyage {
   const to = g0.to!;
   const holder = { seed: g0.seed };
   const r = rng(holder);
   const p = plan(g0);
-  const g: Game = {
+  let g: Game = {
     ...g0, money: p.money, cargo: p.cargo, damage: g0.damage - g0.repair, hold: (g0.hold ?? 0) + (g0.refit ? 1 : 0), refit: false, sell: {}, buy: {}, repair: 0,
     stats: structuredClone(g0.stats), glut: structuredClone(g0.glut), exp: structuredClone(g0.exp),
     donePairs: [...g0.donePairs], donePersonal: [...g0.donePersonal], later: [], notes: [],
@@ -689,7 +729,11 @@ export function sail(g0: Game): Voyage {
   };
 
   const forecast = voyageCards(g0, to);
-  const pair = pairFor(g, r);
+  // A story of the times and an old kind of pair event take turns when both could come.
+  const aboard = pickTale(r, talesFor(g));
+  const old = pairFor(g, r);
+  const tale = aboard && r() < (old ? 0.5 : TALE_ABOARD) ? aboard : undefined;
+  const pair = tale ? null : old;
   let navExtra = 0;
   let wrestle = false;
   const runPair = (id: PairId) => {
@@ -769,6 +813,11 @@ export function sail(g0: Game): Voyage {
     push({ type: 'luck', id, tone: 'good', title: LUCK[id].name, text: LUCK[id].text, history: LUCK[id].history, outcome });
   };
 
+  if (tale) {
+    g = gain(g, tale.gain!);
+    g.doneTales = [...(g.doneTales ?? []), tale.id];
+    push({ type: 'pair', id: tale.id, tone: 'good', title: tale.name, text: tale.text, history: tale.history, who: tale.who, outcome: gainText(tale.gain!) });
+  }
   if (pair) runPair(pair);
   forecast.forEach((f, i) => {
     if (i === luckAt) runLuck();
@@ -861,6 +910,7 @@ export function sail(g0: Game): Voyage {
   g.here = here;
   g.roughHere = roughPay(g, to);
   g.deal = undefined;
+  g.fair = undefined;
   for (const pid of PORT_IDS) for (const k of Object.keys(g.glut[pid]) as GoodId[]) g.glut[pid][k] = Math.min(1, g.glut[pid][k]! + RECOVER);
   g.market = g.nextMarket;
   g.nextMarket = rollMarket(r);
@@ -876,9 +926,14 @@ export function sail(g0: Game): Voyage {
   else {
     g.personal = undefined;
     const mine = PERSONALS.filter((e) => e.port === to && g.team.includes(e.who) && g.trip >= (e.from ?? 2) && g.trip <= (e.until ?? TRIPS) && !g.donePersonal.includes(e.id));
-    if (mine.length) g.personal = pickOne(r, mine).id;
+    // One event of the port itself, then one matter of the crew: of the times if there is one, otherwise their own.
+    const here = talesFor(g, to);
+    const event = pickTale(r, here.filter((t) => !t.who.length));
+    const affair = pickTale(r, here.filter((t) => t.who.length));
+    g.tales = [event, affair].filter((t) => t !== undefined).map((t) => t.id);
+    if (mine.length && !affair) g.personal = pickOne(r, mine).id;
     lookAhead(g, r);
-    g.phase = g.trip === 4 ? 'recruit' : g.personal ? 'personal' : 'port';
+    g.phase = g.trip === 4 ? 'recruit' : firstScene(g);
   }
   g.seed = holder.seed;
   if (wrestle) steps.find((s) => s.id === 'wrestle')!.outcome = tx('你把两个人拉开了', 'You pulled them apart');
@@ -925,10 +980,18 @@ function finish(g: Game) {
 
 // ---- Port steps ----
 
-const afterRecruit = (g: Game): Game['phase'] => (g.personal ? 'personal' : 'port');
 export function recruit(g: Game, c: CrewId): Game {
   if (!RECRUITS.includes(c) || g.team.length > STARTERS.length) return g;
-  return { ...g, team: [...g.team, c], phase: afterRecruit(g) };
+  return { ...g, team: [...g.team, c], phase: firstScene(g) };
+}
+
+/** Settle the story at hand; `option` is 0 or 1 where there is a choice. One that cannot be paid for falls to the other. */
+export function settleTale(g0: Game, option = 0): Game {
+  const [id, ...rest] = g0.tales ?? [];
+  const t = id ? TALE[id] : undefined;
+  const pick = t?.choices ? (option === 0 && g0.money >= (t.choices[0].gain.cost ?? 0) ? t.choices[0].gain : t.choices[1].gain) : t?.gain;
+  const g = { ...gain(g0, pick ?? {}), tales: rest, doneTales: [...(g0.doneTales ?? []), ...(id ? [id] : [])] };
+  return { ...g, phase: firstScene(g) };
 }
 
 /** Settle the personal event; `option` is 0 or 1 where there is a choice. */
@@ -1065,7 +1128,7 @@ export function rest(g0: Game): Game {
   if (!canRest(g0)) return g0;
   const holder = { seed: g0.seed };
   const r = rng(holder);
-  const g: Game = { ...g0, stats: structuredClone(g0.stats), later: [], posts: {}, streak: {}, weak: [], notes: [], to: undefined, personal: undefined };
+  const g: Game = { ...g0, stats: structuredClone(g0.stats), later: [], posts: {}, streak: {}, weak: [], notes: [], to: undefined, personal: undefined, tales: undefined };
   g.notes.push({ tone: 'good', text: g0.weak.length ? tx(`在${PORTS[g.at].name}休整了一趟，${names(g0.weak)}${g0.weak.length > 1 ? '都' : ''}养好了`, `Rested a trip in ${PORTS[g.at].name}; ${names(g0.weak)}${g0.weak.length > 1 ? ' all' : ''} recovered`) : tx(`在${PORTS[g.at].name}休整了一趟，大家都歇足了`, `Rested a trip in ${PORTS[g.at].name}; everyone is fresh`) });
   g.notes.push({ tone: 'note', text: tx('这段日子海上也在变，各条航线的风险和近况都换过了', 'The sea has changed meanwhile: risks and news are new on every route') });
   for (const l of g0.later) {
@@ -1082,9 +1145,11 @@ export function rest(g0: Game): Game {
   g.trip += 1;
   const stories = RESTS.filter((e) => g.team.includes(e.who) && !g.donePersonal.includes(e.id));
   if (stories.length && r() < REST_STORY) g.personal = pickOne(r, stories).id;
+  const event = pickTale(r, talesFor(g, g.at).filter((t) => !t.who.length));
+  if (event) g.tales = [event.id];
   lookAhead(g, r);
   g.seed = holder.seed;
-  g.phase = g.trip === 4 && g.team.length === STARTERS.length ? 'recruit' : g.personal ? 'personal' : 'port';
+  g.phase = g.trip === 4 && g.team.length === STARTERS.length ? 'recruit' : firstScene(g);
   return g;
 }
 
