@@ -3,18 +3,25 @@ import { tx } from '../../shared/i18n';
 import '../../shared/ui/ui.css';
 import { CITIES } from './campaign';
 import { Conquest } from './Conquest';
-import { Cover, Crossing, Mountains } from './Cover';
+import { Cover, Crossing, Eclipse, Mountains } from './Cover';
 import { citiesTaken, newGame, type Game } from './engine';
 import { firstSettings, storage } from './save';
+import { newGame as newSimancas, type Game as SimancasGame } from './simancas/engine';
+import { SIMANCAS_HINTS, SIMANCAS_SAVE, Simancas } from './simancas/Simancas';
 import { playSound, unlockSound } from './sounds';
 import { DICE, newGame as newValley, type Game as ValleyGame } from './valley/engine';
 import { Valley, VALLEY_HINTS, VALLEY_WON, valleySave } from './valley/Valley';
 import './reconquista.css';
 
-type Level = 1 | 2;
+type Level = 1 | 2 | 3;
 
 /** What the first screen says about the saved game of a level. */
 function saved(level: Level, hard: boolean): { state: 'new' | 'going' | 'over'; progress?: string } {
+  if (level === 3) {
+    const g = storage.get<SimancasGame | null>(SIMANCAS_SAVE, null);
+    if (!g || (g.week === 1 && !g.result)) return { state: 'new' };
+    return g.result ? { state: 'over' } : { state: 'going', progress: tx(`第 ${g.week} 周`, `Week ${g.week}`) };
+  }
   if (level === 2) {
     const g = storage.get<ValleyGame | null>(valleySave(hard), null);
     if (!g || (g.month === 1 && !g.result)) return { state: 'new' };
@@ -33,6 +40,11 @@ const isHardOpen = () => storage.get(VALLEY_WON, false) || storage.get<ValleyGam
 
 /** Puts a new game in the place of the saved one. */
 function restart(level: Level, hard: boolean) {
+  if (level === 3) {
+    storage.set(SIMANCAS_SAVE, newSimancas());
+    storage.set(SIMANCAS_HINTS, []);
+    return;
+  }
   if (level === 2) {
     storage.set(valleySave(hard), newValley(hard));
     storage.set(VALLEY_HINTS, []);
@@ -60,24 +72,24 @@ export function App() {
 
   if (playing) {
     const home = () => setPlaying(false);
+    const next = (l: Level) => () => {
+      choose(l);
+      setPlaying(false);
+    };
+    if (level === 3) return <Simancas onHome={home} />;
     return level === 2 ? (
       <Valley
         key={String(hard)}
         hard={hard}
         onHome={home}
+        onNext={next(3)}
         onHard={() => {
           if (saved(2, true).state === 'over') restart(2, true);
           chooseHard(true);
         }}
       />
     ) : (
-      <Conquest
-        onHome={home}
-        onNext={() => {
-          choose(2);
-          setPlaying(false);
-        }}
-      />
+      <Conquest onHome={home} onNext={next(2)} />
     );
   }
 
@@ -93,10 +105,11 @@ export function App() {
   return (
     <Cover
       key={`${level}-${hard}`}
-      art={level === 2 ? <Mountains /> : <Crossing />}
+      art={level === 3 ? <Eclipse /> : level === 2 ? <Mountains /> : <Crossing />}
       levels={[
-        { id: 1, name: tx('一 · 711 渡海', '1 · 711 Crossing') },
-        { id: 2, name: tx('二 · 722 科瓦东加', '2 · 722 Covadonga') },
+        { id: 1, name: tx('一 · 711\n渡海', '1 · 711\nCrossing') },
+        { id: 2, name: tx('二 · 722\n科瓦东加', '2 · 722\nCovadonga') },
+        { id: 3, name: tx('三 · 939\n西曼卡斯', '3 · 939\nSimancas') },
       ]}
       level={level}
       onLevel={(l) => choose(l as Level)}
@@ -115,7 +128,12 @@ export function App() {
       onGo={() => enter(state === 'over')}
       onRestart={state === 'going' ? () => enter(true) : undefined}
     >
-      {level === 2
+      {level === 3
+        ? tx(
+            '公元 939 年，哈里发亲率大军北上。莱昂、卡斯蒂利亚、纳瓦拉联手迎敌，各守一方。莱昂由你指挥，盟友要你去维系。',
+            'It is 939, and the caliph himself marches north. León, Castile and Navarre stand together, each on its own ground. León is yours to command, and the alliance yours to hold.',
+          )
+        : level === 2
         ? tx(
             '公元 722 年，北方山里还有人不肯低头。佩拉约退守科瓦东加，兵少，却熟悉每一道山谷。这支义军，由你指挥。',
             'It is 722, and in the northern mountains some still refuse to submit. Pelayo holds Covadonga with few men who know every valley. They are yours to command.',

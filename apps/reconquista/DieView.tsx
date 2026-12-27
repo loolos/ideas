@@ -42,6 +42,8 @@ interface Props {
   bond?: boolean;
   /** Upgraded for the mountains: a green edge and a peak. */
   hill?: boolean;
+  /** Lent by an ally: it has his colour. */
+  from?: string;
   /** It will be lost at the end of the month. */
   doomed?: boolean;
   /** What its upgrade adds right now. */
@@ -54,14 +56,14 @@ interface Props {
   onClick: () => void;
 }
 
-export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : from ? ` rq-die--${from}` : ''}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
-      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
+      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : from ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
       onPointerDown={onPointerDown}
       onClick={(e) => {
@@ -77,10 +79,10 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
 }
 
 /** The die in the air. It starts at x, y; the drag then moves the element itself, which is smoother than rendering. */
-export function GhostDie({ ref, face, bond, hill, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; x: number; y: number }) {
+export function GhostDie({ ref, face, bond, hill, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; from?: string; x: number; y: number }) {
   return (
     <div ref={ref} className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
-      <span className={`rq-die${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}`}>
+      <span className={`rq-die${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : from ? ` rq-die--${from}` : ''}`}>
         <Face face={face} />
         {hill && <HillMark />}
       </span>
@@ -114,5 +116,21 @@ export function FoeStrip({ bench = [], shining, children }: { bench?: number[]; 
       )}
       {children}
     </div>
+  );
+}
+
+/** When the next enemy die arrives; `label` says it in words. */
+export function ReliefClock({ left, label }: { left: number; label: string }) {
+  return (
+    <span className="rq-foes__relief" role="img" aria-label={label}>
+      <svg viewBox="0 0 16 20" aria-hidden="true">
+        <path d="M1,1H15M1,19H15M3,1C3,7 7,8 7,10C7,12 3,13 3,19M13,1C13,7 9,8 9,10C9,12 13,13 13,19" />
+        <path d="M4.6,18L8,13.4L11.4,18ZM5,5H11L8,8.6Z" />
+      </svg>
+      {left}
+      <svg className="rq-foe" viewBox="0 0 22 22" aria-hidden="true">
+        <path d="M11,5V17M5,11H17" />
+      </svg>
+    </span>
   );
 }

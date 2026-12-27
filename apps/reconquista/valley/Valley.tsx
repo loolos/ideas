@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { HillMark, DieButton, Face, FoeDie, FoeStrip, GhostDie } from '../DieView';
+import { HillMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
 import { Castle, Coin, Gear, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
@@ -75,7 +75,7 @@ export const VALLEY_WON = 'valley-won';
 export const VALLEY_HINTS = 'valley-hints-v1';
 
 /** The second level: hold the mountains with few dice, then break out and take Gijón. */
-export function Valley({ hard, onHome, onHard }: { hard: boolean; onHome: () => void; onHard: () => void }) {
+export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome: () => void; onNext: () => void; onHard: () => void }) {
   const [saved, setGame] = usePersistentState<Game>(storage, valleySave(hard), newGame(hard));
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   const [seen, setSeen] = usePersistentState<string[]>(storage, VALLEY_HINTS, []);
@@ -334,7 +334,7 @@ export function Valley({ hard, onHome, onHard }: { hard: boolean; onHome: () => 
             </p>
           )}
           {(game.result === 'lost' || game.month > STARS[0]) && (
-            <div className="rq-goal">
+            <div className="rq-goal rq-goal--text">
               {game.result === 'won' && (
                 <p>
                   <b>
@@ -353,15 +353,22 @@ export function Valley({ hard, onHome, onHard }: { hard: boolean; onHome: () => 
             </div>
           )}
           <History />
-          <button type="button" className="rq-btn" onClick={onHome}>
-            {tx('选关', 'Choose a level')}
-          </button>
-          <button type="button" className={`rq-btn${harder ? '' : ' rq-btn--main'}`} onClick={start}>
+          {game.result === 'lost' && (
+            <button type="button" className="rq-btn" onClick={onHome}>
+              {tx('选关', 'Choose a level')}
+            </button>
+          )}
+          <button type="button" className={`rq-btn${game.result === 'won' ? '' : ' rq-btn--main'}`} onClick={start}>
             {tx('再来一局', 'Play again')}
           </button>
           {harder && (
-            <button type="button" className="rq-btn rq-btn--main" onClick={onHard}>
+            <button type="button" className="rq-btn" onClick={onHard}>
               {tx(`挑战困难：开局 ${DICE.hard} 颗骰子`, `Try hard: start with ${DICE.hard} dice`)}
+            </button>
+          )}
+          {game.result === 'won' && (
+            <button type="button" className="rq-btn rq-btn--main" onClick={onNext}>
+              {tx('下一关：西曼卡斯', 'Next: Simancas')}
             </button>
           )}
         </Sheet>
@@ -511,18 +518,7 @@ function Rock({ small }: { small?: boolean }) {
 function Foes({ game, shining }: { game: Game; shining: boolean }) {
   return (
     <FoeStrip bench={game.bench} shining={shining}>
-      {game.relief !== null && (
-        <span className="rq-foes__relief" role="img" aria-label={tx(`${game.relief} 个月后敌人多一颗骰子`, `One more enemy die in ${game.relief} months`)}>
-          <svg viewBox="0 0 16 20" aria-hidden="true">
-            <path d="M1,1H15M1,19H15M3,1C3,7 7,8 7,10C7,12 3,13 3,19M13,1C13,7 9,8 9,10C9,12 13,13 13,19" />
-            <path d="M4.6,18L8,13.4L11.4,18ZM5,5H11L8,8.6Z" />
-          </svg>
-          {game.relief}
-          <svg className="rq-foe" viewBox="0 0 22 22" aria-hidden="true">
-            <path d="M11,5V17M5,11H17" />
-          </svg>
-        </span>
-      )}
+      {game.relief !== null && <ReliefClock left={game.relief} label={tx(`${game.relief} 个月后敌人多一颗骰子`, `One more enemy die in ${game.relief} months`)} />}
     </FoeStrip>
   );
 }

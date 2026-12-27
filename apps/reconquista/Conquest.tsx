@@ -429,7 +429,7 @@ function History() {
 /** How to get three stars. In simulated games, finishing one front before opening the next never got them. */
 function ThreeStars({ late }: { late: number }) {
   return (
-    <div className="rq-goal">
+    <div className="rq-goal rq-goal--text">
       <p>
         <b>
           <span className="rq-stars">★★★</span> {tx(`${STARS[0]} 个月内全部拿下`, `All cities within ${STARS[0]} months`)}
