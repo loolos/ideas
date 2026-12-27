@@ -5,7 +5,7 @@ import { useGuides } from '../guides';
 import { PortraitArt } from '../Portrait';
 import { useIdleHint } from '../useIdleHint';
 import {
-  ERAS, HARVEST, MANAGERS, MARKET_IDS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
+  ERAS, HARVEST, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
   type ManagerId, type TeaId,
 } from './data';
 import {
@@ -255,7 +255,7 @@ function PointCard({ game: g, at, sel, jam, t, onTap }: { game: Game; at: number
         ) : plan ? (
           <b className={far ? 'xs-bad' : 'xs-ok'}>{far ? tx('太远，要赶路', 'Too far') : tx(`${p.icon}派去能运 ${capacity(plan, at)}`, `${p.icon} could send ${capacity(plan, at)}`)}</b>
         ) : (
-          <span>{tx(`${p.icon}能运 ${capacity(g, at)}`, `${p.icon} sends ${capacity(g, at)}`)}</span>
+          <span>{typeof p.next === 'number' ? tx(`${p.icon}能运 ${capacity(g, at)}`, `${p.icon} sends ${capacity(g, at)}`) : tx(`${p.icon}去${p.to} ${size(go)}/${capacity(g, at)}`, `${p.icon} ${p.to} ${size(go)}/${capacity(g, at)}`)}</span>
         )}
         {t === null && !plan && !shut && stay > 0 && p.shares === undefined && <b className="xt-tag xt-tag--jam">{tx(`堵 ${stay}`, `${stay} stuck`)}</b>}
       </span>
@@ -280,7 +280,7 @@ function Last({ report: r }: { report?: Report }) {
   return (
     <span role="status">
       {tx('上季：', 'Last season: ')}
-      {n ? tx(<>卖 {n} 担 <b className="xs-ok">+{r.income}</b></>, <>sold {n} <b className="xs-ok">+{r.income}</b></>) : tx('没茶运到', 'no tea arrived')}
+      {n ? tx(<>{MARKET_IDS.filter((k) => size(r.sold[k].load)).map((k) => `${MARKETS[k].name}卖 ${size(r.sold[k].load)}`).join('、')} <b className="xs-ok">+{r.income}</b></>, <>sold {MARKET_IDS.filter((k) => size(r.sold[k].load)).map((k) => `${size(r.sold[k].load)} in ${MARKETS[k].name}`).join(', ')} <b className="xs-ok">+{r.income}</b></>) : tx('没茶运到', 'no tea arrived')}
       {lost > 0 && <b className="xs-bad">{tx(` · 丢 ${lost} 担`, ` · ${lost} lost`)}</b>}
       {r.bought > 0 && tx(` · 买茶 −${r.bought}`, ` · tea −${r.bought}`)}
       {tx(` · 工钱 −${r.wages}`, ` · wages −${r.wages}`)}
@@ -356,6 +356,7 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
         </div>
       )}
       <p>{s.about}</p>
+      {typeof s.next !== 'number' && <p>{tx('祁县的茶去恰克图或归化城，每担自动走卖价更高的那边。', 'Tea in Qixian goes to Kyakhta or Guihua: each load takes the road that pays more.')}</p>}
       {tea && (
         <details className="xs-about">
           <summary>{TEAS[tea].emoji} {TEAS[tea].name}</summary>

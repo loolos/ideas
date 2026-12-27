@@ -126,7 +126,7 @@ export const POINTS: Point[] = [
   },
   {
     at: [112.3, 37.3], way: [[112.4, 39.3], [112.3, 40.2], [111.7, 40.8]],
-    name: tx('西口', 'West road'), to: tx('归化城', 'Guihua'), icon: '🛒', next: 'guihua', shares: 2, cap: [2, 2, 2, 2],
+    name: tx('祁县西口', 'West road'), to: tx('归化城', 'Guihua'), icon: '🛒', next: 'guihua', shares: 2, cap: [2, 2, 2, 2],
     open: { from: 7, cost: 70, text: tx('多一个卖茶的地方，两边分开卖，价钱跌得慢。', 'A second market. Selling in two places keeps prices up.') },
     troubles: [
       { name: tx('关卡刁难', 'Checkpoint'), text: tx('杀虎口的守军翻来翻去，不打点就不放行。', 'The guards at Shahukou search everything and won’t let you pass without a gift.') },
