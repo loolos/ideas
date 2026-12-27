@@ -63,7 +63,7 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
       data-die={id}
       className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${bond ? ' rq-die--bond' : hill ? ' rq-die--hill' : from ? ` rq-die--${from}` : ''}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
-      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : from ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
+      aria-label={bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`)}
       aria-pressed={selected}
       onPointerDown={onPointerDown}
       onClick={(e) => {

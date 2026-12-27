@@ -1,9 +1,9 @@
 /**
  * Rules of the third level, Simancas 939, without any UI. The caliph marches north on three
  * lines. The player is León and holds the middle one; Castile and Navarre, played by the
- * computer, hold one each with dice of their own. The player can put a die beside theirs. The
- * ally remembers it, and gives a die back once he can spare one. Hearts say how much an ally
- * trusts the player. Without hearts he makes peace with Córdoba and the enemy before him
+ * computer, hold one each with dice of their own. The player can put a die beside theirs.
+ * Hearts say how much an ally trusts the player. He sends dice to León when his trust and the
+ * state of his own line allow it. Without hearts he makes peace with Córdoba and the enemy before him
  * turns on Simancas; an ally who has won his line comes to help.
  * Alone the player can hold Simancas but hardly advance; the way south opens with the allies.
  * Taking the caliph's camp wins the level, losing Simancas loses it.
@@ -26,10 +26,8 @@ export interface Die {
 export const DICE = { first: 3, most: 5 };
 /** Dice of each ally. */
 export const ALLY_DICE = 2;
-/** Dice an ally sends every week once his line is won. */
-export const JOINED = { dice: 2 };
-/** Favours an ally remembers at most. */
-export const DEBT = { most: 3 };
+/** An ally sends a die next week when his hearts and the points his own dice are ahead make `one`, and two dice at `two`. */
+export const SPARE = { one: 4, two: 7, joined: 2 };
 /** The enemy's dice on each line at first, and most that fit on the main one. */
 export const FOES = { main: 4, ally: 3, most: 6, turned: 1 };
 /** Weeks between two new enemy dice on the main line. */
@@ -59,10 +57,8 @@ export interface Ally {
   state: 'ally' | 'joined' | 'gone';
   /** His own dice on his line this week. */
   dice: number[];
-  /** Times the player helped him for which he has not sent a die yet. */
-  owes: number;
-  /** One of his dice this week pays such a favour back. */
-  repays: boolean;
+  /** Dice he sends for the coming week. */
+  sends: number;
   pos: number;
   /** The enemy's siege points against his city. */
   city: number;
@@ -138,11 +134,21 @@ export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to
 export const mine = (g: Game, id: LineId) => sum(inSlot(g, id).map((d) => d.face)) + (isAlly(id) ? sum(g.allies[id].dice) : 0) + wall(g, id);
 export const theirs = (g: Game, id: LineId) => sum(g.enemy[id]) + (id === 'main' && besieging(g) ? CAMP.wall : 0);
 
-/** Whether an ally sends back a die next week: he owes one, and his own dice are enough this week. */
-export function pays(g: Game, id: AllyId) {
+/**
+ * Dice an ally sends next week. On his own line he weighs his trust, with what this week adds
+ * or costs, and how far his own dice are ahead or behind. Once he has won he always sends some.
+ */
+export function sends(g: Game, id: AllyId) {
   const a = g.allies[id];
-  if (a.state === 'joined') return a.owes > 0;
-  return open(g, id) && a.owes + inSlot(g, id).length > 0 && sum(a.dice) + wall(g, id) >= theirs(g, id);
+  if (a.state === 'gone') return 0;
+  if (a.state === 'joined') return SPARE.joined + Number(a.hearts >= HEARTS.most);
+  const by = mood(g, id);
+  const hearts = Math.min(HEARTS.most, a.hearts + (by === 'helped' ? 1 : by === 'alone' ? -1 : 0));
+  const o = outcome(g, id);
+  if (hearts <= 0 || (o.type === 'besieged' && o.falls)) return 0;
+  if (o.type === 'advance' && o.arrives) return SPARE.joined + Number(a.hearts >= HEARTS.most);
+  const will = hearts + sum(a.dice) + wall(g, id) - theirs(g, id);
+  return will >= SPARE.two ? 2 : will >= SPARE.one ? 1 : 0;
 }
 
 export function outcome(g: Game, id: LineId): Outcome {
@@ -185,8 +191,7 @@ function rollWeek(g: Game, rng: Rng) {
     const a = g.allies[id];
     a.dice = [];
     if (a.state === 'gone') continue;
-    const guests = gifts(a) + Number(a.repays);
-    for (let i = 0; i < guests; i++) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null, from: id });
+    for (let i = 0; i < a.sends; i++) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null, from: id });
     if (a.state === 'joined') continue;
     a.dice = Array.from({ length: ALLY_DICE }, () => roll(rng));
     g.enemy[id] = Array.from({ length: FOES.ally }, () => roll(rng));
@@ -194,7 +199,7 @@ function rollWeek(g: Game, rng: Rng) {
 }
 
 export function newGame(rng: Rng = Math.random): Game {
-  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], owes: 0, repays: false, pos: START.ally, city: 0 });
+  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], sends: 0, pos: START.ally, city: 0 });
   const g: Game = {
     week: 1,
     nextId: DICE.first,
@@ -237,15 +242,13 @@ function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
 function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
   const a = g.allies[id];
   a.state = 'gone';
-  a.repays = false;
+  a.sends = 0;
   report.left.push(id);
   g.foes = Math.min(FOES.most, g.foes + FOES.turned);
 }
 
 /** Weeks until the next enemy die arrives; null when there is room for no more. */
 export const relief = (g: Game) => (g.foes < FOES.most ? RELIEF.every - ((g.week - 1) % RELIEF.every) : null);
-/** Dice an ally brings each week without being asked. */
-export const gifts = (a: Ally) => (a.state === 'gone' ? 0 : (a.state === 'joined' ? JOINED.dice : 0) + Number(a.hearts >= HEARTS.most));
 
 /** Settles the week and, unless the game is over, rolls the next one. */
 export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
@@ -269,8 +272,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
   for (const id of ALLIES) {
     const a = g.allies[id];
     const o = lines[id];
-    a.repays = pays(before, id);
-    a.owes = Math.min(DEBT.most, a.owes + inSlot(before, id).length) - Number(a.repays);
+    a.sends = sends(before, id);
     if (o.type === 'done') continue;
     if (o.type === 'advance') {
       a.pos += o.steps;

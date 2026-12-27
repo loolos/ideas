@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import { Castle, Sheet } from '../parts';
-import { HEARTS, JOINED, RIVER, WEEKS } from './engine';
+import { RIVER, SPARE, WEEKS } from './engine';
 
 /** How the level is won and lost, and what helps. */
 export function Goal({ onClose }: { onClose: () => void }) {
@@ -23,8 +23,8 @@ export function Goal({ onClose }: { onClose: () => void }) {
       <ul>
         <li>{tx(`前期西曼卡斯只守不攻，退到杜罗河边有 +${RIVER.points}。`, `At first only hold Simancas; by the Duero you get +${RIVER.points}.`)}</li>
         <li>{tx('好骰子先派去援助。盟友没人帮，迟早被打垮，那边的敌人再来打你。', 'Send your good dice to an ally. Left alone he will fall, and his enemy turns on you.')}</li>
-        <li>{tx(`盟友打赢就来会师，每周带 ${JOINED.dice} 颗骰子，再一起往前推。`, `An ally who wins joins you with ${JOINED.dice} dice a week. Then push on together.`)}</li>
-        <li>{tx(`帮过的盟友，等他自己守得住时会还你骰子。${HEARTS.most} 颗心时每周白送。`, `An ally you helped sends a die back once he can manage alone. At ${HEARTS.most} hearts you get one every week.`)}</li>
+        <li>{tx(`盟友打赢就来会师，每周带 ${SPARE.joined} 颗骰子，再一起往前推。`, `An ally who wins joins you with ${SPARE.joined} dice a week. Then push on together.`)}</li>
+        <li>{tx('盟友信任你（红心多），自己又打得轻松，就会派骰子给你。', 'An ally who trusts you (many hearts) and is doing well on his own line sends you dice.')}</li>
       </ul>
       <button type="button" className="rq-btn rq-btn--main" onClick={onClose}>
         {tx('知道了', 'Got it')}
