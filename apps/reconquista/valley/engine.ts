@@ -28,8 +28,8 @@ export const DICE = { normal: 3, hard: 2, most: 6 };
 export const FOES = { first: 5, most: 7 };
 /** Months between two new enemy dice. */
 export const RELIEF = 7;
-/** The first die bought is a little cheaper on hard; the ones after it cost the same on both: 10, 14... */
-export const DIE_PRICE = { normal: 6, hard: 4, step: 4 };
+/** The first die bought and what each one after it costs more, the same on normal and on hard. */
+export const DIE_PRICE = { first: 6, step: 4 };
 /** For either upgrade. */
 export const UPGRADE_PRICE = 6;
 /** What an upgraded die adds when it matches the other die on its road. */
@@ -264,10 +264,7 @@ export function place(g: Game, dieId: number, slot: SlotId | null, onto?: number
   return { ...g, dice: g.dice.map((d) => (d === die ? { ...d, slot } : d === out ? { ...d, slot: die.slot } : d)) };
 }
 
-export const price = (g: Game) => {
-  const bought = Math.max(0, g.dice.length - (g.hard ? DICE.hard : DICE.normal));
-  return bought === 0 && g.hard ? DIE_PRICE.hard : DIE_PRICE.normal + DIE_PRICE.step * bought;
-};
+export const price = (g: Game) => DIE_PRICE.first + DIE_PRICE.step * Math.max(0, g.dice.length - (g.hard ? DICE.hard : DICE.normal));
 export const isFull = (g: Game) => g.dice.length >= DICE.most;
 export const canBuy = (g: Game) => !isFull(g) && g.gold >= price(g);
 export const isUpgraded = (d: Die) => !!(d.bond || d.hill);
