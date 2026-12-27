@@ -5,11 +5,11 @@ import { useGuides } from '../guides';
 import { PortraitArt } from '../Portrait';
 import { useIdleHint } from '../useIdleHint';
 import {
-  ERAS, HARVEST, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, TEAS, TEA_COST, TEA_IDS,
+  ERAS, HARVEST, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
   type ManagerId, type TeaId,
 } from './data';
 import {
-  buy, canBuy, capacity, closed, eraOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, priceOf, run, seasonOf, size, spare, team, travelling, waiting, workingAt, worst,
+  buy, canBuy, capacity, closed, costOf, dearness, eraOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, priceOf, run, seasonOf, shortOf, size, spare, team, travelling, waiting, workingAt, worst,
   type Game, type Load, type Report,
 } from './engine';
 import { RoadMap } from './RoadMap';
@@ -64,7 +64,13 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
   const joined = crew.find((m) => g.season > 1 && MANAGERS[m].from === g.season);
   const last = game.reports[game.reports.length - 1];
 
-  const guide = useGuides(storage, play ? [] : teaGuides({ news, trouble: g.troubles.length > 0, joined, road: offered(g).length > 0, far: crew.some((m) => travelling(g, m)), late }));
+  // Tea from a road that is not open yet is no news.
+  const known = (t?: TeaId) => (t && (t === 'wuyi' || g.open.includes(TEAS[t].from)) ? t : undefined);
+  const short = known(shortOf(g.seed, g.season));
+  const soon = known(shortOf(g.seed, g.season + 1));
+  const rumour = ERAS.find((e) => e.from === g.season + 1)?.rumour ?? (soon && SHORT[soon].next);
+
+  const guide = useGuides(storage, play ? [] : teaGuides({ news, trouble: g.troubles.length > 0, joined, short: !!short, cost: g.season === 2, road: offered(g).length > 0, far: crew.some((m) => travelling(g, m)), late }));
   const bought = size(g.buy);
   // The first time: buy tea, pick a person, send them to a point, set off.
   const step = guide.tour !== 't-start' ? 0 : !bought && canBuy(g, 'wuyi') ? 1 : idle.length === crew.length ? (sel ? 3 : 2) : 4;
@@ -125,7 +131,6 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
       </span>
     </div>
   );
-  const rumour = ERAS.find((e) => e.from === g.season + 1)?.rumour;
 
   return (
     <div className="xs-page xt-board">
@@ -187,12 +192,13 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
 
       {step === 1 && tipBox(tx(<><b>① 点茶买进</b>，它从武夷山出发，三季后卖掉。</>, <><b>① Tap the tea to buy.</b> It leaves from Wuyi and is sold three seasons later.</>))}
       <div className={lit(step === 1, 'xt-buy')}>
+        {short && !late && <p className="xs-small xs-bad xt-none">{SHORT[short].now}{teas.length ? '' : tx('可以开安化的路。', ' You could open the road to Anhua.')}</p>}
         {teas.length ? (
           teas.map((t) => (
             <div key={t} className="xt-tea">
               <button type="button" className="xt-tea__add xs-next" disabled={!!play || !canBuy(g, t)} onClick={() => onChange(buy(g, t, 1))}>
                 <span>{TEAS[t].emoji} {tx(`买${TEAS[t].name}`, `Buy ${TEAS[t].name}`)}</span>
-                <span className="xs-small xs-muted">{tx(`${TEA_COST} 两一担，还能买 ${canBuy(g, t)}`, `${TEA_COST} each, ${canBuy(g, t)} more`)}</span>
+                <span className="xs-small xs-muted"><b className={['xs-ok', 'xt-cost', 'xs-bad'][dearness(g, t) + 1]}>{tx(`${costOf(g, t)} 两一担${['，便宜', '', '，贵'][dearness(g, t) + 1]}`, `${costOf(g, t)} each${[', cheap', '', ', dear'][dearness(g, t) + 1]}`)}</b>{tx(` · 还能买 ${canBuy(g, t)}`, ` · ${canBuy(g, t)} more`)}</span>
               </button>
               <button type="button" className="xt-tea__less" disabled={!!play || !g.buy[t]} aria-label={tx(`退一担${TEAS[t].name}`, `Return one ${TEAS[t].name}`)} onClick={() => onChange(buy(g, t, -1))}>
                 <b>{g.buy[t]}</b>
@@ -201,7 +207,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
               <button type="button" className="xt-tea__about" aria-label={tx(`${TEAS[t].name}介绍`, `About ${TEAS[t].name}`)} onClick={() => setAbout({ tea: t })}>▾</button>
             </div>
           ))
-        ) : (
+        ) : short && !late ? null : (
           <p className="xs-small xs-muted xt-none">{late ? tx('现在买的茶来不及运到了。', 'Tea bought now would arrive too late.') : HARVEST[seasonOf(g.season)] ? tx('武夷山的茶出不来，得先开安化的路。', 'Wuyi tea can’t get out. Open the road to Anhua first.') : tx('冬天没有新茶。把路上的茶往北送。', 'No new tea in winter. Move what is on the road.')}</p>
         )}
       </div>
@@ -310,7 +316,7 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
     return (
       <Sheet title={`${t.emoji} ${t.name}`} history={t.history} onClose={onClose}>
         <p>{t.story}</p>
-        <p>{tx(`进价 ${TEA_COST} 两。${MARKET_IDS.map((k) => `${MARKETS[k].name}卖 ${priceOf(g.season, about.tea, k)} 两`).join('，')}。同一季在一个地方每多卖一担，后面的便宜 ${PRICE_DROP * 100}%。`, `Costs ${TEA_COST}. Sells for ${MARKET_IDS.map((k) => `${priceOf(g.season, about.tea, k)} in ${MARKETS[k].name}`).join(', ')}. Each further load sold in one place in one season brings ${PRICE_DROP * 100}% less.`)}</p>
+        <p>{tx(`进价每季都变，在 ${TEAS[about.tea].cost.join(' 到 ')} 两之间。${MARKET_IDS.map((k) => `${MARKETS[k].name}卖 ${priceOf(g.season, about.tea, k)} 两`).join('，')}。同一季在一个地方每多卖一担，后面的便宜 ${PRICE_DROP * 100}%。`, `The cost changes every season, between ${TEAS[about.tea].cost.join(' and ')}. Sells for ${MARKET_IDS.map((k) => `${priceOf(g.season, about.tea, k)} in ${MARKETS[k].name}`).join(', ')}. Each further load sold in one place in one season brings ${PRICE_DROP * 100}% less.`)}</p>
       </Sheet>
     );
   }
