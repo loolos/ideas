@@ -108,6 +108,8 @@ function PanScene() {
                 <GuestArt look={i + 1} mood={mood === 'hates' ? 'angry' : mood === 'loves' ? 'delighted' : 'pleased'} />
                 {mood !== 'likes' && <span className="tp-scene__want">{mood === 'hates' ? <HateIcon taste="sea" /> : <TasteIcon taste="sea" />}</span>}
                 <span className="tp-scene__face">{{ hates: '😖', loves: '😍', likes: '😊' }[mood]}</span>
+                {/* Everybody but the one who hates it sits next to somebody else, so both of them tip. */}
+                {mood !== 'hates' && <CoinIcon />}
               </>
             )}
           </span>
@@ -116,7 +118,6 @@ function PanScene() {
       {['left', 'low'].map((spot) => (
         <span key={spot} className={`tp-scene__chat tp-scene__chat--${spot}`}>
           <ChatIcon />
-          <CoinIcon />
         </span>
       ))}
       <i className="tp-scene__wave" />

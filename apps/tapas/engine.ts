@@ -153,6 +153,7 @@ export interface Bite {
 
 export type Step =
   | { kind: 'eat'; cell: number; paired: boolean; bites: Bite[] }
+  /** `chain` is the guest's place among those who got full; 0 for one who leaves half fed. */
   | { kind: 'pay'; cell: number; chain: number; bill: number; tip: number }
   | { kind: 'leave'; cell: number; fine: number };
 
@@ -285,6 +286,15 @@ export function serve(game: Game, table: (Plate | null)[]): Serving {
     out.bills += bill;
     out.tips += tip;
     out.steps.push({ kind: 'pay', cell, chain: out.chain, bill, tip });
+  });
+  // Guests who must go before they are full pay for what they had, but leave no tip and are not part of the chain.
+  const closing = game.round === ROUNDS.length - 1;
+  guests.forEach((guest, cell) => {
+    if (!guest || eaten[cell] >= guest.need || (guest.patience > 1 && !closing)) return;
+    const bill = (eaten[cell] - bad[cell]) * PRICE_PER_DISH;
+    if (!bill) return;
+    out.bills += bill;
+    out.steps.push({ kind: 'pay', cell, chain: 0, bill, tip: 0 });
   });
   // Whoever got nothing at all in their last round storms out, and so does whoever got only what they cannot stand.
   guests.forEach((guest, cell) => {
@@ -453,7 +463,7 @@ export function advance(game: Game, serving: Serving, rng: Rng = Math.random): G
     }
   }
   for (const step of serving.steps) if (step.kind !== 'eat') guests[step.cell] = null;
-  const left = guests.filter((g) => g && g.patience <= 0).length + serving.steps.filter((s) => s.kind === 'leave').length;
+  const left = guests.filter((g) => g && g.patience <= 0).length + serving.steps.filter((s) => s.kind === 'leave' || (s.kind === 'pay' && !s.chain)).length;
   const plates = table.map((p, cell) => {
     if (!p) return null;
     const portions = p.portions - bitesFrom(serving.steps, cell);

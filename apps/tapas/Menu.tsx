@@ -75,7 +75,7 @@ export function MenuPanel({ open, hints, onHints, glow, onGlow, onPicture, onClo
               <li>{tx(<>吃饱就付餐费，每道 €{PRICE_PER_DISH}。</>, <>A full guest pays €{PRICE_PER_DISH} per dish.</>)}</li>
               <li>{tx(<>吃到爱吃的加一颗心，每种口味只算一次，之后图标消失。第 3 关起挨着绝配再加一颗，每颗心小费 €{TIP_PER_HEART}。</>, <>A loved taste adds a heart, once per taste, then its icon disappears. From level 3 a perfect pair adds another. Each heart is a €{TIP_PER_HEART} tip.</>)}</li>
               <li>{tx(<>同一轮有几位一起吃饱，后面每位多给 €{CHAIN_TIP} 小费，逐位增加。</>, <>When several guests get full in the same round, each one after the first tips €{CHAIN_TIP} more than the one before.</>)}</li>
-              <li>{tx(<>顾客最多等 {PATIENCE} 轮，没吃饱就走，不付钱。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</>, <>Guests wait {PATIENCE} rounds at most, then leave without paying if not full. Those who got no bite at all are angry: −€{HUNGRY_FINE}.</>)}</li>
+              <li>{tx(<>顾客最多等 {PATIENCE} 轮，没吃饱就走，只付吃过的餐费，没有小费，也不算连锁。一口都没吃到的会生气，扣 €{HUNGRY_FINE}。</>, <>Guests wait {PATIENCE} rounds at most, then leave. If not full, they pay for what they ate, with no tip and no place in the chain. Those who got no bite at all are angry: −€{HUNGRY_FINE}.</>)}</li>
             </ul>
           </details>
         </div>
