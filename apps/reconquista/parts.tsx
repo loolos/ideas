@@ -40,6 +40,16 @@ export function Coin() {
   );
 }
 
+/** What something in the shop costs. */
+export function Price({ full, n }: { full: boolean; n: number }) {
+  if (full) return <small>{tx('已满', 'Full')}</small>;
+  return (
+    <span className="rq-coins">
+      <Coin /> {n}
+    </span>
+  );
+}
+
 export function Castle() {
   return (
     <svg viewBox="-7 -6 14 12" aria-hidden="true">

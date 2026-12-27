@@ -2,8 +2,8 @@
 import type { SoundId } from '../sounds';
 import { LINES, isAlly, type Game, type LineId, type Outcome, type Report } from './engine';
 
-/** `clash`: the dice are compared. `result`: what comes of it. `relief`: a new enemy die. */
-export type Step = { kind: 'clash' | 'result'; line: LineId; ms: number; sound: SoundId } | { kind: 'relief'; ms: number; sound: SoundId };
+/** `clash`: the dice are compared. `result`: what comes of it. `gold`: what the economy brings. `relief`: a new enemy die. */
+export type Step = { kind: 'clash' | 'result'; line: LineId; ms: number; sound: SoundId } | { kind: 'gold' | 'relief'; ms: number; sound: SoundId };
 
 export interface Play {
   /** The week as it was when the player ended it; it stays on screen until the steps are over. */
@@ -33,6 +33,7 @@ export function tell(before: Game, report: Report): Play {
     steps.push({ kind: 'clash', line, ms: 400, sound: 'clash' });
     steps.push({ kind: 'result', line, ms: big ? 1000 : o.type === 'hold' ? 260 : 560, sound: joins ? 'gain' : soundOf(o) });
   }
+  if (report.after.gold !== before.gold) steps.push({ kind: 'gold', ms: 380, sound: 'coin' });
   if (report.relief) steps.push({ kind: 'relief', ms: 1600, sound: 'relief' });
   return { before, report, steps, at: 0, last: report.after.result ?? 'roll' };
 }
@@ -52,6 +53,7 @@ export function scene(play: Play): Game {
     ...before,
     allies: { castile: ally('castile'), navarre: ally('navarre') },
     ...(isTold(play, 'main') && { pos: after.pos, camp: after.camp, city: after.city }),
+    ...(play.steps.slice(0, play.at + 1).some((s) => s.kind === 'gold') && { gold: after.gold }),
   };
 }
 

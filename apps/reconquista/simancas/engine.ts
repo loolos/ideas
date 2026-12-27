@@ -10,7 +10,7 @@
  */
 export type AllyId = 'castile' | 'navarre';
 export type LineId = 'main' | AllyId;
-export type SlotId = LineId;
+export type SlotId = LineId | 'economy';
 export const ALLIES: AllyId[] = ['castile', 'navarre'];
 export const LINES: LineId[] = ['main', ...ALLIES];
 
@@ -20,10 +20,17 @@ export interface Die {
   slot: SlotId | null;
   /** The ally who sent it, for this week. */
   from?: AllyId;
+  upgrade?: Upgrade;
 }
 
+/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. */
+export type Upgrade = 'bond' | 'aid';
+export const UPGRADE = { price: 6, bond: 2, aid: 2 };
+/** One die can be bought in the whole game; the others have to come from allies and baggage. */
+export const DIE_PRICE = 12;
+
 /** The player's own dice at the start and at most. */
-export const DICE = { first: 3, most: 5 };
+export const DICE = { first: 3, most: 6 };
 /** Dice of each ally. */
 export const ALLY_DICE = 2;
 /** An ally sends a die next week when his hearts and the points his own dice are ahead make `one`, and two dice at `two`. */
@@ -69,6 +76,9 @@ export interface Game {
   nextId: number;
   dice: Die[];
   enemy: Record<LineId, number[]>;
+  gold: number;
+  /** The one die for sale is taken. */
+  bought: boolean;
   /** Enemy dice on the main line. */
   foes: number;
   allies: Record<AllyId, Ally>;
@@ -118,11 +128,12 @@ const roll = (rng: Rng) => 1 + Math.floor(rng() * 6);
 const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0);
 
 export const inSlot = (g: Game, slot: SlotId | null) => g.dice.filter((d) => d.slot === slot);
-export const isAlly = (id: LineId): id is AllyId => id !== 'main';
+export const isAlly = (id: SlotId): id is AllyId => id !== 'main' && id !== 'economy';
 const open = (g: Game, id: AllyId) => g.allies[id].state === 'ally';
 
 /** Dice of the player that fit in a place. */
 export const room = (g: Game, slot: SlotId) => {
+  if (slot === 'economy') return 1;
   if (isAlly(slot)) return open(g, slot) ? 1 : 0;
   return WIDTH + ALLIES.filter((id) => g.allies[id].state === 'joined').length;
 };
@@ -131,7 +142,15 @@ const roadOf = (id: LineId) => (isAlly(id) ? ROAD.ally : ROAD.main);
 export const besieging = (g: Game) => g.pos >= ROAD.main;
 /** The city behind a line gives its defenders these points. */
 export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to ? RIVER.points : 0) : posOf(g, id) === 0 ? CITY.wall : 0);
-export const mine = (g: Game, id: LineId) => sum(inSlot(g, id).map((d) => d.face)) + (isAlly(id) ? sum(g.allies[id].dice) : 0) + wall(g, id);
+/** What an upgrade adds to a die where it lies. */
+export function extra(g: Game, d: Die) {
+  if (!d.upgrade || !d.slot || d.slot === 'economy') return 0;
+  if (d.upgrade === 'aid') return isAlly(d.slot) ? UPGRADE.aid : 0;
+  const beside = [...inSlot(g, d.slot).filter((o) => o !== d).map((o) => o.face), ...(isAlly(d.slot) ? g.allies[d.slot].dice : [])];
+  return beside.includes(d.face) ? UPGRADE.bond : 0;
+}
+export const income = (g: Game) => sum(inSlot(g, 'economy').map((d) => d.face));
+export const mine = (g: Game, id: LineId) => sum(inSlot(g, id).map((d) => d.face + extra(g, d))) + (isAlly(id) ? sum(g.allies[id].dice) : 0) + wall(g, id);
 export const theirs = (g: Game, id: LineId) => sum(g.enemy[id]) + (id === 'main' && besieging(g) ? CAMP.wall : 0);
 
 /**
@@ -205,6 +224,8 @@ export function newGame(rng: Rng = Math.random): Game {
     nextId: DICE.first,
     dice: Array.from({ length: DICE.first }, (_, id) => ({ id, face: 1, slot: null })),
     enemy: { main: [], castile: [], navarre: [] },
+    gold: 0,
+    bought: false,
     foes: FOES.main,
     allies: { castile: ally(), navarre: ally() },
     pos: START.main,
@@ -229,7 +250,23 @@ export function place(g: Game, id: number, slot: SlotId | null, onto?: number): 
 }
 
 /** Whether a die is left that still fits somewhere. */
-export const canPlace = (g: Game) => inSlot(g, null).length > 0 && LINES.some((s) => inSlot(g, s).length < room(g, s));
+export const canPlace = (g: Game) => inSlot(g, null).length > 0 && [...LINES, 'economy' as const].some((s) => inSlot(g, s).length < room(g, s));
+
+export const canBuy = (g: Game) => !g.bought && g.gold >= DIE_PRICE;
+export const canUpgrade = (g: Game) => g.gold >= UPGRADE.price && g.dice.some((d) => !d.from && !d.upgrade);
+
+/** Buys the one die for sale; it rolls at once. */
+export function buyDie(g: Game, rng: Rng = Math.random): Game {
+  if (!canBuy(g) || g.result) return g;
+  return { ...g, gold: g.gold - DIE_PRICE, bought: true, nextId: g.nextId + 1, dice: [...g.dice, { id: g.nextId, face: roll(rng), slot: null }] };
+}
+
+/** Upgrades a die of the player for good. Each die can be upgraded once. */
+export function upgradeDie(g: Game, id: number, upgrade: Upgrade): Game {
+  const die = g.dice.find((d) => d.id === id);
+  if (!die || die.from || die.upgrade || g.gold < UPGRADE.price || g.result) return g;
+  return { ...g, gold: g.gold - UPGRADE.price, dice: g.dice.map((d) => (d === die ? { ...d, upgrade } : d)) };
+}
 
 function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
   const a = g.allies[id];
@@ -256,6 +293,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
   const lines = Object.fromEntries(LINES.map((id) => [id, outcome(before, id)])) as Record<LineId, Outcome>;
   const report: Omit<Report, 'after'> = { lines, moods: { castile: null, navarre: null }, joined: [], left: [], relief: false };
 
+  g.gold += income(before);
   const o = lines.main;
   if (o.type === 'advance') {
     g.pos += o.steps;

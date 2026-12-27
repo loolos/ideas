@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
 import { HillMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
-import { Castle, Coin, Gear, Sheet, SiegeMark, Stars, Switch } from '../parts';
+import { Castle, Coin, Gear, Price, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
 import { useDice } from '../useDice';
@@ -485,15 +485,6 @@ function History() {
         </details>
       ))}
     </details>
-  );
-}
-
-function Price({ full, n }: { full: boolean; n: number }) {
-  if (full) return <small>{tx('已满', 'Full')}</small>;
-  return (
-    <span className="rq-coins">
-      <Coin /> {n}
-    </span>
   );
 }
 

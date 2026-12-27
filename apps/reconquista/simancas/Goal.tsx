@@ -25,6 +25,7 @@ export function Goal({ onClose }: { onClose: () => void }) {
         <li>{tx('好骰子先派去援助。盟友没人帮，迟早被打垮，那边的敌人再来打你。', 'Send your good dice to an ally. Left alone he will fall, and his enemy turns on you.')}</li>
         <li>{tx(`盟友打赢就来会师，每周带 ${SPARE.joined} 颗骰子，再一起往前推。`, `An ally who wins joins you with ${SPARE.joined} dice a week. Then push on together.`)}</li>
         <li>{tx('盟友信任你（红心多），自己又打得轻松，就会派骰子给你。', 'An ally who trusts you (many hearts) and is doing well on his own line sends you dice.')}</li>
+        <li>{tx('小点数放进经济格攒钱，给骰子升级。', 'Put low dice in the economy and spend the gold on upgrades.')}</li>
       </ul>
       <button type="button" className="rq-btn rq-btn--main" onClick={onClose}>
         {tx('知道了', 'Got it')}

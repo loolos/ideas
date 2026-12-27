@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
-import { Castle, Gear, Sheet, SiegeMark, Stars, Switch } from '../parts';
+import { AidMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
+import { Castle, Coin, Gear, Price, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
 import { useDice } from '../useDice';
@@ -14,6 +14,7 @@ import {
   CAMP,
   CITY,
   DICE,
+  DIE_PRICE,
   FOES,
   HEARTS,
   LOOT,
@@ -23,13 +24,20 @@ import {
   SHARE,
   SPARE,
   STARS,
+  UPGRADE,
   WEEKS,
   WIDTH,
   besieging,
+  buyDie,
+  canBuy,
   canPlace,
+  canUpgrade,
   divide,
   endWeek,
+  extra,
+  income,
   inSlot,
+  isAlly,
   mine,
   mood,
   newGame,
@@ -39,18 +47,21 @@ import {
   room,
   sends,
   theirs,
+  upgradeDie,
   wall,
   type AllyId,
+  type Die,
   type Game,
   type LineId,
   type Outcome,
   type Report,
   type SlotId,
+  type Upgrade,
 } from './engine';
 import { Goal } from './Goal';
 import { HINTS } from './hints';
 import { Banners, BrokenHeart, Chest, Heart, Hearts, Move, Return, Swords, Weekly } from './icons';
-import { HelpLesson, JoinLesson } from './Lesson';
+import { GoldLesson, HelpLesson, JoinLesson } from './Lesson';
 import { ALLY, listed } from './names';
 import { isTold, scene, summary, tell, type Play } from './settle';
 import { SimancasMap } from './SimancasMap';
@@ -61,7 +72,9 @@ export const SIMANCAS_HINTS = 'simancas-hints-v2';
 
 /** The third level: hold the Duero together with two allies who have dice and a will of their own. */
 export function Simancas({ onHome }: { onHome: () => void }) {
-  const [saved, setGame] = usePersistentState<Game>(storage, SIMANCAS_SAVE, newGame());
+  const [stored, setGame] = usePersistentState<Game>(storage, SIMANCAS_SAVE, newGame());
+  /** Games saved before there was gold in this level lack these. */
+  const saved: Game = { ...stored, gold: stored.gold ?? 0, bought: stored.bought ?? false };
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   const [seen, setSeen] = usePersistentState<string[]>(storage, SIMANCAS_HINTS, []);
   /** The week being settled on screen. The saved game is already in the next week. */
@@ -72,6 +85,10 @@ export function Simancas({ onHome }: { onHome: () => void }) {
   const [results, setResults] = useState<{ week: number; lines: Report['lines'] } | null>(null);
   const [help, setHelp] = useState(false);
   const [goal, setGoal] = useState(false);
+  /** The menu of what gold can buy. */
+  const [shop, setShop] = useState(false);
+  /** The upgrade that waits for a die. */
+  const [picking, setPicking] = useState<Upgrade | null>(null);
 
   const sound = settings.sound;
   const hear = (id: SoundId) => {
@@ -111,6 +128,26 @@ export function Simancas({ onHome }: { onHome: () => void }) {
   const floats = play ? { week: game.week, lines: Object.fromEntries((['main', ...ALLIES] as LineId[]).filter(told).map((id) => [id, play.report.lines[id]])) } : results;
   const late = game.result === 'lost' && game.city < CITY.need;
 
+  const fit = (die: Die) => !die.from && !die.upgrade;
+  const improve = (die: Die, kind: Upgrade) => {
+    if (!fit(die)) return;
+    hear('gain');
+    setGame(upgradeDie(game, die.id, kind));
+    setPicking(null);
+  };
+  const startPicking = (kind: Upgrade) => {
+    setShop(false);
+    setSel(null);
+    if (chosen && fit(chosen)) improve(chosen, kind);
+    else setPicking(kind);
+  };
+  const buy = () => {
+    hear('buy');
+    setRolling(game.nextId);
+    setShop(false);
+    setGame(buyDie(game));
+  };
+
   const dice = (slot: SlotId | null) =>
     inSlot(game, slot).map((die, i) => (
       <DieButton
@@ -123,8 +160,12 @@ export function Simancas({ onHome }: { onHome: () => void }) {
         selected={sel === die.id}
         roll={!play && (rolling === 'all' || rolling === die.id)}
         dragging={drag?.id === die.id}
-        onPointerDown={startDrag(die)}
-        onClick={() => tapDie(die)}
+        bond={die.upgrade === 'bond'}
+        aid={die.upgrade === 'aid'}
+        plus={extra(game, die) || undefined}
+        pick={picking ? fit(die) : undefined}
+        onPointerDown={picking ? () => {} : startDrag(die)}
+        onClick={() => (picking ? improve(die, picking) : tapDie(die))}
       />
     ));
 
@@ -132,7 +173,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
     <>
       {dice(slot)}
       {Array.from({ length: room(game, slot) - inSlot(game, slot).length }, (_, i) => (
-        <button key={`empty-${i}`} type="button" className="rq-square" disabled={!chosen} aria-label={inside ? tx('援助', 'Help') : tx('放这里', 'Put here')}>
+        <button key={`empty-${i}`} type="button" className="rq-square" disabled={!chosen} aria-label={isAlly(slot) ? tx('援助', 'Help') : slot === 'economy' ? tx('经济', 'Economy') : tx('放这里', 'Put here')}>
           {inside}
         </button>
       ))}
@@ -146,6 +187,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
     if (sound) unlockSound();
     setResults({ week: game.week, lines: next.report.lines });
     setSel(null);
+    setPicking(null);
     setGame(next.game);
     if (settings.motion) setPlay(story);
     else {
@@ -168,6 +210,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
     setResults(null);
     setPlay(null);
     setSel(null);
+    setPicking(null);
     setHelp(false);
   };
 
@@ -200,9 +243,14 @@ export function Simancas({ onHome }: { onHome: () => void }) {
 
       <div className="rq-stage">
         <SimancasMap game={now} results={floats} />
-        {hint && !play && !game.result && !game.choice && (
+        {picking && (
+          <p className="rq-hint rq-hint--below" role="status">
+            {picking === 'aid' ? tx(`点一颗自己的骰子升级：去援助时 +${UPGRADE.aid}。`, `Tap one of your dice: +${UPGRADE.aid} when it helps an ally.`) : tx(`点一颗自己的骰子升级：和同一处的骰子点数相同时 +${UPGRADE.bond}。`, `Tap one of your dice: +${UPGRADE.bond} beside a die with the same number.`)}
+          </p>
+        )}
+        {hint && !picking && !play && !game.result && !game.choice && (
           <p className={`rq-hint${hint.picture ? '' : ' rq-hint--below'}`} role="status">
-            {hint.picture === 'help' ? <HelpLesson /> : hint.picture === 'join' ? <JoinLesson /> : hint.text(game)}
+            {hint.picture === 'help' ? <HelpLesson /> : hint.picture === 'join' ? <JoinLesson /> : hint.picture === 'gold' ? <GoldLesson /> : hint.text(game)}
           </p>
         )}
         {step?.kind === 'relief' && <Reinforcements die={tx('绿骰', 'green die')} />}
@@ -234,18 +282,45 @@ export function Simancas({ onHome }: { onHome: () => void }) {
         ))}
       </div>
 
-      <div className={`rq-tray${!play && !canPlace(game) ? ' rq-tray--idle' : ''}${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" ref={trayRow} onScroll={markEdges}>
-        {dice(null)}
+      <div className="rq-hand">
+        <div className={`rq-purse rq-purse--small${drag?.over === 'economy' ? ' rq-over' : ''}${chosen ? ' rq-armed' : ''}`} data-slot="economy" onClick={() => chosen && put(chosen.id, 'economy')}>
+          <span className="rq-purse__gold">
+            <Coin />
+            <b key={now.gold} className={step?.kind === 'gold' ? 'rq-pop' : undefined}>
+              {now.gold}
+            </b>
+            {income(game) > 0 && !play && <em>+{income(game)}</em>}
+          </span>
+          {squares('economy', <Coin />)}
+        </div>
+        <div className={`rq-tray${!play && !picking && !canPlace(game) ? ' rq-tray--idle' : ''}${drag?.over === 'tray' ? ' rq-over' : ''}`} data-slot="tray" ref={trayRow} onScroll={markEdges}>
+          {dice(null)}
+        </div>
       </div>
 
       <footer className="rq-foot">
+        <button
+          type="button"
+          className={`rq-btn rq-btn--spend${picking || (!play && (canBuy(game) || canUpgrade(game))) ? ' rq-btn--ready' : ''}`}
+          disabled={!!play}
+          aria-haspopup={picking ? undefined : 'dialog'}
+          onClick={() => (picking ? setPicking(null) : setShop(true))}
+        >
+          {picking ? (
+            tx('取消', 'Cancel')
+          ) : (
+            <>
+              <Coin /> {tx('花钱', 'Spend')}
+            </>
+          )}
+        </button>
         <button type="button" className={`rq-btn rq-btn--main${!canPlace(game) ? ' rq-btn--ready' : ''}`} onClick={play ? skip : end}>
           {play ? tx('跳过', 'Skip') : tx('结束本周', 'End week')}
         </button>
       </footer>
 
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
-      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} from={dragDie.from ?? 'leon'} x={drag.x} y={drag.y} />}
+      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.upgrade === 'bond'} aid={dragDie.upgrade === 'aid'} from={dragDie.from ?? 'leon'} x={drag.x} y={drag.y} />}
 
       {!play && game.choice && !game.result && (
         <Sheet>
@@ -314,6 +389,62 @@ export function Simancas({ onHome }: { onHome: () => void }) {
         </Sheet>
       )}
 
+      {shop && (
+        <Sheet onClose={() => setShop(false)}>
+          <h2 className="rq-shop__head">
+            {tx('花钱', 'Spend')}
+            <span className="rq-coins">
+              <Coin /> {game.gold}
+            </span>
+          </h2>
+          <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('aid')}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die rq-die--leon rq-die--bond">
+                <Face face={4} />
+                <AidMark />
+              </span>
+              <em>+{UPGRADE.aid}</em>
+            </span>
+            <span>
+              <b>{tx('升级：援军骰', 'Relief die')}</b>
+              <small>{tx(`去援助盟友时 +${UPGRADE.aid}。`, `Upgrade: +${UPGRADE.aid} when it helps an ally.`)}</small>
+            </span>
+            <Price full={!game.dice.some(fit)} n={UPGRADE.price} />
+          </button>
+          <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('bond')}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die rq-die--leon rq-die--bond">
+                <Face face={3} />
+              </span>
+              <span className="rq-die rq-die--castile">
+                <Face face={3} />
+              </span>
+              <em>+{UPGRADE.bond}</em>
+            </span>
+            <span>
+              <b>{tx('升级：并肩骰', 'Pair die')}</b>
+              <small>{tx(`和同一处的骰子点数相同时 +${UPGRADE.bond}，盟友的也算。`, `Upgrade: +${UPGRADE.bond} beside a die with the same number, allied ones too.`)}</small>
+            </span>
+            <Price full={!game.dice.some(fit)} n={UPGRADE.price} />
+          </button>
+          <button type="button" className="rq-offer" disabled={!canBuy(game)} onClick={buy}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die rq-die--leon">
+                <Face face={5} />
+              </span>
+            </span>
+            <span>
+              <b>{tx('买骰子', 'Buy a die')}</b>
+              <small>{tx('整局只能买这一颗，本周就能用。', 'Only one in the whole game. Ready this week.')}</small>
+            </span>
+            <Price full={game.bought} n={DIE_PRICE} />
+          </button>
+          <button type="button" className="rq-btn rq-btn--main" onClick={() => setShop(false)}>
+            {tx('关闭', 'Close')}
+          </button>
+        </Sheet>
+      )}
+
       {goal && <Goal onClose={() => setGoal(false)} />}
 
       {help && (
@@ -336,6 +467,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
               <li>{tx(`盟友派兵：红心加上他自己骰子多出的点数（少了就减），满 ${SPARE.one} 下周派你一颗，满 ${SPARE.two} 派两颗。↩ 亮起就是会派。`, `Allies send dice: add his hearts and the points his own dice are ahead (or take away what he is behind). From ${SPARE.one} he sends one die next week, from ${SPARE.two} two. ↩ lights up when he does.`)}</li>
               <li>{tx('盟友的城被围、那周又输了，你却没援助，他少一颗心。', 'If his city is besieged, he loses the week and you did not help, he loses a heart.')}</li>
               <li>{tx(`盟友推到底就来会师，每周送 ${SPARE.joined} 颗骰子，满 ${HEARTS.most} 颗心再多一颗。心掉光或城被攻破（${CITY.need} 点），他就退出，西曼卡斯的敌人 +${FOES.turned} 颗。`, `An ally at the end of his road joins you with ${SPARE.joined} dice a week, one more at ${HEARTS.most} hearts. Without hearts, or if his city falls (${CITY.need} points), he leaves and Simancas faces ${FOES.turned} more enemy die.`)}</li>
+              <li>{tx(`经济格放一颗骰子，几点得几金。${UPGRADE.price} 金升级一颗自己的骰子，每颗一次：援军骰去援助时 +${UPGRADE.aid}，并肩骰和同一处的骰子同点时 +${UPGRADE.bond}。${DIE_PRICE} 金买一颗骰子，整局只能买一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade one of your dice, once each: a relief die has +${UPGRADE.aid} when it helps an ally, a pair die +${UPGRADE.bond} beside the same number. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
               <li>{tx(`推到第 ${LOOT.join('、')} 步缴获辎重：平分，每个盟友 +${SHARE.shared} 心；独吞，你永久多一颗骰子，每个盟友 −${-SHARE.kept} 心。`, `At steps ${LOOT.join(' and ')} you capture baggage. Share it: +${SHARE.shared} hearts each. Keep it: a die for good, −${-SHARE.kept} hearts each.`)}</li>
               <li>{tx(`大营 +${CAMP.wall}，多出的点数攒满 ${CAMP.need} 就攻下；守军多几点就掉几点，掉光才被推回去。`, `The camp has +${CAMP.wall} and falls at ${CAMP.need} points. Lose by 3 and your progress drops by 3; only when it is empty are you pushed back.`)}</li>
               <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. You can own ${DICE.most}; allied dice do not count.`)}</li>
