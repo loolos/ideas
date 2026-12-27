@@ -27,6 +27,8 @@ export interface Game {
   money: number;
   /** Points whose road is open. */
   open: number[];
+  /** The season Anhua was opened: there is always tea in it. */
+  fresh?: number;
   /** Tea waiting at each point, without what is bought this season. */
   stock: Load[];
   buy: Load;
@@ -109,7 +111,7 @@ export const spare = (g: Game) => g.money - spent(g);
 export function openRoad(g: Game, at: number): Game {
   const cost = POINTS[at].open?.cost ?? 0;
   if (!offered(g).includes(at) || spare(g) < cost) return g;
-  return { ...g, money: g.money - cost, open: [...g.open, at] };
+  return { ...g, money: g.money - cost, open: [...g.open, at], ...(at === TEAS.hu.from && { fresh: g.season }) };
 }
 
 /** Sent somewhere that is not next door: on the road all season. */
@@ -211,11 +213,11 @@ export function worst(g: Game) {
 
 /** Whether tea bought now could still be sold. */
 export const inTime = (season: number) => season + TRIP - 1 <= SEASONS;
-export const onSale = (g: Game, t: TeaId) => HARVEST[seasonOf(g.season)] > 0 && inTime(g.season) && g.open.includes(TEAS[t].from) && !closed(g.season, TEAS[t].from) && shortOf(g.seed, g.season) !== t;
+export const onSale = (g: Game, t: TeaId) => HARVEST[t][seasonOf(g.season)] > 0 && inTime(g.season) && g.open.includes(TEAS[t].from) && !closed(g.season, TEAS[t].from) && (shortOf(g.seed, g.season) !== t || (t === 'hu' && g.fresh === g.season));
 /** How many more loads of this tea can be bought this season. */
 export function canBuy(g: Game, t: TeaId) {
   if (!onSale(g, t)) return 0;
-  return Math.max(0, Math.min(HARVEST[seasonOf(g.season)] - g.buy[t], Math.floor(spare(g) / costOf(g, t))));
+  return Math.max(0, Math.min(HARVEST[t][seasonOf(g.season)] - g.buy[t], Math.floor(spare(g) / costOf(g, t))));
 }
 export function buy(g: Game, t: TeaId, n: 1 | -1): Game {
   if (n > 0 ? canBuy(g, t) < 1 : g.buy[t] < 1) return g;

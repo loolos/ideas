@@ -20,9 +20,6 @@ export const RELIEF = 80;
 export type Season = 0 | 1 | 2 | 3;
 export const SEASON_NAME = [tx('春', 'spring'), tx('夏', 'summer'), tx('秋', 'autumn'), tx('冬', 'winter')];
 export const SEASON_ICON = ['🌱', '☀️', '🍂', '❄️'];
-/** The most tea on sale in each season. */
-export const HARVEST = [6, 5, 4, 0];
-
 export type TeaId = 'wuyi' | 'hu';
 export const TEAS: Record<TeaId, { name: string; emoji: string; /** The point it starts from. */ from: number; /** The lowest and highest price it is bought at. */ cost: [number, number]; story: string; history: string }> = {
   wuyi: {
@@ -38,11 +35,13 @@ export const TEAS: Record<TeaId, { name: string; emoji: string; /** The point it
     emoji: '🧱',
     from: 3,
     cost: [8, 32],
-    story: tx('湖南安化的黑茶，压成砖好装运。卖价比武夷茶低。', 'Dark tea from Anhua in Hunan, pressed into bricks that pack well. It sells for less than Wuyi tea.'),
+    story: tx('湖南安化的黑茶，压成砖好装运，冬天也买得到。卖价比武夷茶低。', 'Dark tea from Anhua in Hunan, pressed into bricks that pack well, on sale in winter too. It sells for less than Wuyi tea.'),
     history: tx('史实：砖茶结实、好装，在蒙古和西伯利亚，有些地方还拿它当钱用。', 'History: brick tea was sturdy and easy to pack. In parts of Mongolia and Siberia people even used it as money.'),
   },
 };
 export const TEA_IDS: TeaId[] = ['wuyi', 'hu'];
+/** The most tea on sale in each season. Bricks keep, so Anhua also sells in winter. */
+export const HARVEST: Record<TeaId, [number, number, number, number]> = { wuyi: [6, 5, 4, 0], hu: [6, 5, 4, 3] };
 
 /** Once both can be open, one place or the other has nothing to sell now and then: how many seasons each, out of these. */
 export const SHORT_SEASONS = [9, 10, 11, 13, 14];
@@ -230,8 +229,8 @@ export const CHEAP_FROM = 13;
 export const CHEAP = 0.75;
 
 export const RATINGS = [
-  { min: 1500, name: tx('茶路大东家', 'Master of the Tea Road'), text: tx('从武夷山到恰克图，提起你的字号，人人都知道。', 'From Wuyi to Kyakhta, everyone knows the name of your house.') },
-  { min: 1050, name: tx('殷实茶庄', 'Solid tea house'), text: tx('几位掌柜分到了红利，都说明年还跟着你干。', 'Your managers got their share of the profit and want to stay on.') },
-  { min: 600, name: tx('小有赚头', 'A small profit'), text: tx('账上有盈余。要是早点看出哪里最堵，还能多赚些。', 'The books are in the black. Spot the worst jam sooner and there is more to earn.') },
+  { min: 1750, name: tx('茶路大东家', 'Master of the Tea Road'), text: tx('从武夷山到恰克图，提起你的字号，人人都知道。', 'From Wuyi to Kyakhta, everyone knows the name of your house.') },
+  { min: 1250, name: tx('殷实茶庄', 'Solid tea house'), text: tx('几位掌柜分到了红利，都说明年还跟着你干。', 'Your managers got their share of the profit and want to stay on.') },
+  { min: 700, name: tx('小有赚头', 'A small profit'), text: tx('账上有盈余。要是早点看出哪里最堵，还能多赚些。', 'The books are in the black. Spot the worst jam sooner and there is more to earn.') },
   { min: 0, name: tx('白忙一场', 'All for little'), text: tx('茶堵在路上，银子也堵在路上。换个派法再试试。', 'The tea got stuck, and so did the money. Try posting people differently.') },
 ];
