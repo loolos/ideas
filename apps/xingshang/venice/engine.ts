@@ -207,7 +207,7 @@ export const roughAt = (g: Game, to: PortId) => eraOf(g.trip).rough?.[to];
 export function roughKinds(g: Game, to: PortId): Partial<Record<Kind, Hard>> {
   const out = { ...roughAt(g, to)?.kinds };
   const news = newsAt(g, to)?.risk;
-  if (news && out[news]) out[news] = 2;
+  if (news && out[news]) out[news] = Math.max(2, out[news]) as Hard;
   return out;
 }
 /** How much more everything sells for at the end of a voyage that the times or chance made harder. */
@@ -410,7 +410,7 @@ export function range(g: Game, f: Forecast, load: Plan = plan(g)): [number, numb
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
   const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(load.cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE + (f.kind === 'calm' ? freeRoom(load) * CALM_EASE : 0);
   // Saves from before the difficulty was lowered may hold a higher forecast.
-  const mid = Math.min(f.diff, hi + HARD[2].up) - cut;
+  const mid = Math.min(f.diff, hi + HARD[3].up) - cut;
   return [mid - spread, mid + spread];
 }
 /** How likely a trouble is to be warded off, from sure to impossible. */

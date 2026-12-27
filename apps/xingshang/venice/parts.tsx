@@ -18,10 +18,10 @@ export function Face({ id, size = 40, badge }: { id: CrewId; size?: number; badg
 
 export const KindChip = ({ kind }: { kind: Kind }) => <span className={`xs-chip xv-chip--${kind}`}>{KIND_NAME[kind]}</span>;
 
-/** Marks a kind that is harder than usual, in two strengths. */
+/** Marks a kind that is harder than usual, in three strengths. */
 export const HardTag = ({ level }: { level: Hard }) => <span className={`xv-hard xv-hard--${level}`}>{HARD[level].name}</span>;
 
-/** 「海盗 非常难 海关 有些难」, the worst first. */
+/** 「海盗 很难 海关 有些难」, the worst first. */
 export function HardList({ kinds }: { kinds: Partial<Record<Kind, Hard>> }) {
   const list = (Object.entries(kinds) as [Kind, Hard][]).sort((a, b) => b[1] - a[1]);
   return (

@@ -93,18 +93,18 @@ export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean;
     id: 'v-rough-2',
     title: tx('险路更难，也更赚', 'Harder routes pay more'),
     when: at.rough,
-    body: tx(`有的航线更险，标着「${HARD[1].name}」或「${HARD[2].name}」。越难挡，那里卖价越高。`, `Some routes are marked “${HARD[1].name}” or “${HARD[2].name}”. The harder it is, the more they pay there.`),
+    body: tx(`有的航线更险，标着「${HARD[1].name}」「${HARD[2].name}」或「${HARD[3].name}」。越难挡，那里卖价越高。`, `Some routes are marked “${HARD[1].name}”, “${HARD[2].name}” or “${HARD[3].name}”. The harder it is, the more they pay there.`),
     more: (
       <>
         <li>{tx(<>
-          <b>险路</b>：时局会让一两条航线变险，最难的那种风险一定会碰到。最难只到「{HARD[1].name}」的，那里卖价 +{Math.round(HARD[1].pay * 100)}%；有「{HARD[2].name}」的，+{Math.round(HARD[2].pay * 100)}%。
-        </>, <><b>Hard routes</b>: events make one or two routes more dangerous, and you will certainly meet the hardest risk. If the worst is “{HARD[1].name}”, sale prices there are +{Math.round(HARD[1].pay * 100)}%; with “{HARD[2].name}”, +{Math.round(HARD[2].pay * 100)}%.</>)}</li>
+          <b>险路</b>：时局会让一两条航线变险，最难的那种风险一定会碰到。最难只到「{HARD[1].name}」的，那里卖价 +{Math.round(HARD[1].pay * 100)}%；有「{HARD[2].name}」的，+{Math.round(HARD[2].pay * 100)}%；有「{HARD[3].name}」的，+{Math.round(HARD[3].pay * 100)}%。「{HARD[3].name}」只在最后五趟出现，对应岗位一定要派最合适的人。
+        </>, <><b>Hard routes</b>: events make one or two routes more dangerous, and you will certainly meet the hardest risk. If the worst is “{HARD[1].name}”, sale prices there are +{Math.round(HARD[1].pay * 100)}%; with “{HARD[2].name}”, +{Math.round(HARD[2].pay * 100)}%; with “{HARD[3].name}”, +{Math.round(HARD[3].pay * 100)}%. “{HARD[3].name}” comes only on the last five trips: put your best person at that post.</>)}</li>
         <li>{tx(<>
           <b>小变化</b>：每条航线每趟都会随机变一点，某种风险「{HARD[1].name}」或「{HARD[-1].name}」。休整一趟，也会换一批。
         </>, <><b>Small changes</b>: each trip one risk on each route becomes “{HARD[1].name}” or “{HARD[-1].name}” at random. Resting a trip changes them too.</>)}</li>
         <li>{tx(<>
-          <b>总有退路</b>：每趟至少有一个目的地，没有「{HARD[2].name}」的风险。
-        </>, <><b>Always a way out</b>: every trip at least one port has no “{HARD[2].name}” risk.</>)}</li>
+          <b>总有退路</b>：每趟至少有一个目的地，最难只到「{HARD[1].name}」。
+        </>, <><b>Always a way out</b>: every trip at least one port has nothing worse than “{HARD[1].name}”.</>)}</li>
         <li>{tx(<>
           <b>怎么选</b>：对应岗位有合适的人，走险路更赚。那个人病了或要歇，就走平常的路。
         </>, <><b>How to choose</b>: with the right person for the post, the hard route pays more. If they are sick or resting, take the ordinary one.</>)}</li>
@@ -184,8 +184,8 @@ export const postsGuides = (at: { trip: number; draft: boolean; calm: boolean; e
     more: (
       <>
         <li>{tx(<>
-          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：从好到坏是 ✓ 稳过、○ 较稳、? 看运气、△ 很悬、✕ 过不了。颜色淡的能力，这趟用不上。换人时马上会变。标「{HARD[1].name}」「{HARD[2].name}」的风险，这趟比平时难挡。
-        </>, <><b>Read the forecast</b>: under each post are the risks it covers, one per line. From best to worst: ✓ safe, ○ likely, ? even odds, △ unlikely, ✕ will fail. Pale abilities aren’t needed this trip. It updates as you swap people. Risks marked “{HARD[1].name}” or “{HARD[2].name}” are harder than usual.</>)}</li>
+          <b>先看预报</b>：每个岗位下面写着它要防的事，几件就几行：从好到坏是 ✓ 稳过、○ 较稳、? 看运气、△ 很悬、✕ 过不了。颜色淡的能力，这趟用不上。换人时马上会变。标「{HARD[1].name}」「{HARD[2].name}」「{HARD[3].name}」的风险，这趟比平时难挡。
+        </>, <><b>Read the forecast</b>: under each post are the risks it covers, one per line. From best to worst: ✓ safe, ○ likely, ? even odds, △ unlikely, ✕ will fail. Pale abilities aren’t needed this trip. It updates as you swap people. Risks marked “{HARD[1].name}”, “{HARD[2].name}” or “{HARD[3].name}” are harder than usual.</>)}</li>
         <li>{tx(<>
           <b>全船能力相加</b>：不管上不上岗，每个人的能力都加进合计。上岗的人遇到自己岗位防的风险，能力×{POST_TIMES}，比如水手长遇到风暴，体力×{POST_TIMES}。点岗位下面的「介绍」看说明。
         </>, <><b>Abilities add up</b>: everyone counts, on duty or not. The person at a post counts ×{POST_TIMES} against its risk: in a storm the Bosun’s Strength counts ×{POST_TIMES}. Tap “About” under a post for details.</>)}</li>
