@@ -207,6 +207,12 @@ export function post(g: Game, m: ManagerId, at: number): Game {
 
 export const priceOf = (season: number, t: TeaId, market: MarketId) => Math.round(MARKETS[market].price[t] * (market === 'kyakhta' && season >= CHEAP_FROM ? CHEAP : 1));
 
+/** What a load fetches this season, with whoever is posted where it sets off. */
+export function sellPrice(g: Game, t: TeaId, market: MarketId) {
+  const m = workingAt(g, MARKETS[market].via);
+  return Math.round(priceOf(g.season, t, market) * (1 + ((m && MANAGERS[m].sells) || 0)));
+}
+
 /** Runs the season: every point sends its tea on at once, and what reaches a market is sold. */
 export function run(g: Game): Game {
   const moved = POINTS.map((_, i) => moving(g, i));
@@ -224,7 +230,7 @@ export function run(g: Game): Game {
     const load = { wuyi: moved[from].wuyi - lost[from].wuyi, hu: moved[from].hu - lost[from].hu };
     let n = 0;
     let income = 0;
-    for (const t of TEA_IDS) for (let i = 0; i < load[t]; i++) income += Math.round(priceOf(g.season, t, k) * Math.max(0.2, 1 - PRICE_DROP * n++));
+    for (const t of TEA_IDS) for (let i = 0; i < load[t]; i++) income += Math.round(sellPrice(g, t, k) * Math.max(0.2, 1 - PRICE_DROP * n++));
     sold[k] = { load, income };
   }
   const income = MARKET_IDS.reduce((a, k) => a + sold[k].income, 0);

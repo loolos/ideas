@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { along } from '../path';
 import { MARKET_IDS, MARKETS, POINTS, TEAS, TEA_IDS, type Spot, type TeaId } from './data';
-import { closed, costOf, losing, moving, offered, onSale, priceOf, size, type Game } from './engine';
+import { closed, costOf, losing, moving, offered, onSale, sellPrice, size, type Game } from './engine';
 import land from './geo/road.json';
 
 // Same projection as ../venice/geo/make-sea.mjs, area `tea`.
@@ -106,7 +106,7 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
             <g key={m} transform={`translate(${x},${y})`} className="xt-town xt-town--market">
               <circle r={6} />
               <text x={east ? 11 : -11} y={4} textAnchor={east ? 'start' : 'end'}>
-                {MARKETS[m].name} {teas.map((x) => `${TEAS[x].emoji}${priceOf(g.season, x, m)}`).join(' ')}
+                {MARKETS[m].name} {teas.map((x) => `${TEAS[x].emoji}${sellPrice(g, x, m)}`).join(' ')}
               </text>
             </g>
           );

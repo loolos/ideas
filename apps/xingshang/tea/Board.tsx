@@ -181,7 +181,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
           >
             <Face id={m} size={crew.length > 2 ? 26 : 34} />
             <span className="xt-hand__name">{MANAGERS[m].name}</span>
-            <span className="xt-hand__skill">{MANAGERS[m].skill}</span>
+            <span className="xt-hand__skill">{MANAGERS[m].skills.map((s) => <span key={s}>{s}</span>)}</span>
           </button>
         ))}
       </div>
@@ -312,16 +312,8 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
     return (
       <Sheet title={m.name} history={m.history} onClose={onClose}>
         <p>{m.bio}</p>
-        <table className="xt-table">
-          <tbody>
-            {POINTS.map((s, i) => (
-              <tr key={i} className={m.plus[i] > 1 ? 'xt-table__good' : undefined}>
-                <th>{s.icon} {s.name} → {s.to}</th>
-                <td>{tx(`多运 ${m.plus[i]}`, `+${m.plus[i]}`)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="xt-good">{m.good.map((s) => <li key={s}>{s}</li>)}</ul>
+        {!m.sells && <p className="xs-small xs-muted">{tx('派到别的地方，多运 1 担。', 'Anywhere else: 1 more load.')}</p>}
       </Sheet>
     );
   }
