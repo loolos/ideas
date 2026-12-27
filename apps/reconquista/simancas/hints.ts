@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, relief, sends, type Game } from './engine';
+import { ALLIES, CAMP, CITY, FOES, FORT, JOINED, RELIEF, RIVER, besieging, isMassed, most, relief, sends, type Game } from './engine';
 import { listed } from './names';
 
 export interface Hint {
@@ -18,7 +18,7 @@ export const HINTS: Hint[] = [
   {
     id: 'left',
     again: true,
-    text: (g) => tx(`${listed(g.news!.left)}退出了战争！打他的 ${FOES.ally} 颗绿骰都转向西曼卡斯。`, `${listed(g.news!.left)} left the war! The ${FOES.ally} green dice there turn on Simancas.`),
+    text: (g) => tx(`${listed(g.news!.left)}退出了战争！打他的绿骰都转去别的战线。`, `${listed(g.news!.left)} left the war! The green dice there turn on the other lines.`),
     when: (g) => !!g.news?.left.length,
   },
   {
@@ -60,6 +60,11 @@ export const HINTS: Hint[] = [
     when: (g) => besieging(g),
   },
   {
+    id: 'shares',
+    text: () => tx('敌人看形势分骰子：哪座城快破、哪座堡快丢，就多派几颗。', 'The enemy sends more dice where a city is about to fall, or a fort of his.'),
+    when: (g) => g.week > 3 && ALLIES.some((id) => g.enemy[id].length > FOES.hold),
+  },
+  {
     id: 'sends',
     text: () => tx('↩ 亮了：盟友信任你，自己也守得住，下周派骰子给你。', '↩ is lit: this ally trusts you and can manage, so he sends you dice next week.'),
     when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && sends(g, id) > 0),
@@ -71,7 +76,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'relief',
-    text: () => tx(`哈里发每 ${RELIEF.every} 周多一颗绿骰，一共最多 ${FOES.most} 颗。`, `The caliph gets a green die every ${RELIEF.every} weeks, up to ${FOES.most} in all.`),
+    text: (g) => tx(`哈里发每 ${RELIEF.every} 周多一颗绿骰，一共最多 ${most(g)} 颗。`, `The caliph gets a green die every ${RELIEF.every} weeks, up to ${most(g)} in all.`),
     when: (g) => (relief(g) ?? 9) <= 3,
   },
 ];

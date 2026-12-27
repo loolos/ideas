@@ -2081,6 +2081,30 @@
   height: 19px;
 }
 
+/* Every row of dice is as high as four dice in a square, so that the cards keep their size. */
+.rq-line__row:has(.rq-line__dice) {
+  min-height: 34px;
+}
+
+.rq-line__dice--four {
+  display: grid;
+  grid-template-columns: auto auto;
+}
+
+.rq-line__dice--four .rq-foe {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.rq-line__leave {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
 .rq-line__row .rq-score {
   gap: 1px;
   height: 20px;
