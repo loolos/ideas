@@ -6,14 +6,25 @@ export type Stats = Record<string, number>;
 /** What the choices so far add up to. */
 export interface Tally {
   stats: Stats;
+  /** Every flag and memo left so far. */
   flags: string[];
 }
 
-/** A sentence added only when earlier choices left the right flags. */
-export interface Echo {
-  when: string[];
+/** Holds when earlier choices left all of `when` and none of `not` (flags or memos). */
+export interface Condition {
+  when?: string[];
   not?: string[];
+}
+
+/** A sentence that depends on earlier choices. */
+export interface Echo extends Condition {
   text: string;
+}
+
+/** Other words for an option after certain choices. The effects stay the same. */
+export interface OptionWording extends Condition {
+  label?: string;
+  result?: string;
 }
 
 export interface Option {
@@ -23,6 +34,10 @@ export interface Option {
   effects?: Stats;
   /** Remembered for later echoes and for the ending. */
   flag?: string;
+  /** Remembered for later wording only. An ending's `when` must never read it: the search for new endings leaves memos out to stay fast. */
+  memo?: string;
+  /** The first that applies replaces the label or the result, e.g. when the person does not own what the option needs. */
+  instead?: OptionWording[];
   /** Replaces the question's fact, e.g. when a real person did just this. */
   fact?: string;
 }
@@ -37,6 +52,9 @@ export interface Question {
   scene: SceneId;
   /** At most ~80 characters, only what the person knows at the time. */
   text: string;
+  /** The first that applies replaces `text`. */
+  instead?: Echo[];
+  /** Added after the text; at most two are shown, the first in the list win. */
   echoes?: Echo[];
   options: [Option, Option, Option];
   /** The true event or the novel's setting behind the question, at most 50 characters. */
@@ -48,6 +66,7 @@ export interface Ending {
   title: string;
   scene: SceneId;
   text: string;
+  instead?: Echo[];
   echoes?: Echo[];
   /** Direction to look in, shown for unseen endings once two are found. */
   hint: string;

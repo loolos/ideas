@@ -29,6 +29,7 @@ export const suier: Life = {
           label: tx('替她应一声「到」', 'Answer “here” for her'),
           result: tx('凤姐抬眼看了看，没有作声。你后背全是汗，她却记住了你的胆子。', 'Xifeng looks up at you and says nothing. Sweat runs down your back, but she remembers your courage.'),
           effects: { qing: 2 },
+          memo: 'answered',
         },
         {
           label: tx('照实说她病了', 'Say truthfully that she is ill'),
@@ -81,6 +82,7 @@ export const suier: Life = {
           label: tx('去井边放一朵花', 'Lay a flower by the well'),
           result: tx('井台上已经有人放过了。你没有问是谁，把自己的放在旁边。', 'Someone has already laid one there. You don’t ask who, and put yours beside it.'),
           effects: { qing: 2 },
+          memo: 'flower',
         },
         {
           label: tx('记住教训，从此少说话', 'Learn from it, and speak less from now on'),
@@ -112,10 +114,12 @@ export const suier: Life = {
           label: tx('喊别的丫头也来看热闹', 'Call the other maids to watch the fun'),
           result: tx('大家又笑了一回。姥姥也跟着笑，只是悄悄擦了擦汗。', 'Everyone laughs again. Granny laughs with them, and quietly wipes the sweat from her face.'),
           effects: { qing: -1, wen: 1 },
+          memo: 'laughed',
         },
         {
           label: tx('给她指路，自己忙自己的', 'Show her the way and get on with your work'),
           result: tx('她谢了你三遍，还是走错了方向，后来在宝玉的床上睡着了。', 'She thanks you three times, and goes the wrong way all the same. Later she falls asleep on Baoyu’s bed.'),
+          memo: 'pointed',
         },
       ],
       fact: tx('第四十一回，刘姥姥醉后误进怡红院，在宝玉的床上睡了一觉。', 'Chapter 41: Granny Liu wanders drunk into the Court of Green Delights and falls asleep on Baoyu’s bed.'),
@@ -131,6 +135,7 @@ export const suier: Life = {
           label: tx('拿出积蓄，跟她种花', 'Bring out your savings and grow flowers with her'),
           result: tx('你学会了什么花能入药、什么花能卖钱。到秋天，本钱翻了一倍。', 'You learn which flowers make medicine and which bring money. By autumn your savings have doubled.'),
           flag: 'silver',
+          instead: [{ not: ['silver'], label: tx('借来本钱，跟她种花', 'Borrow the money and grow flowers with her'), result: tx('你学会了什么花能入药、什么花能卖钱。到秋天还清了债，还剩下一小包银子。', 'You learn which flowers are medicine and which will sell. In autumn, with the debt paid, a little packet of silver is left.') }],
         },
         {
           label: tx('帮三姑娘记账', 'Help Tanchun keep the accounts'),
@@ -152,6 +157,9 @@ export const suier: Life = {
       age: 14,
       scene: 'rosebottle',
       text: tx('太太房里丢了一瓶玫瑰露，厨房的柳五儿被当成贼关了起来。你知道是谁拿的，那人是太太身边的彩云。', 'A bottle of rose essence is missing from Lady Wang’s rooms, and Wu’er from the kitchen is locked up as a thief. You know who took it: Caiyun, Lady Wang’s own maid.'),
+      echoes: [
+        { when: ['flower'], text: tx('你想起井台上的那两朵花。', 'You think of the two flowers by the well.') },
+      ],
       options: [
         {
           label: tx('悄悄告诉平儿', 'Quietly tell Ping’er'),
@@ -177,7 +185,10 @@ export const suier: Life = {
       age: 15,
       scene: 'search',
       text: tx('园里捡到一个绣春囊，太太命人连夜搜查丫鬟的箱子。司棋箱里藏着表弟的信，她脸色发白，看了你一眼。', 'An embroidered purse with an indecent picture is found in the garden, and Lady Wang has the maids’ chests searched by night. In Siqi’s lie her cousin’s letters. Her face goes white, and she looks at you.'),
-      echoes: [{ when: ['letters'], text: tx('你认字，知道信上写的是什么。', 'You can read, and you know what the letters say.') }],
+      echoes: [
+        { when: ['letters'], text: tx('你认字，知道信上写的是什么。', 'You can read, and you know what the letters say.') },
+        { when: ['answered'], text: tx('你想起那年，替同屋应的那一声「到」。', 'You remember the “here” you once called for your roommate.') },
+      ],
       options: [
         {
           label: tx('故意打翻灯，给她一点时间', 'Knock over a lamp to give her time'),
@@ -188,11 +199,13 @@ export const suier: Life = {
           label: tx('先把自己的箱子打开', 'Open your own chest first'),
           result: tx('你的箱子里只有旧衣裳。婆子翻得很仔细，连鞋底都捏了一遍。', 'There are only old clothes in it. The old woman searches with care, and even squeezes the soles of your shoes.'),
           effects: { wen: 1 },
+          instead: [{ when: ['silver'], result: tx('你的箱子里只有旧衣裳。婆子捏到鞋底里硬硬的银子，看了你一眼，又放下了。', 'There are only old clothes in your chest. The woman feels the hard silver in the sole of a shoe, looks at you, and puts it down again.') }],
         },
         {
           label: tx('告诉她们该搜哪一只', 'Tell them which chest to search'),
           result: tx('你得了二两赏银。以后你走进哪间屋，哪间屋就不说话了。', 'You get two taels as a reward. From then on, whichever room you enter falls silent.'),
           effects: { qing: -3, wen: 3 },
+          memo: 'betrayed',
         },
       ],
       fact: tx('第七十四回，搜出司棋的私物，她被撵走。探春说，大家族总是从里头先败下来的。', 'Chapter 74: Siqi’s things are found and she is driven out. Tanchun says a great family always begins to die from within.'),
@@ -203,6 +216,9 @@ export const suier: Life = {
       age: 15,
       scene: 'sickbed',
       text: tx('晴雯病了四五天，水米没沾牙，硬是被撵出府，躺在她表哥的破屋里。府里不许去看她。', 'Qingwen has been ill for days and has eaten nothing. They dragged her out of the house, and now she lies in her cousin’s broken-down hut. No one from the mansion may visit her.'),
+      echoes: [
+        { when: ['betrayed'], text: tx('自从那晚你指了箱子，丫鬟们都躲着你。', 'Since the night you pointed out that chest, the maids avoid you.') },
+      ],
       options: [
         {
           label: tx('溜出去，给她送壶热茶', 'Slip out and take her hot tea'),
@@ -228,6 +244,9 @@ export const suier: Life = {
       age: 18,
       scene: 'raid',
       text: tx('锦衣军冲进来，见东西就贴封条。箱子翻了一地，女眷们缩在屋里哭。管家说，下人也要登记造册，等候发落。', 'The Embroidered Guard storms in and seals everything it sees. Chests lie overturned, and the women huddle and weep. The steward says servants will be listed too and must wait to hear their fate.'),
+      echoes: [
+        { when: ['silver'], text: tx('你攒的银子，还藏在鞋底。', 'Your savings are still hidden in the sole of your shoe.') },
+      ],
       options: [
         {
           label: tx('守在老太太身边', 'Stay beside the Old Lady'),
@@ -254,7 +273,11 @@ export const suier: Life = {
       age: 19,
       scene: 'cart',
       text: tx('凤姐也没了，有人要偷偷卖掉她的女儿巧姐。刘姥姥赶来，平儿要带巧姐从后门逃走，马车就停在外面。', 'Xifeng is dead too, and someone means to sell her daughter Qiaojie in secret. Granny Liu has come, and Ping’er will take the girl out by the back gate, where the cart is waiting.'),
-      echoes: [{ when: ['liu'], text: tx('姥姥一眼认出你，说：「瓜还给你留着呢。」', 'Granny knows you at once: “I’ve saved the melons for you.”') }],
+      echoes: [
+        { when: ['liu'], text: tx('姥姥一眼认出你，说：「瓜还给你留着呢。」', 'Granny knows you at once: “I’ve saved the melons for you.”') },
+        { when: ['laughed'], text: tx('她没提当年那场笑话，你却红了脸。', 'She doesn’t mention how you all laughed at her, but you blush.') },
+        { when: ['pointed'], text: tx('她还记得，你给她指过路。', 'She still remembers that you once showed her the way.') },
+      ],
       options: [
         {
           label: tx('跳上车，跟她们一起走', 'Jump on the cart and go with them'),
@@ -271,6 +294,7 @@ export const suier: Life = {
           label: tx('拿出银子，趁这时候赎身', 'Take your silver and buy yourself free now'),
           result: tx('管家正缺钱，数也没数就写了文书。那张纸很轻，你走了几步才敢看。', 'The steward needs money and writes the paper without counting. It is very light. Only after a few steps do you dare look at it.'),
           flag: 'free',
+          instead: [{ not: ['silver'], label: tx('没有银子，求管家放你走', 'You have no silver: beg the steward to let you go'), result: tx('管家正嫌吃饭的人多，挥挥手就写了文书。那张纸很轻，你走了几步才敢看。', 'The steward has too many mouths to feed. He waves his hand and writes the paper. It weighs almost nothing. You walk a few steps before you dare look at it.') }],
         },
       ],
       fact: tx('第一百十九回，刘姥姥和平儿把巧姐藏到乡下，救了她。', 'Chapter 119: Granny Liu and Ping’er hide Qiaojie in the country and save her.'),

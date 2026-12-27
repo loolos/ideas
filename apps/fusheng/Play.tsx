@@ -1,7 +1,7 @@
 import { tx } from '../../shared/i18n';
 import { useEffect, useMemo, useRef } from 'react';
 import { Picture } from './art/Picture';
-import { echoText, endingOf, isOver, newEndingOptions, tally, turningPoints } from './engine';
+import { endingOf, isOver, newEndingOptions, tally, textOf, turningPoints, wordingOf } from './engine';
 import type { Life, Run } from './types';
 
 interface PlayProps {
@@ -36,6 +36,8 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
   const q = life.questions[index];
   const { flags } = tally(life, run.choices.slice(0, index));
   const chosen = run.reading ? q.options[run.choices[index]] : null;
+  const words = q.options.map((o) => wordingOf(o, flags));
+  const chosenWords = words[run.choices[index]];
 
   return (
     <div className="fs-page">
@@ -49,14 +51,11 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
       </p>
       <Picture id={q.scene} />
       <h2 className="fs-title">{q.title}</h2>
-      <p className="fs-text">
-        {q.text}
-        {echoText(q.echoes, flags)}
-      </p>
+      <p className="fs-text">{textOf(q, flags)}</p>
       {chosen ? (
         <div aria-live="polite">
-          <p className="fs-chosen">{tx(<>你选了：{chosen.label}</>, <>You chose: {chosen.label}</>)}</p>
-          <p className="fs-text">{chosen.result}</p>
+          <p className="fs-chosen">{tx(<>你选了：{chosenWords.label}</>, <>You chose: {chosenWords.label}</>)}</p>
+          <p className="fs-text">{chosenWords.result}</p>
           <aside className="fs-fact">
             <strong>{life.factLabel}</strong>
             {chosen.fact ?? q.fact}
@@ -68,7 +67,7 @@ export function Play({ life, run, seen, onChange, onRestart, onHome }: PlayProps
       ) : (
         <>
           <ol className="fs-options">
-            {q.options.map((o, i) => (
+            {words.map((o, i) => (
               <li key={o.label}>
                 <button type="button" className="fs-option" onClick={() => onChange({ choices: [...run.choices, i], reading: true })}>
                   {o.label}
@@ -101,23 +100,23 @@ function EndingPage({ life, run, seen, onRestart, onHome }: Omit<PlayProps, 'onC
       </p>
       <Picture id={ending.scene} />
       <h2 className="fs-title fs-title--ending">{ending.title}</h2>
-      <p className="fs-text">
-        {ending.text}
-        {echoText(ending.echoes, flags)}
-      </p>
+      <p className="fs-text">{textOf(ending, flags)}</p>
       {turns.length > 0 && (
         <section className="fs-turns">
           <h3>{tx('差一步，就是另一个结局', 'One step away from another ending')}</h3>
           <ul>
             {turns.map(({ question, other }) => {
               const q = life.questions[question];
+              const then = tally(life, run.choices.slice(0, question)).flags;
+              const mine = wordingOf(q.options[run.choices[question]], then).label;
+              const others = wordingOf(q.options[other], then).label;
               return (
                 <li key={question}>
                   <strong>{tx(<>
                     第 {question + 1} 问 · {q.title}
                   </>, <>Question {question + 1} · {q.title}</>)}</strong>
-                  <span>{tx(<>你选了「{q.options[run.choices[question]].label}」</>, <>You chose “{q.options[run.choices[question]].label}”</>)}</span>
-                  <span>{tx(<>若选「{q.options[other].label}」，结局会变</>, <>With “{q.options[other].label}” the ending would change</>)}</span>
+                  <span>{tx(<>你选了「{mine}」</>, <>You chose “{mine}”</>)}</span>
+                  <span>{tx(<>若选「{others}」，结局会变</>, <>With “{others}” the ending would change</>)}</span>
                 </li>
               );
             })}

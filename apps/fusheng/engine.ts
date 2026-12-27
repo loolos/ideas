@@ -1,5 +1,5 @@
 import { tx } from '../../shared/i18n';
-import type { Echo, Ending, Life, Run, Tally } from './types';
+import type { Condition, Ending, Life, Option, Question, Run, Tally } from './types';
 
 export const newRun = (): Run => ({ choices: [], reading: false });
 
@@ -10,16 +10,27 @@ export function tally(life: Life, choices: number[]): Tally {
     const option = life.questions[i].options[c];
     for (const [key, delta] of Object.entries(option.effects ?? {})) stats[key] = (stats[key] ?? 0) + delta;
     if (option.flag) flags.push(option.flag);
+    if (option.memo) flags.push(option.memo);
   });
   return { stats, flags };
 }
 
-/** The echoes that apply after these choices, as one string. */
-export function echoText(echoes: Echo[] | undefined, flags: string[]): string {
-  return (echoes ?? [])
-    .filter((e) => e.when.every((f) => flags.includes(f)) && !e.not?.some((f) => flags.includes(f)))
-    .map((e) => tx('', ' ') + e.text)
-    .join('');
+const holds = (c: Condition, flags: string[]) => (c.when ?? []).every((f) => flags.includes(f)) && !c.not?.some((f) => flags.includes(f));
+
+/** More than this many remembered sentences would bury the question. */
+const MAX_ECHOES = 2;
+
+/** The text of a question or an ending as it reads after these choices. */
+export function textOf(page: Pick<Question | Ending, 'text' | 'instead' | 'echoes'>, flags: string[]): string {
+  const text = page.instead?.find((e) => holds(e, flags))?.text ?? page.text;
+  const echoes = (page.echoes ?? []).filter((e) => holds(e, flags)).slice(0, MAX_ECHOES);
+  return [text, ...echoes.map((e) => e.text)].join(tx('', ' '));
+}
+
+/** The label and result of an option as they read after these choices. */
+export function wordingOf(option: Option, flags: string[]): { label: string; result: string } {
+  const other = option.instead?.find((w) => holds(w, flags));
+  return { label: other?.label ?? option.label, result: other?.result ?? option.result };
 }
 
 const endingFor = (life: Life, t: Tally): Ending => life.endings.find((e) => e.when(t)) ?? life.endings[life.endings.length - 1];

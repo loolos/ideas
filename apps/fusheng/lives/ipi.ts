@@ -52,11 +52,13 @@ export const ipi: Life = {
           label: tx('拖石头，和大伙在一起', 'Haul stone with everyone else'),
           result: tx('第一天，你的肩膀就磨破了。旁边的赫努分给你半块布垫。', 'On the first day your shoulder is rubbed raw. Henu, next to you, gives you half his cloth pad.'),
           effects: { yi: 2 },
+          memo: 'haul',
         },
         {
           label: tx('去面包房', 'The bakery'),
           result: tx('你学会了听声音判断面包熟没熟。全工地的人都认得你的脸。', 'You learn to tell by the sound if bread is done. Everyone on the site knows your face.'),
           effects: { yi: 1, gong: 1 },
+          memo: 'bakery',
         },
         {
           label: tx('给文书打下手', 'Help the scribes'),
@@ -73,6 +75,7 @@ export const ipi: Life = {
       age: 18,
       scene: 'sledge',
       text: tx('你被派去拖石头。一罐水打翻在沙上，橇车忽然轻了一半。各队正在比赛，头名有赏布。', 'You are hauling stone. A jar of water spills on the sand, and suddenly the sledge is half as heavy. The gangs are racing, and the winner gets cloth.'),
+      instead: [{ when: ['haul'], text: tx('你拖了三年石头。这天，一罐水打翻在沙上，橇车忽然轻了一半。各队正在比赛，头名有赏布。', 'You have hauled stone for three years. Today a jar of water spills on the sand, and suddenly the sledge is half as heavy. The gangs are racing, and the winner gets cloth.') }],
       options: [
         {
           label: tx('告诉所有的队', 'Tell every gang'),
@@ -98,11 +101,15 @@ export const ipi: Life = {
       age: 22,
       scene: 'accident',
       text: tx('坡道上，绳子断了一股，石头往回滑，压住了赫努的腿。你手里还拽着另一股绳。', 'On the ramp a rope snaps and the stone slides back onto Henu’s leg. You are still holding the other rope.'),
+      echoes: [
+        { when: ['bakery'], text: tx('赫努从前天天来面包房，找你要最硬的那块。', 'Henu used to come to your bakery every day and ask for the hardest loaf.') },
+      ],
       options: [
         {
           label: tx('松手，冲过去拉他', 'Let go and run to pull him out'),
           result: tx('石头又滑了半步，你把他拖了出来。你的左手少了一截指头。', 'The stone slides another half step, and you drag him free. Your left hand is missing the tip of a finger.'),
           effects: { yi: 3, gong: -1 },
+          memo: 'finger',
         },
         {
           label: tx('死死拽住，喊大家一起', 'Hold on, and shout for the others'),
@@ -113,6 +120,7 @@ export const ipi: Life = {
           label: tx('等监工的口令', 'Wait for the overseer’s order'),
           result: tx('口令来得不算慢。赫努后来从不提这件事，你也不提。', 'The order doesn’t take that long. Henu never speaks of it afterwards. Neither do you.'),
           effects: { gong: 2, yi: -1 },
+          memo: 'waited',
         },
       ],
       fact: tx('工人墓里的骨头有接好的断骨。有个人截去一条腿后，又活了十四年。', 'Bones in the workers’ graves show set fractures. One man lived fourteen more years after losing a leg.'),
@@ -123,6 +131,9 @@ export const ipi: Life = {
       age: 25,
       scene: 'graffiti',
       text: tx('你在墓室顶上的夹层里干活，这里封上后，再没有人能进来。桶里还剩一点红颜料。', 'You are working in a space above the burial chamber. Once it is sealed, no one will ever come in again. There is a little red paint left in the bucket.'),
+      echoes: [
+        { when: ['finger'], text: tx('你的左手少了一截指头，端桶有点吃力。', 'Part of a finger is missing on your left hand, and the bucket is awkward to hold.') },
+      ],
       options: [
         {
           label: tx('写上全队的名号', 'Write the name of your gang'),
@@ -135,6 +146,7 @@ export const ipi: Life = {
           result: tx('赫努拄着拐杖在下面等你。你告诉他时，他假装眼睛进了沙。', 'Henu waits for you below on his crutch. When you tell him, he pretends there is sand in his eye.'),
           effects: { yi: 2 },
           flag: 'mark',
+          instead: [{ when: ['waited'], result: tx('你告诉赫努时，他很久没有说话。后来他问：「写得直不直？」', 'When you tell Henu he says nothing for a long time. Then he asks, “Is it straight?”') }],
         },
         {
           label: tx('什么也不写，干完就走', 'Write nothing, finish and go'),
@@ -156,6 +168,7 @@ export const ipi: Life = {
           label: tx('全队坐下，不干了', 'The whole gang sits down and stops work'),
           result: tx('坐到中午，面包变回了原来的大小。监工记下了你的名字。', 'You sit until noon, and the loaves are their old size again. The overseer writes down your name.'),
           effects: { yi: 3, gong: -2 },
+          memo: 'strike',
         },
         {
           label: tx('拿着账目去找管事的大人', 'Take the accounts to the official in charge'),
@@ -176,6 +189,10 @@ export const ipi: Life = {
       age: 32,
       scene: 'crack',
       text: tx('法老墓室的花岗岩大梁上，有一条头发丝细的裂缝。只有你看见了。说出去，总要有人倒霉。', 'In a granite beam above the pharaoh’s chamber is a crack as thin as a hair. Only you have seen it. If you speak up, someone will be in trouble.'),
+      echoes: [
+        { when: ['mark'], text: tx('梁的上面，就是你写过红字的夹层。', 'Above the beam is the hidden space where you wrote in red.') },
+        { when: ['strike'], text: tx('你的名字，早就在监工的本子上了。', 'Your name is already in the overseer’s book.') },
+      ],
       options: [
         {
           label: tx('马上报告', 'Report it at once'),
@@ -201,6 +218,9 @@ export const ipi: Life = {
       age: 36,
       scene: 'barge',
       text: tx('你调到梅勒的运石船上，从图拉运白石头。水涨得正高，工地催得紧。码头上，有个发烧的小工想搭船回家。', 'You now sail with Merer, carrying white stone from Tura. The river is high and the site is in a hurry. On the quay a boy with a fever asks for a ride home.'),
+      echoes: [
+        { when: ['waited'], text: tx('你想起坡道上，自己等口令的那一刻。', 'You think of the ramp, and of the moment you waited for the order.') },
+      ],
       options: [
         {
           label: tx('多装两块石头', 'Load two stones more'),
@@ -251,6 +271,9 @@ export const ipi: Life = {
       age: 38,
       scene: 'newsite',
       text: tx('新法老要去北边另造一座。工头们在收拾绳子和橇车。你在这里过了二十三年。', 'The new pharaoh will build his own farther north. The foremen are packing ropes and sledges. You have been here for twenty-three years.'),
+      echoes: [
+        { when: ['gold'], text: tx('那袋金子，还埋在你的床底下。', 'The bag of gold is still buried under your bed.') },
+      ],
       options: [
         {
           label: tx('跟着去新工地', 'Go along to the new site'),
@@ -286,7 +309,8 @@ export const ipi: Life = {
       id: 'overseer',
       title: tx('工头的手杖', 'The foreman’s staff'),
       scene: 'e-overseer',
-      text: tx('你成了工头，手里有了手杖，身后有了跟班。新工地上有个十五岁的孩子，肩膀磨破了，不敢出声。你停下脚，从怀里摸出半块旧布垫。', 'You are a foreman, with a staff in your hand and helpers behind you. On the new site a boy of fifteen has rubbed his shoulder raw and doesn’t dare say so. You stop, and take half an old cloth pad from inside your shirt.'),
+      text: tx('你成了工头，手里有了手杖，身后有了跟班。新工地上有个十五岁的孩子，肩膀磨破了，不敢出声。你停下脚，撕下半幅衣襟，给他垫上。', 'You are a foreman, with a staff in your hand and helpers behind you. On the new site a boy of fifteen has rubbed his shoulder raw and doesn’t dare say so. You stop, tear a strip from your own shirt, and pad it for him.'),
+      instead: [{ when: ['haul'], text: tx('你成了工头，手里有了手杖，身后有了跟班。新工地上有个十五岁的孩子，肩膀磨破了，不敢出声。你停下脚，从怀里摸出半块旧布垫。', 'You are a foreman, with a staff in your hand and helpers behind you. On the new site a boy of fifteen has rubbed his shoulder raw and doesn’t dare say so. You stop, and take half an old cloth pad from inside your shirt.') }],
       hint: tx('让监工信得过你，然后往北走。', 'Win the overseer’s trust, then go north.'),
       when: (t) => has(t, 'north') && (t.stats.gong ?? 0) >= 6,
     },

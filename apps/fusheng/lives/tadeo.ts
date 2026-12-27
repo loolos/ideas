@@ -38,6 +38,7 @@ export const tadeo: Life = {
           label: tx('把硬币带回家给母亲', 'Take the coin home to your mother'),
           result: tx('母亲把它缝进你的衣角。你后来问过很多人，冰是什么样子。', 'Your mother sews it into the hem of your shirt. Later you ask many people what ice is like.'),
           effects: { ji: 1 },
+          memo: 'noice',
         },
       ],
       fact: tx('书里，布恩迪亚带儿子去看冰，说那是「这个时代最伟大的发明」。', 'In the book Buendía takes his sons to see ice and calls it “the great invention of our time”.'),
@@ -53,6 +54,7 @@ export const tadeo: Life = {
           label: tx('先写邻居们的名字', 'First write the neighbours’ names'),
           result: tx('你挨家挨户问，写好贴在门上。有个老人每天出门，都要先念一遍自己。', 'You go from house to house, ask, and stick names on the doors. One old man reads himself aloud each time he goes out.'),
           effects: { ji: 2 },
+          memo: 'doors',
         },
         {
           label: tx('先写牛和木薯怎么用', 'First write how to use the cow and the cassava'),
@@ -63,6 +65,7 @@ export const tadeo: Life = {
           label: tx('不写了，忘掉也很轻松', 'Stop writing: forgetting is easy too'),
           result: tx('你躺在院子里，天空没有名字，很好看。可你也想不起母亲叫什么。', 'You lie in the yard. The sky has no name and is beautiful. But you can’t remember your mother’s name either.'),
           effects: { ji: -2 },
+          memo: 'forgot',
         },
       ],
       fact: tx('书里，村民靠标签留住记忆，还在村口写上「马孔多」。最后是梅尔基亚德斯治好了大家。', 'In the book the villagers hold on to memory with labels and even put up a sign saying “Macondo”. In the end Melquíades cures them all.'),
@@ -78,6 +81,7 @@ export const tadeo: Life = {
           label: tx('刷成蓝色，省得麻烦', 'Paint it blue, to avoid trouble'),
           result: tx('全村只有你家是蓝的。鸟绕着你家飞，大概以为那是天。', 'Yours is the only blue house in the village. Birds circle it, perhaps taking it for sky.'),
           effects: { ji: -1 },
+          memo: 'blue',
         },
         {
           label: tx('重新刷一遍白的', 'Paint it white again'),
@@ -88,6 +92,7 @@ export const tadeo: Life = {
           label: tx('去问布恩迪亚怎么办', 'Ask Buendía what to do'),
           result: tx('他正揪着里正的领子往村口走。你跟在后面，拿着里正的帽子。', 'He is just carrying the magistrate out of the village by the collar. You follow behind with the magistrate’s hat.'),
           effects: { ji: 1 },
+          memo: 'hat',
         },
       ],
       fact: tx('布恩迪亚把里正提到了村口。后来里正获准留下，房子爱刷什么颜色就刷什么颜色。', 'Buendía carried the magistrate to the edge of the village. Later he was allowed to stay, and everyone painted their houses any colour they liked.'),
@@ -98,6 +103,9 @@ export const tadeo: Life = {
       age: 24,
       scene: 'ballots',
       text: tx('选举那晚，你帮忙搬票箱，看见里正把红票抽走，换成蓝票。几周后，奥雷里亚诺带着二十一个人要去打仗。', 'On election night you help carry the ballot box and see the magistrate take out red votes and put in blue ones. Weeks later Aureliano goes to war with twenty-one men.'),
+      echoes: [
+        { when: ['blue'], text: tx('里正见了你就笑，全村只有你家是蓝的。', 'The magistrate always smiles at you. Yours is still the only blue house.') },
+      ],
       options: [
         {
           label: tx('拿上菜刀，跟他走', 'Take a kitchen knife and go with him'),
@@ -108,6 +116,7 @@ export const tadeo: Life = {
           label: tx('把换票的事讲给全村听', 'Tell the whole village about the votes'),
           result: tx('有人叹气，有人说早就知道。第二天，没有人再提起。', 'Some sigh, and some say they always knew. Next day no one mentions it again.'),
           effects: { ji: 2 },
+          memo: 'told',
         },
         {
           label: tx('回家，把门闩好', 'Go home and bolt the door'),
@@ -123,7 +132,10 @@ export const tadeo: Life = {
       age: 25,
       scene: 'arcadio',
       text: tx('上校走后，他的侄子阿尔卡蒂奥管镇子。他每天贴新告示，不听话就关人、枪毙。今天，他要枪毙老里正。', 'With the Colonel gone, his nephew Arcadio rules the town. Every day there is a new notice, and whoever disobeys is locked up or shot. Today he wants to shoot the old magistrate.'),
-      echoes: [{ when: ['soldier'], text: tx('你腿上中了一枪，刚被送回来养伤。', 'You took a bullet in the leg and have just been sent home to recover.') }],
+      echoes: [
+        { when: ['soldier'], text: tx('你腿上中了一枪，刚被送回来养伤。', 'You took a bullet in the leg and have just been sent home to recover.') },
+        { when: ['hat'], text: tx('当年里正被提出村口，是你替他拿的帽子。', 'When the magistrate was carried out of the village, you held his hat.') },
+      ],
       options: [
         {
           label: tx('跑去告诉他祖母乌尔苏拉', 'Run and tell his grandmother Úrsula'),
@@ -134,11 +146,13 @@ export const tadeo: Life = {
           label: tx('把每张告示都抄一份藏好', 'Copy every notice and hide the copies'),
           result: tx('你抄了满满一箱。后来他被枪毙了，只有你还记得第四号告示。', 'You fill a whole box. When he is later shot, only you still remember notice number four.'),
           effects: { ji: 2 },
+          memo: 'notices',
         },
         {
           label: tx('穿上他发的制服', 'Put on the uniform he hands out'),
           result: tx('制服上有金穗子。乌尔苏拉看见你，说：「你妈妈知道吗？」', 'It has gold braid. Úrsula sees you and says, “Does your mother know?”'),
           effects: { ji: -1 },
+          memo: 'uniform',
         },
       ],
       fact: tx('乌尔苏拉用鞭子救下里正，接管了镇子。阿尔卡蒂奥后来被保守派军队枪决。', 'Úrsula saved the magistrate with her whip and took charge of the town. Arcadio was later shot by the Conservative army.'),
@@ -149,7 +163,10 @@ export const tadeo: Life = {
       age: 44,
       scene: 'treaty',
       text: tx('打了快二十年，上校签了停战和约。政府答应给老兵发养老金，要登记名字。人们说，那笔钱要等很久。', 'After nearly twenty years of war the Colonel signs an armistice. The government promises the old soldiers a pension, and names must be registered. They say the money will take a long time.'),
-      echoes: [{ when: ['soldier'], text: tx('你的名字也在老兵册子上。', 'Your name is on the soldiers’ list too.') }],
+      echoes: [
+        { when: ['soldier'], text: tx('你的名字也在老兵册子上。', 'Your name is on the soldiers’ list too.') },
+        { when: ['uniform'], text: tx('那件金穗子制服，早就改成了孩子的被面。', 'The uniform with the gold braid was made into a child’s quilt long ago.') },
+      ],
       options: [
         {
           label: tx('帮老兵们填表、写信', 'Help the old soldiers with forms and letters'),
@@ -164,6 +181,7 @@ export const tadeo: Life = {
         {
           label: tx('向上校买一条小金鱼', 'Buy a little gold fish from the Colonel'),
           result: tx('他收下金币，又把金币熔了做成新的鱼。你把小鱼挂在脖子上。', 'He takes your gold coin and melts it down for the next fish. You wear the little fish around your neck.'),
+          memo: 'fish',
         },
       ],
       fact: tx('书中老兵的养老金始终没有发下来。上校晚年一直做小金鱼，做好了又熔掉。', 'In the book the pension never comes. In old age the Colonel makes little gold fishes and melts them down again.'),
@@ -174,6 +192,9 @@ export const tadeo: Life = {
       age: 50,
       scene: 'train',
       text: tx('火车开进了马孔多，带来电灯和电影院。昨天片子里死掉的人，今天又活着演别人。观众觉得上当，要砸椅子。', 'The train comes to Macondo, and with it electric light and a cinema. The man who died in yesterday’s film is alive today, playing someone else. The audience feels cheated and wants to smash the chairs.'),
+      echoes: [
+        { when: ['noice'], text: tx('镇上也有了冰厂，你总算摸到了冰。', 'The town has an ice factory now, and at last you have touched ice.') },
+      ],
       options: [
         {
           label: tx('一起砸', 'Smash them too'),
@@ -213,6 +234,7 @@ export const tadeo: Life = {
           label: tx('谁的钱也不挣，照旧种玉米', 'Take no one’s money, go on growing maize'),
           result: tx('邻居说你傻。夜里，香蕉园的灯把你的玉米照得睡不着。', 'The neighbours call you a fool. At night the plantation lights keep your maize awake.'),
           effects: { ji: 1 },
+          memo: 'maize',
         },
       ],
       fact: tx('书中香蕉公司给工人发券，只能换公司的火腿。这取材于哥伦比亚的真实历史。', 'In the book the company pays in vouchers good only for its own ham. This comes from real Colombian history.'),
@@ -223,7 +245,11 @@ export const tadeo: Life = {
       age: 70,
       scene: 'square',
       text: tx('工人罢工了，三千多人聚在车站等消息，有老人也有孩子。士兵架起机枪，限大家五分钟内离开。你也在人群里。', 'The workers are on strike, and more than three thousand people wait at the station for news, old people and children among them. Soldiers set up machine guns and give everyone five minutes to leave. You are in the crowd.'),
-      echoes: [{ when: ['worker'], text: tx('身边都是你在园子里的老工友。', 'All around you are old mates from the plantation.') }],
+      echoes: [
+        { when: ['worker'], text: tx('身边都是你在园子里的老工友。', 'All around you are old mates from the plantation.') },
+        { when: ['inn'], text: tx('你的房客们几乎都来了。', 'Nearly all your lodgers have come.') },
+        { when: ['maize'], text: tx('你是来给他们送玉米的。', 'You came to bring them maize.') },
+      ],
       options: [
         {
           label: tx('扛起身边的孩子往外挤', 'Lift the child next to you and push your way out'),
@@ -236,6 +262,7 @@ export const tadeo: Life = {
           result: tx('你醒在一列没有灯的火车上，周围的人都是凉的。你跳了下去，走了一夜。', 'You wake on a train without lights, and everyone around you is cold. You jump off and walk all night.'),
           effects: { ji: 2 },
           flag: 'saw',
+          memo: 'dead',
         },
         {
           label: tx('听话离开，马上回家', 'Do as you are told and go home at once'),
@@ -253,8 +280,14 @@ export const tadeo: Life = {
       text: tx('罢工之后就开始下雨，一直没停。公司走了，政府说：没有人死，工人都高高兴兴回家了。邻居们也都这么说。', 'After the strike it began to rain and has not stopped since. The company has gone. The government says no one died and the workers all went home happy. The neighbours say so too.'),
       echoes: [
         { when: ['saw'], text: tx('可是你当时在场。', 'But you were there.') },
+        { not: ['saw'], text: tx('那天你听见了枪声，却没有回头看。', 'That day you heard the shots, and didn’t look back.') },
+        { when: ['told'], text: tx('上一次你说出真相，第二天就没有人提了。', 'The last time you told the truth, no one mentioned it the next day.') },
+        { when: ['forgot'], text: tx('你年轻时就知道，忘掉很轻松。', 'You have known since you were young how easy forgetting is.') },
+        { when: ['doors'], text: tx('你当年写在各家门上的名字，早被雨泡没了。', 'The names you once wrote on the doors have long been washed away.') },
         { when: ['far'], text: tx('你又想起了那片没见过的海。', 'You think again of the sea you have never seen.') },
         { when: ['inn'], text: tx('你的客栈里，只剩墙上的霉花。', 'In your inn there is nothing left but mould on the walls.') },
+        { when: ['notices'], text: tx('箱子里，还有你偷偷抄下的告示。', 'In your box are still the notices you secretly copied.') },
+        { when: ['fish'], text: tx('挂在脖子上的小金鱼，摸着总是湿的。', 'The little gold fish around your neck is always wet.') },
       ],
       options: [
         {
@@ -267,6 +300,7 @@ export const tadeo: Life = {
           label: tx('收拾行李，坐末班火车走', 'Pack your things and take the last train'),
           result: tx('车厢里只有你和一篮发霉的面包。车开了很久，雨才停。', 'In the carriage are only you and a basket of mouldy bread. The train runs a long time before the rain stops.'),
           flag: 'leave',
+          instead: [{ when: ['dead'], result: tx('你又坐上了火车。这一次车里有灯，身边是一篮发霉的面包。车开了很久，雨才停。', 'Once again you are on a train. This time there is light, and beside you a basket of mouldy bread. It runs a long time before the rain stops.') }],
         },
         {
           label: tx('修好屋顶，等雨停', 'Mend the roof and wait for the rain to end'),
