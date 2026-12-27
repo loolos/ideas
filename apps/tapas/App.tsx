@@ -19,6 +19,7 @@ import {
   neighbours,
   reachOf,
   newGame,
+  PRICE_PER_DISH,
   ROUNDS,
   serve,
   SIZE,
@@ -30,6 +31,7 @@ import {
   type Serving,
   type Step,
   type TrayDish,
+  TIP_PER_HEART,
 } from './engine';
 import { LEVEL_IDS, LevelPicture, LevelsPage } from './Levels';
 import { MenuPanel } from './Menu';
@@ -67,16 +69,23 @@ function moveDish(tray: TrayDish[], index: number, cell: number | null): TrayDis
 /**
  * The free cells that lead to the best serving this round, with the dishes still in the tray
  * placed as well as they can be afterwards. Among equals, the cell that earns most at once wins.
+ * Bites also count when they pay later: guests who stay will pay for them, and tip if they get full.
  */
 function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
   const placed = tray.map((d, i) => (i === index ? { ...d, cell: null } : d));
   const rest = placed.filter((d, i) => i !== index && d.cell === null);
   const table = tableOf(game, placed);
   const free = table.flatMap((plate, cell) => (plate || game.guests[cell] ? [] : [cell]));
+  const closing = game.round === ROUNDS.length - 1;
   const worth = () => {
     const s = serve(game, table);
     let sum = s.bills + s.tips - s.fines;
-    for (const step of s.steps) if (step.kind === 'eat') for (const b of step.bites) if (!b.bad) sum += 1 + b.hearts;
+    if (closing) return sum;
+    const gone = new Set(s.steps.flatMap((step) => (step.kind === 'eat' ? [] : [step.cell])));
+    for (const step of s.steps) {
+      if (step.kind !== 'eat') continue;
+      for (const b of step.bites) if (!b.bad && !gone.has(b.cell)) sum += PRICE_PER_DISH + b.hearts * (TIP_PER_HEART - 1);
+    }
     return sum;
   };
   const bestFrom = (k: number): number => {
