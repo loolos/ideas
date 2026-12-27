@@ -4,7 +4,8 @@
    Pompeian red for Rome, concrete grey and post yellow for Berlin,
    limestone and olive green for the Levant,
    ash and ember for Mordor, lake water and cochineal for Mexico, vellum and blue initials for the press,
-   black marble and green flame for the pyromancers. */
+   black marble and green flame for the pyromancers,
+   pomegranate silk and tile green for Granada. */
 :root {
   --fs-paper: #f7efdc;
   --fs-card: #fffaf0;
@@ -202,6 +203,18 @@
   --fs-on-accent: #10201a;
   --fs-fact: #2a3c36;
   color-scheme: dark;
+}
+
+:root[data-theme='granada'] {
+  --fs-paper: #f8f0e3;
+  --fs-card: #fffaf1;
+  --fs-ink: #2c2325;
+  --fs-soft: #6a5751;
+  --fs-line: #dab99b;
+  --fs-accent: #a3213a;
+  --fs-on-accent: #fff8f0;
+  --fs-fact: #dcebe6;
+  color-scheme: light;
 }
 
 body {
