@@ -22,16 +22,6 @@ export function Hearts({ n }: { n: number }) {
   );
 }
 
-/** A sealed letter: an envoy goes to the ally. */
-export function Letter() {
-  return (
-    <svg viewBox="0 0 24 18" aria-hidden="true">
-      <path d="M2,2H22V16H2ZM2,2L12,10.5L22,2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx="12" cy="11" r="2.6" fill="currentColor" />
-    </svg>
-  );
-}
-
 /** Crossed swords: a die fights beside the ally. */
 export function Swords() {
   return (

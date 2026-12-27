@@ -18,7 +18,7 @@ export const HINTS: Hint[] = [
   {
     id: 'left',
     again: true,
-    text: (g) => tx(`${listed(g.news!.left)}退出了战争！他面前的敌人转向西曼卡斯，红骰 +1。`, `${listed(g.news!.left)} left the war! The enemy there turns on Simancas: +1 red die.`),
+    text: (g) => tx(`${listed(g.news!.left)}退出了战争！他面前的敌人转向西曼卡斯，绿骰 +1。`, `${listed(g.news!.left)} left the war! The enemy there turns on Simancas: +1 green die.`),
     when: (g) => !!g.news?.left.length,
   },
   {
@@ -28,8 +28,13 @@ export const HINTS: Hint[] = [
     when: (g) => !!g.news?.joined.length,
   },
   {
+    id: 'win-line',
+    text: () => tx('西曼卡斯先守住就好。帮盟友打赢，他会带兵来，一起往前推。', 'Just hold Simancas for now. Help an ally win, and he brings his men to push on with you.'),
+    when: (g) => g.week === 2 && ALLIES.every((id) => g.allies[id].state === 'ally'),
+  },
+  {
     id: 'city',
-    text: () => tx(`西曼卡斯被围！红条满 ${CITY.need} 就输，你多几点就掉几点。`, `Simancas is under siege! At ${CITY.need} you lose. Win by 3 and the red bar drops by 3.`),
+    text: () => tx(`西曼卡斯被围！绿条满 ${CITY.need} 就输，你多几点就掉几点。`, `Simancas is under siege! At ${CITY.need} you lose. Win by 3 and the green bar drops by 3.`),
     when: (g) => g.pos === 0,
   },
   {
@@ -53,23 +58,18 @@ export const HINTS: Hint[] = [
     when: (g) => g.loot === 0 && g.pos >= LOOT[0] - 3,
   },
   {
-    id: 'envoy',
-    text: () => tx('小点数别浪费：派去出使，下周换来盟友的一颗新骰子。', 'Do not waste low dice: send one as an envoy and the ally lends you a fresh die next week.'),
-    when: (g) => g.week >= 2 && g.dice.some((d) => !d.from && d.face <= 2) && ALLIES.some((id) => g.allies[id].state === 'ally'),
-  },
-  {
-    id: 'win-line',
-    text: () => tx('先帮盟友打赢他的战线，他就会带兵来会师。', 'Help an ally win his line first, and he will join you.'),
-    when: (g) => g.week >= 3 && ALLIES.every((id) => g.allies[id].state === 'ally'),
+    id: 'favour',
+    text: () => tx('你帮过他，他欠你一颗骰子。哪周他自己守得住，下周就还你。', 'You helped him, so he owes you a die. Once his own dice are enough, he sends it the week after.'),
+    when: (g) => ALLIES.some((id) => g.allies[id].state === 'ally' && g.allies[id].owes > 0),
   },
   {
     id: 'river',
-    text: () => tx(`退到杜罗河边，河水给你 +${RIVER.points}。`, `Back at the Duero, the river gives you +${RIVER.points}.`),
+    text: () => tx(`守在杜罗河边，河水给你 +${RIVER.points}。`, `By the Duero, the river gives you +${RIVER.points}.`),
     when: (g) => g.pos <= RIVER.to,
   },
   {
     id: 'relief',
-    text: () => tx(`哈里发每 ${RELIEF.every} 周多一颗红骰，最多 ${FOES.most} 颗。`, `The caliph gets a red die every ${RELIEF.every} weeks, up to ${FOES.most}.`),
+    text: () => tx(`哈里发每 ${RELIEF.every} 周多一颗绿骰，最多 ${FOES.most} 颗。`, `The caliph gets a green die every ${RELIEF.every} weeks, up to ${FOES.most}.`),
     when: (g) => (relief(g) ?? 9) <= 3,
   },
 ];

@@ -1,25 +1,24 @@
 /**
  * Rules of the third level, Simancas 939, without any UI. The caliph marches north on three
  * lines. The player is León and holds the middle one; Castile and Navarre, played by the
- * computer, hold one each with dice of their own. The player can put a die beside theirs, or
- * send one as an envoy: the ally then lends a die next week. Hearts say how much an ally
+ * computer, hold one each with dice of their own. The player can put a die beside theirs. The
+ * ally remembers it, and gives a die back once he can spare one. Hearts say how much an ally
  * trusts the player. Without hearts he makes peace with Córdoba and the enemy before him
  * turns on Simancas; an ally who has won his line comes to help.
+ * Alone the player can hold Simancas but hardly advance; the way south opens with the allies.
  * Taking the caliph's camp wins the level, losing Simancas loses it.
  */
 export type AllyId = 'castile' | 'navarre';
 export type LineId = 'main' | AllyId;
-export type SlotId = LineId | `envoy-${AllyId}`;
+export type SlotId = LineId;
 export const ALLIES: AllyId[] = ['castile', 'navarre'];
 export const LINES: LineId[] = ['main', ...ALLIES];
-export const envoy = (id: AllyId): SlotId => `envoy-${id}`;
-export const isEnvoy = (slot: SlotId | null) => slot?.startsWith('envoy-') ?? false;
 
 export interface Die {
   id: number;
   face: number;
   slot: SlotId | null;
-  /** Lent for this week, or for good once the ally has joined. */
+  /** The ally who sent it, for this week. */
   from?: AllyId;
 }
 
@@ -27,21 +26,21 @@ export interface Die {
 export const DICE = { first: 3, most: 5 };
 /** Dice of each ally. */
 export const ALLY_DICE = 2;
-/** Dice an ally sends for good once his line is won; the rest guards his land. */
-export const JOINED = { dice: 1 };
+/** Dice an ally sends every week once his line is won. */
+export const JOINED = { dice: 2 };
+/** Favours an ally remembers at most. */
+export const DEBT = { most: 3 };
 /** The enemy's dice on each line at first, and most that fit on the main one. */
-export const FOES = { main: 3, ally: 2, most: 6, turned: 1 };
+export const FOES = { main: 4, ally: 3, most: 6, turned: 1 };
 /** Weeks between two new enemy dice on the main line. */
 export const RELIEF = { every: 7 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
 export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
-export const RIVER = { to: 5, points: 3 };
-/** Points the enemy has over the allies on their lines besides dice. */
-export const PRESS = { points: 3 };
+export const RIVER = { to: 5, points: 5 };
 /** Steps of a line from the city, at 0, to the enemy's camp, and where the armies meet at first. */
 export const ROAD = { main: 18, ally: 12 };
-export const START = { main: 7, ally: 6 };
+export const START = { main: 5, ally: 6 };
 /** Steps of the main line where baggage is captured. */
 export const LOOT = [10, 14];
 export const CAMP = { wall: 2, need: 15 };
@@ -52,7 +51,7 @@ export const SHARE = { shared: 2, kept: -2 };
 /** The last week to take the camp. */
 export const WEEKS = 24;
 /** Win by these weeks for three and for two stars. */
-export const STARS = [8, 12] as const;
+export const STARS = [9, 13] as const;
 
 export interface Ally {
   hearts: number;
@@ -60,8 +59,10 @@ export interface Ally {
   state: 'ally' | 'joined' | 'gone';
   /** His own dice on his line this week. */
   dice: number[];
-  /** An envoy has been with him, so he lends a die this week. */
-  lent: boolean;
+  /** Times the player helped him for which he has not sent a die yet. */
+  owes: number;
+  /** One of his dice this week pays such a favour back. */
+  repays: boolean;
   pos: number;
   /** The enemy's siege points against his city. */
   city: number;
@@ -126,9 +127,8 @@ const open = (g: Game, id: AllyId) => g.allies[id].state === 'ally';
 
 /** Dice of the player that fit in a place. */
 export const room = (g: Game, slot: SlotId) => {
-  if (slot === 'main') return WIDTH + ALLIES.filter((id) => g.allies[id].state === 'joined').length;
-  const id = slot.replace('envoy-', '') as AllyId;
-  return open(g, id) ? 1 : 0;
+  if (isAlly(slot)) return open(g, slot) ? 1 : 0;
+  return WIDTH + ALLIES.filter((id) => g.allies[id].state === 'joined').length;
 };
 const posOf = (g: Game, id: LineId) => (isAlly(id) ? g.allies[id].pos : g.pos);
 const roadOf = (id: LineId) => (isAlly(id) ? ROAD.ally : ROAD.main);
@@ -136,7 +136,14 @@ export const besieging = (g: Game) => g.pos >= ROAD.main;
 /** The city behind a line gives its defenders these points. */
 export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to ? RIVER.points : 0) : posOf(g, id) === 0 ? CITY.wall : 0);
 export const mine = (g: Game, id: LineId) => sum(inSlot(g, id).map((d) => d.face)) + (isAlly(id) ? sum(g.allies[id].dice) : 0) + wall(g, id);
-export const theirs = (g: Game, id: LineId) => sum(g.enemy[id]) + (isAlly(id) ? (open(g, id) ? PRESS.points : 0) : besieging(g) ? CAMP.wall : 0);
+export const theirs = (g: Game, id: LineId) => sum(g.enemy[id]) + (id === 'main' && besieging(g) ? CAMP.wall : 0);
+
+/** Whether an ally sends back a die next week: he owes one, and his own dice are enough this week. */
+export function pays(g: Game, id: AllyId) {
+  const a = g.allies[id];
+  if (a.state === 'joined') return a.owes > 0;
+  return open(g, id) && a.owes + inSlot(g, id).length > 0 && sum(a.dice) + wall(g, id) >= theirs(g, id);
+}
 
 export function outcome(g: Game, id: LineId): Outcome {
   if (isAlly(id) && !open(g, id)) return { type: 'done' };
@@ -157,6 +164,15 @@ export function outcome(g: Game, id: LineId): Outcome {
   return { type: 'retreat', steps: Math.min(back, pos) };
 }
 
+/** How an ally's trust changes with this week: help that holds the line wins it, being left alone under siege costs it. */
+export function mood(g: Game, id: AllyId): Mood {
+  const o = outcome(g, id);
+  const helped = inSlot(g, id).length > 0;
+  if (o.type === 'done') return null;
+  if (helped) return o.type === 'besieged' || o.type === 'retreat' ? null : 'helped';
+  return o.type === 'besieged' ? 'alone' : null;
+}
+
 function rollWeek(g: Game, rng: Rng) {
   const own = g.dice.filter((d) => !d.from);
   for (const d of own) {
@@ -169,7 +185,7 @@ function rollWeek(g: Game, rng: Rng) {
     const a = g.allies[id];
     a.dice = [];
     if (a.state === 'gone') continue;
-    const guests = gifts(a) + Number(a.lent);
+    const guests = gifts(a) + Number(a.repays);
     for (let i = 0; i < guests; i++) g.dice.push({ id: g.nextId++, face: roll(rng), slot: null, from: id });
     if (a.state === 'joined') continue;
     a.dice = Array.from({ length: ALLY_DICE }, () => roll(rng));
@@ -178,7 +194,7 @@ function rollWeek(g: Game, rng: Rng) {
 }
 
 export function newGame(rng: Rng = Math.random): Game {
-  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], lent: false, pos: START.ally, city: 0 });
+  const ally = (): Ally => ({ hearts: HEARTS.first, state: 'ally', dice: [], owes: 0, repays: false, pos: START.ally, city: 0 });
   const g: Game = {
     week: 1,
     nextId: DICE.first,
@@ -199,18 +215,16 @@ export function newGame(rng: Rng = Math.random): Game {
 /** Moves a die; on a full place it changes places with `onto`, or with the lowest die there. */
 export function place(g: Game, id: number, slot: SlotId | null, onto?: number): Game {
   const die = g.dice.find((d) => d.id === id);
-  // An ally's die fights; only the player's own men speak for him.
-  if (!die || die.slot === slot || g.result || (die.from && isEnvoy(slot))) return g;
+  if (!die || die.slot === slot || g.result) return g;
   const there = slot === null ? [] : inSlot(g, slot);
   const full = slot !== null && there.length >= room(g, slot);
   if (full && !there.length) return g;
   const out = full ? (there.find((d) => d.id === onto) ?? there.reduce((a, b) => (b.face < a.face ? b : a))) : undefined;
-  return { ...g, dice: g.dice.map((d) => (d.id === id ? { ...d, slot } : d === out ? { ...d, slot: d.from && isEnvoy(die.slot) ? null : die.slot } : d)) };
+  return { ...g, dice: g.dice.map((d) => (d.id === id ? { ...d, slot } : d === out ? { ...d, slot: die.slot } : d)) };
 }
 
 /** Whether a die is left that still fits somewhere. */
-export const canPlace = (g: Game) =>
-  (['main', ...ALLIES, ...ALLIES.map(envoy)] as SlotId[]).some((s) => inSlot(g, s).length < room(g, s) && inSlot(g, null).some((d) => !d.from || !isEnvoy(s)));
+export const canPlace = (g: Game) => inSlot(g, null).length > 0 && LINES.some((s) => inSlot(g, s).length < room(g, s));
 
 function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
   const a = g.allies[id];
@@ -223,7 +237,7 @@ function trust(g: Game, id: AllyId, by: number, report: { left: AllyId[] }) {
 function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
   const a = g.allies[id];
   a.state = 'gone';
-  a.lent = false;
+  a.repays = false;
   report.left.push(id);
   g.foes = Math.min(FOES.most, g.foes + FOES.turned);
 }
@@ -255,8 +269,9 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
   for (const id of ALLIES) {
     const a = g.allies[id];
     const o = lines[id];
+    a.repays = pays(before, id);
+    a.owes = Math.min(DEBT.most, a.owes + inSlot(before, id).length) - Number(a.repays);
     if (o.type === 'done') continue;
-    a.lent = inSlot(before, envoy(id)).length > 0;
     if (o.type === 'advance') {
       a.pos += o.steps;
       a.city = 0;
@@ -264,18 +279,13 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
     if (o.type === 'retreat') a.pos -= o.steps;
     if (o.type === 'besieged') a.city += o.points;
     if (o.type === 'ease') a.city -= o.points;
-    const helped = inSlot(before, id).length > 0;
     if (o.type === 'advance' && o.arrives) {
       a.state = 'joined';
-      a.lent = false;
       report.joined.push(id);
     } else if (o.type === 'besieged' && o.falls) leave(g, id, report);
-    else if (helped && o.type !== 'besieged' && o.type !== 'retreat') {
-      report.moods[id] = 'helped';
-      trust(g, id, 1, report);
-    } else if (!helped && o.type === 'besieged') {
-      report.moods[id] = 'alone';
-      trust(g, id, -1, report);
+    else {
+      report.moods[id] = mood(before, id);
+      if (report.moods[id]) trust(g, id, report.moods[id] === 'helped' ? 1 : -1, report);
     }
   }
 

@@ -57,7 +57,7 @@ const Land = memo(function Land({ main, castile, navarre }: Record<LineId, numbe
     <>
       <path d={geo.land} className="rq-land" />
       {CELLS.map((c, i) => (
-        <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.at <= held[c.line] ? 'rq-hex rq-hex--mine' : 'rq-hex'} />
+        <path key={i} d={hexPath} transform={`translate(${c.x},${c.y})`} className={c.at <= held[c.line] ? `rq-hex rq-hex--${c.line}` : 'rq-hex'} />
       ))}
       <polyline points={DUERO.join(' ')} className="rq-river" />
     </>
@@ -84,9 +84,9 @@ function floatText(o: Outcome): { text: string; good: boolean } | null {
 const castle = 'M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z';
 const tent = 'M-9,5L-1.5,-7H1.5L9,5H2.5L0,-1L-2.5,5Z';
 
-function Place({ at: [x, y], name, mine, share, foe, camp }: { at: XY; name: string; mine: boolean; share: number; foe?: boolean; camp?: boolean }) {
+function Place({ at: [x, y], name, line, mine, share, foe, camp }: { at: XY; name: string; line: LineId; mine: boolean; share: number; foe?: boolean; camp?: boolean }) {
   return (
-    <g className={`rq-city${mine ? ' rq-city--mine' : ''}`} transform={`translate(${x},${y})`}>
+    <g className={`rq-city${mine ? ` rq-city--${line}` : ''}`} transform={`translate(${x},${y})`}>
       {share > 0 && <circle r={11} className={`rq-city__ring${foe ? ' rq-city__ring--foe' : ''}`} pathLength={1} strokeDasharray={`${Math.min(1, share)} 1`} transform="rotate(-90)" />}
       <path d={camp ? tent : castle} />
       <text x={camp ? 13 : 0} y={camp ? 4 : -9} textAnchor={camp ? 'start' : 'middle'}>
@@ -148,15 +148,15 @@ export function SimancasMap({ game, results }: Props) {
                 }),
               )}
             </g>
-            <Place at={px(LINE.main[1])} name={tx('哈里发大营', 'Caliph’s camp')} mine={game.result === 'won'} share={game.camp / CAMP.need} camp />
-            <Place at={px(LINE.main[0])} name={tx('西曼卡斯', 'Simancas')} mine={game.city < CITY.need} share={game.city / CITY.need} foe />
+            <Place at={px(LINE.main[1])} name={tx('哈里发大营', 'Caliph’s camp')} line="main" mine={game.result === 'won'} share={game.camp / CAMP.need} camp />
+            <Place at={px(LINE.main[0])} name={tx('西曼卡斯', 'Simancas')} line="main" mine={game.city < CITY.need} share={game.city / CITY.need} foe />
             {ALLIES.map((id) => (
-              <Place key={id} at={px(LINE[id][0])} name={ALLY[id].city} mine={game.allies[id].state !== 'gone'} share={game.allies[id].state === 'ally' ? game.allies[id].city / CITY.need : 0} foe />
+              <Place key={id} at={px(LINE[id][0])} name={ALLY[id].city} line={id} mine={game.allies[id].state !== 'gone'} share={game.allies[id].state === 'ally' ? game.allies[id].city / CITY.need : 0} foe />
             ))}
             {open.map((id) => {
               const [x, y] = px(along(id, stepAt(id, pos(id))));
               return (
-                <g key={id} className={`rq-army${id === 'main' ? '' : ` rq-army--${id}`}`} style={{ transform: `translate(${x}px,${y}px)` }}>
+                <g key={id} className={`rq-army rq-army--${id}`} style={{ transform: `translate(${x}px,${y}px)` }}>
                   <circle r={id === 'main' && besieging(game) ? 5.5 : 4} />
                   <path d="M0,-3V-17L11,-13L0,-9" />
                 </g>

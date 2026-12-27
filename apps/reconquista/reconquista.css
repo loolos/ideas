@@ -1983,7 +1983,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
+  white-space: nowrap;
 }
 
 .rq-front--castile h3 {
@@ -2078,16 +2079,6 @@
   height: 19px;
 }
 
-.rq-line__dice small {
-  color: var(--rq-good);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.rq-line__dice small.foe {
-  color: var(--rq-foe-ink);
-}
-
 .rq-line__row .rq-score {
   gap: 1px;
   height: 20px;
@@ -2129,10 +2120,6 @@
   height: 15px;
 }
 
-.rq-line__spot--envoy .rq-square {
-  border-style: dotted;
-}
-
 .rq-line__state {
   font-size: 18px;
 }
@@ -2156,6 +2143,11 @@
 }
 
 @media (max-width: 360px) {
+  .rq-heart {
+    width: 9px;
+    height: 9px;
+  }
+
   .rq-line__dice {
     gap: 1px;
   }
@@ -2256,6 +2248,20 @@
   color: var(--rq-bad);
 }
 
+.rq-lesson__die.leon rect {
+  fill: #cfe1fb;
+  stroke: #2b558a;
+}
+
+.rq-lesson__die.caliph rect {
+  fill: #2f7d4a;
+  stroke: none;
+}
+
+.rq-lesson__die.caliph circle {
+  fill: #fff;
+}
+
 .rq-lesson__die.castile rect {
   fill: #ffdf8d;
   stroke: #a5760c;
@@ -2263,4 +2269,175 @@
 
 .rq-lesson__icon {
   color: #33291a;
+}
+
+/* How the week will change an ally's trust */
+.rq-mood {
+  color: var(--rq-good);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.rq-mood--bad {
+  color: var(--rq-bad);
+}
+
+/* What an ally owes for the help he got */
+.rq-owes {
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  font: 600 12px/1.1 var(--ui-font);
+  white-space: nowrap;
+}
+
+.rq-owes > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rq-owes .rq-foe {
+  width: 18px;
+  height: 18px;
+}
+
+.rq-owes--none {
+  opacity: 0.45;
+}
+
+.rq-owes--pays {
+  box-shadow: 0 0 0 2px var(--rq-gold);
+}
+
+/* The caliph is green here and each kingdom has the colour of its dice: León blue, Castile gold, Navarre purple. */
+.rq-app--simancas {
+  --rq-foe: #5f9e6b;
+  --rq-foe-ink: #22693b;
+  --rq-taken: #5b8fd0;
+  --rq-good: #2b558a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rq-app--simancas {
+    --rq-foe: #3f7d4d;
+    --rq-foe-ink: #82cf98;
+    --rq-taken: #4478b5;
+    --rq-good: #93bdf0;
+  }
+}
+
+.rq-app--simancas .rq-foe:not(.rq-foe--castile, .rq-foe--navarre),
+.rq-app--simancas .rq-relief__troop span {
+  background: #2f7d4a;
+}
+
+.rq-app--simancas .rq-relief__troop > svg {
+  fill: #2f7d4a;
+}
+
+.rq-app--simancas .rq-relief b {
+  color: #a5e6b7;
+}
+
+.rq-app--simancas .rq-gauge--foe i {
+  background: #6cb582;
+}
+
+.rq-app--simancas .rq-gauge--foe u {
+  background: repeating-linear-gradient(45deg, #9bd0aa 0 4px, #cbe8d3 4px 8px);
+}
+
+.rq-app--simancas .rq-city path {
+  fill: #123f22;
+}
+
+.rq-app--simancas .rq-city__ring--foe {
+  stroke: #3fd06d;
+}
+
+.rq-app--simancas .rq-road {
+  stroke: #123f22;
+}
+
+.rq-app--simancas .rq-float {
+  stroke: #1f4a80;
+}
+
+.rq-app--simancas .rq-float--bad {
+  stroke: #9d2a1e;
+}
+
+.rq-front--castile {
+  --rq-taken: #e0ad2f;
+}
+
+.rq-front--navarre {
+  --rq-taken: #9a78cf;
+}
+
+.rq-hex--main {
+  fill: #6d9edb;
+}
+
+.rq-hex--castile {
+  fill: #ebbd48;
+}
+
+.rq-hex--navarre {
+  fill: #a587d6;
+}
+
+.rq-app--simancas .rq-city--main path {
+  fill: #1d3f6b;
+}
+
+.rq-app--simancas .rq-city--castile path {
+  fill: #6e4d04;
+}
+
+.rq-app--simancas .rq-city--navarre path {
+  fill: #4a2f78;
+}
+
+.rq-army--main circle,
+.rq-army--main path {
+  fill: #cfe1fb;
+  stroke: #1d3f6b;
+}
+
+.rq-die--leon {
+  border: 2px solid #2b558a;
+  background: #cfe1fb;
+}
+
+.rq-app--simancas .rq-goal:not(.rq-goal--text) {
+  background: #dfe5ea;
+}
+
+.rq-app--simancas .rq-goal__target svg {
+  fill: #2f7d4a;
+}
+
+.rq-app--simancas .rq-goal__home svg {
+  fill: #2b558a;
+}
+
+.rq-app--simancas .rq-goal--text {
+  background: #dbe6f3;
+}
+
+.rq-front--castile .rq-wall--mine {
+  background: #8a6209;
+}
+
+.rq-front--navarre .rq-wall--mine {
+  background: #6b4a9e;
 }
