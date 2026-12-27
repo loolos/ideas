@@ -81,10 +81,14 @@ function bestCells(game: Game, tray: TrayDish[], index: number): boolean[] {
     const s = serve(game, table);
     let sum = s.bills + s.tips - s.fines;
     if (closing) return sum;
+    const annoyed = new Set(s.steps.flatMap((step) => (step.kind === 'eat' ? step.bites.filter((b) => b.bad).map((b) => b.cell) : [])));
     const gone = new Set(s.steps.flatMap((step) => (step.kind === 'eat' ? [] : [step.cell])));
     for (const step of s.steps) {
       if (step.kind !== 'eat') continue;
-      for (const b of step.bites) if (!b.bad && !gone.has(b.cell)) sum += PRICE_PER_DISH + b.hearts * (TIP_PER_HEART - 1);
+      for (const b of step.bites) if (!b.bad && !gone.has(b.cell)) {
+        const tips = !annoyed.has(b.cell) && !game.guests[b.cell]?.bad;
+        sum += PRICE_PER_DISH + (tips ? b.hearts * (TIP_PER_HEART - 1) : 0);
+      }
     }
     return sum;
   };
@@ -453,6 +457,8 @@ export function App() {
     const reached = taking !== undefined;
     const idle = active === null || over != null || eaten >= guest.need || hadIt;
     const face = taking ? feeling(taking) : idle ? null : hates ? 'hates' : loves ? 'loves' : 'likes';
+    // One bite of each dish: a guest who had this one before says so, or it would look like an oversight.
+    const again = !playing && eaten - bad < guest.need && (active ? hadIt : tray.some((d) => d.cell !== null && guest.tasted.includes(d.dish) && reachOf(d.dish, d.cell).includes(cell)));
     const reaction = !playing && !dragging && placed ? biteFrom(placed.cell) : undefined;
     const bubbles = guest.wants.filter((t) => !playing || !ticked.includes(t)).length;
     const cls = ['tp-guest', loves && 'tp-guest--loves', paying && 'tp-guest--pays', storming && 'tp-guest--storms', gone && 'tp-guest--gone', bite && 'tp-guest--eats', guest.hates && 'tp-guest--picky'];
@@ -478,8 +484,8 @@ export function App() {
         {!game.over && <HourglassIcon rounds={guest.patience} last={last} />}
         {!playing && loss > 0 && <span className={pay ? 'tp-last tp-last--below' : 'tp-last'}>−€{loss}</span>}
         {pay && !playing && <span className="tp-pay">€{pay.bill + pay.tip}</span>}
-        {/* No tip from guests who leave half fed. */}
-        {hearts > 0 && pay?.chain !== 0 && (
+        {/* No tip from guests who leave half fed or had a dish they cannot stand. */}
+        {hearts > 0 && !bad && pay?.chain !== 0 && (
           <span className="tp-tips" key={`t${hearts}`}>
             {Array.from({ length: Math.min(hearts, 6) }, (_, i) => (
               <CoinIcon key={i} />
@@ -491,6 +497,7 @@ export function App() {
             {FACE[face]}
           </span>
         )}
+        {again && <span className="tp-had">{tx('吃过', 'Had it')}</span>}
         {reaction && (
           <span className="tp-react" key={`r${placed!.turn}`} aria-hidden="true">
             {FACE[feeling(reaction)]}

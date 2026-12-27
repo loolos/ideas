@@ -153,7 +153,7 @@ export interface Bite {
 
 export type Step =
   | { kind: 'eat'; cell: number; paired: boolean; bites: Bite[] }
-  /** `chain` is the guest's place among those who got full; 0 for one who leaves half fed. */
+  /** `chain` is the guest's place among those who got full; 0 for one who leaves half fed or annoyed. */
   | { kind: 'pay'; cell: number; chain: number; bill: number; tip: number }
   | { kind: 'leave'; cell: number; fine: number };
 
@@ -279,18 +279,21 @@ export function serve(game: Game, table: (Plate | null)[]): Serving {
 
   // Everybody eats first, then the full guests pay one after another.
   guests.forEach((guest, cell) => {
-    if (!guest || eaten[cell] < guest.need || bad[cell] >= guest.need) return;
+    if (!guest || eaten[cell] < guest.need || bad[cell]) return;
     out.chain++;
-    const bill = (guest.need - bad[cell]) * PRICE_PER_DISH;
+    const bill = guest.need * PRICE_PER_DISH;
     const tip = hearts[cell] * TIP_PER_HEART + (out.chain - 1) * CHAIN_TIP;
     out.bills += bill;
     out.tips += tip;
     out.steps.push({ kind: 'pay', cell, chain: out.chain, bill, tip });
   });
-  // Guests who must go before they are full pay for what they had, but leave no tip and are not part of the chain.
+  // Guests who must go before they are full, or who had a dish they cannot stand, pay for what they
+  // enjoyed, but leave no tip and are not part of the chain.
   const closing = game.round === ROUNDS.length - 1;
   guests.forEach((guest, cell) => {
-    if (!guest || eaten[cell] >= guest.need || (guest.patience > 1 && !closing)) return;
+    if (!guest) return;
+    const full = eaten[cell] >= guest.need;
+    if (full ? !bad[cell] : guest.patience > 1 && !closing) return;
     const bill = (eaten[cell] - bad[cell]) * PRICE_PER_DISH;
     if (!bill) return;
     out.bills += bill;
