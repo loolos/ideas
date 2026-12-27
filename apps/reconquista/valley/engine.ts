@@ -28,6 +28,8 @@ export const DICE = { normal: 3, hard: 2, most: 6 };
 export const FOES = { first: 5, most: 7 };
 /** Months between two new enemy dice. */
 export const RELIEF = 7;
+/** Gold at the start of a hard game; a normal one starts with none. */
+export const HARD_GOLD = 2;
 /** The first die bought and what each one after it costs more, the same on normal and on hard. */
 export const DIE_PRICE = { first: 6, step: 4 };
 /** For either upgrade. */
@@ -227,7 +229,7 @@ export function newGame(hard = false, rng: Rng = Math.random): Game {
   const g: Game = {
     hard,
     month: 1,
-    gold: 0,
+    gold: hard ? HARD_GOLD : 0,
     nextId: first,
     dice: Array.from({ length: first }, (_, id) => ({ id, face: 1, slot: null })),
     enemy: { west: [], south: [] },
