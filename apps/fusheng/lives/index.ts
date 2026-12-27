@@ -14,6 +14,7 @@ import { corbin } from './corbin';
 import { suier } from './suier';
 import { tadeo } from './tadeo';
 import { tilda } from './tilda';
+import { toya } from './toya';
 import { yusuf } from './yusuf';
 
-export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter, yusuf, grish, citlali, jost, cobb, salim];
+export const LIVES: Life[] = [luhuaian, tilda, ipi, etienne, shenhe, tadeo, suier, corbin, quintus, dieter, yusuf, grish, citlali, jost, cobb, salim, toya];

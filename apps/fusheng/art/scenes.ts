@@ -12,6 +12,7 @@ import * as pirate from './pirate';
 import * as press from './press';
 import * as rome from './rome';
 import * as song from './song';
+import * as starport from './starport';
 import * as wall from './wall';
 import * as wildfire from './wildfire';
 
@@ -259,6 +260,21 @@ export const SCENES = {
   'e-dyer': granada.DyersOfFez,
   'e-tetouan': granada.WhiteTown,
   'e-mulberry': granada.MountainSilk,
+  podshop: starport.PodShop,
+  clonehold: starport.CloneHold,
+  order66: starport.Order66,
+  sameparts: starport.SameParts,
+  alderaan: starport.Alderaan,
+  icebase: starport.IceBase,
+  fireworks: starport.Fireworks,
+  silverguest: starport.SilverGuest,
+  graveyard: starport.Graveyard,
+  lastcall: starport.LastCall,
+  'e-passenger': starport.OldPassenger,
+  'e-fleet': starport.InTheFleet,
+  'e-kip': starport.KipReturns,
+  'e-dock': starport.DockQueue,
+  'e-radio': starport.RadioNight,
 };
 
 export type SceneId = keyof typeof SCENES;

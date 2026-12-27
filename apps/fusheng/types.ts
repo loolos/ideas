@@ -82,7 +82,7 @@ export interface Life {
   era: string;
   /** One or two sentences before the first question. */
   intro: string;
-  theme: 'song' | 'alley' | 'nile' | 'empire' | 'deterrence' | 'macondo' | 'mansion' | 'pirate' | 'rome' | 'wall' | 'levant' | 'mordor' | 'mexica' | 'press' | 'wildfire' | 'granada';
+  theme: 'song' | 'alley' | 'nile' | 'empire' | 'deterrence' | 'macondo' | 'mansion' | 'pirate' | 'rome' | 'wall' | 'levant' | 'mordor' | 'mexica' | 'press' | 'wildfire' | 'granada' | 'starport';
   cover: SceneId;
   /** Heading of the fact box. */
   factLabel: string;
