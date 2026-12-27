@@ -20,11 +20,14 @@ export interface Die {
   /** The ally who sent it, for this week. */
   from?: AllyId;
   upgrade?: Upgrade;
+  /** Upgraded a second time, in the same way. */
+  twice?: boolean;
 }
 
 /** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. `guard`: more while the enemy stands before the city of its line. */
 export type Upgrade = 'bond' | 'aid' | 'guard';
-export const UPGRADE = { price: 6, bond: 2, aid: 2, guard: 2 };
+/** What an upgrade adds, `more` when done twice, and the price of each time. */
+export const UPGRADE = { price: 6, adds: 2, more: 4 };
 /** One die can be bought in the whole game; the others have to come from the allies. */
 export const DIE_PRICE = 12;
 
@@ -149,10 +152,11 @@ export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to
 /** What an upgrade adds to a die where it lies. */
 export function extra(g: Game, d: Die) {
   if (!d.upgrade || !d.slot || d.slot === 'economy') return 0;
-  if (d.upgrade === 'aid') return isAlly(d.slot) ? UPGRADE.aid : 0;
-  if (d.upgrade === 'guard') return posOf(g, d.slot) === 0 ? UPGRADE.guard : 0;
+  const adds = d.twice ? UPGRADE.more : UPGRADE.adds;
+  if (d.upgrade === 'aid') return isAlly(d.slot) ? adds : 0;
+  if (d.upgrade === 'guard') return posOf(g, d.slot) === 0 ? adds : 0;
   const beside = [...inSlot(g, d.slot).filter((o) => o !== d).map((o) => o.face), ...(isAlly(d.slot) ? g.allies[d.slot].dice : [])];
-  return beside.includes(d.face) ? UPGRADE.bond : 0;
+  return beside.includes(d.face) ? adds : 0;
 }
 export const income = (g: Game) => sum(inSlot(g, 'economy').map((d) => d.face));
 export const mine = (g: Game, id: LineId) => sum(inSlot(g, id).map((d) => d.face + extra(g, d))) + (isAlly(id) ? sum(g.allies[id].dice) : 0) + wall(g, id);
@@ -280,7 +284,10 @@ export function place(g: Game, id: number, slot: SlotId | null, onto?: number): 
 export const canPlace = (g: Game) => inSlot(g, null).length > 0 && [...LINES, 'economy' as const].some((s) => inSlot(g, s).length < room(g, s));
 
 export const canBuy = (g: Game) => !g.bought && g.gold >= DIE_PRICE;
-export const canUpgrade = (g: Game) => g.gold >= UPGRADE.price && g.dice.some((d) => !d.from && !d.upgrade);
+/** Whether a die can still be upgraded like this: a plain one, or once more one that already has this upgrade. */
+export const fits = (d: Die, upgrade: Upgrade) => !d.from && (!d.upgrade || (d.upgrade === upgrade && !d.twice));
+/** Whether the gold is enough for it as well. */
+export const canUpgrade = (g: Game, d: Die, upgrade: Upgrade) => fits(d, upgrade) && g.gold >= UPGRADE.price;
 
 /** Buys the one die for sale; it rolls at once. */
 export function buyDie(g: Game, rng: Rng = Math.random): Game {
@@ -288,11 +295,11 @@ export function buyDie(g: Game, rng: Rng = Math.random): Game {
   return { ...g, gold: g.gold - DIE_PRICE, bought: true, nextId: g.nextId + 1, dice: [...g.dice, { id: g.nextId, face: roll(rng), slot: null }] };
 }
 
-/** Upgrades a die of the player for good. Each die can be upgraded once. */
+/** Upgrades a die of the player for good, at most twice and both times in the same way. */
 export function upgradeDie(g: Game, id: number, upgrade: Upgrade): Game {
   const die = g.dice.find((d) => d.id === id);
-  if (!die || die.from || die.upgrade || g.gold < UPGRADE.price || g.result) return g;
-  return { ...g, gold: g.gold - UPGRADE.price, dice: g.dice.map((d) => (d === die ? { ...d, upgrade } : d)) };
+  if (!die || !canUpgrade(g, die, upgrade) || g.result) return g;
+  return { ...g, gold: g.gold - UPGRADE.price, dice: g.dice.map((d) => (d === die ? { ...d, upgrade, twice: !!die.upgrade } : d)) };
 }
 
 /** An ally is out of the war; the enemy dice before him are free for the other lines. */

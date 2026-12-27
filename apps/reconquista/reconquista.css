@@ -1710,6 +1710,21 @@
   outline-offset: 1px;
 }
 
+.rq-die .rq-die__twice {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: var(--rq-gold);
+  fill: none;
+  stroke: #33291a;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .rq-die--plus {
   z-index: 1;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--rq-gold) 55%, transparent);
