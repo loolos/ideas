@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { AidMark, BondMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, ReliefClock } from '../DieView';
+import { AidMark, BondMark, DieButton, Face, FoeDie, FoeStrip, GhostDie, GuardMark, ReliefClock } from '../DieView';
 import { Castle, Coin, Gear, Price, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
@@ -36,7 +36,9 @@ import {
   extra,
   income,
   inSlot,
+  foeRoom,
   isAlly,
+  isMassed,
   mine,
   mood,
   needOf,
@@ -58,6 +60,7 @@ import {
   type SlotId,
   type Upgrade,
 } from './engine';
+import { FortFalls, Massed, NoRelief } from './Fallen';
 import { Goal } from './Goal';
 import { HINTS } from './hints';
 import { Banners, BrokenHeart, Hearts, Move, Return, Swords, Weekly } from './icons';
@@ -160,6 +163,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
         dragging={drag?.id === die.id}
         bond={die.upgrade === 'bond'}
         aid={die.upgrade === 'aid'}
+        guard={die.upgrade === 'guard'}
         plus={extra(game, die) || undefined}
         pick={picking ? fit(die) : undefined}
         onPointerDown={picking ? () => {} : startDrag(die)}
@@ -235,7 +239,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
         <SimancasMap game={now} results={floats} />
         {picking && (
           <p className="rq-hint rq-hint--below" role="status">
-            {picking === 'aid' ? tx(`点一颗自己的骰子升级：去援助时 +${UPGRADE.aid}。`, `Tap one of your dice: +${UPGRADE.aid} when it helps an ally.`) : tx(`点一颗自己的骰子升级：和同一处的骰子点数相同时 +${UPGRADE.bond}。`, `Tap one of your dice: +${UPGRADE.bond} beside a die with the same number.`)}
+            {picking === 'aid' ? tx(`点一颗自己的骰子升级：去援助时 +${UPGRADE.aid}。`, `Tap one of your dice: +${UPGRADE.aid} when it helps an ally.`) : picking === 'guard' ? tx(`点一颗自己的骰子升级：守城时 +${UPGRADE.guard}。`, `Tap one of your dice: +${UPGRADE.guard} in defence.`) : tx(`点一颗自己的骰子升级：和同一处的骰子点数相同时 +${UPGRADE.bond}。`, `Tap one of your dice: +${UPGRADE.bond} beside a die with the same number.`)}
           </p>
         )}
         {hint && !picking && !play && !game.result && (
@@ -244,8 +248,10 @@ export function Simancas({ onHome }: { onHome: () => void }) {
           </p>
         )}
         {step?.kind === 'relief' && <Reinforcements die={tx('绿骰', 'green die')} />}
+        {step?.kind === 'fort' && <FortFalls key={step.ally} ally={step.ally} />}
+        {step?.kind === 'massed' && <Massed />}
         <FoeStrip bench={now.bench} shining={step?.kind === 'relief'}>
-          {left !== null && <ReliefClock left={left} label={tx(`${left} 周后敌人多一颗骰子`, `One more enemy die in ${left} weeks`)} />}
+          {left !== null ? <ReliefClock left={left} label={tx(`${left} 周后敌人多一颗骰子`, `One more enemy die in ${left} weeks`)} /> : isMassed(now) && <NoRelief />}
         </FoeStrip>
       </div>
 
@@ -310,7 +316,7 @@ export function Simancas({ onHome }: { onHome: () => void }) {
       </footer>
 
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
-      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.upgrade === 'bond'} aid={dragDie.upgrade === 'aid'} from={dragDie.from ?? 'leon'} x={drag.x} y={drag.y} />}
+      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.upgrade === 'bond'} aid={dragDie.upgrade === 'aid'} guard={dragDie.upgrade === 'guard'} from={dragDie.from ?? 'leon'} x={drag.x} y={drag.y} />}
 
       {!play && game.result && (
         <Sheet>
@@ -371,6 +377,20 @@ export function Simancas({ onHome }: { onHome: () => void }) {
             </span>
             <Price full={!game.dice.some(fit)} n={UPGRADE.price} />
           </button>
+          <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('guard')}>
+            <span className="rq-offer__dice" aria-hidden="true">
+              <span className="rq-die rq-die--leon rq-die--bond">
+                <Face face={5} />
+                <GuardMark />
+              </span>
+              <em>+{UPGRADE.guard}</em>
+            </span>
+            <span>
+              <b>{tx('升级：守城骰', 'Guard die')}</b>
+              <small>{tx(`守城时 +${UPGRADE.guard}：西曼卡斯退到河边，或盟友被围。`, `Upgrade: +${UPGRADE.guard} in defence: at Simancas by the river, or in an ally’s besieged city.`)}</small>
+            </span>
+            <Price full={!game.dice.some(fit)} n={UPGRADE.price} />
+          </button>
           <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('bond')}>
             <span className="rq-offer__dice" aria-hidden="true">
               <span className="rq-die rq-die--leon rq-die--bond">
@@ -428,9 +448,9 @@ export function Simancas({ onHome }: { onHome: () => void }) {
               <li>{tx(`盟友派兵：红心加上他自己骰子多出的点数（少了就减），满 ${SPARE.one} 下周派你一颗，满 ${SPARE.two} 派两颗。↩ 亮起就是会派。`, `Allies send dice: add his hearts and the points his own dice are ahead (or take away what he is behind). From ${SPARE.one} he sends one die next week, from ${SPARE.two} two. ↩ lights up when he does.`)}</li>
               <li>{tx('盟友的城被围、那周又输了，你却没援助，他少一颗心。', 'If his city is besieged, he loses the week and you did not help, he loses a heart.')}</li>
               <li>{tx(`盟友推到敌堡，多出的点数攒满 ${FORT.need} 就攻下，来会师：每周掷 ${JOINED.rolls} 颗，最大的那颗给你。心掉光或城被攻破（${CITY.need} 点），他就退出，西曼卡斯的敌人 +${FOES.turned} 颗。`, `An ally at the enemy’s fort takes it at ${FORT.need} points and joins you: every week he rolls ${JOINED.rolls} dice and gives you the best. Without hearts, or if his city falls (${CITY.need} points), he leaves and Simancas faces ${FOES.turned} more enemy dice.`)}</li>
-              <li>{tx(`经济格放一颗骰子，几点得几金。${UPGRADE.price} 金升级一颗自己的骰子，每颗一次：援军骰去援助时 +${UPGRADE.aid}，并肩骰和同一处的骰子同点时 +${UPGRADE.bond}。${DIE_PRICE} 金买一颗骰子，整局只能买一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade one of your dice, once each: a relief die has +${UPGRADE.aid} when it helps an ally, a pair die +${UPGRADE.bond} beside the same number. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
+              <li>{tx(`经济格放一颗骰子，几点得几金。${UPGRADE.price} 金升级一颗自己的骰子，每颗一次：援军骰去援助时 +${UPGRADE.aid}，守城骰在西曼卡斯河边或盟友被围的城里 +${UPGRADE.guard}，并肩骰和同一处的骰子同点时 +${UPGRADE.bond}。${DIE_PRICE} 金买一颗骰子，整局只能买一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade one of your dice, once each: a relief die has +${UPGRADE.aid} when it helps an ally, a guard die +${UPGRADE.guard} at Simancas by the river or in an ally’s besieged city, a pair die +${UPGRADE.bond} beside the same number. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
               <li>{tx(`大营 +${CAMP.wall}，多出的点数攒满 ${CAMP.need} 就攻下；守军多几点就掉几点，掉光才被推回去。`, `The camp has +${CAMP.wall} and falls at ${CAMP.need} points. Lose by 3 and your progress drops by 3; only when it is empty are you pushed back.`)}</li>
-              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。每周只上最大的 ${FOES.fit} 颗，其余摆在左上角。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. Only the best ${FOES.fit} fight each week; the others lie at the top left. You can own ${DICE.most}; allied dice do not count.`)}</li>
+              <li>{tx(`西曼卡斯的敌人开局 ${FOES.main} 颗，每 ${RELIEF.every} 周多一颗，最多 ${FOES.most} 颗。每周只上最大的 ${FOES.fit} 颗，其余摆在左上角。盟友每攻下一座敌堡，他少 ${FOES.fort} 颗；两座都攻下，他正面最多上 ${FOES.massed} 颗，但增援不再来。你自己最多 ${DICE.most} 颗，盟友的另算。`, `The enemy before Simancas starts with ${FOES.main} dice and gets one every ${RELIEF.every} weeks, up to ${FOES.most}. Only the best ${FOES.fit} fight each week; the others lie at the top left. Every fort an ally takes costs him ${FOES.fort}; once both have fallen he brings up to ${FOES.massed} to the front, but gets no more. You can own ${DICE.most}; allied dice do not count.`)}</li>
             </ul>
           </details>
           <History />
@@ -582,6 +602,9 @@ function Main({ game, now, phase, told, over, onPut, children }: LineProps & Spo
       <div className="rq-front__foe rq-front__foe--many">
         {game.enemy.main.map((face, i) => (
           <FoeDie key={`${game.week}-${i}`} face={face} />
+        ))}
+        {Array.from({ length: foeRoom(game) - game.enemy.main.length }, (_, i) => (
+          <span key={i} className="rq-foe rq-foe--empty" />
         ))}
       </div>
       <div className="rq-line__score">

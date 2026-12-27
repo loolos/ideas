@@ -2354,7 +2354,7 @@
   }
 }
 
-.rq-app--simancas .rq-foe:not(.rq-foe--castile, .rq-foe--navarre),
+.rq-app--simancas .rq-foe:not(.rq-foe--castile, .rq-foe--navarre, .rq-foe--empty),
 .rq-app--simancas .rq-relief__troop span {
   background: #2f7d4a;
 }
@@ -2607,7 +2607,175 @@
   stroke: none;
 }
 
+.rq-die .rq-die__guard {
+  width: 17px;
+  height: 19px;
+  fill: #2f6fb5;
+}
+
+.rq-die .rq-die__guard path + path {
+  fill: none;
+  stroke-linecap: round;
+}
+
 /* Dice of the caliph that found no room: a greyed green */
 .rq-app--simancas .rq-foes__bench .rq-foe:not(.rq-foe--castile, .rq-foe--navarre) {
   background: #6d8a75;
+}
+
+/* A stronghold falls, or both have and the enemy's main army comes: told over the map */
+.rq-fallen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  background: rgb(24 20 20 / 0.66);
+  animation: rq-dim 0.18s ease-out;
+}
+
+.rq-fallen b {
+  color: #a5e6b7;
+  font-size: 20px;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.7);
+  animation: rq-banner 0.3s 0.75s ease-out backwards;
+}
+
+.rq-fallen__row {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.rq-fallen__row--line {
+  gap: 7px;
+}
+
+.rq-fallen__row--line > i {
+  width: 14px;
+}
+
+.rq-fallen__fort {
+  position: relative;
+  width: 52px;
+  height: 52px;
+}
+
+.rq-fallen__fort > svg:first-child {
+  width: 52px;
+  height: 52px;
+  fill: #2f7d4a;
+  transform-origin: 50% 100%;
+  animation: rq-sink 0.45s 0.1s ease-in both;
+}
+
+.rq-fallen__flag {
+  position: absolute;
+  left: 18px;
+  top: -4px;
+  width: 30px;
+  height: 40px;
+  stroke: #fff3d6;
+  stroke-width: 1.6;
+  animation: rq-hoist 0.35s 0.5s ease-out backwards;
+}
+
+.rq-fallen__fort--castile .rq-fallen__flag {
+  fill: #e0ab2e;
+}
+
+.rq-fallen__fort--navarre .rq-fallen__flag {
+  fill: #8f63c4;
+}
+
+.rq-ambush__die.rq-fallen__die {
+  position: relative;
+  top: auto;
+  left: auto;
+  translate: none;
+}
+
+.rq-fallen__die > span {
+  background: #2f7d4a;
+}
+
+.rq-fallen .rq-broken__body,
+.rq-fallen .rq-broken__bits {
+  fill: #2f7d4a;
+}
+
+.rq-fallen__slot {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 2px dashed #9bd0aa;
+  border-radius: 10px;
+}
+
+.rq-fallen__slot .rq-foe {
+  width: 34px;
+  height: 34px;
+}
+
+.rq-fallen__slot--new {
+  animation: rq-hoist 0.3s 0.3s ease-out backwards;
+}
+
+.rq-fallen__slot--new .rq-foe {
+  animation: rq-slide-in 0.5s 0.6s ease-out backwards;
+}
+
+.rq-norelief {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+
+.rq-norelief .rq-norelief__bar {
+  stroke: #ff8f78;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.rq-fallen .rq-norelief {
+  width: 42px;
+  height: 42px;
+}
+
+.rq-fallen .rq-norelief__bar {
+  stroke-dasharray: 30;
+  animation: rq-strike 0.35s 1.2s ease-out backwards;
+}
+
+@keyframes rq-sink {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes rq-hoist {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes rq-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(150px) rotate(90deg);
+  }
+}
+
+@keyframes rq-strike {
+  from {
+    stroke-dashoffset: 30;
+  }
 }

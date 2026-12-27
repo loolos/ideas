@@ -23,9 +23,9 @@ export interface Die {
   upgrade?: Upgrade;
 }
 
-/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. */
-export type Upgrade = 'bond' | 'aid';
-export const UPGRADE = { price: 6, bond: 2, aid: 2 };
+/** `bond`: more beside a die with the same number. `aid`: more beside an ally's dice. `guard`: more where the river or a wall helps the defenders. */
+export type Upgrade = 'bond' | 'aid' | 'guard';
+export const UPGRADE = { price: 6, bond: 2, aid: 2, guard: 2 };
 /** One die can be bought in the whole game; the others have to come from the allies. */
 export const DIE_PRICE = 12;
 
@@ -37,8 +37,8 @@ export const ALLY_DICE = 2;
 export const SPARE = { one: 4, two: 7 };
 /** An ally who has won rolls this many dice every week and sends the best one. */
 export const JOINED = { rolls: 3 };
-/** The enemy's dice on each line at first, the most he can have before Simancas, and how many of those fit in the line: he sends the highest. */
-export const FOES = { main: 5, ally: 3, most: 7, turned: 2, fit: 3 };
+/** The enemy's dice on each line at first, the most he can have before Simancas, and how many of those fit in the line: he sends the highest. An ally who takes his stronghold costs him `fort` dice. Once both have, his main army meets the player with `massed` dice in the line and no new ones come. */
+export const FOES = { main: 5, ally: 3, most: 7, turned: 2, fit: 3, fort: 1, massed: 4 };
 /** Weeks between two new enemy dice on the main line. */
 export const RELIEF = { every: 8 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
@@ -149,6 +149,7 @@ export const wall = (g: Game, id: LineId) => (id === 'main' ? (g.pos <= RIVER.to
 export function extra(g: Game, d: Die) {
   if (!d.upgrade || !d.slot || d.slot === 'economy') return 0;
   if (d.upgrade === 'aid') return isAlly(d.slot) ? UPGRADE.aid : 0;
+  if (d.upgrade === 'guard') return wall(g, d.slot) > 0 ? UPGRADE.guard : 0;
   const beside = [...inSlot(g, d.slot).filter((o) => o !== d).map((o) => o.face), ...(isAlly(d.slot) ? g.allies[d.slot].dice : [])];
   return beside.includes(d.face) ? UPGRADE.bond : 0;
 }
@@ -201,6 +202,11 @@ export function mood(g: Game, id: AllyId): Mood {
   return o.type === 'besieged' ? 'alone' : null;
 }
 
+/** Both strongholds have fallen: the caliph is left with the army before Simancas. */
+export const isMassed = (g: Game) => ALLIES.every((id) => g.allies[id].state === 'joined');
+/** Enemy dice that fit in the line before Simancas. */
+export const foeRoom = (g: Game) => (isMassed(g) ? FOES.massed : FOES.fit);
+
 function rollWeek(g: Game, rng: Rng) {
   const own = g.dice.filter((d) => !d.from);
   for (const d of own) {
@@ -209,8 +215,8 @@ function rollWeek(g: Game, rng: Rng) {
   }
   g.dice = own;
   const foes = Array.from({ length: g.foes }, () => roll(rng)).sort((a, b) => b - a);
-  g.enemy = { main: foes.slice(0, FOES.fit), castile: [], navarre: [] };
-  g.bench = foes.slice(FOES.fit);
+  g.enemy = { main: foes.slice(0, foeRoom(g)), castile: [], navarre: [] };
+  g.bench = foes.slice(foeRoom(g));
   for (const id of ALLIES) {
     const a = g.allies[id];
     a.dice = [];
@@ -293,8 +299,8 @@ function leave(g: Game, id: AllyId, report: { left: AllyId[] }) {
   g.foes = Math.min(FOES.most, g.foes + FOES.turned);
 }
 
-/** Weeks until the next enemy die arrives; null when there is room for no more. */
-export const relief = (g: Game) => (g.foes < FOES.most ? RELIEF.every - ((g.week - 1) % RELIEF.every) : null);
+/** Weeks until the next enemy die arrives; null when no more will come. */
+export const relief = (g: Game) => (g.foes < FOES.most && !isMassed(g) ? RELIEF.every - ((g.week - 1) % RELIEF.every) : null);
 
 /** Settles the week and, unless the game is over, rolls the next one. */
 export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; report: Report } {
@@ -335,6 +341,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
     if (o.type === 'siege' && o.falls) {
       a.state = 'joined';
       report.joined.push(id);
+      g.foes -= FOES.fort;
     } else if (o.type === 'besieged' && o.falls) leave(g, id, report);
     else {
       report.moods[id] = mood(before, id);
@@ -345,7 +352,7 @@ export function endWeek(before: Game, rng: Rng = Math.random): { game: Game; rep
   if (o.type === 'siege' && o.falls) g.result = 'won';
   else if (o.type === 'besieged' && o.falls) g.result = 'lost';
   else if (g.week >= WEEKS) g.result = 'lost';
-  if (g.week % RELIEF.every === 0 && g.foes < FOES.most) {
+  if (g.week % RELIEF.every === 0 && g.foes < FOES.most && !isMassed(g)) {
     g.foes += 1;
     report.relief = true;
   }
