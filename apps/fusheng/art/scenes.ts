@@ -12,6 +12,7 @@ import * as press from './press';
 import * as rome from './rome';
 import * as song from './song';
 import * as wall from './wall';
+import * as wildfire from './wildfire';
 
 /** Picture ids used by the lives; ids starting with "e-" belong to endings. */
 export const SCENES = {
@@ -227,6 +228,21 @@ export const SCENES = {
   'e-bankrupt': press.CrookedR,
   'e-grave': press.LooseSlab,
   'e-pupils': press.BlindTouch,
+  firstjar: wildfire.CandleInVault,
+  septcellar: wildfire.SeptCellar,
+  orderbook: wildfire.NightShift,
+  irontorch: wildfire.IronTorches,
+  dragonpit: wildfire.DragonpitCellar,
+  breadriot: wildfire.HungryStreet,
+  hulks: wildfire.LoadedHulks,
+  greenriver: wildfire.GreenRiver,
+  handtower: wildfire.HandsTower,
+  gatebrick: wildfire.BehindTheBrick,
+  'e-count': wildfire.SandCart,
+  'e-robe': wildfire.YoungestWisdom,
+  'e-cells': wildfire.DeepestCell,
+  'e-bread': wildfire.KingsroadBakery,
+  'e-watch': wildfire.SandBucketWatch,
 };
 
 export type SceneId = keyof typeof SCENES;
