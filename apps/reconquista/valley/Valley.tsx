@@ -168,6 +168,7 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
         selected={sel === die.id}
         roll={!play && (rolling === 'all' || rolling === die.id)}
         dragging={drag?.id === die.id}
+        from="leon"
         bond={die.bond}
         hill={die.hill}
         doomed={die.id === doomed}
@@ -241,7 +242,7 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
   );
 
   return (
-    <div className="rq-app">
+    <div className="rq-app rq-app--green rq-app--valley">
       <header className="rq-bar">
         <a className="rq-icon" href={import.meta.env.BASE_URL} aria-label={tx('关闭，回到所有 app', 'Close and return to all ideas')}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -323,7 +324,7 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
       </footer>
 
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
-      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.bond} hill={dragDie.hill} x={drag.x} y={drag.y} />}
+      {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} from="leon" bond={dragDie.bond} hill={dragDie.hill} x={drag.x} y={drag.y} />}
 
       {!play && game.result && (
         <Sheet>
@@ -345,10 +346,10 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
               )}
               <p>
                 {game.result === 'won'
-                  ? tx('先让敌人走进峡谷，连着伏击几次；红骰剩一两颗就冲出去，别等援军。', 'Let them into the gorge first and ambush them a few times. With one or two red dice left, break out before more arrive.')
+                  ? tx('先让敌人走进峡谷，连着伏击几次；绿骰剩一两颗就冲出去，别等援军。', 'Let them into the gorge first and ambush them a few times. With one or two green dice left, break out before more arrive.')
                   : late
                     ? tx(`希洪城上守军能放 ${GARRISON} 颗骰子，你只能放 ${WIDTH.plain} 颗。先在峡谷伏击，打掉几颗再去攻城。`, `Gijón’s garrison fits ${GARRISON} dice, you only ${WIDTH.plain}. Ambush a few in the gorge before you attack the city.`)
-                    : tx('敌人到了洞口，每月放一颗好骰子，多几点就把红条压下几点。南路的城也别丢。', 'When they reach the cave, keep a good die there: what you win by comes off their bar. And do not lose the town in the south.')}
+                    : tx('敌人到了洞口，每月放一颗好骰子，多几点就把绿条压下几点。南路的城也别丢。', 'When they reach the cave, keep a good die there: what you win by comes off their bar. And do not lose the town in the south.')}
               </p>
             </div>
           )}
@@ -384,7 +385,7 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
           </h2>
           <button type="button" className="rq-offer" disabled={!canBuy(game)} onClick={buyDie}>
             <span className="rq-offer__dice" aria-hidden="true">
-              <span className="rq-die">
+              <span className="rq-die rq-die--leon">
                 <Face face={5} />
               </span>
             </span>
@@ -396,7 +397,7 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
           </button>
           <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('hill')}>
             <span className="rq-offer__dice" aria-hidden="true">
-              <span className="rq-die rq-die--hill">
+              <span className="rq-die rq-die--leon rq-die--hill">
                 <Face face={4} />
                 <HillMark />
               </span>
@@ -410,11 +411,11 @@ export function Valley({ hard, onHome, onNext, onHard }: { hard: boolean; onHome
           </button>
           <button type="button" className="rq-offer" disabled={!canUpgrade(game)} onClick={() => startPicking('bond')}>
             <span className="rq-offer__dice" aria-hidden="true">
-              <span className="rq-die rq-die--bond">
+              <span className="rq-die rq-die--leon rq-die--bond">
                 <Face face={3} />
                 <BondMark />
               </span>
-              <span className="rq-die">
+              <span className="rq-die rq-die--leon">
                 <Face face={3} />
               </span>
               <em>+{BOND}</em>
@@ -521,7 +522,7 @@ function outcomeText(o: Outcome): { text: string; tone: 'good' | 'bad' | 'flat' 
   }
   switch (o.type) {
     case 'advance':
-      return { text: o.kill ? tx('伏击！红骰 −1', 'Ambush!\n−1 red die') : tx(`推进 ${o.steps}`, `Advance ${o.steps}`), tone: 'good' };
+      return { text: o.kill ? tx('伏击！绿骰 −1', 'Ambush!\n−1 green die') : tx(`推进 ${o.steps}`, `Advance ${o.steps}`), tone: 'good' };
     case 'retreat':
       return { text: tx(`后退 ${o.steps}`, `Retreat ${o.steps}`), tone: 'bad' };
     case 'siege':

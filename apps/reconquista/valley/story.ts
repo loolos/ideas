@@ -27,6 +27,14 @@ export const STORY: { name: string; year: string; text: string }[] = [
     ),
   },
   {
+    name: tx('蓝与金', 'Blue and gold'),
+    year: tx('传说与今天', 'legend and today'),
+    text: tx(
+      '佩拉约的旗帜什么样，已经无人知道。传说他举着一个橡木十字架作战。今天的阿斯图里亚斯旗是蓝底金色的胜利十字，游戏里的颜色取自它。',
+      'Nobody knows what banner Pelayo had. Legend says he carried an oak cross into battle. The flag of Asturias today is a golden Victory Cross on blue, and the colours in this game come from it.',
+    ),
+  },
+  {
     name: tx('败军与山崩', 'The landslide'),
     year: '722',
     text: tx(

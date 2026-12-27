@@ -21,7 +21,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'cave',
-    text: tx('科瓦东加被围！红条满了就输，你多几点就掉几点。', 'Covadonga is under siege! A full red bar is the end. Win by 3 and it drops by 3.'),
+    text: tx('科瓦东加被围！绿条满了就输，你多几点就掉几点。', 'Covadonga is under siege! A full green bar is the end. Win by 3 and it drops by 3.'),
     when: (g) => (['west', 'south'] as const).some((id) => {
       const o = outcome(g, id);
       return o.type === 'besieged' && o.what === 'cave';
@@ -29,13 +29,13 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'stuck',
-    text: tx('久攻不下？退回峡谷设伏，先打掉几颗红骰，再来攻城。', 'Gijón holds? Fall back and ambush them in the gorge. With fewer red dice, try again.'),
+    text: tx('久攻不下？退回峡谷设伏，先打掉几颗绿骰，再来攻城。', 'Gijón holds? Fall back and ambush them in the gorge. With fewer green dice, try again.'),
     when: (g) => isStuck(g) && g.foes >= 3,
     again: true,
   },
   {
     id: 'town',
-    text: tx(`敌人到了城下，城墙给你 +${TOWN.wall}。红条满了城就破，你多几点就掉几点。`, `They are at the town. Its wall gives you +${TOWN.wall}. A full red bar and it falls; win by 3 and it drops by 3.`),
+    text: tx(`敌人到了城下，城墙给你 +${TOWN.wall}。绿条满了城就破，你多几点就掉几点。`, `They are at the town. Its wall gives you +${TOWN.wall}. A full green bar and it falls; win by 3 and it drops by 3.`),
     when: atTown,
   },
   {
@@ -50,7 +50,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'garrison',
-    text: tx(`希洪城下你放 ${WIDTH.plain} 颗，守军能放 ${GARRISON} 颗。先在峡谷打掉几颗红骰。`, `At Gijón you fit ${WIDTH.plain} dice, its garrison ${GARRISON}. Ambush a few in the gorge first.`),
+    text: tx(`希洪城下你放 ${WIDTH.plain} 颗，守军能放 ${GARRISON} 颗。先在峡谷打掉几颗绿骰。`, `At Gijón you fit ${WIDTH.plain} dice, its garrison ${GARRISON}. Ambush a few in the gorge first.`),
     when: (g) => g.west >= ROAD - 4 && g.foes >= 5,
   },
   {
@@ -65,7 +65,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'relief-7',
-    text: tx(`敌人每 ${RELIEF} 个月多一颗红骰，最多 ${FOES.most} 颗。勤伏击，别拖太久。`, `The enemy gets a red die every ${RELIEF} months, up to ${FOES.most}. Keep ambushing and do not wait too long.`),
+    text: tx(`敌人每 ${RELIEF} 个月多一颗绿骰，最多 ${FOES.most} 颗。勤伏击，别拖太久。`, `The enemy gets a green die every ${RELIEF} months, up to ${FOES.most}. Keep ambushing and do not wait too long.`),
     when: (g) => g.relief !== null && g.relief <= 3,
   },
   {

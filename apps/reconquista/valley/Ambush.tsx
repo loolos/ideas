@@ -33,7 +33,7 @@ export function Ambush({ face, own }: { face: number; own: boolean }) {
           <path d="M14,0L7,-3V3Z" />
         </svg>
       ))}
-      <b>{own ? tx('中伏！骰子 −1', 'Ambushed! −1 die') : tx('伏击！红骰 −1', 'Ambush! −1 red die')}</b>
+      <b>{own ? tx('中伏！骰子 −1', 'Ambushed! −1 die') : tx('伏击！绿骰 −1', 'Ambush! −1 green die')}</b>
     </div>
   );
 }

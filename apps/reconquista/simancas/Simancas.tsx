@@ -226,7 +226,7 @@ export function Simancas({ hard, onHome, onHard }: { hard: boolean; onHome: () =
   });
 
   return (
-    <div className="rq-app rq-app--simancas">
+    <div className="rq-app rq-app--green rq-app--simancas">
       <header className="rq-bar">
         <a className="rq-icon" href={import.meta.env.BASE_URL} aria-label={tx('关闭，回到所有 app', 'Close and return to all ideas')}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -256,7 +256,7 @@ export function Simancas({ hard, onHome, onHard }: { hard: boolean; onHome: () =
             {hint.picture === 'help' ? <HelpLesson /> : hint.picture === 'join' ? <JoinLesson /> : hint.picture === 'gold' ? <GoldLesson /> : hint.text(game)}
           </p>
         )}
-        {step?.kind === 'relief' && <Reinforcements die={tx('绿骰', 'green die')} />}
+        {step?.kind === 'relief' && <Reinforcements />}
         {step?.kind === 'fort' && <FortFalls key={step.ally} ally={step.ally} dice={play!.before.enemy[step.ally]} left={now.foes} />}
         {step?.kind === 'massed' && <Massed />}
         <FoeStrip total={now.foes} bench={now.bench} shining={step?.kind === 'relief'}>
