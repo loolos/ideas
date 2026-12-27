@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState } from '../../../shared/storage';
-import { HillMark, DieButton, Face, FoeDie, GhostDie } from '../DieView';
+import { HillMark, DieButton, Face, FoeDie, FoeStrip, GhostDie } from '../DieView';
 import { Castle, Coin, Gear, Sheet, SiegeMark, Stars, Switch } from '../parts';
 import { firstSettings, storage } from '../save';
 import { playSound, unlockSound, type SoundId } from '../sounds';
@@ -509,20 +509,8 @@ function Rock({ small }: { small?: boolean }) {
 
 /** The enemy dice that found no room this month, and when the next one arrives. */
 function Foes({ game, shining }: { game: Game; shining: boolean }) {
-  const bench = game.bench ?? [];
-  if (!bench.length && game.relief === null) return null;
   return (
-    <div className={`rq-foes${shining ? ' rq-pop' : ''}`}>
-      <small>{tx('敌方', 'Enemy')}</small>
-      {bench.length > 0 && (
-        <span className="rq-foes__bench" role="img" aria-label={tx(`敌人有 ${bench.length} 颗骰子放不下`, `${bench.length} enemy dice have no room`)}>
-          {bench.map((face, i) => (
-            <span key={i} className="rq-foe">
-              <Face face={face} />
-            </span>
-          ))}
-        </span>
-      )}
+    <FoeStrip bench={game.bench} shining={shining}>
       {game.relief !== null && (
         <span className="rq-foes__relief" role="img" aria-label={tx(`${game.relief} 个月后敌人多一颗骰子`, `One more enemy die in ${game.relief} months`)}>
           <svg viewBox="0 0 16 20" aria-hidden="true">
@@ -535,7 +523,7 @@ function Foes({ game, shining }: { game: Game; shining: boolean }) {
           </svg>
         </span>
       )}
-    </div>
+    </FoeStrip>
   );
 }
 

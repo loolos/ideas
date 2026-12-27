@@ -56,6 +56,8 @@ export interface Game {
   nextId: number;
   dice: Die[];
   enemy: Record<FrontId, number[]>;
+  /** Enemy dice without a square this month. Missing in older saved games. */
+  bench?: number[];
   fronts: Record<FrontId, Front>;
   /** The fronts opened so far, finished ones included. */
   open: FrontId[];
@@ -144,6 +146,7 @@ function rollMonth(g: Game, rng: Rng) {
     d.slot = null;
   }
   g.enemy = { strait: [], west: [], centre: [], east: [] };
+  g.bench = [];
   if (g.stage === 'landing' && g.month === 1) {
     g.dice.forEach((d, i) => (d.face = FIRST_ROLL.mine[i]));
     g.enemy.strait = [...FIRST_ROLL.foe];
@@ -151,12 +154,16 @@ function rollMonth(g: Game, rng: Rng) {
   }
   // One die for every front opened so far and, in the campaign, one more: 2, 3 or 4 in all.
   // Finished fronts still count, so the others get their dice, as far as there are squares.
+  // Dice beyond that stay beside, whatever they show: sending the best ones makes the last front too hard.
   const open = frontIds(g).filter((id) => isActive(g, id));
   const more = g.stage === 'conquest' ? 1 : 0;
-  for (let i = 0; i < g.open.length + more; i++) {
+  if (!g.open.length) return;
+  const faces = Array.from({ length: g.open.length + more }, () => roll(rng));
+  g.bench = faces.splice(open.length * FRONT_ROOM);
+  faces.forEach((face, i) => {
     const free = open.filter((id) => g.enemy[id].length < (i < open.length ? 1 : FRONT_ROOM));
-    if (free.length) g.enemy[free[Math.floor(rng() * free.length)]].push(roll(rng));
-  }
+    g.enemy[free[Math.floor(rng() * free.length)]].push(face);
+  });
 }
 
 /** `landed` is the finished lesson: its dice and gold come along. */
@@ -227,11 +234,12 @@ export function buy(g: Game, rng: Rng = Math.random): Game {
 export const openCost = (g: Game) => OPEN_COST[g.open.length] ?? 0;
 export const canOpen = (g: Game, id: FrontId) => !g.open.includes(id) && g.gold >= openCost(g);
 
-/** Opens a front. The enemy is there at once, with two dice on the first and one on the others, and the player can fight for it the same month. */
+/** Opens a front. The enemy is there at once, with two dice on the first and one on the others, plus those that had no square, and the player can fight for it the same month. */
 export function openFront(g: Game, id: FrontId, rng: Rng = Math.random): Game {
   if (!canOpen(g, id)) return g;
-  const foe = g.open.length === 0 ? [roll(rng), roll(rng)] : [roll(rng)];
-  return { ...g, gold: g.gold - openCost(g), open: [...g.open, id], enemy: { ...g.enemy, [id]: foe } };
+  const all = [roll(rng), ...(g.open.length === 0 ? [roll(rng)] : (g.bench ?? []))].sort((a, b) => b - a);
+  const foe = all.slice(0, FRONT_ROOM);
+  return { ...g, bench: all.slice(FRONT_ROOM), gold: g.gold - openCost(g), open: [...g.open, id], enemy: { ...g.enemy, [id]: foe } };
 }
 
 export interface Report {
