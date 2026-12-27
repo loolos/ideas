@@ -24,7 +24,7 @@ export const HardTag = ({ level }: { level: Hard }) => <span className={`xv-hard
 /** Marks a port where every risk on the way is harder this trip. */
 export const SurgeTag = () => (
   <span className="xs-nowrap xv-surge">
-    <span className="xv-hard xv-hard--2">{SURGE.name}</span>
+    <span className="xv-hard">{SURGE.name}</span>
   </span>
 );
 
