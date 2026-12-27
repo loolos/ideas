@@ -59,14 +59,15 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
   const crew = team(g.season);
   const idle = crew.filter((m) => g.posts[m] === undefined);
   const jam = worst(g);
-  const late = HARVEST[seasonOf(g.season)] > 0 && !inTime(g.season);
+  const late = HARVEST.wuyi[seasonOf(g.season)] > 0 && !inTime(g.season);
   const teas = TEA_IDS.filter((t) => onSale(g, t));
   const joined = crew.find((m) => g.season > 1 && MANAGERS[m].from === g.season);
   const last = game.reports[game.reports.length - 1];
 
   // Tea from a road that is not open yet is no news.
   const known = (t?: TeaId) => (t && (t === 'wuyi' || g.open.includes(TEAS[t].from)) ? t : undefined);
-  const short = known(shortOf(g.seed, g.season));
+  const dry = known(shortOf(g.seed, g.season));
+  const short = dry && teas.includes(dry) ? undefined : dry;
   const soon = known(shortOf(g.seed, g.season + 1));
   const rumour = ERAS.find((e) => e.from === g.season + 1)?.rumour ?? (soon && SHORT[soon].next);
 
@@ -204,7 +205,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
             </div>
           ))
         ) : short && !late ? null : (
-          <p className="xs-small xs-muted xt-none">{late ? tx('现在买的茶来不及运到了。', 'Tea bought now would arrive too late.') : HARVEST[seasonOf(g.season)] ? tx('武夷山的茶出不来，得先开安化的路。', 'Wuyi tea can’t get out. Open the road to Anhua first.') : tx('冬天没有新茶。把路上的茶往北送。', 'No new tea in winter. Move what is on the road.')}</p>
+          <p className="xs-small xs-muted xt-none">{late ? tx('现在买的茶来不及运到了。', 'Tea bought now would arrive too late.') : HARVEST.wuyi[seasonOf(g.season)] ? tx('武夷山的茶出不来，得先开安化的路。', 'Wuyi tea can’t get out. Open the road to Anhua first.') : offered(g).includes(TEAS.hu.from) && inTime(g.season) ? tx('武夷山冬天没茶。开安化的路，这季就能买砖茶。', 'No tea in Wuyi in winter. Open the road to Anhua and buy brick tea this season.') : tx('冬天没有新茶。把路上的茶往北送。', 'No new tea in winter. Move what is on the road.')}</p>
         )}
       </div>
 
