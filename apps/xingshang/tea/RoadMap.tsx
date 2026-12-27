@@ -11,7 +11,7 @@ const COS = 0.777;
 const project = ([lon, lat]: Spot): Spot => [(lon - 112) * COS * K, (46 - lat) * K];
 /** What the map shows from top to bottom, and the longitude in the middle. */
 const NORTH = 51.7;
-const SOUTH = 22.8;
+const SOUTH = 21.6;
 const MIDDLE = 112.6;
 
 const LINES = POINTS.map((p) => [p.at, ...p.way].map(project));
@@ -20,10 +20,10 @@ const pointsOf = (l: Spot[]) => l.map((p) => p.map((v) => v.toFixed(1)).join(','
 /** Where each point's card hangs: a side of the map, and the latitude of its middle. The lowest two stand on the bottom edge. */
 const CARDS: { side: 'left' | 'right'; lat: number; low?: boolean }[] = [
   { side: 'right', lat: 25.2, low: true },
-  { side: 'right', lat: 34 },
+  { side: 'right', lat: 34.4 },
   { side: 'left', lat: 35.6 },
   { side: 'left', lat: 25.2, low: true },
-  { side: 'left', lat: 43.8 },
+  { side: 'left', lat: 44.7 },
 ];
 const TOWNS: { name: string; at: Spot; side: 'start' | 'end'; small?: boolean; tea?: TeaId }[] = [
   { name: tx('张家口', 'Zhangjiakou'), at: [114.9, 40.8], side: 'start', small: true },

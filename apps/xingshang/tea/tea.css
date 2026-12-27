@@ -1,7 +1,8 @@
 /* Level 3 「万里茶道」: one screen, with the road on a map and a card at every point. */
 :root { --xt-sea: #cfe0e4; --xt-coast: #a98f62; }
 @media (prefers-color-scheme: dark) { :root { --xt-sea: #1c2c35; --xt-coast: #6b5a3e; } }
-.xt-board { gap: 8px; }
+.xt-board { gap: 7px; padding-top: 8px; }
+.xt-board .xs-sticky { padding-top: 7px; }
 .xt-rating { font-size: 34px; letter-spacing: 2px; }
 .xt-top { display: flex; justify-content: space-between; gap: 8px; }
 .xt-money { color: var(--xs-accent); }
@@ -16,8 +17,9 @@
 .xt-road.xs-lit, .xt-crew.xs-lit, .xt-buy.xs-lit { background: var(--xs-bg); box-shadow: 0 0 0 6px var(--xs-bg); }
 .xt-lit .xt-card, .xt-lit .xt-hand, .xt-lit .xt-tea__add { border-color: var(--xs-accent); animation: xs-pulse 1.4s ease-in-out infinite; }
 
-.xt-road { border-radius: 12px; }
-.xt-map { position: relative; height: clamp(410px, 100dvh - 376px, 620px); overflow: hidden; border: 1px solid var(--xs-line); border-radius: 12px; background: var(--xt-sea); }
+/* The map takes whatever height the rest of the screen leaves, so that everything fits on one phone screen. */
+.xt-road { position: relative; flex: 1 0 340px; max-height: 660px; display: flex; border-radius: 12px; }
+.xt-map { position: relative; flex: 1; overflow: hidden; border: 1px solid var(--xs-line); border-radius: 12px; background: var(--xt-sea); }
 .xt-map svg { position: absolute; inset: 0; display: block; }
 .xt-land { fill: var(--xs-land); stroke: var(--xt-coast); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .xt-way { fill: none; stroke: var(--xs-accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -71,16 +73,25 @@
 /* Three or more in a row are too narrow for the name beside the face. */
 .xt-hand:nth-last-child(n + 3), .xt-hand:nth-last-child(n + 3) ~ .xt-hand { grid-template-columns: auto; justify-items: center; text-align: center; }
 .xt-hand:nth-last-child(n + 3) .xs-face, .xt-hand:nth-last-child(n + 3) ~ .xt-hand .xs-face { grid-row: auto; }
-.xt-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; font-size: 13px; color: var(--xs-muted); }
+.xt-hint {
+  position: absolute; right: 4px; top: 12%; width: 118px; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; font-size: 13px; line-height: 1.35;
+  border: 1px solid var(--xs-ok); border-radius: 10px; background: var(--xs-surface);
+}
+.xt-last { font-size: 13px; line-height: 1.4; color: var(--xs-muted); }
 
 .xt-buy { display: flex; flex-direction: column; gap: 6px; border-radius: 12px; }
-.xt-tea { display: grid; grid-template-columns: minmax(0, 1fr) 60px 40px; gap: 6px; }
+.xt-tea { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 4px; }
+.xt-buy--two { display: grid; grid-template-columns: 1fr 1fr; }
+.xt-buy--two .xt-none { grid-column: 1 / -1; }
+.xt-buy--two .xt-tea { grid-template-columns: minmax(0, 1fr) 44px; }
+.xt-buy--two .xt-tea__add { padding: 3px 6px; font-size: 14px; }
+.xt-buy--two .xs-small { font-size: 12px; }
 .xt-tea button { min-height: 48px; border: 1px solid var(--xs-line); border-radius: 10px; background: var(--xs-surface); cursor: pointer; }
 .xt-tea button:disabled { opacity: 0.55; cursor: default; }
 .xt-tea .xt-tea__add { display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; text-align: left; font-size: 15px; font-weight: 600; border-color: var(--xs-accent); }
 .xt-tea__add .xs-small { font-weight: 400; }
 .xt-tea__less { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
-.xt-none { padding: 6px 0; }
+.xt-none { padding: 2px 0; }
 
 .xt-sheet { display: flex; flex-direction: column; gap: 8px; line-height: 1.6; }
 .xt-table { width: 100%; border-collapse: collapse; font-size: 14px; }

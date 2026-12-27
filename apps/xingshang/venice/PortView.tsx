@@ -41,7 +41,7 @@ function EraBox({ game }: { game: Game }) {
           <div className="xs-small xs-muted">{tx(<>史实：{e.history}</>, <>History: {e.history}</>)}</div>
           {news && <NewsBox news={news} />}
           {game.roughHere && <div className="xs-small xs-ok">{tx(<>你走险路来的，这里缺货，所有卖价 +{pct(game.roughHere)}。</>, <>You came by a hard route and goods are scarce here: all sale prices +{pct(game.roughHere)}.</>)}</div>}
-          {hasKin(game, game.at) && <div className="xs-small xs-ok">{tx(<>索菲亚父亲的熟人帮着介绍买家，所有卖价 +{KIN_PAY * 100}%。</>, <>Friends of Sofia’s father find you buyers: all sale prices +{KIN_PAY * 100}%.</>)}</div>}
+          {hasKin(game, game.at) && <div className="xs-small xs-ok">{tx(<>索菲亚父亲的熟人帮着介绍买家，所有卖价 +{Math.round(KIN_PAY * 100)}%。</>, <>Friends of Sofia’s father find you buyers: all sale prices +{Math.round(KIN_PAY * 100)}%.</>)}</div>}
           {all !== 1 && (
             <div className="xs-small">{tx(<>
               这次到得{all > 1 ? '早' : '晚'}，这里的卖价整体{all > 1 ? '高' : '低'} {Math.abs(Math.round((all - 1) * 100))}%。
@@ -536,7 +536,7 @@ export function Choose({ game, storage, onBack, onPick, onRest }: { game: Game; 
                         {drift.level > 0 && !danger && <span className="xs-ok">{tx(<>到那里所有卖价 +{pct(roughPay(game, p))}</>, <>All sale prices there +{pct(roughPay(game, p))}</>)}</span>}
                       </span>
                     )}
-                    {hasKin(game, p) && <span className="xs-small xs-ok">{tx(<>索菲亚在这里有熟人，所有卖价 +{KIN_PAY * 100}%</>, <>Sofia has friends here: all sale prices +{KIN_PAY * 100}%</>)}</span>}
+                    {hasKin(game, p) && <span className="xs-small xs-ok">{tx(<>索菲亚在这里有熟人，所有卖价 +{Math.round(KIN_PAY * 100)}%</>, <>Sofia has friends here: all sale prices +{Math.round(KIN_PAY * 100)}%</>)}</span>}
                     {isBusy(game, p) && <span className="xv-dest__warn">{tx(<>困难较多（{n} 件）</>, <>More trouble ({n} events)</>)}</span>}
                     <span className="xv-dest__risks">{tx(<>
                       多见

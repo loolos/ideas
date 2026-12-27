@@ -5,11 +5,11 @@ import { useGuides } from '../guides';
 import { PortraitArt } from '../Portrait';
 import { useIdleHint } from '../useIdleHint';
 import {
-  ERAS, HARVEST, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
+  ERAS, HARVEST, MANAGERS, MARKET_IDS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
   type ManagerId, type TeaId,
 } from './data';
 import {
-  buy, canBuy, capacity, closed, costOf, dearness, eraOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, priceOf, run, seasonOf, shortOf, size, spare, team, travelling, waiting, workingAt, worst,
+  buy, canBuy, capacity, closed, costOf, dearness, eraOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, run, seasonOf, shortOf, size, spare, team, travelling, waiting, workingAt, worst,
   type Game, type Load, type Report,
 } from './engine';
 import { RoadMap } from './RoadMap';
@@ -44,7 +44,7 @@ function Pile({ load }: { load: Load }) {
   );
 }
 
-type About = { point: number } | { manager: ManagerId } | { tea: TeaId } | { era: true };
+type About = { point: number } | { manager: ManagerId } | { era: true };
 
 /** The whole level on one screen: the map with a card at every point, the managers, and the tea to buy. */
 export function Board({ game, storage, onChange, onShow }: { game: Game; storage: AppStorage; onChange: (g: Game) => void; onShow: (v: boolean) => void }) {
@@ -159,6 +159,12 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
       {step === 3 && tipBox(tx(<><b>③ 派到一个地方</b>，绿字是派去后能运多少。茶在哪里，先顾哪里。</>, <><b>③ Pick a point.</b> Green shows what it could then send. Look after the tea first.</>))}
       <div className={lit(step === 3, 'xt-road')}>
         <RoadMap game={g} t={play?.t ?? null} card={(i) => <PointCard game={g} at={i} sel={sel} jam={jam === i} t={play?.t ?? null} onTap={() => tapPoint(i)} />} />
+        {sel && (
+          <div className="xt-hint">
+            <span>{tx(`点一处，派${MANAGERS[sel].name}去`, `Tap a point to send ${MANAGERS[sel].name}`)}</span>
+            <button type="button" className="xs-btn xs-btn--small" onClick={() => setAbout({ manager: sel })}>{tx('介绍', 'About')}</button>
+          </div>
+        )}
       </div>
       {step === 4 && tipBox(tx(<><b>④ 另一位也派上</b>，然后点「开运」。茶每季走到下一个地方。</>, <><b>④ Post the other one too</b>, then set off. Each season tea moves to the next point.</>), true)}
 
@@ -173,38 +179,28 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
             disabled={!!play}
             onClick={() => setSel(sel === m ? null : m)}
           >
-            <Face id={m} size={34} />
+            <Face id={m} size={crew.length > 2 ? 26 : 34} />
             <span className="xt-hand__name">{MANAGERS[m].name}</span>
             <span className="xt-hand__skill">{MANAGERS[m].skill}</span>
           </button>
         ))}
       </div>
-      <div className="xt-hint">
-        {sel ? (
-          <>
-            <span>{tx(`点地图上一处，派${MANAGERS[sel].name}过去`, `Tap a point to send ${MANAGERS[sel].name}`)}</span>
-            <button type="button" className="xs-btn xs-btn--small" onClick={() => setAbout({ manager: sel })}>{tx('介绍', 'About')}</button>
-          </>
-        ) : (
-          <Last report={last} />
-        )}
-      </div>
+      <div className="xt-last"><Last report={last} /></div>
 
       {step === 1 && tipBox(tx(<><b>① 点茶买进</b>，它从武夷山出发，三季后卖掉。</>, <><b>① Tap the tea to buy.</b> It leaves from Wuyi and is sold three seasons later.</>))}
-      <div className={lit(step === 1, 'xt-buy')}>
+      <div className={lit(step === 1, teas.length > 1 ? 'xt-buy xt-buy--two' : 'xt-buy')}>
         {short && !late && <p className="xs-small xs-bad xt-none">{SHORT[short].now}{teas.length ? '' : tx('可以开安化的路。', ' You could open the road to Anhua.')}</p>}
         {teas.length ? (
           teas.map((t) => (
             <div key={t} className="xt-tea">
               <button type="button" className="xt-tea__add xs-next" disabled={!!play || !canBuy(g, t)} onClick={() => onChange(buy(g, t, 1))}>
-                <span>{TEAS[t].emoji} {tx(`买${TEAS[t].name}`, `Buy ${TEAS[t].name}`)}</span>
-                <span className="xs-small xs-muted"><b className={['xs-ok', 'xt-cost', 'xs-bad'][dearness(g, t) + 1]}>{tx(`${costOf(g, t)} 两一担${['，便宜', '', '，贵'][dearness(g, t) + 1]}`, `${costOf(g, t)} each${[', cheap', '', ', dear'][dearness(g, t) + 1]}`)}</b>{tx(` · 还能买 ${canBuy(g, t)}`, ` · ${canBuy(g, t)} more`)}</span>
+                <span>{TEAS[t].emoji} {teas.length > 1 ? tx(TEAS[t].name, POINTS[TEAS[t].from].name) : tx(`买${TEAS[t].name}`, `Buy ${TEAS[t].name}`)}</span>
+                <span className="xs-small xs-muted"><b className={['xs-ok', 'xt-cost', 'xs-bad'][dearness(g, t) + 1]}>{tx(`${costOf(g, t)} 两${teas.length > 1 ? '' : '一担'}${['，便宜', '', '，贵'][dearness(g, t) + 1]}`, `${costOf(g, t)} ${teas.length > 1 ? 'taels' : 'each'}${[', cheap', '', ', dear'][dearness(g, t) + 1]}`)}</b>{tx(teas.length > 1 ? ` · 可买 ${canBuy(g, t)}` : ` · 还能买 ${canBuy(g, t)}`, ` · ${canBuy(g, t)} more`)}</span>
               </button>
               <button type="button" className="xt-tea__less" disabled={!!play || !g.buy[t]} aria-label={tx(`退一担${TEAS[t].name}`, `Return one ${TEAS[t].name}`)} onClick={() => onChange(buy(g, t, -1))}>
                 <b>{g.buy[t]}</b>
-                <span className="xs-small">{tx('退一担', 'undo')}</span>
+                <span className="xs-small">{teas.length > 1 ? tx('退', 'undo') : tx('退一担', 'undo')}</span>
               </button>
-              <button type="button" className="xt-tea__about" aria-label={tx(`${TEAS[t].name}介绍`, `About ${TEAS[t].name}`)} onClick={() => setAbout({ tea: t })}>▾</button>
             </div>
           ))
         ) : short && !late ? null : (
@@ -311,15 +307,6 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
     const e = eraOf(g.season);
     return <Sheet title={`${e.icon} ${e.title}`} history={e.history} onClose={onClose}>{e.body || e.line}</Sheet>;
   }
-  if ('tea' in about) {
-    const t = TEAS[about.tea];
-    return (
-      <Sheet title={`${t.emoji} ${t.name}`} history={t.history} onClose={onClose}>
-        <p>{t.story}</p>
-        <p>{tx(`进价每季都变，在 ${TEAS[about.tea].cost.join(' 到 ')} 两之间。${MARKET_IDS.map((k) => `${MARKETS[k].name}卖 ${priceOf(g.season, about.tea, k)} 两`).join('，')}。同一季在一个地方每多卖一担，后面的便宜 ${PRICE_DROP * 100}%。`, `The cost changes every season, between ${TEAS[about.tea].cost.join(' and ')}. Sells for ${MARKET_IDS.map((k) => `${priceOf(g.season, about.tea, k)} in ${MARKETS[k].name}`).join(', ')}. Each further load sold in one place in one season brings ${PRICE_DROP * 100}% less.`)}</p>
-      </Sheet>
-    );
-  }
   if ('manager' in about) {
     const m = MANAGERS[about.manager];
     return (
@@ -342,6 +329,7 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
   const s = POINTS[at];
   const trouble = g.troubles.find((t) => t.at === at);
   const isOpen = g.open.includes(at);
+  const tea = TEA_IDS.find((t) => TEAS[t].from === at);
   const short = spare(g) < (s.open?.cost ?? 0);
   return (
     <Sheet title={`${s.icon} ${s.name} → ${s.to}`} history={s.history} onClose={onClose} close={isOpen ? undefined : tx('先不开', 'Not now')}>
@@ -376,6 +364,14 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
         </div>
       )}
       <p>{s.about}</p>
+      {tea && (
+        <details className="xs-about">
+          <summary>{TEAS[tea].emoji} {TEAS[tea].name}</summary>
+          <p>{TEAS[tea].story}</p>
+          <p>{tx(`进价每季都变，在 ${TEAS[tea].cost.join(' 到 ')} 两之间。同一季在一个地方每多卖一担，后面的便宜 ${Math.round(PRICE_DROP * 100)}%。`, `The cost changes every season, between ${TEAS[tea].cost.join(' and ')}. Each further load sold in one place in one season brings ${Math.round(PRICE_DROP * 100)}% less.`)}</p>
+          <p className="xs-small xs-muted">{TEAS[tea].history}</p>
+        </details>
+      )}
       <p>{tx('没派人时，每季能运几担：', 'Loads sent on a season with nobody posted:')}</p>
       <table className="xt-table xt-table--seasons">
         <tbody>
