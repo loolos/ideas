@@ -43,9 +43,9 @@ export const JOINED = { rolls: 3 };
  * takes his stronghold, `routed` dice are lost for good. Once both have, `massed` dice fit
  * before Simancas and no new ones come.
  */
-export const FOES = { first: 11, most: 13, ally: 3, fit: 3, routed: 2, massed: 4 };
+export const FOES = { first: 9, most: 12, ally: 3, fit: 3, routed: 2, massed: 4 };
 /** Weeks between two new enemy dice. */
-export const RELIEF = { every: 10 };
+export const RELIEF = { every: 6 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
 export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
@@ -53,7 +53,7 @@ export const RIVER = { to: 5, points: 5 };
 /** Steps of a line from the city, at 0, to the enemy's camp, and where the armies meet at first. */
 export const ROAD = { main: 13, ally: 10 };
 export const START = { main: 5, ally: 7 };
-export const CAMP = { wall: 2, need: 5 };
+export const CAMP = { wall: 2, need: 8 };
 export const CITY = { wall: 2, need: 12 };
 /** Siege points an ally needs to take the enemy's stronghold at the end of his road. */
 export const FORT = { need: 4 };
