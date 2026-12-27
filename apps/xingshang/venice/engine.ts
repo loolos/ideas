@@ -216,7 +216,7 @@ export function roughKinds(g: Game, to: PortId): Partial<Record<Kind, Hard>> {
 export const surges = (g: Game, to: PortId) => !!g.surge?.includes(to);
 /** How much more everything sells for at the end of a voyage that the times or chance made harder. */
 export const roughPay = (g: Game, to: PortId) =>
-  Math.max(0, ...[...Object.values(roughAt(g, to)?.kinds ?? {}), ...(g.drift?.[to] ? [g.drift[to].level] : [])].map((level) => HARD[level].pay)) + (surges(g, to) ? SURGE.pay : 0);
+  Math.max(0, ...[...Object.values(roughAt(g, to)?.kinds ?? {}), ...(g.drift?.[to] ? [g.drift[to].level] : [])].map((level) => HARD[level].pay));
 /** The kinds that are harder or easier than usual on the way to this port: the times, what happens there, and chance. */
 export function hardness(g: Game, to: PortId): Partial<Record<Kind, Hard>> {
   const out = roughKinds(g, to);

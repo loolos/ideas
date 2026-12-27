@@ -93,12 +93,9 @@ export const chooseGuides = (at: { rest: boolean; news: boolean; rough: boolean;
     id: 'v-surge',
     title: tx('最后五趟，风浪更大', 'The last five trips'),
     when: at.surge,
-    body: tx(`标「${SURGE.name}」的港口，路上每种风险都更难，卖价也更高。每趟会换。`, `On the way to ports marked “${SURGE.name}”, every risk is harder, and they pay more. They change each trip.`),
+    body: tx(`标「${SURGE.name}」的港口，路上每种风险都更难，卖价不变。每趟会换。`, `On the way to ports marked “${SURGE.name}”, every risk is harder, but prices stay the same. They change each trip.`),
     more: (
       <>
-        <li>{tx(<>
-          <b>多赚多少</b>：那里所有卖价再加 {Math.round(SURGE.pay * 100)}%，和险路的加价可以叠加。
-        </>, <><b>How much more</b>: all sale prices there rise by another {Math.round(SURGE.pay * 100)}%, on top of what a hard route pays.</>)}</li>
         <li>{tx(<>
           <b>总有退路</b>：每趟至少留一个目的地，不「{SURGE.name}」，最难的风险也只到「{HARD[1].name}」。
         </>, <><b>Always a way out</b>: every trip one port is not “{SURGE.name}” and has nothing worse than “{HARD[1].name}”.</>)}</li>
