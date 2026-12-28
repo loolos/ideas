@@ -41,6 +41,9 @@
 .xt-spot--left { left: 4px; }
 .xt-spot--right { right: 4px; }
 @media (min-width: 380px) { .xt-spot { width: 144px; } }
+.xt-walker { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
+.xt-walker .xs-face { border: 2px solid var(--xs-accent); }
+.xt-coming { opacity: 0.25; }
 .xt-card {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 4px; width: 100%; min-height: 48px; padding: 3px 6px;
   text-align: left; font-size: 13px; line-height: 1.35; border: 1px solid var(--xs-ridge); border-radius: 10px; background: var(--xs-surface); cursor: pointer;
