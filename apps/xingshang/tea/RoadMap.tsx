@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { along } from '../path';
-import { MARKET_IDS, MARKETS, POINTS, TEAS, TEA_IDS, type Spot, type TeaId } from './data';
+import { MARKET_IDS, MARKETS, POINTS, TEAS, TEA_IDS, type ManagerId, type Spot, type TeaId } from './data';
 import { closed, costOf, losing, moving, offered, onSale, sellPrice, size, type Game } from './engine';
 import land from './geo/road.json';
 
@@ -33,6 +33,59 @@ const TOWNS: { name: string; at: Spot; side: 'start' | 'end'; small?: boolean; t
   { name: POINTS[2].name, at: POINTS[2].at, side: 'start' },
 ];
 
+/** Where people stand at a point: on its road, and for the west road a little way along it. */
+const WEST = 4;
+const stand = (i: number): Spot => (i === WEST ? project([112.1, 40]) : LINES[i][0]);
+/** The points passed on the way from each point to Qixian, where all roads meet. */
+const TO_QIXIAN = [[0, 1, 2], [1, 2], [2], [3, 1, 2], [WEST, 2]];
+const toNext = (i: number): Spot[] => (i === WEST ? [stand(WEST), LINES[WEST][0]] : LINES[i]);
+
+/** The way along the roads from one point to another. */
+function wayBetween(a: number, b: number): Spot[] {
+  const [up, down] = [TO_QIXIAN[a], TO_QIXIAN[b]];
+  const meet = up.find((i) => down.includes(i))!;
+  return [
+    ...up.slice(0, up.indexOf(meet)).flatMap(toNext),
+    stand(meet),
+    ...down.slice(0, down.indexOf(meet)).flatMap(toNext).reverse(),
+  ];
+}
+
+/** A manager on the way to a new post; without `from` they come from off the map. */
+export interface Walk {
+  id: number;
+  who: ManagerId;
+  from?: number;
+  to: number;
+}
+
+/** Moves its content once along a line on the screen. */
+function Walker({ line, onDone, children }: { line: Spot[]; onDone: () => void; children: ReactNode }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  // The line is taken as it was when the walk began.
+  const [path] = useState(line);
+  useEffect(() => {
+    const length = path.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0), 0);
+    const ms = Math.min(1400, 500 + length * 2);
+    let start = 0;
+    let frame = requestAnimationFrame(function tick(now) {
+      start ||= now;
+      const t = (now - start) / ms;
+      if (t >= 1) return done.current();
+      const [x, y] = along(path, t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2).at;
+      const step = Math.abs(Math.sin((now - start) / 90)) * 4;
+      el.current!.style.transform = `translate(${x}px, ${y - step}px) translate(-50%, -50%)`;
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [path]);
+  return <span ref={el} className="xt-walker" style={{ transform: `translate(${path[0][0]}px, ${path[0][1]}px) translate(-50%, -50%)` }} aria-hidden>{children}</span>;
+}
+
 const Ground = memo(function Ground() {
   return (
     <g>
@@ -46,7 +99,7 @@ const Ground = memo(function Ground() {
 });
 
 /** The tea road on real ground. `t` runs from 0 to 1 while a season is under way. */
-export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; card: (at: number) => ReactNode }) {
+export function RoadMap({ game: g, t, card, walks, face, onArrive }: { game: Game; t: number | null; card: (at: number) => ReactNode; walks: Walk[]; face: (who: ManagerId) => ReactNode; onArrive: (id: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [size0, setSize] = useState({ w: 330, h: 420 });
   useEffect(() => {
@@ -65,6 +118,14 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
   const markets = MARKET_IDS.filter((m) => seen.includes(MARKETS[m].via));
   const teas = TEA_IDS.filter((x) => x === 'wuyi' || g.open.includes(TEAS[x].from));
 
+  /** Where the face on a point's card is, about. */
+  const onCard = (i: number): Spot => {
+    const c = CARDS[i];
+    return [c.side === 'left' ? 120 : w - 24, c.low ? h - 36 : px(project([0, c.lat]))[1]];
+  };
+  const walkLine = ({ from, to }: Walk): Spot[] =>
+    from === undefined ? [[w / 2, h + 16], px(stand(to)), onCard(to)] : [onCard(from), ...wayBetween(from, to).map(px), onCard(to)];
+
   const cost = (x: TeaId) => (onSale(g, x) ? tx(`进${costOf(g, x)}`, `buy ${costOf(g, x)}`) : '');
 
   return (
@@ -78,7 +139,7 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
         </g>
         {seen.map((i) => {
           const c = CARDS[i];
-          const [x, y] = px(i === 4 ? project([112.1, 40]) : LINES[i][0]);
+          const [x, y] = px(stand(i));
           const cy = px(project([0, c.lat]))[1];
           return <line key={i} x1={x} y1={y} x2={c.side === 'left' ? 100 : w - 100} y2={cy} className="xt-lead" />;
         })}
@@ -136,6 +197,9 @@ export function RoadMap({ game: g, t, card }: { game: Game; t: number | null; ca
         <div key={i} className={`xt-spot xt-spot--${CARDS[i].side}`} style={CARDS[i].low ? { bottom: 4, transform: 'none' } : { top: px(project([0, CARDS[i].lat]))[1] }}>
           {card(i)}
         </div>
+      ))}
+      {walks.map((k) => (
+        <Walker key={k.id} line={walkLine(k)} onDone={() => onArrive(k.id)}>{face(k.who)}</Walker>
       ))}
       <div className="xs-credit xt-credit">{tx('地图数据 Natural Earth', 'Map: Natural Earth')}</div>
     </div>

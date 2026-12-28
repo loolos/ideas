@@ -12,7 +12,7 @@ import {
   buy, canBuy, capacity, closed, costOf, dearness, eraOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, run, seasonOf, shortOf, size, spare, team, travelling, waiting, workingAt, worst,
   type Game, type Load, type Report,
 } from './engine';
-import { RoadMap } from './RoadMap';
+import { RoadMap, type Walk } from './RoadMap';
 import { teaGuides } from './guides';
 
 const RUN_MS = 2600;
@@ -53,6 +53,9 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
   // The season that is under way: the board as it was when it set off, and how far it has come (0 to 1).
   const [play, setPlay] = useState<{ before: Game; t: number } | null>(null);
   const ended = useRef(0);
+  // Managers seen walking to the post they were just given.
+  const [walks, setWalks] = useState<Walk[]>([]);
+  const walkId = useRef(0);
   const g = play?.before ?? game;
   const era = eraOf(g.season);
   const news = !play && era.from > g.era;
@@ -103,9 +106,20 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
+  /** Takes a change of the game, and shows whoever got another post on the way there. */
+  const change = (next: Game) => {
+    const moved = crew.filter((m) => next.posts[m] !== undefined && next.posts[m] !== g.posts[m]);
+    if (moved.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      setWalks((all) => [
+        ...all.filter((k) => !moved.includes(k.who)),
+        ...moved.map((who) => ({ id: ++walkId.current, who, from: g.posts[who], to: next.posts[who]! })),
+      ]);
+    onChange(next);
+  };
   const go = () => {
     if (Date.now() - ended.current < CALM_MS) return;
     setSel(null);
+    setWalks([]);
     setPlay({ before: g, t: 0 });
     onShow(true);
     onChange(run(g));
@@ -113,7 +127,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
   const tapPoint = (i: number) => {
     if (play) return;
     if (!sel || !g.open.includes(i)) return setAbout({ point: i });
-    onChange(post(g, sel, i));
+    change(post(g, sel, i));
     setSel(null);
   };
   const lit = (on: boolean, cls: string) => (on ? `${cls} xs-lit xt-lit` : cls);
@@ -145,7 +159,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
           {era.body}
         </Sheet>
       )}
-      {about && <AboutSheet about={about} game={g} onChange={onChange} onClose={() => setAbout(null)} />}
+      {about && <AboutSheet about={about} game={g} onChange={change} onClose={() => setAbout(null)} />}
       {step > 0 && <div className="xs-scrim" aria-hidden />}
 
       <div className="xt-top">
@@ -159,7 +173,8 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
 
       {step === 3 && tipBox(tx(<><b>③ 派到一个地方</b>，绿字是派去后能运多少。茶在哪里，先顾哪里。</>, <><b>③ Pick a point.</b> Green shows what it could then send. Look after the tea first.</>))}
       <div className={lit(step === 3, 'xt-road')}>
-        <RoadMap game={g} t={play?.t ?? null} card={(i) => <PointCard game={g} at={i} sel={sel} jam={jam === i} t={play?.t ?? null} onTap={() => tapPoint(i)} />} />
+        <RoadMap game={g} t={play?.t ?? null} walks={walks} face={(m) => <Face id={m} size={34} />} onArrive={(id) => setWalks((all) => all.filter((k) => k.id !== id))}
+          card={(i) => <PointCard game={g} at={i} sel={sel} jam={jam === i} t={play?.t ?? null} coming={walks.some((k) => k.to === i)} onTap={() => tapPoint(i)} />} />
         {sel && (
           <div className="xt-hint">
             <span>{tx(`点一处，派${MANAGERS[sel].name}去`, `Tap a point to send ${MANAGERS[sel].name}`)}</span>
@@ -226,7 +241,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
 }
 
 /** One point on the map: what waits there, what is wrong, who is in charge. */
-function PointCard({ game: g, at, sel, jam, t, onTap }: { game: Game; at: number; sel: ManagerId | null; jam: boolean; t: number | null; onTap: () => void }) {
+function PointCard({ game: g, at, sel, jam, t, coming, onTap }: { game: Game; at: number; sel: ManagerId | null; jam: boolean; t: number | null; coming: boolean; onTap: () => void }) {
   const p = POINTS[at];
   if (!g.open.includes(at))
     return (
@@ -261,7 +276,7 @@ function PointCard({ game: g, at, sel, jam, t, onTap }: { game: Game; at: number
         {t === null && !plan && !shut && stay > 0 && p.shares === undefined && <b className="xt-tag xt-tag--jam">{tx(`堵 ${stay}`, `${stay} stuck`)}</b>}
       </span>
       <span className="xt-card__who">
-        {who ? <Face id={who} size={28} /> : <span className="xt-card__empty">{tx('没人', 'empty')}</span>}
+        {who ? <span className={coming ? 'xt-coming' : undefined}><Face id={who} size={28} /></span> : <span className="xt-card__empty">{tx('没人', 'empty')}</span>}
         {away && <span className="xt-tag">{tx('赶路', 'on way')}</span>}
       </span>
       {trouble && (
