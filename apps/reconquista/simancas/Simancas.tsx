@@ -649,7 +649,12 @@ type Spot = SpotProps & { squares: ReactNode };
 function AllyLine({ id, game, now, phase, told, help }: LineProps & { id: AllyId; help: Spot }) {
   const a = game.allies[id];
   const { name } = ALLY[id];
-  const head = <h3>{name}</h3>;
+  const head = (
+    <h3>
+      {name}
+      {a.state !== 'gone' && <small>{tx('盟友', 'Ally')}</small>}
+    </h3>
+  );
   if (a.state !== 'ally') {
     return (
       <section className={`rq-front rq-front--ally rq-front--${id} rq-front--${a.state}`}>
