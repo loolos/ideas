@@ -417,14 +417,11 @@ function CrewList({ game }: { game: Game }) {
             <b>{CREW[c].name}</b> <span className="xs-muted xs-small">{CREW[c].role}</span>
             <StatLine stats={game.stats[c]} weak={game.weak.includes(c)} base={CREW[c].stats} />
             {POSTS.filter((x) => game.exp[c]?.[x.id]).map((x) => {
-              const n = game.exp[c]![x.id]!;
-              const { bonus, next } = skill(n);
+              const { done, need } = skill(game.exp[c]![x.id]!);
               return (
-                <span key={x.id} className="xs-small xs-ok xv-skill">{tx(<>
-                  {x.name}干过 {n} 趟{bonus > 0 && `，${STAT_NAME[x.stat]} +${bonus}`}
-                  {next && `，满 ${next} 趟${bonus ? '再' : STAT_NAME[x.stat]} +1`}
-                </>, <>{x.name}: {n} trips{bonus > 0 && `, ${STAT_NAME[x.stat]} +${bonus}`}
-                  {next && `; at ${next} trips ${bonus ? 'another' : STAT_NAME[x.stat]} +1`}</>)}</span>
+                <span key={x.id} className="xs-small xs-ok xv-skill">
+                  {x.name} · {STAT_NAME[x.stat]} {need ? `${done}/${need}` : tx('已练满', 'fully trained')}
+                </span>
               );
             })}
             <Home id={c} />
