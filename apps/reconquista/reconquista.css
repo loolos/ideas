@@ -2009,6 +2009,24 @@
   white-space: nowrap;
 }
 
+.rq-front--ally h3 small {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--rq-ally);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.rq-front--castile {
+  --rq-ally: #8a6209;
+}
+
+.rq-front--navarre {
+  --rq-ally: #6b4a9e;
+}
+
 .rq-front--castile h3 {
   color: #8a6209;
 }
