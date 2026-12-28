@@ -61,8 +61,8 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'shares',
-    text: () => tx('敌人看形势分骰子：哪座城快破、哪座堡快丢，就多派几颗。', 'The enemy sends more dice where a city is about to fall, or a fort of his.'),
-    when: (g) => g.week > 3 && ALLIES.some((id) => g.enemy[id].length > FOES.fit),
+    text: () => tx('敌人看形势分骰子：哪座堡快丢，就从西曼卡斯抽 1 颗去救，你可以趁机推进。', 'When a fort of his is in danger, the enemy takes a die from Simancas to save it. Your chance to advance!'),
+    when: (g) => g.week > 3 && !isMassed(g) && g.enemy.main.length < FOES.fit,
   },
   {
     id: 'sends',
