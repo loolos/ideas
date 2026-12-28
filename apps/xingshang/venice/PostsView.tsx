@@ -1,7 +1,7 @@
 import { tx } from '../../../shared/i18n';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AppStorage } from '../../../shared/storage';
-import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES, SKILL_AT } from './data';
+import { CALM_EASE, CREW, DEEP_LOAD, DEEP_STEP, HARD, KIND_NAME, KIND_STAT, PORTS, POSTS, REST_FROM, STAT_NAME, STAT_POST, type CrewId, type Kind, type Post, POST_TIMES, SKILL_STEPS } from './data';
 import { assign, boosts, canPost, draftTest, hardness, hiddenKinds, mainRisks, maxPosted, mustRest, outlook, plan, postOf, postsOpen, range, total, voyageCards, type Draft, type Forecast, type Game, surges } from './engine';
 import { GoodStory } from '../GoodStory';
 import { useGuides } from '../guides';
@@ -366,7 +366,7 @@ export function PostsView({ game, storage, onChange, onBack, onSail }: { game: G
           );
         })}
       </div>
-      {game.trip > 1 && <p className="xs-small xs-muted">{tx(`在同一个岗位干满 ${SKILL_AT.join('、')} 趟，那项能力各涨 1 点。绿色数字是涨过的能力。`, `After ${SKILL_AT.join(', ')} trips at the same post, the ability it uses grows by 1. Green numbers are abilities that have grown.`)}</p>}
+      {game.trip > 1 && <p className="xs-small xs-muted">{tx(`同一个岗位先干满 ${SKILL_STEPS[0]} 趟，再 ${SKILL_STEPS[1]} 趟，再 ${SKILL_STEPS[2]} 趟，那项能力每次涨 1 点。绿色数字是涨过的能力。`, `After ${SKILL_STEPS[0]} trips at the same post, then ${SKILL_STEPS[1]} more, then ${SKILL_STEPS[2]} more, the ability it uses grows by 1 each time. Green numbers are abilities that have grown.`)}</p>}
       {game.trip > REST_FROM && <p className="xs-small xs-muted">{tx('连着上岗两趟的人，下一趟要歇，只当水手。标「上趟在岗」的人，这趟再上岗，下趟就得歇。', 'After two trips on duty in a row a person rests the next one as a sailor. Anyone marked “On duty last trip” who serves again now must rest next trip.')}</p>}
       {game.weak.length > 0 && <p className="xs-small xs-muted">{tx('标「伤」的人还没养好，这趟不能上岗，只当水手，能力各 −1（红字已经减过）。', 'Anyone marked “Hurt” hasn’t recovered: no post this trip, sailor only, all abilities −1 (red numbers already include it).')}</p>}
       <button type="button" className="xs-btn xs-btn--small" onClick={() => guide.show('v-posts')}>{tx('怎么派岗？', 'How do posts work?')}</button>

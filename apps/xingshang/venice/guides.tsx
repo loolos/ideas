@@ -1,6 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import type { Guide } from '../guides';
-import { CALM_EASE, DEEP_LOAD, GAP_NAME, GAP_STEP, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES, SKILL_AT, SURGE } from './data';
+import { CALM_EASE, DEEP_LOAD, GAP_NAME, GAP_STEP, HARD, LOAN, LOAN_BACK, LOANS, MAX_POSTED, REFIT_ROOM, REPAIR_COST, POST_TIMES, SKILL_STEPS, SURGE } from './data';
 
 /*
  * Tutorials of level 2. `body` is all most players read: 20 to 30 characters, never more than 50.
@@ -37,7 +37,7 @@ export const portGuides = (at: { yard: boolean; hurt: boolean; risky: boolean; c
   },
   { id: 'v-loan', title: tx('没本钱了', 'Out of money'), when: at.broke, body: tx(`可以向行会借 ${LOAN}，结局时还 ${LOAN_BACK}。最多借 ${LOANS} 次。`, `You can borrow ${LOAN} from the guild and pay back ${LOAN_BACK} at the end. At most ${LOANS} times.`) },
   { id: 'v-hurt', title: tx('船坏了，或有人病了', 'Ship damaged or crew sick'), when: at.hurt, body: tx(`船破损占货舱，修一处 ${REPAIR_COST}。伤病的人下趟不能上岗，能力各 −1。去坎迪亚全能治好。`, `Damage takes up hold space; ${REPAIR_COST} repairs one. The sick can’t take posts next trip, abilities −1. Candia heals all.`) },
-  { id: 'v-skill', title: tx('有人熟练了', 'Getting better'), when: at.skilled, body: tx(`同一岗位干满 ${SKILL_AT.join('、')} 趟，那项能力各涨 1 点。派岗时点「详情」看进度。`, `After ${SKILL_AT.join(', ')} trips at one post, the ability it uses grows by 1. Tap “More” when assigning posts to see progress.`) },
+  { id: 'v-skill', title: tx('有人熟练了', 'Getting better'), when: at.skilled, body: tx(`同一岗位干满 ${SKILL_STEPS[0]} 趟，那项能力 +1，之后还能再涨。派岗时点「详情」看进度。`, `After ${SKILL_STEPS[0]} trips at one post, the ability it uses grows by 1, and it can grow again. Tap “More” when assigning posts to see progress.`) },
   { id: 'v-yard', title: tx('船厂可以改装货舱', 'Refit your hold'), when: at.yard, body: tx(`停在威尼斯时能花钱改装，货舱 +${REFIT_ROOM}，以后一直有效。早改早赚回来。`, `In Venice you can pay for a refit: hold +${REFIT_ROOM} for good. The sooner, the more it earns.`) },
   {
     id: 'v-risky',
