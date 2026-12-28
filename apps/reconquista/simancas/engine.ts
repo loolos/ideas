@@ -42,14 +42,16 @@ export const JOINED = { rolls: 3 };
 /**
  * The enemy has one pool of dice for all lines: how many at first and at most. Every week `fit`
  * of them go to Simancas and `least` to `ally` to each ally's line, more where it matters most;
- * each die there counts for `gap` of urgency. When an ally takes his stronghold, `routed` dice
- * are lost for good. Once both have, `massed` dice fit before Simancas and no new ones come.
+ * each die there counts for `gap` of urgency. With an ally at the gate of a stronghold only `hold`
+ * have to stay at Simancas and that gate counts for `gate` more. When an ally takes his
+ * stronghold, `routed` dice are lost for good. Once both have, `massed` dice fit before Simancas
+ * and no new ones come.
  */
-export const FOES = { first: 9, most: 12, least: 2, ally: 4, fit: 3, routed: 2, massed: 4, gap: 0.2 };
+export const FOES = { first: 9, most: 12, least: 2, ally: 4, fit: 3, hold: 2, gate: 0.5, routed: 2, massed: 4, gap: 0.2 };
 /** On hard the enemy has more dice; each ally has `allied` dice of his own. */
 export const HARD = { first: 11, most: 13, allied: 3 };
 /** Weeks between two new enemy dice. */
-export const RELIEF = { every: 10 };
+export const RELIEF = { every: 12 };
 /** Dice the player can put on the main line; every ally who joins brings room for one more. */
 export const WIDTH = 4;
 /** Up to this step the river Duero helps the player on the main line. */
@@ -199,11 +201,11 @@ export const most = (g: Game) => (g.hard ? HARD.most : FOES.most);
 export const allyDice = (g: Game) => (g.hard ? HARD.allied : ALLY_DICE);
 /** Enemy dice that fit on a line. */
 export const foeRoom = (g: Game, id: LineId) => (isAlly(id) ? (open(g, id) ? FOES.ally : 0) : isMassed(g) ? FOES.massed : FOES.fit);
-/** How much a line matters to the enemy, 0 to 2: most when a city is about to fall to him or a camp of his to the other side. */
+/** How much a line matters to the enemy: most when a city is about to fall to him or a camp of his to the other side. */
 function urgency(g: Game, id: LineId) {
   const city = isAlly(id) ? g.allies[id].city : g.city;
   const south = posOf(g, id) / roadOf(id);
-  return Math.max(1 - south + city / CITY.need, south + siegeOf(g, id) / needOf(id));
+  return Math.max(1 - south + city / CITY.need, south + siegeOf(g, id) / needOf(id) + (isAlly(id) && besieging(g, id) ? FOES.gate : 0));
 }
 
 /** The enemy shares out his dice: a few for every line and the others where they matter most. */
@@ -211,7 +213,8 @@ function deploy(g: Game, pool: number[]) {
   g.enemy = { main: [], castile: [], navarre: [] };
   const lines = LINES.filter((id) => foeRoom(g, id) > 0);
   const count = { main: 0, castile: 0, navarre: 0 };
-  for (const id of lines) count[id] = id === 'main' ? FOES.fit : FOES.least;
+  const alarm = lines.some((id) => isAlly(id) && besieging(g, id));
+  for (const id of lines) count[id] = id !== 'main' ? FOES.least : alarm ? FOES.hold : FOES.fit;
   for (let left = pool.length - sum(Object.values(count)); left > 0; left--) {
     const free = lines.filter((id) => count[id] < foeRoom(g, id));
     if (!free.length) break;
