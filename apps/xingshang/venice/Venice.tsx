@@ -2,7 +2,7 @@ import { toTop } from '../scroll';
 import { tx } from '../../../shared/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
-import { RATINGS, START_MONEY, TRIPS, POST_TIMES } from './data';
+import { MODES, RATINGS, START_MONEY, TRIPS, POST_TIMES, type Mode } from './data';
 import { chooseNext, newGame, recruit, refresh, rest, sail, settlePersonal, settleTale, type Game } from './engine';
 import { Choose, PortView } from './PortView';
 import { PostsView } from './PostsView';
@@ -21,18 +21,21 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
   const [saved, setGame] = usePersistentState<Game | null>(storage, 'venice-game-v1', null);
   const game = useMemo(() => saved && refresh(saved), [saved]);
   const [best, setBest] = usePersistentState<Best | null>(storage, 'venice-best-v1', null);
+  const [hardBest, setHardBest] = usePersistentState<Best | null>(storage, 'venice-best-hard-v1', null);
+  const mode = game?.mode ?? 'normal';
 
-  const start = () => {
-    setGame(newGame(Math.floor(Math.random() * 2 ** 31)));
+  const start = (m: Mode) => {
+    setGame(newGame(Math.floor(Math.random() * 2 ** 31), m));
     setStarted(true);
   };
   const commit = (g: Game) => {
-    if (g.phase === 'end' && (!best || g.money > best.money)) setBest({ money: g.money, rating: ratingOf(g.money).name });
+    const [top, setTop] = g.mode === 'hard' ? [hardBest, setHardBest] : [best, setBest];
+    if (g.phase === 'end' && (!top || g.money > top.money)) setTop({ money: g.money, rating: ratingOf(g.money).name });
     toTop();
     setGame(g);
   };
 
-  if (!game || !started) return <Cover tabs={tabs} game={game} best={best} onNew={start} onContinue={() => setStarted(true)} />;
+  if (!game || !started) return <Cover tabs={tabs} game={game} best={best} hardBest={hardBest} onNew={start} onContinue={() => setStarted(true)} />;
   switch (game.phase) {
     case 'recruit':
       return <Recruit game={game} storage={storage} onPick={(c) => commit(recruit(game, c))} />;
@@ -49,13 +52,15 @@ export default function Venice({ storage, tabs, started, setStarted }: { storage
     case 'travel':
       return <Voyage key={game.trip} game={game} make={sail} storage={storage} onDone={commit} />;
     case 'end':
-      return <End game={game} rating={ratingOf(game.money)} best={best} onRestart={start} onHome={() => setStarted(false)} />;
+      return <End game={game} rating={ratingOf(game.money)} best={mode === 'hard' ? hardBest : best} onRestart={() => start(mode)} onHome={() => setStarted(false)} />;
   }
 }
 
-function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game: Game | null; best: Best | null; onNew: () => void; onContinue: () => void }) {
+function Cover({ tabs, game, best, hardBest, onNew, onContinue }: { tabs: ReactNode; game: Game | null; best: Best | null; hardBest: Best | null; onNew: (mode: Mode) => void; onContinue: () => void }) {
   const going = !!game && game.phase !== 'end';
   const [sure, setSure] = useState(false);
+  // Hard stays out of sight until one game has been played to the end, as 乱世 does in level 1.
+  const open = !!best || !!hardBest;
   return (
     <div className="xs-page xs-intro">
       <div className="xs-hero">
@@ -81,20 +86,38 @@ function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game:
           最好成绩：{best.money} 杜卡特 · {best.rating}
         </>, <>Best: {best.money} ducats · {best.rating}</>)}</p>
       )}
+      {hardBest && (
+        <p className="xs-muted">{tx(<>
+          困难最好成绩：{hardBest.money} 杜卡特 · {hardBest.rating}
+        </>, <>Best on hard: {hardBest.money} ducats · {hardBest.rating}</>)}</p>
+      )}
       <div className="xs-actions">
         {going && (
           <button type="button" className="xs-btn xs-btn--primary" onClick={onContinue}>{tx(<>
-            继续这一局（第 {game.trip} 趟）
-          </>, <>Continue this game (trip {game.trip})</>)}</button>
+            继续这一局（{game.mode === 'hard' && '困难，'}第 {game.trip} 趟）
+          </>, <>Continue this game ({game.mode === 'hard' && 'hard, '}trip {game.trip})</>)}</button>
         )}
         {going && !sure ? (
           <button type="button" className="xs-btn" onClick={() => setSure(true)}>{tx('重新开始', 'Start over')}</button>
-        ) : (
-          <button type="button" className={going ? 'xs-btn' : 'xs-btn xs-btn--primary'} onClick={onNew}>
+        ) : open ? null : (
+          <button type="button" className={going ? 'xs-btn' : 'xs-btn xs-btn--primary'} onClick={() => onNew('normal')}>
             {going ? tx('确定重新开始，放弃这一局', 'Yes, start over and drop this game') : tx('出海', 'Set out')}
           </button>
         )}
       </div>
+      {open && (!going || sure) && (
+        <>
+          <p className="xs-small xs-muted">{going ? tx('选一个难度重新开始，这一局会放弃：', 'Choose a difficulty to start over; this game is dropped:') : tx('新开一局，选一个难度：', 'New game, choose the difficulty:')}</p>
+          <div className="xs-modes">
+            {(Object.keys(MODES) as Mode[]).map((m) => (
+              <button key={m} type="button" className="xs-btn xs-mode" onClick={() => onNew(m)}>
+                <b>{MODES[m].name}</b>
+                <span className="xs-small xs-muted">{MODES[m].text}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

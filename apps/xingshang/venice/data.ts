@@ -336,6 +336,12 @@ export const DIFFICULTY = (trip: number, kind?: Kind): { lo: number; hi: number;
   const cut = kind === 'calm' ? 7 : 0;
   return { lo: 17 - cut, hi: 25 - cut, spread: 4 };
 };
+export type Mode = 'normal' | 'hard';
+/** Picked when a game starts. `raise` lifts only the highest difficulty every risk may have; the lowest stays. */
+export const MODES: Record<Mode, { name: string; text: string; raise: (trip: number) => number }> = {
+  normal: { name: tx('普通', 'Normal'), text: tx('派对了人，多半能过关。', 'With the right people at their posts you will mostly come through.'), raise: () => 0 },
+  hard: { name: tx('困难', 'Hard'), text: tx('各种风险最难的时候更难，后十趟更凶。', 'Every risk can turn out harder, and more so on the last ten trips.'), raise: (trip) => (trip <= 10 ? 4 : 6) },
+};
 /**
  * Routes the times make rough (`rough` in ERAS, from trip 4): the kinds named there are harder by `up` and the hardest
  * one turns up, and as few ships dare to go, everything sells for `pay` more, by the hardest kind. Other kinds and routes

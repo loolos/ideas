@@ -30,8 +30,8 @@ function EraBox({ game }: { game: Game }) {
       <details className="xs-fold">
         <summary>
           <span className="xs-muted xs-small xs-nowrap">{tx(<>
-            第 {game.trip}/{TRIPS} 趟
-          </>, <>Trip {game.trip}/{TRIPS}</>)}</span>
+            第 {game.trip}/{TRIPS} 趟{game.mode === 'hard' && ' · 困难'}
+          </>, <>Trip {game.trip}/{TRIPS}{game.mode === 'hard' && ' · Hard'}</>)}</span>
           <b>{e.title}</b>
         </summary>
         <div className="xs-fold__body">

@@ -137,7 +137,7 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
   return (
     <div className="xs-page xs-end">
       <div className="xs-hero">
-        <div className="xs-hero__sub">{tx(<>{game.trips.length} 趟走完 · 停在{PORTS[game.at].name}</>, <>{game.trips.length} trips done · ended in {PORTS[game.at].name}</>)}</div>
+        <div className="xs-hero__sub">{tx(<>{game.trips.length} 趟走完 · 停在{PORTS[game.at].name}{game.mode === 'hard' && ' · 困难'}</>, <>{game.trips.length} trips done · ended in {PORTS[game.at].name}{game.mode === 'hard' && ' · Hard'}</>)}</div>
         <div className="xs-hero__title xv-rating">{rating.name}</div>
       </div>
       <p>{rating.text}</p>
@@ -213,12 +213,13 @@ export function End({ game, rating, best, onRestart, onHome }: { game: Game; rat
       {log && <VoyageLog log={game.log} />}
       {best && (
         <p className="xs-muted">{tx(<>
-          最好成绩：{best.money} 杜卡特（{best.rating}）。
-        </>, <>Best: {best.money} ducats ({best.rating}).</>)}</p>
+          {game.mode === 'hard' && '困难'}最好成绩：{best.money} 杜卡特（{best.rating}）。
+        </>, <>Best{game.mode === 'hard' && ' on hard'}: {best.money} ducats ({best.rating}).</>)}</p>
       )}
       <p className="xs-muted">{tx(<>
         评级：{RATINGS.filter((r) => r.min).map((r) => `${r.min} 以上${r.name}`).join('，')}。最后停在威尼斯多得 {HOME_BONUS}。
       </>, <>Ratings: {RATINGS.filter((r) => r.min).map((r) => `${r.min}+ ${r.name}`).join(', ')}. Ending in Venice gives {HOME_BONUS} more.</>)}</p>
+      {game.mode !== 'hard' && <p className="xs-ok">{tx('困难模式开放了，各种风险可能更难。点「回到选关」去试试。', 'Hard mode is open: every risk can turn out harder. Tap “Back to levels” to try it.')}</p>}
       <div className="xs-actions">
         <button type="button" className="xs-btn xs-btn--primary" onClick={onRestart}>{tx('再跑一局', 'Play again')}</button>
         <button type="button" className="xs-btn" onClick={onHome}>{tx('回到选关', 'Back to levels')}</button>

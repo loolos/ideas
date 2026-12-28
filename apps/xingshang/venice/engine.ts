@@ -3,8 +3,8 @@ import { tx } from '../../../shared/i18n';
 import {
   CALM_EASE,
   CREW, STAT_NAME, GAP_NAME, GAP_STEP, PENALTIES, DEEP_HOLD, DEEP_LOAD, DEEP_SPREAD, DEEP_STEP, DIFFICULTY, DROP, ERAS, GOODS, GOOD_IDS, HOLD, HOME_BONUS, KINDS, KIND_STAT, KIN_PAY, KIN_PORTS, LOAN, LOANS, LOAN_BACK, MANY_CARDS, MAX_BUY, MAX_DAMAGE, MAX_RARE, MAX_RISKY, RISKY_EASE, RISKY_STEP, MAX_POSTED,
-  HARD, MIN_GLUT, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SURGE, SWING, TEACH_UNTIL, TRIPS, routeKey,
-  type CrewId, type GoodId, type Hard, type Kind, type PortId, type Post, type Shoal, type Stat,
+  HARD, MIN_GLUT, MODES, PORTS, PORT_IDS, POSTS, RECOVER, RECRUITS, REFITS, REFIT_ROOM, REPAIR_COST, REST_AFTER, REST_FROM, ROUTES, SCARCE, SCARCE_AFTER, SCARCE_MAX, SHOALS, SHOP_INCOME, STARTERS, START_MONEY, STAT_POST, SURGE, SWING, TEACH_UNTIL, TRIPS, routeKey,
+  type CrewId, type GoodId, type Hard, type Kind, type Mode, type PortId, type Post, type Shoal, type Stat,
   POST_TIMES,
   SKILL_STEPS, STATS,
 } from './data';
@@ -43,6 +43,8 @@ export interface Note {
 
 export interface Game {
   seed: number;
+  /** Missing in saves from before there was a hard mode. */
+  mode?: Mode;
   /** The trip about to start or under way, 1..TRIPS. */
   trip: number;
   phase: 'recruit' | 'tale' | 'personal' | 'port' | 'choose' | 'posts' | 'travel' | 'end';
@@ -134,11 +136,11 @@ function rollMarket(r: () => number): Table<Partial<Record<GoodId, number>>> {
   return table((p) => Object.fromEntries(GOOD_IDS.filter((g) => GOODS[g].sell[p]).map((g) => [g, 1 - SWING + r() * 2 * SWING])));
 }
 
-export function newGame(seed: number): Game {
+export function newGame(seed: number, mode: Mode = 'normal'): Game {
   const holder = { seed: seed | 0 };
   const r = rng(holder);
   const g: Game = {
-    seed: 0, trip: 1, phase: 'port', at: 'V', money: START_MONEY, loan: 0, cargo: {}, damage: 0, team: [...STARTERS],
+    seed: 0, mode, trip: 1, phase: 'port', at: 'V', money: START_MONEY, loan: 0, cargo: {}, damage: 0, team: [...STARTERS],
     remixed: true,
     stats: Object.fromEntries(Object.values(CREW).map((p) => [p.id, { ...p.stats }])) as Game['stats'],
     weak: [], later: [], exp: {}, drilled: true, paced: true, posts: {}, market: rollMarket(r), nextMarket: rollMarket(r), glut: table(() => ({})),
@@ -342,6 +344,13 @@ function teachRange(g: Game, kind: Kind): { lo: number; hi: number } {
   return { lo, hi: Math.max(lo, best - spread) };
 }
 
+/** Lowest and highest usual difficulty of a kind on this trip, in the mode being played. */
+function band(g: Game, kind: Kind): { lo: number; hi: number } {
+  const { lo, hi } = g.trip <= TEACH_UNTIL ? teachRange(g, kind) : DIFFICULTY(g.trip, kind);
+  return { lo, hi: hi + raise(g) };
+}
+const raise = (g: Game) => MODES[g.mode ?? 'normal'].raise(g.trip);
+
 function makeForecasts(g: Game, r: () => number): Game['forecast'] {
   const out: Game['forecast'] = {};
   for (const to of openPorts(g)) {
@@ -385,7 +394,7 @@ function makeForecasts(g: Game, r: () => number): Game['forecast'] {
       // Cards tied to a place come up twice as often there.
       const card = pickOne(r, [...fits, ...fits.filter((c) => c.port || c.to || c.until)]);
       used.add(card.id);
-      const { lo, hi } = g.trip <= TEACH_UNTIL ? teachRange(g, kind) : DIFFICULTY(g.trip, kind);
+      const { lo, hi } = band(g, kind);
       const level = hard[kind];
       list.push({ card: card.id, kind, diff: int(r, lo, hi) + (level ? HARD[level].up : 0) + (surges(g, to) ? SURGE.up : 0), hidden: false });
     }
@@ -441,7 +450,7 @@ export function range(g: Game, f: Forecast, load: Plan = plan(g)): [number, numb
   const { hi, spread } = DIFFICULTY(g.trip, f.kind);
   const cut = (f.kind === 'scr' && g.consul ? 4 : 0) + riskyIn(load.cargo).filter((k) => GOODS[k].risky!.ease === f.kind).length * RISKY_EASE + (f.kind === 'calm' ? freeRoom(load) * CALM_EASE : 0);
   // Saves from before the difficulty was lowered may hold a higher forecast.
-  const mid = Math.min(f.diff, hi + HARD[3].up + SURGE.up) - cut;
+  const mid = Math.min(f.diff, hi + raise(g) + HARD[3].up + SURGE.up) - cut;
   return [mid - spread, mid + spread];
 }
 /** How likely a trouble is to be warded off, from sure to impossible. */
@@ -536,7 +545,7 @@ export function draftTest(g: Game, to: PortId, load: number, posts: Posting = g.
   if (!shoal || !sitsDeep(g) || load < DEEP_LOAD) return null;
   const mid = shoal.need + (load - DEEP_LOAD) * DEEP_STEP;
   const sum = shoal.stats.reduce((a, s) => a + total(g, STAT_POST[s], posts), 0);
-  const [lo, hi] = [mid - DEEP_SPREAD, mid + DEEP_SPREAD];
+  const [lo, hi] = [mid - DEEP_SPREAD, mid + DEEP_SPREAD + raise(g)];
   return { shoal, total: sum, range: [lo, hi], look: lookAt(sum, lo, hi) };
 }
 
@@ -972,7 +981,7 @@ export function sail(g0: Game): Voyage {
   const draft = draftTest(g, to, count(g.cargo));
   if (draft) {
     const { shoal, range: span } = draft;
-    const need = span[0] + int(r, 0, DEEP_SPREAD * 2);
+    const need = int(r, span[0], span[1]);
     const who = shoal.stats.flatMap((s) => g.posts[STAT_POST[s]] ?? []);
     const base = { type: 'risk' as const, id: 'draft', title: shoal.title, text: shoal.text, history: shoal.history, stats: shoal.stats, total: draft.total, need, range: span, who };
     if (draft.total >= need) {
