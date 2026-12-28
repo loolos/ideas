@@ -51,11 +51,11 @@ function wayBetween(a: number, b: number): Spot[] {
   ];
 }
 
-/** A manager on the way to a new post; without `from` they come from off the map. */
+/** A manager on the way from one post to another. */
 export interface Walk {
   id: number;
   who: ManagerId;
-  from?: number;
+  from: number;
   to: number;
 }
 
@@ -117,14 +117,6 @@ export function RoadMap({ game: g, t, card, walks, face, onArrive }: { game: Gam
   const seen = POINTS.map((_, i) => i).filter((i) => g.open.includes(i) || offered(g).includes(i));
   const markets = MARKET_IDS.filter((m) => seen.includes(MARKETS[m].via));
   const teas = TEA_IDS.filter((x) => x === 'wuyi' || g.open.includes(TEAS[x].from));
-
-  /** Where the face on a point's card is, about. */
-  const onCard = (i: number): Spot => {
-    const c = CARDS[i];
-    return [c.side === 'left' ? 120 : w - 24, c.low ? h - 36 : px(project([0, c.lat]))[1]];
-  };
-  const walkLine = ({ from, to }: Walk): Spot[] =>
-    from === undefined ? [[w / 2, h + 16], px(stand(to)), onCard(to)] : [onCard(from), ...wayBetween(from, to).map(px), onCard(to)];
 
   const cost = (x: TeaId) => (onSale(g, x) ? tx(`进${costOf(g, x)}`, `buy ${costOf(g, x)}`) : '');
 
@@ -199,7 +191,7 @@ export function RoadMap({ game: g, t, card, walks, face, onArrive }: { game: Gam
         </div>
       ))}
       {walks.map((k) => (
-        <Walker key={k.id} line={walkLine(k)} onDone={() => onArrive(k.id)}>{face(k.who)}</Walker>
+        <Walker key={k.id} line={wayBetween(k.from, k.to).map(px)} onDone={() => onArrive(k.id)}>{face(k.who)}</Walker>
       ))}
       <div className="xs-credit xt-credit">{tx('地图数据 Natural Earth', 'Map: Natural Earth')}</div>
     </div>

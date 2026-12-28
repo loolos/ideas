@@ -106,13 +106,13 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
-  /** Takes a change of the game, and shows whoever got another post on the way there. */
+  /** Takes a change of the game, and shows whoever changed posts on the road between them. */
   const change = (next: Game) => {
-    const moved = crew.filter((m) => next.posts[m] !== undefined && next.posts[m] !== g.posts[m]);
+    const moved = crew.filter((m) => g.posts[m] !== undefined && next.posts[m] !== undefined && next.posts[m] !== g.posts[m]);
     if (moved.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       setWalks((all) => [
         ...all.filter((k) => !moved.includes(k.who)),
-        ...moved.map((who) => ({ id: ++walkId.current, who, from: g.posts[who], to: next.posts[who]! })),
+        ...moved.map((who) => ({ id: ++walkId.current, who, from: g.posts[who]!, to: next.posts[who]! })),
       ]);
     onChange(next);
   };
