@@ -133,8 +133,8 @@ export function FitnaMap({ game, results }: Props) {
                 }),
               )}
             </g>
-            {/* A side that has just lost its last city leaves nothing to aim at. */}
-            {SIDES.filter((id) => attacks(game, id) && Object.values(game.owner).includes(id)).map((id) => {
+            {/* Somebody may have just lost his last city: then an attack has no start or no aim. */}
+            {SIDES.filter((id) => attacks(game, id) && [id, 'castile'].every((o) => (Object.values(game.owner) as string[]).includes(o))).map((id) => {
               const city = target(game, id);
               const from = IDS.filter((c) => game.owner[c] === 'castile').reduce((a, b) => (Math.hypot(AT[b][0] - AT[city][0], AT[b][1] - AT[city][1]) < Math.hypot(AT[a][0] - AT[city][0], AT[a][1] - AT[city][1]) ? b : a));
               const [ax, ay] = px(AT[from]);

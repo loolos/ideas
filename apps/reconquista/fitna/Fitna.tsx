@@ -599,7 +599,12 @@ function SideCard({ id, game, now, phase, told, over, onPut, children }: CardPro
   const cities = citiesOf(now, id).length;
   const city = held ? atRisk(now, id) : cities ? target(now, id) : null;
   const attack = attacks(game, id);
-  const guard = theirs(game, id) > mine(game, id) && !(game.sides[id].siege > 0);
+  // At most one wall counts: his when the player storms it, the player's when he does. A sally that
+  // breaks a siege, on either side, meets no wall. The score holds the wall that counts.
+  const { siege, threat } = game.sides[id];
+  const [m, t] = [mine(game, id), theirs(game, id)];
+  const hisWall = attack && m >= t && !threat ? THEIR.wall : 0;
+  const myWall = t > 0 && !siege && (t > m || (!attack && (t === m || !threat))) ? OWN.wall : 0;
   const text = outcomeText(o);
   return (
     <section
@@ -629,17 +634,17 @@ function SideCard({ id, game, now, phase, told, over, onPut, children }: CardPro
       </div>
       <div className="rq-side__clash">
         <FoeDice of={id} faces={game.sides[id].dice} month={game.month} />
-        {attack && (
+        {hisWall > 0 && (
           <span className="rq-wall" role="img" aria-label={tx(`他的城墙 +${THEIR.wall}`, `His wall +${THEIR.wall}`)}>
             <Castle />+{THEIR.wall}
           </span>
         )}
-        <span className="rq-score" role="img" aria-label={tx(`我方 ${mine(game, id)}，敌方 ${theirs(game, id)}`, `You ${mine(game, id)}, enemy ${theirs(game, id)}`)}>
-          <b className="foe">{theirs(game, id)}</b>
+        <span className="rq-score" role="img" aria-label={tx(`我方 ${m + myWall}，敌方 ${t + hisWall}`, `You ${m + myWall}, enemy ${t + hisWall}`)}>
+          <b className="foe">{t + hisWall}</b>
           <i>:</i>
-          <b className={mine(game, id) > theirs(game, id) ? 'win' : ''}>{mine(game, id)}</b>
+          <b className={m + myWall > t + hisWall ? 'win' : ''}>{m + myWall}</b>
         </span>
-        {guard && (
+        {myWall > 0 && (
           <span className="rq-wall rq-wall--mine" role="img" aria-label={tx(`你的城墙 +${OWN.wall}`, `Your wall +${OWN.wall}`)}>
             <Castle />+{OWN.wall}
           </span>
