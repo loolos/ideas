@@ -1,6 +1,6 @@
 // Draws the battle on a canvas. On a tall screen the field stands upright, with the player's
 // side at the bottom, and scrolls; on a wide one the whole field lies flat.
-import { building, CIVS, trainable, type BuildingId } from './data';
+import { building, CIVS, trainable, type BuildingId, type UnitId } from './data';
 import { trainTime, upgradeCost, type Building, type Game, type Soldier } from './engine';
 import { H, ROCK, SEA, W, ZONE } from './maps';
 import { drawBadge, drawUnit, TALL } from './sprites';
@@ -21,6 +21,7 @@ export class View {
   private c: CanvasRenderingContext2D;
   private dpr = 1;
   private ground: HTMLCanvasElement | null = null;
+  private pictures = new Map<string, HTMLCanvasElement>();
 
   constructor(private canvas: HTMLCanvasElement, private game: Game) {
     this.c = canvas.getContext('2d')!;
@@ -42,6 +43,7 @@ export class View {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.ground = null;
+    this.pictures.clear();
     this.scrollTo(this.scroll);
   }
 
@@ -170,8 +172,24 @@ export class View {
     c.ellipse(x, y + this.cell * 0.45, size * 0.24, size * 0.09, 0, 0, Math.PI * 2);
     c.fillStyle = 'rgba(0,0,0,.25)';
     c.fill();
-    drawUnit(c, u.k, x + dx, y + dy + this.cell * 0.45, size, hurt ? '#fff' : color, dark, moving && t > 0.5 ? 1 : 0, flip);
+    this.stamp(u.k, x + dx, y + dy + this.cell * 0.45, size, hurt ? '#fff' : color, dark, moving && t > 0.5 ? 1 : 0, flip);
     if (u.hp < u.max) this.bar(x - this.cell * 0.8, y - size * 0.98, this.cell * 1.6, 2, u.hp / u.max, u.s);
+  }
+
+  /** Soldiers are drawn once per look and then copied: a full field has hundreds of them. */
+  private stamp(k: UnitId, x: number, y: number, size: number, color: string, dark: string, step: number, flip: boolean) {
+    const key = `${k}${color}${step}${flip}`;
+    let pic = this.pictures.get(key);
+    if (!pic) {
+      pic = document.createElement('canvas');
+      pic.width = pic.height = Math.ceil(size * 1.6 * this.dpr);
+      const c = pic.getContext('2d')!;
+      c.scale(this.dpr, this.dpr);
+      drawUnit(c, k, size * 0.8, size * 1.4, size, color, dark, step, flip);
+      this.pictures.set(key, pic);
+    }
+    const side = pic.width / this.dpr;
+    this.c.drawImage(pic, x - size * 0.8, y - size * 1.4, side, side);
   }
 
   private bar(x: number, y: number, w: number, h: number, share: number, s: 0 | 1) {

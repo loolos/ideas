@@ -13,15 +13,16 @@ export const PLANS: Record<string, Plan> = {
   only2: { ...NORMAL, only: 2 },
 };
 
-/** Win share of `a` with plan `pa`, over n games with the sides swapped every other game. */
+/** Win share of `a` with plan `pa`, over n games each pair of games on the same seeds with the sides swapped. */
 export function duel(a: CivId, b: CivId, pa: string, pb: string, n: number, rate = 1) {
   let wins = 0, time = 0;
   const turns: number[] = [];
   for (let i = 1; i <= n; i++) {
     const me = i % 2 ? 0 : 1;
+    const seed = (i + 1) >> 1;
     const g = Game.start(me === 0 ? [a, b] : [b, a]);
     g.sides[me === 0 ? 0 : 1].rate = rate;
-    const c = [new Computer(g, 0, PLANS[me === 0 ? pa : pb], i * 7919), new Computer(g, 1, PLANS[me === 0 ? pb : pa], i * 104729)];
+    const c = [new Computer(g, 0, PLANS[me === 0 ? pa : pb], seed * 7919), new Computer(g, 1, PLANS[me === 0 ? pb : pa], seed * 104729)];
     while (!g.state.over) { c[0].play(); c[1].play(); g.step(); }
     if (g.state.over.winner === me) wins++;
     else if (g.state.over.winner === null) wins += 0.5;
