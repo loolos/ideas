@@ -20,6 +20,8 @@ export interface Soldier {
   cd: number;
   /** The cell it just left, so it does not walk to and fro. */
   last: number;
+  /** The enemy it has its eye on, by id: it sticks to that one until it falls or is out of sight. */
+  aim?: number;
 }
 
 export interface Building {
@@ -68,22 +70,26 @@ export interface GameState {
 }
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-/** The path map has a border of one cell; steps in it, and the two cells a diagonal step passes. */
-const COLS = W, ROWS = H, PW = W + 2, PH = H + 2;
-const STEP = DIRS.map(([dx, dy]) => dy * PW + dx);
-const SIDE_A = DIRS.map(([dx]) => dx);
-const SIDE_B = DIRS.map(([, dy]) => dy * PW);
 const cell = (x: number, y: number) => y * W + x;
 const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
 const other = (s: Side): Side => (s === 0 ? 1 : 0);
 const FAR = 1e9;
-const STAY = -1;
-/** Soldiers fall back when the enemies around are this many times stronger. */
-const RETREAT = 2;
-/** Someone tearing down a building turns to an enemy this near. */
-const WALL = 4;
-/** An enemy one is good against counts as this many cells nearer. */
-const PREFER = 5;
+
+/** The eight steps, in the same order as DIRS. */
+const DX = Int8Array.from(DIRS, (d) => d[0]);
+const DY = Int8Array.from(DIRS, (d) => d[1]);
+
+/** Soldiers are also filed by square blocks of the field, so a search looks only at those close by. */
+const BLOCK = 8;
+const COLS = Math.ceil(W / BLOCK);
+const blockOf = (x: number, y: number) => ((y / BLOCK) | 0) * COLS + ((x / BLOCK) | 0);
+const blocks = (): Soldier[][] => Array.from({ length: COLS * Math.ceil(H / BLOCK) }, () => []);
+
+/** Scratch for approach(): which search last saw a cell, the first step that led there, and the queue. */
+const seenBy = new Uint32Array(W * H);
+const firstStep = new Int16Array(W * H);
+const queue = new Int16Array(W * H);
+let search = 0;
 
 export const upgradeCost = (b: Building) => (b.lv >= MAX_LEVEL || b.k === 'city' ? null : building(b.k).cost * LEVELS.cost[b.lv]);
 
@@ -97,16 +103,30 @@ export class Game {
   /** Soldier or building on each cell. */
   private units: (Soldier | null)[] = new Array(W * H).fill(null);
   private solid: Uint8Array;
-  /** Steps to the nearest enemy building, per side. */
+  private near: [Soldier[][], Soldier[][]] = [blocks(), blocks()];
+  private byId = new Map<number, Soldier | Building>();
+  /** Steps to the enemy's city, per side. */
   private field: [Float32Array, Float32Array] | null = null;
 
   constructor(public state: GameState) {
     this.ground = groundOf(state.map);
     this.solid = Uint8Array.from(this.ground);
     for (const s of state.sides) {
-      for (const b of s.buildings) this.mark(b, 1);
-      for (const u of s.units) this.units[cell(u.x, u.y)] = u;
+      for (const b of s.buildings) { this.mark(b, 1); this.byId.set(b.id, b); }
+      for (const u of s.units) { this.enter(u); this.byId.set(u.id, u); }
     }
+  }
+
+  private enter(u: Soldier) {
+    this.units[cell(u.x, u.y)] = u;
+    this.near[u.s][blockOf(u.x, u.y)].push(u);
+  }
+
+  private leave(u: Soldier) {
+    this.units[cell(u.x, u.y)] = null;
+    const list = this.near[u.s][blockOf(u.x, u.y)];
+    list[list.indexOf(u)] = list[list.length - 1];
+    list.pop();
   }
 
   static start(civs: [CivId, CivId], map: MapId = 'coast', rate = 1): Game {
@@ -141,6 +161,8 @@ export class Game {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (this.units[cell(i, j)]) return 'soldiers';
     // Nobody may be walled in: every soldier and every training building needs a way out.
     const b = { x, y, w, h };
+    // With open ground all round it, everyone can still walk past.
+    if (this.around(b).every((c) => !this.solid[c])) return null;
     this.mark(b, 1);
     const d = this.flow(s);
     const out = (r: { x: number; y: number; w: number; h: number }) => this.around(r).some((c) => !this.solid[c] && d[c] < FAR);
@@ -177,6 +199,7 @@ export class Game {
     const def = building(k);
     const b: Building = { id: this.state.nextId++, k, s, lv: 1, x, y, w: def.size[0], h: def.size[1], hp: def.hp, max: def.hp, t: 0, cd: 0 };
     this.sides[s].buildings.push(b);
+    this.byId.set(b.id, b);
     this.mark(b, 1);
     this.field = null;
   }
@@ -197,22 +220,29 @@ export class Game {
     return out;
   }
 
-  /** Breadth-first distance from every enemy building, around everything solid. */
+  /**
+   * Breadth-first distance from the enemy's city, around everything solid. Ground that a wall of
+   * buildings cuts off from the city leads to the nearest of those buildings instead.
+   */
   private flow(s: Side): Float32Array {
     const d = new Float32Array(W * H).fill(FAR);
-    const q: number[] = [];
-    for (const b of this.sides[other(s)].buildings) {
-      for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) { d[cell(i, j)] = 0; q.push(cell(i, j)); }
-    }
-    for (let n = 0; n < q.length; n++) {
-      const c = q[n], x = c % W, y = (c / W) | 0;
-      for (let k = 0; k < 4; k++) {
-        const X = x + DIRS[k][0], Y = y + DIRS[k][1];
-        if (!inside(X, Y)) continue;
-        const e = cell(X, Y);
-        if (this.solid[e] || d[e] <= d[c] + 1) continue;
-        d[e] = d[c] + 1;
-        q.push(e);
+    const foes = this.sides[other(s)].buildings;
+    let n = 0, end = 0;
+    for (const city of [true, false]) {
+      for (const b of foes) {
+        if ((b.k === 'city') !== city) continue;
+        for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) { d[cell(i, j)] = city ? 0 : W * H; queue[end++] = cell(i, j); }
+      }
+      while (n < end) {
+        const c = queue[n++], x = c % W, y = (c / W) | 0;
+        for (let k = 0; k < 4; k++) {
+          const X = x + DX[k], Y = y + DY[k];
+          if (!inside(X, Y)) continue;
+          const e = cell(X, Y);
+          if (this.solid[e] || d[e] < FAR) continue;
+          d[e] = d[c] + 1;
+          queue[end++] = e;
+        }
       }
     }
     return d;
@@ -255,84 +285,76 @@ export class Game {
         if (best < 0) continue;
         const def = unit(k), m = LEVELS.power[b.lv - 1], x = best % W, y = (best / W) | 0;
         const u: Soldier = { id: this.state.nextId++, k, s, x, y, px: x, py: y, hp: def.hp * m, max: def.hp * m, dmg: def.dmg * m, cd: 0, last: -1 };
-        this.units[best] = u;
+        this.enter(u);
+        this.byId.set(u.id, u);
         side.units.push(u);
         b.t = 0;
       }
     }
   }
 
-  /** Nearest enemy soldier within r cells; the weaker one when two are as near. */
-  private nearest(s: Side, r: number, dist: (v: Soldier) => number): Soldier | null {
-    let best: Soldier | null = null, bd = FAR;
-    for (const v of this.sides[other(s)].units) {
-      const d = dist(v);
-      if (d <= r && (d < bd || (d === bd && v.hp < best!.hp))) { bd = d; best = v; }
+  /** Nearest enemy soldier within r cells of a rectangle; when two are as near the weaker, then the older. */
+  private nearest(s: Side, r: number, x: number, y: number, w = 1, h = 1): Soldier | null {
+    const near = this.near[other(s)];
+    const x1 = x + w - 1, y1 = y + h - 1;
+    const i0 = (Math.max(0, x - r) / BLOCK) | 0, i1 = (Math.min(W - 1, x1 + r) / BLOCK) | 0;
+    const j0 = (Math.max(0, y - r) / BLOCK) | 0, j1 = (Math.min(H - 1, y1 + r) / BLOCK) | 0;
+    let best: Soldier | null = null, bd = r;
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const list = near[j * COLS + i];
+        for (let n = 0; n < list.length; n++) {
+          const v = list[n];
+          const d = Math.max(x - v.x, v.x - x1, y - v.y, v.y - y1);
+          if (d > bd) continue;
+          if (best && d === bd && (v.hp > best.hp || (v.hp === best.hp && v.id > best.id))) continue;
+          bd = d;
+          best = v;
+        }
+      }
     }
     return best;
   }
 
-  /**
-   * The best enemy in range: one this soldier is good against, one it can finish off, a crowd
-   * for a splash; near ones when that is equal. Enemies who are about to fall are left alone.
-   */
-  private target(u: Soldier, pending: Map<Soldier, number>): Soldier | null {
-    const def = unit(u.k), foes = this.sides[other(u.s)].units;
-    let best: Soldier | null = null, bs = -FAR;
-    for (const v of foes) {
-      const d = apart(u, v);
-      if (d > def.range) continue;
-      const left = v.hp - (pending.get(v) ?? 0), mult = def.vs?.[unit(v.k).tag] ?? 1;
-      let score = mult * 10 - d - (left / v.max) * 4;
-      if (left <= 0) score -= 100;
-      else if (left <= u.dmg * mult) score += 5;
-      if (def.splash) for (const w of foes) if (w !== v && apart(v, w) <= 1) score += 3;
-      if (score > bs) { bs = score; best = v; }
+  /** The rule of every soldier: stick to the enemy it is on; else the nearest one in sight, soldiers before buildings. */
+  private aimOf(u: Soldier): Soldier | Building | null {
+    const old = u.aim === undefined ? undefined : this.byId.get(u.aim);
+    if (old && !isWall(old) && apart(u, old) <= RULES.sight) return old;
+    let aim: Soldier | Building | null = this.nearest(u.s, RULES.sight, u.x, u.y);
+    if (!aim && old && isWall(old)) aim = old;
+    if (!aim) {
+      let bd = RULES.sight + 1;
+      for (const b of this.sides[other(u.s)].buildings) { const d = toRect(u, b); if (d < bd) { bd = d; aim = b; } }
     }
-    return best;
+    u.aim = aim?.id;
+    return aim;
   }
 
   private attack(): Set<Soldier> {
     const busy = new Set<Soldier>();
     const hits: [Soldier | Building, number][] = [];
-    /** Damage already on its way, so that nobody wastes a blow on a falling enemy. */
-    const pending = new Map<Soldier, number>();
     for (const side of this.sides) {
       for (const u of side.units) {
         const def = unit(u.k);
         if (u.cd > 0) u.cd--;
-        const foe = this.target(u, pending);
-        let wall: Building | null = null;
-        if (!foe) {
-          let bd = def.range + 1;
-          for (const b of this.sides[other(u.s)].buildings) { const d = toRect(u, b); if (d < bd) { bd = d; wall = b; } }
-          if (!wall) continue;
-          // Soldiers first: leave the wall for an enemy who is close by.
-          if (def.range === 1 && this.nearest(u.s, WALL, (v) => apart(u, v))) wall = null;
-          if (!wall) continue;
-        }
+        const aim = this.aimOf(u);
+        if (!aim || reach(u, aim) > def.range) continue;
+        const foe = isWall(aim) ? null : aim, wall = isWall(aim) ? aim : null;
         busy.add(u);
         if (u.cd > 0) continue;
         u.cd = def.every;
         const to: [number, number] = foe ? [foe.x, foe.y] : [clamp(u.x, wall!.x, wall!.x + wall!.w - 1), clamp(u.y, wall!.y, wall!.y + wall!.h - 1)];
-        this.shots.push({ from: [u.x, u.y], to, ranged: def.range > 1, s: u.s, by: u.id, hit: (foe ?? wall!).id });
+        this.shots.push({ from: [u.x, u.y], to, ranged: def.range > 1, s: u.s, by: u.id, hit: aim.id });
         if (!foe) { hits.push([wall!, u.dmg * def.siege]); continue; }
-        const blow = u.dmg * (def.vs?.[unit(foe.k).tag] ?? 1);
-        hits.push([foe, blow]);
-        pending.set(foe, (pending.get(foe) ?? 0) + blow);
-        let more = def.splash ?? 0;
-        if (more) {
-          for (const v of this.sides[other(u.s)].units) {
-            if (more && v !== foe && apart(foe, v) <= 1) { hits.push([v, u.dmg]); more--; }
-          }
-        }
+        hits.push([foe, u.dmg * (def.vs?.[unit(foe.k).tag] ?? 1)]);
+        if (def.splash) for (const v of this.beside(foe).slice(0, def.splash)) hits.push([v, u.dmg]);
       }
       for (const b of side.buildings) {
         const gun = building(b.k).shot;
         if (!gun) continue;
         if (b.cd > 0) b.cd--;
         if (b.cd > 0) continue;
-        const foe = this.nearest(b.s, gun.range, (v) => toRect(v, b));
+        const foe = this.nearest(b.s, gun.range, b.x, b.y, b.w, b.h);
         if (!foe) continue;
         b.cd = gun.every;
         hits.push([foe, gun.dmg * LEVELS.power[b.lv - 1]]);
@@ -343,12 +365,24 @@ export class Game {
     return busy;
   }
 
+  /** Friends on the cells around a soldier, oldest first. */
+  private beside(u: Soldier): Soldier[] {
+    const out: Soldier[] = [];
+    for (let k = 0; k < 8; k++) {
+      const X = u.x + DX[k], Y = u.y + DY[k];
+      const v = inside(X, Y) ? this.units[cell(X, Y)] : null;
+      if (v && v.s === u.s) out.push(v);
+    }
+    return out.sort((a, b) => a.id - b.id);
+  }
+
   private clear() {
     for (const s of [0, 1] as Side[]) {
       const side = this.sides[s], foe = this.sides[other(s)];
       side.units = side.units.filter((u) => {
         if (u.hp > 0) return true;
-        this.units[cell(u.x, u.y)] = null;
+        this.leave(u);
+        this.byId.delete(u.id);
         this.fallen.push({ x: u.x, y: u.y, s, k: u.k });
         foe.killed++;
         foe.worth += building(u.k).cost;
@@ -357,6 +391,7 @@ export class Game {
       side.buildings = side.buildings.filter((b) => {
         if (b.hp > 0) return true;
         this.mark(b, 0);
+        this.byId.delete(b.id);
         this.field = null;
         foe.razed++;
         return false;
@@ -367,19 +402,27 @@ export class Game {
   }
 
   private move(busy: Set<Soldier>) {
-    const paths = [this.paths(0, busy), this.paths(1, busy)];
     const [f0, f1] = this.field!;
     const f = [f0, f1];
     const first = this.state.turn % 2;
-    const walkers = [...this.sides[0].units, ...this.sides[1].units].filter((u) => !busy.has(u));
-    const steps = new Map(walkers.map((u) => [u, f[u.s][cell(u.x, u.y)]]));
-    walkers.sort((a, b) => steps.get(a)! - steps.get(b)! || (a.s !== b.s ? (a.s === first ? -1 : 1) : a.id - b.id));
-    for (const u of walkers) {
+    const walkers: { u: Soldier; d: number }[] = [];
+    for (const side of this.sides) for (const u of side.units) if (!busy.has(u)) walkers.push({ u, d: f[u.s][cell(u.x, u.y)] });
+    walkers.sort((a, b) => a.d - b.d || (a.u.s !== b.u.s ? (a.u.s === first ? -1 : 1) : a.u.id - b.u.id));
+    for (const { u } of walkers) {
       const def = unit(u.k);
       for (let n = 0; n < def.speed; n++) {
-        const to = this.think(u, paths[u.s], n > 0);
-        if (to === STAY) break;
-        this.go(u, to);
+        const aim = this.aimOf(u);
+        if (aim && reach(u, aim) <= def.range) break;
+        // Closer to the one it wants, round whatever is in the way; else on towards the city.
+        let to = aim ? this.approach(u, aim, def.range) : -1;
+        if (to < 0) to = this.advance(u, f[u.s]);
+        const at = cell(u.x, u.y);
+        if (to < 0) { u.last = -1; break; }
+        this.leave(u);
+        u.last = at;
+        u.x = to % W;
+        u.y = (to / W) | 0;
+        this.enter(u);
       }
     }
   }
@@ -394,140 +437,51 @@ export class Game {
     return c;
   }
 
-  private go(u: Soldier, to: number) {
-    const at = cell(u.x, u.y);
-    this.units[at] = null;
-    u.last = at;
-    u.x = to % W;
-    u.y = (to / W) | 0;
-    this.units[to] = u;
-  }
-
-  /** Where a soldier who is not fighting steps next, or STAY. */
-  private think(u: Soldier, path: Int32Array, again: boolean): number {
-    const def = unit(u.k), foes = this.sides[other(u.s)].units;
-    // Whom to go for: near enemies, and rather those this soldier is good against.
-    let goal: Soldier | null = null, bd = FAR, near = FAR;
-    for (const v of foes) {
-      const d = apart(u, v);
-      if (d > RULES.sight) continue;
-      near = Math.min(near, d);
-      const worth = d - (def.vs?.[unit(v.k).tag] ? PREFER : 0);
-      if (worth < bd || (worth === bd && v.hp < goal!.hp)) { bd = worth; goal = v; }
-    }
-    if (goal) {
-      if (again && apart(u, goal) <= def.range) return STAY;
-      // Outnumbered with friends coming up behind: fall back to them instead of dying alone.
-      if (near > 1 && this.outnumbered(u)) return this.retreat(u);
-      const to = this.reach(u, goal, def.range);
-      if (to !== STAY) return to;
-    }
-    return this.follow(u, path);
-  }
-
-  private outnumbered(u: Soldier): boolean {
-    const deep = u.s === 0 ? u.x : W - 1 - u.x;
-    // At home, or already storming the enemy's zone, there is no turning back.
-    if (deep < ZONE + 10 || deep > W - ZONE - 12) return false;
-    let mine = 0, theirs = 0, coming = 0;
-    for (const v of this.sides[u.s].units) {
-      const d = apart(u, v), p = v.hp * v.dmg;
-      if (d <= RULES.sight) mine += p;
-      else if (d <= 24 && (u.s === 0 ? v.x < u.x : v.x > u.x)) coming += p;
-    }
-    for (const v of this.sides[other(u.s)].units) if (apart(u, v) <= RULES.sight + 2) theirs += v.hp * v.dmg;
-    return coming > 0 && theirs > mine * RETREAT;
-  }
-
-  private retreat(u: Soldier): number {
-    const back = u.s === 0 ? -1 : 1;
-    for (const dy of u.id % 2 ? [0, 1, -1] : [0, -1, 1]) {
-      const c = this.free(u.x, u.y, back, dy);
-      if (c >= 0) return c;
-    }
-    return STAY;
-  }
-
-  /** One step down the path map, around whoever is in the way. */
-  private follow(u: Soldier, path: Int32Array): number {
-    const at = (u.y + 1) * PW + u.x + 1, here = path[at];
-    let best = STAY, bd = here + 3;
-    for (let k = 0; k < 8; k++) {
-      const j = (k + (u.id % 2) * 4) % 8, [dx, dy] = DIRS[j];
-      const c = this.free(u.x, u.y, dx, dy);
-      if (c < 0 || c === u.last) continue;
-      const d = path[at + STEP[j]] + (dx && dy ? 3 : 2);
-      if (d < bd) { bd = d; best = c; }
-    }
-    if (best === STAY) u.last = -1;
-    return best;
-  }
-
-  /**
-   * Walking distance to the enemy's buildings, where cells held by fighting friends count as
-   * long detours. So a crowd flows around a fight and spreads over several buildings.
-   */
-  private paths(s: Side, busy: Set<Soldier>): Int32Array {
-    // The hottest loop of the game: plain arrays, and a border so that no step needs a bounds check.
-    const d = new Int32Array(PW * PH).fill(FAR), extra = new Int32Array(PW * PH).fill(-1);
-    for (let y = 0; y < ROWS; y++) for (let x = 0, c = y * COLS, p = (y + 1) * PW + 1; x < COLS; x++, c++, p++) if (!this.solid[c]) extra[p] = 0;
-    for (const u of this.sides[s].units) extra[(u.y + 1) * PW + u.x + 1] = busy.has(u) ? 16 : 1;
-    // One list per distance; a step costs at most 3 + 16, so 20 lists used in turn are enough.
-    const lists: number[][] = Array.from({ length: 20 }, () => []);
-    let open = 0;
-    for (const b of this.sides[other(s)].buildings) {
-      for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) { const p = (j + 1) * PW + i + 1; d[p] = 0; lists[0].push(p); open++; }
-    }
-    for (let v = 0; open > 0; v++) {
-      const list = lists[v % 20];
-      open -= list.length;
-      for (let n = 0; n < list.length; n++) {
-        const p = list[n];
-        if (d[p] !== v) continue;
-        for (let k = 0; k < 8; k++) {
-          const e = p + STEP[k], x = extra[e];
-          if (x < 0 || (k > 3 && (extra[p + SIDE_A[k]] < 0 || extra[p + SIDE_B[k]] < 0))) continue;
-          const w = v + (k > 3 ? 3 : 2) + x;
-          if (w < d[e]) { d[e] = w; lists[w % 20].push(e); open++; }
-        }
-      }
-      list.length = 0;
-    }
-    return d;
-  }
-
-  /** Scratch for reach(): which search saw a cell last, and from where. */
-  private stamp = new Int32Array(W * H);
-  private came = new Int32Array(W * H);
-  private round = 0;
-
-  /**
-   * First step of the shortest free way that brings the target into range. When there is none,
-   * the step that gets closest, so the second rank closes up instead of wandering off.
-   */
-  private reach(u: Soldier, t: Soldier, range: number): number {
-    const R = RULES.sight + 2, start = cell(u.x, u.y), mark = ++this.round;
-    const q = [start];
-    this.stamp[start] = mark;
-    let end = STAY, bd = apart(u, t);
-    for (let n = 0; n < q.length; n++) {
-      const c = q[n], x = c % W, y = (c / W) | 0;
-      const d = Math.max(Math.abs(x - t.x), Math.abs(y - t.y));
-      if (d < bd) { bd = d; end = c; }
-      if (d <= range) { end = c; break; }
+  /** First step of the shortest way to get the target into range, looking only nearby. */
+  private approach(u: Soldier, t: Soldier | Building, range: number): number {
+    if (!this.roomBy(t, range)) return -1;
+    const left = t.x - range, right = t.x + (isWall(t) ? t.w - 1 : 0) + range;
+    const low = t.y - range, high = t.y + (isWall(t) ? t.h - 1 : 0) + range;
+    const R = RULES.sight + 2, start = cell(u.x, u.y);
+    const x0 = u.x - R, x1 = u.x + R, y0 = u.y - R, y1 = u.y + R;
+    search++;
+    seenBy[start] = search;
+    queue[0] = start;
+    for (let n = 0, end = 1; n < end; n++) {
+      const c = queue[n], x = c % W, y = (c / W) | 0;
+      if (n && x >= left && x <= right && y >= low && y <= high) return firstStep[c];
       for (let k = 0; k < 8; k++) {
-        const dx = DIRS[k][0], dy = DIRS[k][1];
-        if (Math.abs(x + dx - u.x) > R || Math.abs(y + dy - u.y) > R) continue;
-        const e = this.free(x, y, dx, dy);
-        if (e < 0 || this.stamp[e] === mark) continue;
-        this.stamp[e] = mark;
-        this.came[e] = c;
-        q.push(e);
+        const X = x + DX[k], Y = y + DY[k];
+        if (X < x0 || X > x1 || Y < y0 || Y > y1 || (inside(X, Y) && seenBy[cell(X, Y)] === search)) continue;
+        const e = this.free(x, y, DX[k], DY[k]);
+        if (e < 0) continue;
+        seenBy[e] = search;
+        firstStep[e] = n ? firstStep[c] : e;
+        queue[end++] = e;
       }
     }
-    if (end === STAY || end === start) return STAY;
-    while (this.came[end] !== start) end = this.came[end];
-    return end;
+    return -1;
+  }
+
+  /** Whether any cell from which the target can be hit is empty; in a crowd often none is, and the search is spared. */
+  private roomBy(t: Soldier | Building, range: number): boolean {
+    if (isWall(t)) return true;
+    for (let y = Math.max(0, t.y - range); y <= Math.min(H - 1, t.y + range); y++) {
+      for (let x = Math.max(0, t.x - range); x <= Math.min(W - 1, t.x + range); x++) {
+        if (!this.solid[cell(x, y)] && !this.units[cell(x, y)]) return true;
+      }
+    }
+    return false;
+  }
+
+  /** One step along the way to the enemy's city; around friends, but never a real retreat. */
+  private advance(u: Soldier, f: Float32Array): number {
+    let best = -1, bd = f[cell(u.x, u.y)] + 1.01;
+    for (let k = 0; k < 8; k++) {
+      const c = this.free(u.x, u.y, DX[k], DY[k]);
+      if (c >= 0 && c !== u.last && f[c] < bd) { bd = f[c]; best = c; }
+    }
+    return best;
   }
 
   /** The three parts of a side's score, in points. */
@@ -550,3 +504,5 @@ const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math
 function toRect(u: { x: number; y: number }, b: { x: number; y: number; w: number; h: number }): number {
   return Math.max(b.x - u.x, u.x - (b.x + b.w - 1), b.y - u.y, u.y - (b.y + b.h - 1), 0);
 }
+const isWall = (t: Soldier | Building): t is Building => 'lv' in t;
+const reach = (u: Soldier, t: Soldier | Building) => (isWall(t) ? toRect(u, t) : apart(u, t));

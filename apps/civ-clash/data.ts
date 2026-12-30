@@ -26,28 +26,28 @@ export interface UnitDef {
 
 export const UNITS = {
   legion: {
-    name: tx('军团步兵', 'Legionary'), tag: 'inf', hp: 130, dmg: 12.5, range: 1, speed: 1, every: 2, siege: 1.4,
+    name: tx('军团步兵', 'Legionary'), tag: 'inf', hp: 126, dmg: 12.5, range: 1, speed: 1, every: 2, siege: 2.7,
     note: tx('正面最耐打的步兵', 'The toughest foot soldier'),
   },
   velite: {
-    name: tx('标枪兵', 'Velite'), tag: 'rng', hp: 55, dmg: 6.5, range: 6, speed: 1, every: 2, siege: 0.5, vs: { ele: 3 },
+    name: tx('标枪兵', 'Velite'), tag: 'rng', hp: 55, dmg: 6.4, range: 6, speed: 1, every: 2, siege: 0.8, vs: { ele: 3 },
     note: tx('射程 6，对战象伤害 ×3', 'Range 6, ×3 damage to elephants'),
   },
   equite: {
-    name: tx('骑兵', 'Cavalry'), tag: 'cav', hp: 170, dmg: 20, range: 1, speed: 2, every: 2, siege: 1, vs: { rng: 2 },
+    name: tx('骑兵', 'Cavalry'), tag: 'cav', hp: 155, dmg: 19, range: 1, speed: 2, every: 2, siege: 1.8, vs: { rng: 2 },
     note: tx('跑得快，对远程兵伤害 ×2', 'Fast, ×2 damage to ranged troops'),
   },
   libyan: {
-    name: tx('长枪兵', 'Spearman'), tag: 'inf', hp: 117, dmg: 12, range: 1, speed: 1, every: 2, siege: 1.4, vs: { cav: 2 },
+    name: tx('长枪兵', 'Spearman'), tag: 'inf', hp: 112, dmg: 11.5, range: 1, speed: 1, every: 2, siege: 2.7, vs: { cav: 2 },
     note: tx('对骑兵伤害 ×2', '×2 damage to cavalry'),
   },
   slinger: {
-    name: tx('投石手', 'Slinger'), tag: 'rng', hp: 60, dmg: 7.3, range: 7, speed: 1, every: 2, siege: 0.5,
+    name: tx('投石手', 'Slinger'), tag: 'rng', hp: 60, dmg: 8.3, range: 7, speed: 1, every: 2, siege: 0.8,
     note: tx('射程 7，全场最远', 'Range 7, the longest'),
   },
   elephant: {
-    name: tx('战象', 'Elephant'), tag: 'ele', hp: 600, dmg: 36, range: 1, speed: 1, every: 3, siege: 2.5, splash: 2,
-    note: tx('一次打 3 个，拆建筑 ×2.5', 'Hits 3 at once, ×2.5 to buildings'),
+    name: tx('战象', 'Elephant'), tag: 'ele', hp: 540, dmg: 34, range: 1, speed: 1, every: 3, siege: 4, splash: 2,
+    note: tx('一次打 3 个，拆建筑 ×4', 'Hits 3 at once, ×4 to buildings'),
   },
 } satisfies Record<string, UnitDef>;
 
@@ -70,9 +70,9 @@ export interface BuildingDef {
 }
 
 export const BUILDINGS = {
-  city: { name: tx('主城', 'City'), cost: 0, hp: 2400, size: [7, 9], shot: { dmg: 16, range: 9, every: 2 } },
+  city: { name: tx('主城', 'City'), cost: 0, hp: 1400, size: [7, 9], shot: { dmg: 16, range: 9, every: 2 } },
   market: { name: tx('市场', 'Market'), cost: 200, hp: 400, size: [3, 3], income: 7 },
-  tower: { name: tx('箭塔', 'Tower'), cost: 300, hp: 450, size: [2, 2], shot: { dmg: 14, range: 10, every: 2 } },
+  tower: { name: tx('箭塔', 'Tower'), cost: 220, hp: 650, size: [2, 2], shot: { dmg: 21, range: 10, every: 2 } },
   legion: { name: tx('步兵营', 'Barracks'), cost: 200, hp: 600, size: [4, 5], trains: 'legion', every: 16 },
   velite: { name: tx('标枪营', 'Javelins'), cost: 200, hp: 500, size: [3, 4], trains: 'velite', every: 16 },
   equite: { name: tx('马厩', 'Stable'), cost: 240, hp: 500, size: [4, 6], trains: 'equite', every: 20 },
@@ -127,7 +127,7 @@ export const RULES = {
   income: 5,
   payday: 5,
   /** Most soldiers a side can have on the field: high enough that nine battles in ten never reach it. */
-  cap: 150,
+  cap: 200,
   /** Soldiers walk towards enemies they see within this many cells. */
   sight: 8,
   /** The battle ends on this turn; the higher score wins. */
@@ -136,7 +136,7 @@ export const RULES = {
 };
 
 /** Points at the time limit: health left in the city, worth of enemies killed, buildings razed. */
-export const SCORE = { cityHp: 24, killWorth: 1000, razed: 5 };
+export const SCORE = { cityHp: 14, killWorth: 1000, razed: 5 };
 
 /** Coins the computer earns, compared with the player. */
 export const DIFFICULTY = {
