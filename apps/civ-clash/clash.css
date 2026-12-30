@@ -1,0 +1,399 @@
+.ui-shell:has(.cc-field) {
+  height: 100dvh;
+}
+.ui-shell__main:has(.cc-field) {
+  padding: 0;
+  max-width: none;
+  display: flex;
+  min-height: 0;
+}
+.cc-ctl {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 8px;
+  font-weight: 700;
+}
+.cc-big {
+  width: 100%;
+  min-height: 46px;
+  font-size: 1rem;
+}
+.cc-small {
+  font-size: 0.8rem;
+  color: var(--ui-muted);
+}
+
+/* First screen */
+.cc-menu {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cc-lead {
+  margin: 0;
+}
+.cc-civs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cc-civ {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--ui-border);
+  border-top: 8px solid var(--civ);
+  background: var(--ui-surface);
+  cursor: pointer;
+}
+.cc-civ strong {
+  font-size: 1.15rem;
+}
+.cc-civ[aria-checked='true'] {
+  border-color: var(--civ);
+  box-shadow: 0 0 0 2px var(--civ);
+}
+.cc-civ__row {
+  display: flex;
+  justify-content: space-around;
+  padding: 4px 0;
+  border-radius: 8px;
+  background: #a9b57a;
+}
+.cc-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cc-levels button {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  cursor: pointer;
+}
+.cc-levels button[aria-checked='true'] {
+  border-color: var(--ui-accent);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+  font-weight: 700;
+}
+.cc-rules summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+  text-align: center;
+  color: var(--ui-accent);
+}
+.cc-rules ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+/* Battle */
+.cc-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cc-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  background: var(--ui-surface);
+}
+.cc-side {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.cc-side--1 {
+  text-align: right;
+}
+.cc-hp {
+  position: relative;
+  height: 18px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #4a4a48;
+}
+.cc-hp i {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.cc-side--1 .cc-hp i {
+  inset: 0 0 0 auto;
+}
+.cc-hp b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 3px #000;
+}
+.cc-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cc-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #6f7f4a;
+}
+.cc-board canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.cc-tip {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 42px;
+  margin: 0 auto;
+  max-width: 380px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  background: rgba(20, 18, 14, 0.85);
+  color: #ffe7a8;
+  cursor: pointer;
+}
+.cc-pause {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 42px;
+  margin: 0 auto;
+  max-width: 420px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.4);
+}
+.cc-pause__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* The hint gives way to the pause card. */
+.cc-tip:has(~ .cc-pause) {
+  top: auto;
+  bottom: 10px;
+}
+
+/* Bottom: build cards, the building being placed, or the selected one. Always as tall. */
+.cc-dock {
+  height: 124px;
+  box-sizing: content-box;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  background: var(--ui-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.cc-purse {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.cc-gold {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.cc-gold i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f0c23c;
+  border: 2px solid #b8861f;
+  vertical-align: -2px;
+}
+.cc-cards {
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1;
+}
+.cc-card {
+  font: inherit;
+  font-size: 0.75rem;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 0;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+  cursor: pointer;
+}
+.cc-card b {
+  font-size: 0.85rem;
+}
+.cc-card--poor canvas,
+.cc-card--poor span {
+  opacity: 0.5;
+}
+.cc-card--poor b {
+  color: var(--ui-danger);
+}
+.cc-panel {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cc-panel > canvas {
+  flex: none;
+}
+.cc-panel__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.cc-panel__text strong {
+  font-size: 0.88rem;
+}
+.cc-panel__do {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cc-panel__do button {
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.cc-bad {
+  color: var(--ui-danger);
+  font-weight: 700;
+}
+.cc-good {
+  font-weight: 600;
+}
+
+.cc-over {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.cc-result {
+  margin: auto;
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  text-align: center;
+}
+.cc-result h2,
+.cc-result p {
+  margin: 0;
+}
+.cc-result table {
+  border-collapse: collapse;
+}
+.cc-result th {
+  font-weight: 500;
+}
+.cc-result td,
+.cc-result th {
+  padding: 4px;
+}
+.cc-result tr:last-child > * {
+  border-top: 1px solid var(--ui-border);
+  font-weight: 700;
+}
+
+.cc-card {
+  touch-action: none;
+}
+.cc-full {
+  color: var(--ui-danger);
+  font-weight: 700;
+}
+/* The alert takes the hint's place while it lasts. */
+.cc-tip:has(~ .cc-alarm) {
+  display: none;
+}
+.cc-alarm {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 42px;
+  margin: 0 auto;
+  max-width: 320px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: #a3261d;
+  cursor: pointer;
+}
+.cc-alarm--1 {
+  background: #23702f;
+}
