@@ -1,5 +1,5 @@
 import {
-  CHEAP, CHEAP_FROM, ERAS, FIRST_COST, HARVEST, LEFTOVER, MANAGER_IDS, MANAGERS, MARKET_IDS, MARKETS, POINTS, RELIEF, SEASONS, START_MONEY, SHORT, SHORT_SEASONS, TEAS, TEA_IDS, TRIP, WAGE, WAR,
+  ERAS, FIRST_COST, HARVEST, LEFTOVER, MANAGER_IDS, MANAGERS, MARKET_IDS, MARKETS, POINTS, RELIEF, SEASONS, START_MONEY, SHIFTS, SHORT, SHORT_SEASONS, TEAS, TEA_IDS, TRIP, WAGE, WAR,
   type ManagerId, type MarketId, type Season, type TeaId,
 } from './data';
 
@@ -24,6 +24,8 @@ export interface Game {
   seed: number;
   /** 1 to SEASONS; one more once the game is over. */
   season: number;
+  /** Set since a game lasts 24 seasons; it used to be 16. */
+  long?: true;
   money: number;
   /** Points whose road is open. */
   open: number[];
@@ -78,16 +80,18 @@ function drawTroubles(seed: number, season: number, stock: Load[], open: number[
 export function newGame(seed: number): Game {
   const stock = POINTS.map(none);
   const open = POINTS.map((_, i) => i).filter((i) => !POINTS[i].open);
-  return { seed, season: 1, money: START_MONEY, open, stock, buy: none(), posts: {}, split: {}, was: {}, troubles: drawTroubles(seed, 1, stock, open), era: 1, reports: [], leftover: 0 };
+  return { seed, season: 1, long: true, money: START_MONEY, open, stock, buy: none(), posts: {}, split: {}, was: {}, troubles: drawTroubles(seed, 1, stock, open), era: 1, reports: [], leftover: 0 };
 }
 
-/** A game saved before there were three markets: Guihua was where Urga is now, and nothing led to Fuzhou. */
-export function upgrade(g: Game): Game {
-  if (g.split) return g;
+/** Games saved by older versions. One that had ended after 16 seasons is over, one still going gets the longer road. Before there were three markets, Guihua was where Urga is now, and nothing led to Fuzhou. */
+export function upgrade(g: Game): Game | null {
+  if (!g.long && g.season > 16) return null;
+  if (g.split) return { ...g, long: true };
   const nil = { load: none(), income: 0 };
   const all = <T>(l: T[], fresh: () => T) => POINTS.map((_, i) => l[i] ?? fresh());
   return {
     ...g,
+    long: true,
     split: {},
     stock: all(g.stock, none),
     reports: g.reports.map((r) => {
@@ -302,7 +306,7 @@ export function post(g: Game, m: ManagerId, at: number): Game {
 }
 
 export const priceOf = (season: number, t: TeaId, market: MarketId) =>
-  Math.round((MARKETS[market].price[t] ?? 0) * (MARKETS[market].seasons?.[seasonOf(season)] ?? 1) * (market === 'kyakhta' && season >= CHEAP_FROM ? CHEAP : 1));
+  Math.round((MARKETS[market].price[t] ?? 0) * (MARKETS[market].seasons?.[seasonOf(season)] ?? 1) * (SHIFTS.findLast((s) => s.market === market && season >= s.from)?.by ?? 1));
 
 /** What a load fetches this season, with whoever is posted where it sets off. */
 export function sellPrice(g: Game, t: TeaId, market: MarketId) {

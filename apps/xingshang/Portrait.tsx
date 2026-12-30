@@ -149,6 +149,12 @@ const LOOKS: Record<Who, Look> = {
     skin: '#c98d60', coat: '#6b5a48', brow: '#231a16',
     front: <><path d="M23 40 Q32 50 41 40 Q38 46 32 46.5 Q26 46 23 40Z" fill="#6b4a38" opacity="0.6" />{mouth(41.5)}<path d="M19 28 Q18 14 32 14 Q46 14 45 28 Q32 21 19 28Z" fill="#efe9dc" /><path d="M43 19 L52 15 L49 24Z" fill="#dcd4c2" /></>,
   },
+  // A boat woman of the Min river: hair in a bun with a flower, a blue kerchief.
+  weng: {
+    skin: '#dba67a', coat: '#2f7f78', brow: '#231a16',
+    back: <><circle cx="32" cy="10" r="7" fill="#231a16" /><path d="M17 40 Q14 14 32 14 Q50 14 47 40Z" fill="#231a16" /></>,
+    front: <><path d="M19 32 Q18 15 32 15 Q46 15 45 32 Q41 22 32 21 Q23 22 19 32Z" fill="#2f5d8a" /><path d="M20.5 27 Q24 20.5 32 20 Q40 20.5 43.5 27" fill="none" stroke="#e9dfc8" strokeWidth="1.6" /><circle cx="43.5" cy="17.5" r="3.4" fill="#e0564a" /><circle cx="43.5" cy="17.5" r="1.2" fill="#f3cf5a" />{mouth()}</>,
+  },
   // A Mongol caravan leader: fur hat with ear flaps.
   bater: {
     skin: '#cf935f', coat: '#8a2f2a', brow: '#1f1a18',
