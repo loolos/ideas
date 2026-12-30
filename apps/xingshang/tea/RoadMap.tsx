@@ -11,7 +11,7 @@ const COS = 0.777;
 const project = ([lon, lat]: Spot): Spot => [(lon - 112) * COS * K, (46 - lat) * K];
 /** What the map shows from top to bottom, and the longitude in the middle. */
 const NORTH = 51.7;
-const SOUTH = 21.6;
+const SOUTH = 18.4;
 const MIDDLE = 112.6;
 
 const LINES = POINTS.map((p) => [p.at, ...p.way].map(project));
@@ -19,26 +19,27 @@ const pointsOf = (l: Spot[]) => l.map((p) => p.map((v) => v.toFixed(1)).join(','
 
 /** Where each point's card hangs: a side of the map, and the latitude of its middle. The lowest two stand on the bottom edge. */
 const CARDS: { side: 'left' | 'right'; lat: number; low?: boolean }[] = [
-  { side: 'right', lat: 25.2, low: true },
-  { side: 'right', lat: 34.4 },
-  { side: 'left', lat: 35.6 },
-  { side: 'left', lat: 25.2, low: true },
-  { side: 'left', lat: 44.7 },
+  { side: 'right', lat: 32.4 },
+  { side: 'right', lat: 41 },
+  { side: 'left', lat: 34.2 },
+  { side: 'left', lat: 22, low: true },
+  { side: 'left', lat: 42.8 },
+  { side: 'right', lat: 22, low: true },
 ];
 const TOWNS: { name: string; at: Spot; side: 'start' | 'end'; small?: boolean; tea?: TeaId }[] = [
   { name: tx('张家口', 'Zhangjiakou'), at: [114.9, 40.8], side: 'start', small: true },
-  { name: tx('库伦（今乌兰巴托）', 'Urga (now Ulaanbaatar)'), at: [106.9, 47.9], side: 'start', small: true },
+  { name: MARKETS.urga.name, at: [106.9, 47.9], side: 'start', small: true },
   { name: POINTS[0].name, at: POINTS[0].at, side: 'end', tea: 'wuyi' },
-  { name: POINTS[1].name, at: POINTS[1].at, side: 'start' },
+  { name: POINTS[1].name, at: POINTS[1].at, side: 'end' },
   { name: POINTS[2].name, at: POINTS[2].at, side: 'start' },
 ];
 
-/** Where people stand at a point: on its road, and for the west road a little way along it. */
-const WEST = 4;
-const stand = (i: number): Spot => (i === WEST ? project([112.1, 40]) : LINES[i][0]);
+/** Where people stand at a point: on its road, and for a second road out of a town a little way along it. */
+const ALONG: Partial<Record<number, Spot>> = { 4: project([112.1, 40]), 5: project([118.4, 26.45]) };
+const stand = (i: number): Spot => ALONG[i] ?? LINES[i][0];
 /** The points passed on the way from each point to Qixian, where all roads meet. */
-const TO_QIXIAN = [[0, 1, 2], [1, 2], [2], [3, 1, 2], [WEST, 2]];
-const toNext = (i: number): Spot[] => (i === WEST ? [stand(WEST), LINES[WEST][0]] : LINES[i]);
+const TO_QIXIAN = [[0, 1, 2], [1, 2], [2], [3, 1, 2], [4, 2], [5, 0, 1, 2]];
+const toNext = (i: number): Spot[] => (ALONG[i] ? [stand(i), LINES[i][0]] : LINES[i]);
 
 /** The way along the roads from one point to another. */
 function wayBetween(a: number, b: number): Spot[] {
@@ -135,7 +136,7 @@ export function RoadMap({ game: g, t, card, walks, face, onArrive }: { game: Gam
           const cy = px(project([0, c.lat]))[1];
           return <line key={i} x1={x} y1={y} x2={c.side === 'left' ? 100 : w - 100} y2={cy} className="xt-lead" />;
         })}
-        {TOWNS.map((c) => {
+        {TOWNS.filter((c) => !markets.some((m) => MARKETS[m].name === c.name)).map((c) => {
           const [x, y] = px(project(c.at));
           return (
             <g key={c.name} transform={`translate(${x},${y})`} className={c.small ? 'xt-town xt-town--small' : 'xt-town'}>
@@ -154,16 +155,15 @@ export function RoadMap({ game: g, t, card, walks, face, onArrive }: { game: Gam
         {markets.map((m) => {
           const line = LINES[MARKETS[m].via];
           const [x, y] = px(line[line.length - 1]);
-          const east = m === 'kyakhta';
           const via = MARKETS[m].via;
           const sold = size(moving(g, via)) - size(losing(g, via));
           return (
             <g key={m} transform={`translate(${x},${y})`} className="xt-town xt-town--market">
               <circle r={6} />
-              <text x={east ? 11 : -11} y={4} textAnchor={east ? 'start' : 'end'}>
-                {MARKETS[m].name} {teas.map((x) => `${TEAS[x].emoji}${sellPrice(g, x, m)}`).join(' ')}
+              <text x={11} y={4}>
+                {MARKETS[m].name} {teas.filter((x) => MARKETS[m].price[x]).map((x) => `${TEAS[x].emoji}${sellPrice(g, x, m)}`).join(' ')}
               </text>
-              {t !== null && t > 0.85 && sold > 0 && <text x={east ? 11 : -11} y={20} textAnchor={east ? 'start' : 'end'} className="xt-sold">{tx(`卖 ${sold} 担`, `${sold} sold`)}</text>}
+              {t !== null && t > 0.85 && sold > 0 && <text x={11} y={20} className="xt-sold">{tx(`卖 ${sold} 担`, `${sold} sold`)}</text>}
             </g>
           );
         })}
@@ -193,7 +193,7 @@ export function RoadMap({ game: g, t, card, walks, face, onArrive }: { game: Gam
       {walks.map((k) => (
         <Walker key={k.id} line={wayBetween(k.from, k.to).map(px)} onDone={() => onArrive(k.id)}>{face(k.who)}</Walker>
       ))}
-      <div className="xs-credit xt-credit">{tx('地图数据 Natural Earth', 'Map: Natural Earth')}</div>
+      <div className="xs-credit xt-credit">{tx(<>地图数据<br />Natural Earth</>, <>Map:<br />Natural Earth</>)}</div>
     </div>
   );
 }

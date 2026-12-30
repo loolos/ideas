@@ -5,11 +5,11 @@ import { useGuides } from '../guides';
 import { PortraitArt } from '../Portrait';
 import { useIdleHint } from '../useIdleHint';
 import {
-  ERAS, HARVEST, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
-  type ManagerId, type TeaId,
+  ERAS, HARVEST, MANAGERS, MARKET_IDS, MARKETS, POINTS, SEASON_ICON, SEASON_NAME, SEASONS, SHORT, TEAS, TEA_IDS,
+  type ManagerId, type MarketId, type TeaId,
 } from './data';
 import {
-  buy, canBuy, capacity, closed, costOf, dearness, eraOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, run, seasonOf, shortOf, size, spare, team, travelling, waiting, workingAt, worst,
+  autoSplit, buy, canBuy, capacity, closed, costOf, dearness, divert, eraOf, incomeOf, inTime, left, losing, moving, offered, onSale, openRoad, post, postedAt, run, seasonOf, secondOf, shortOf, size, spare, team, townOf, travelling, waiting, workingAt, worst,
   type Game, type Load, type Report,
 } from './engine';
 import { RoadMap, type Walk } from './RoadMap';
@@ -62,8 +62,8 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
   const crew = team(g.season);
   const idle = crew.filter((m) => g.posts[m] === undefined);
   const jam = worst(g);
-  const late = HARVEST.wuyi[seasonOf(g.season)] > 0 && !inTime(g.season);
   const teas = TEA_IDS.filter((t) => onSale(g, t));
+  const late = HARVEST.wuyi[seasonOf(g.season)] > 0 && !inTime(g.season) && !teas.length;
   const joined = crew.find((m) => g.season > 1 && MANAGERS[m].from === g.season);
   const last = game.reports[game.reports.length - 1];
 
@@ -74,7 +74,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
   const soon = known(shortOf(g.seed, g.season + 1));
   const rumour = ERAS.find((e) => e.from === g.season + 1)?.rumour ?? (soon && SHORT[soon].next);
 
-  const guide = useGuides(storage, play ? [] : teaGuides({ news, trouble: g.troubles.length > 0, joined, short: !!short, cost: g.season === 2, road: offered(g).length > 0, far: crew.some((m) => travelling(g, m)), late }));
+  const guide = useGuides(storage, play ? [] : teaGuides({ news, trouble: g.troubles.length > 0, joined, short: !!short, cost: g.season === 2, road: offered(g).length > 0, port: offered(g).includes(5), urga: offered(g).includes(4), fork: [0, 2].some((i) => secondOf(g, i) !== undefined), far: crew.some((m) => travelling(g, m)), late }));
   const bought = size(g.buy);
   // The first time: buy tea, pick a person, send them to a point, set off.
   const step = guide.tour !== 't-start' ? 0 : !bought && canBuy(g, 'wuyi') ? 1 : idle.length === crew.length ? (sel ? 3 : 2) : 4;
@@ -205,7 +205,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
 
       {step === 1 && tipBox(tx(<><b>① 点茶买进</b>，它从武夷山出发，三季后卖掉。</>, <><b>① Tap the tea to buy.</b> It leaves from Wuyi and is sold three seasons later.</>))}
       <div className={lit(step === 1, teas.length > 1 ? 'xt-buy xt-buy--two' : 'xt-buy')}>
-        {short && !late && <p className="xs-small xs-bad xt-none">{SHORT[short].now}{teas.length ? '' : tx('可以开安化的路。', ' You could open the road to Anhua.')}</p>}
+        {short && !late && <p className="xs-small xs-bad xt-none">{SHORT[short].now}{teas.length || g.open.includes(TEAS.hu.from) ? '' : tx('可以开安化的路。', ' You could open the road to Anhua.')}</p>}
         {teas.length ? (
           teas.map((t) => (
             <div key={t} className="xt-tea">
@@ -220,7 +220,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
             </div>
           ))
         ) : short && !late ? null : (
-          <p className="xs-small xs-muted xt-none">{late ? tx('现在买的茶来不及运到了。', 'Tea bought now would arrive too late.') : HARVEST.wuyi[seasonOf(g.season)] ? tx('武夷山的茶出不来，得先开安化的路。', 'Wuyi tea can’t get out. Open the road to Anhua first.') : offered(g).includes(TEAS.hu.from) && inTime(g.season) ? tx('武夷山冬天没茶。开安化的路，这季就能买砖茶。', 'No tea in Wuyi in winter. Open the road to Anhua and buy brick tea this season.') : tx('冬天没有新茶。把路上的茶往北送。', 'No new tea in winter. Move what is on the road.')}</p>
+          <p className="xs-small xs-muted xt-none">{late ? tx('现在买的茶来不及运到了。', 'Tea bought now would arrive too late.') : HARVEST.wuyi[seasonOf(g.season)] ? tx('武夷茶出不来。先开闽江或安化的路。', 'Wuyi tea can’t get out. Open the Min river or the road to Anhua first.') : offered(g).includes(TEAS.hu.from) && inTime(g.season) ? tx('武夷山冬天没茶。开安化的路，这季就能买砖茶。', 'No tea in Wuyi in winter. Open the road to Anhua and buy brick tea this season.') : tx('冬天没有新茶。把路上的茶往北送。', 'No new tea in winter. Move what is on the road.')}</p>
         )}
       </div>
 
@@ -261,7 +261,11 @@ function PointCard({ game: g, at, sel, jam, t, coming, onTap }: { game: Game; at
   // What it would send on with the chosen manager there.
   const plan = sel && t === null && !shut && who !== sel ? post(g, sel, at) : null;
   const far = plan && sel && travelling(plan, sel);
-  const shown = t === null ? wait : { wuyi: wait.wuyi - go.wuyi, hu: wait.hu - go.hu };
+  // A second road out of a town shows what it will take; what stays belongs to the town.
+  const second = secondOf(g, at);
+  const gone = second === undefined ? go : { wuyi: go.wuyi + moving(g, second).wuyi, hu: go.hu + moving(g, second).hu };
+  const shown = p.shares !== undefined ? (t === null ? go : { wuyi: 0, hu: 0 }) : t === null ? wait : { wuyi: wait.wuyi - gone.wuyi, hu: wait.hu - gone.hu };
+  const forked = second !== undefined || typeof p.next !== 'number';
   return (
     <button type="button" className={`xt-card${jam && t === null ? ' xt-card--jam' : ''}${shut ? ' xt-card--shut' : ''}${plan ? ' xt-card--open' : ''}`} onClick={onTap}>
       <span className="xt-card__line xt-card__head"><b>{p.name}</b> <Pile load={shown} /></span>
@@ -271,7 +275,7 @@ function PointCard({ game: g, at, sel, jam, t, coming, onTap }: { game: Game; at
         ) : plan ? (
           <b className={far ? 'xs-bad' : 'xs-ok'}>{far ? tx('太远，要赶路', 'Too far') : tx(`${p.icon}派去能运 ${capacity(plan, at)}`, `${p.icon} could send ${capacity(plan, at)}`)}</b>
         ) : (
-          <span>{typeof p.next === 'number' ? tx(`${p.icon}能运 ${capacity(g, at)}`, `${p.icon} sends ${capacity(g, at)}`) : tx(`${p.icon}去${p.to} ${size(go)}/${capacity(g, at)}`, `${p.icon} ${p.to} ${size(go)}/${capacity(g, at)}`)}</span>
+          <span>{!forked ? tx(`${p.icon}能运 ${capacity(g, at)}`, `${p.icon} sends ${capacity(g, at)}`) : tx(`${p.icon}去${p.to} ${size(go)}/${capacity(g, at)}`, `${p.icon} ${p.to} ${size(go)}/${capacity(g, at)}`)}</span>
         )}
         {t === null && !plan && !shut && stay > 0 && p.shares === undefined && <b className="xt-tag xt-tag--jam">{tx(`堵 ${stay}`, `${stay} stuck`)}</b>}
       </span>
@@ -318,6 +322,48 @@ function Sheet({ title, children, history, onClose, close }: { title: string; ch
   );
 }
 
+/** Two roads out of one town: how many loads of each tea go down each. */
+function Fork({ game: g, second, onChange }: { game: Game; second: number; onChange: (g: Game) => void }) {
+  const town = townOf(second);
+  const all = waiting(g, town);
+  const kinds = TEA_IDS.filter((t) => all[t]);
+  const sides = [town, second].map((i) => {
+    const go = moving(g, i);
+    const arrives = { wuyi: go.wuyi - losing(g, i).wuyi, hu: go.hu - losing(g, i).hu };
+    const next = POINTS[i].next;
+    return { i, go, full: size(go) >= capacity(g, i), pays: typeof next === 'string' ? incomeOf(g, next as MarketId, arrives) : undefined };
+  });
+  const [a, b] = sides;
+  const stay = left(g, town);
+  if (!kinds.length) return <p className="xs-small xs-muted">{tx(`${POINTS[town].name}现在没茶可分。`, `No tea in ${POINTS[town].name} to share out now.`)}</p>;
+  return (
+    <div className="xt-fork" role="group" aria-label={tx('往每边运几担', 'Loads each way')}>
+      <div className="xt-fork__row">
+        {sides.map((s) => (
+          <span key={s.i} className="xt-fork__side">
+            <b>{POINTS[s.i].icon} {POINTS[s.i].to}</b>
+            <span className="xs-small">{closed(g.season, s.i) ? tx('停运', 'closed') : tx(`运 ${size(s.go)}/${capacity(g, s.i)}`, `${size(s.go)}/${capacity(g, s.i)} loads`)}</span>
+            <span className="xs-small xs-ok">{s.pays === undefined ? tx('以后再卖', 'sold later') : tx(`卖 ${s.pays} 两`, `${s.pays} taels`)}</span>
+          </span>
+        ))}
+      </div>
+      {kinds.map((t) => (
+        <div key={t} className="xt-fork__row xt-fork__row--tea">
+          <b>{a.go[t]}</b>
+          <button type="button" className="xs-btn" disabled={!b.go[t]} aria-label={tx(`少运一担${TEAS[t].name}去${POINTS[second].to}`, `One ${TEAS[t].name} less to ${POINTS[second].to}`)} onClick={() => onChange(divert(g, second, t, -1))}>◀</button>
+          <span>{TEAS[t].emoji} {TEAS[t].name}</span>
+          <button type="button" className="xs-btn" disabled={b.full || b.go[t] >= all[t]} aria-label={tx(`多运一担${TEAS[t].name}去${POINTS[second].to}`, `One ${TEAS[t].name} more to ${POINTS[second].to}`)} onClick={() => onChange(divert(g, second, t, 1))}>▶</button>
+          <b>{b.go[t]}</b>
+        </div>
+      ))}
+      <div className="xt-fork__foot xs-small">
+        <span className={stay ? 'xs-bad' : 'xs-muted'}>{stay ? tx(`留下 ${stay} 担，下季再走`, `${stay} stay until next season`) : tx('这季都能运走', 'All of it leaves this season')}</span>
+        {g.split[second] && <button type="button" className="xs-btn xs-btn--small" onClick={() => onChange(autoSplit(g, second))}>{tx('自动分', 'Automatic')}</button>}
+      </div>
+    </div>
+  );
+}
+
 function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game: Game; onChange: (g: Game) => void; onClose: () => void }) {
   if ('era' in about) {
     const e = eraOf(g.season);
@@ -339,6 +385,8 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
   const isOpen = g.open.includes(at);
   const tea = TEA_IDS.find((t) => TEAS[t].from === at);
   const short = spare(g) < (s.open?.cost ?? 0);
+  const market = typeof s.next === 'string' ? MARKETS[s.next] : undefined;
+  const second = secondOf(g, townOf(at));
   return (
     <Sheet title={`${s.icon} ${s.name} → ${s.to}`} history={s.history} onClose={onClose} close={isOpen ? undefined : tx('先不开', 'Not now')}>
       {!isOpen && s.open && (
@@ -353,6 +401,7 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
         </>
       )}
       {trouble && <p className="xs-bad">⚠️ {s.troubles[trouble.kind].name}{tx('：', ': ')}{s.troubles[trouble.kind].text}</p>}
+      {isOpen && second !== undefined && <Fork game={g} second={second} onChange={onChange} />}
       {isOpen && !closed(g.season, at) && (
         <div className="xt-send" role="group" aria-label={tx('派谁来', 'Who to send')}>
           {team(g.season).map((m) => {
@@ -372,12 +421,18 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
         </div>
       )}
       <p>{s.about}</p>
-      {typeof s.next !== 'number' && <p>{tx('祁县的茶去恰克图或归化城，每担自动走卖价更高的那边。', 'Tea in Qixian goes to Kyakhta or Guihua: each load takes the road that pays more.')}</p>}
+      {market && (
+        <details className="xs-about">
+          <summary>{tx(`谁在${market.name}买茶`, `Who buys in ${market.name}`)}</summary>
+          <p>{market.wants}{tx(`同一季每多卖一担，后面的便宜 ${Math.round(market.drop * 100)}%。`, ` Each further load sold in one season brings ${Math.round(market.drop * 100)}% less.`)}</p>
+          <p className="xs-small xs-muted">{market.history}</p>
+        </details>
+      )}
       {tea && (
         <details className="xs-about">
           <summary>{TEAS[tea].emoji} {TEAS[tea].name}</summary>
           <p>{TEAS[tea].story}</p>
-          <p>{tx(`进价每季都变，在 ${TEAS[tea].cost.join(' 到 ')} 两之间。同一季在一个地方每多卖一担，后面的便宜 ${Math.round(PRICE_DROP * 100)}%。`, `The cost changes every season, between ${TEAS[tea].cost.join(' and ')}. Each further load sold in one place in one season brings ${Math.round(PRICE_DROP * 100)}% less.`)}</p>
+          <p>{tx(`进价每季都变，在 ${TEAS[tea].cost.join(' 到 ')} 两之间。`, `The cost changes every season, between ${TEAS[tea].cost.join(' and ')} taels.`)}</p>
           <p className="xs-small xs-muted">{TEAS[tea].history}</p>
         </details>
       )}

@@ -20,7 +20,7 @@ const world = createRequire(import.meta.url)('world-atlas/land-10m.json');
 
 // Drawn area, a little larger than what the map lets you pan to.
 const tea = process.argv[3] === 'tea';
-const [W, E, S, N] = tea ? [88, 137, 21, 54] : [3, 43, 26, 50];
+const [W, E, S, N] = tea ? [88, 137, 16, 54] : [3, 43, 26, 50];
 // Keep in step with project() in SeaMap.tsx and RoadMap.tsx.
 const K = 24;
 const [COS, LON0] = tea ? [0.777, 112] : [0.788, 20];

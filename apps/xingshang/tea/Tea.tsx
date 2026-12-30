@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { tx } from '../../../shared/i18n';
 import { usePersistentState, type AppStorage } from '../../../shared/storage';
 import { toTop } from '../scroll';
-import { eraOf, newGame, over, seasonOf, size, type Game, type Report } from './engine';
+import { eraOf, newGame, over, seasonOf, size, upgrade, type Game, type Report } from './engine';
 import { ERAS, LEFTOVER, RATINGS, SEASON_ICON, SEASON_NAME, SEASONS, START_MONEY, POINTS, MARKET_IDS } from './data';
 import { Board } from './Board';
 import './tea.css';
@@ -16,7 +16,8 @@ const ratingOf = (n: number) => RATINGS.find((r) => n >= r.min)!;
 
 /** Level 3 「万里茶道」. `tabs` is the level picker, shown only on the cover. */
 export default function Tea({ storage, tabs, started, setStarted }: { storage: AppStorage; tabs: ReactNode; started: boolean; setStarted: (v: boolean) => void }) {
-  const [game, setGame] = usePersistentState<Game | null>(storage, 'tea-game-v2', null);
+  const [saved, setGame] = usePersistentState<Game | null>(storage, 'tea-game-v2', null);
+  const game = useMemo(() => saved && upgrade(saved), [saved]);
   const [best, setBest] = usePersistentState<Best | null>(storage, 'tea-best-v2', null);
   // The last season is still being shown on the road.
   const [showing, setShowing] = useState(false);
@@ -64,7 +65,7 @@ function Cover({ tabs, game, best, onNew, onContinue }: { tabs: ReactNode; game:
       <details className="xs-about">
         <summary>{tx('背景与玩法', 'Background and how to play')}</summary>
         <p>{tx('十九世纪中叶，山西商人把福建的茶运到俄国边上的恰克图。先坐船，再换骡马、大车和骆驼，一路五千多公里。', 'In the mid-19th century, merchants from Shanxi took tea from Fujian to Kyakhta on the Russian border: by boat, then mule, cart and camel, over 5,000 km.')}</p>
-        <p>{tx('你不跟队走。每季买茶、派掌柜，然后各处的茶同时往前走一站。季节一变，堵的地方也会变。往后还能花银子开新路：多一处进货，多一处卖货。', 'You don’t travel yourself. Each season you buy tea and post your managers, and tea everywhere moves on one stop. As the seasons turn, so does the place where it jams. Later you can pay to open new roads: another place to buy, another to sell.')}</p>
+        <p>{tx('你不跟队走。每季买茶、派掌柜，然后各处的茶同时往前走一站。季节一变，堵的地方也会变。往后还能花银子开新路：多一处进货，多两处卖货。岔路口往哪边运几担，由你定。', 'You don’t travel yourself. Each season you buy tea and post your managers, and tea everywhere moves on one stop. As the seasons turn, so does the place where it jams. Later you can pay to open new roads: one more place to buy and two more to sell. At a fork you decide how much goes each way.')}</p>
         <p>{tx('标「史实」的是真实历史。', '“History” marks real history.')}</p>
       </details>
       {best && <p className="xs-muted">{tx(`最好成绩：${best.money} 两 · ${best.rating}`, `Best: ${best.money} taels · ${best.rating}`)}</p>}
