@@ -90,7 +90,7 @@ function Rules() {
     <details className="cc-rules">
       <summary>{tx('玩法细则', 'Detailed rules')}</summary>
       <ul>
-        <li>{tx(`每 ${RULES.secondsPerTurn} 秒一回合。士兵先打射程内的敌人，再打建筑；看见 ${RULES.sight} 格内的敌人会迎上去。`, `A turn takes ${RULES.secondsPerTurn} s. Soldiers hit enemies in range first, then buildings, and walk towards enemies within ${RULES.sight} cells.`)}</li>
+        <li>{tx(`每 ${RULES.secondsPerTurn} 秒一回合。士兵看见 ${RULES.sight} 格内的敌人就盯住打，先打兵再打建筑；打不到就靠近或绕路，没目标就冲主城。`, `A turn takes ${RULES.secondsPerTurn} s. Soldiers stick to an enemy within ${RULES.sight} cells, troops before buildings, and walk up or round to reach it. With none in sight they head for the city.`)}</li>
         <li>{tx(`每方最多 ${RULES.cap} 个兵。满了兵营就等着，有人阵亡再出。`, `Up to ${RULES.cap} soldiers a side. When full, barracks wait for a loss.`)}</li>
         <li>{tx('建筑可以放在自己区域的任何一格，但不能把自己人堵死。', 'Build on any cell of your zone, as long as nobody gets walled in.')}</li>
         <li>{tx(`约 ${minutes} 分钟后还没分胜负，就比得分：主城每 ${SCORE.cityHp} 点生命 1 分，每杀 5 个普通兵约 1 分，每拆一座建筑 ${SCORE.razed} 分。`, `No winner after about ${minutes} minutes? Compare scores: 1 point per ${SCORE.cityHp} city health, about 1 per 5 ordinary kills, ${SCORE.razed} per building razed.`)}</li>
