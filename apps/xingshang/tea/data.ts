@@ -9,8 +9,6 @@ export const SEASONS = 16;
 export const START_MONEY = 320;
 /** In the first season Wuyi tea always costs this. */
 export const FIRST_COST = 20;
-/** Each further load sold in the same season brings this much less. */
-export const PRICE_DROP = 0.07;
 export const WAGE = 6;
 /** What a load still on the road is worth when the game ends. */
 export const LEFTOVER = 10;
@@ -50,12 +48,37 @@ export const SHORT: Record<TeaId, { times: number; now: string; next: string }> 
   hu: { times: 1, now: tx('安化闹虫，这季没茶可买。', 'Insects in Anhua: no tea to buy this season.'), next: tx('安化的茶园闹虫，下一季怕是没茶可买。', 'Insects are in the Anhua gardens. Next season there may be no tea to buy.') },
 };
 
-export type MarketId = 'kyakhta' | 'guihua';
-export const MARKETS: Record<MarketId, { name: string; price: Record<TeaId, number>; /** The point that sends tea there. */ via: number }> = {
-  kyakhta: { name: tx('恰克图', 'Kyakhta'), price: { wuyi: 80, hu: 56 }, via: 2 },
-  guihua: { name: tx('归化城', 'Guihua'), price: { wuyi: 74, hu: 60 }, via: 4 },
+export type MarketId = 'kyakhta' | 'urga' | 'fuzhou';
+export interface Market {
+  name: string;
+  price: Partial<Record<TeaId, number>>;
+  /** Prices by season: spring, summer, autumn, winter. */
+  seasons?: [number, number, number, number];
+  /** Each further load sold in the same season brings this much less. */
+  drop: number;
+  /** The road that leads there. */
+  via: number;
+  wants: string;
+  history: string;
+}
+export const MARKETS: Record<MarketId, Market> = {
+  kyakhta: {
+    name: tx('恰克图', 'Kyakhta'), price: { wuyi: 80, hu: 46 }, drop: 0.07, via: 2,
+    wants: tx('俄国商人爱武夷茶，砖茶给价低。', 'Russian merchants love Wuyi tea and pay little for bricks.'),
+    history: tx('史实：恰克图在俄国一侧。茶从那里过贝加尔湖，往西一直卖到莫斯科。', 'History: Kyakhta lay on the Russian side. From there tea crossed the Baikal region and went west as far as Moscow.'),
+  },
+  urga: {
+    name: tx('库伦', 'Urga'), price: { wuyi: 48, hu: 64 }, drop: 0.04, via: 4,
+    wants: tx('蒙古人爱砖茶，卖得多也跌得慢。', 'Mongols want brick tea, and the price falls slowly.'),
+    history: tx('史实：砖茶在蒙古常赊着卖。有记载说，一块茶抵一只小羊，拖到第三年要还两只三岁羊。', 'History: brick tea was often sold on credit in Mongolia. By one account a brick cost a lamb, and two three-year-old sheep if paid in the third year.'),
+  },
+  fuzhou: {
+    name: tx('福州', 'Fuzhou'), price: { wuyi: 50 }, seasons: [1.4, 1.2, 0.8, 0.6], drop: 0.07, via: 5,
+    wants: tx('洋船春夏抢新茶，秋冬价钱大跌。', 'Foreign ships race for new tea in spring and summer. In autumn and winter prices drop.'),
+    history: tx('史实：英国快船从福州抢运新茶去伦敦，头一个到港的有赏钱。', 'History: British clippers raced from Fuzhou to London with the new tea, and the first to dock earned a bonus.'),
+  },
 };
-export const MARKET_IDS: MarketId[] = ['kyakhta', 'guihua'];
+export const MARKET_IDS: MarketId[] = ['kyakhta', 'urga', 'fuzhou'];
 
 /** On the map: degrees east and north. */
 export type Spot = [number, number];
@@ -109,7 +132,7 @@ export const POINTS: Point[] = [
       { name: tx('暴风雪', 'Blizzard'), text: tx('风雪里看不见路，骆驼走散了就找不回来。', 'You can’t see the road in the snow. Camels that stray are lost.') },
       { name: tx('狼群', 'Wolves'), text: tx('夜里狼围着驼队转，骆驼一惊就乱跑。', 'Wolves circle the caravan at night, and a frightened camel bolts.') },
     ],
-    about: tx('大车到张家口换骆驼，穿过戈壁，经库伦（今蒙古国乌兰巴托）到恰克图（今属俄罗斯）。夏天骆驼要歇着长膘。', 'By cart to Zhangjiakou, then by camel over the Gobi and through Urga, today’s Ulaanbaatar in Mongolia, to Kyakhta, now in Russia. In summer the camels rest and fatten.'),
+    about: tx('大车到张家口换骆驼，穿过戈壁，经库伦（今蒙古国乌兰巴托）到俄国边上的恰克图。夏天骆驼要歇着长膘。', 'By cart to Zhangjiakou, then by camel over the Gobi and through Urga, today’s Ulaanbaatar in Mongolia, to Kyakhta on the Russian border. In summer the camels rest and fatten.'),
     history: tx('史实：驼队常在下午三四点上路，一直走到天快亮，再放骆驼吃草。', 'History: caravans often set out at three or four in the afternoon, walked until nearly dawn, then let the camels graze.'),
   },
   {
@@ -124,18 +147,29 @@ export const POINTS: Point[] = [
     history: tx('史实：太平军断了福建的茶路，晋商改到湖南、湖北买茶，还出钱种茶、加工。安化黑茶是当时重要的外销茶。', 'History: when the Taiping army cut the road from Fujian, Shanxi merchants turned to Hunan and Hubei and paid for planting and processing there. Anhua dark tea was a major export.'),
   },
   {
-    at: [112.3, 37.3], way: [[112.4, 39.3], [112.3, 40.2], [111.7, 40.8]],
-    name: tx('祁县西口', 'West road'), to: tx('归化城', 'Guihua'), icon: '🛒', next: 'guihua', shares: 2, cap: [2, 2, 2, 2],
-    open: { from: 7, cost: 70, text: tx('多一个卖茶的地方，两边分开卖，价钱跌得慢。', 'A second market. Selling in two places keeps prices up.') },
+    at: [112.3, 37.3], way: [[112.4, 39.3], [112.3, 40.2], [111.7, 40.8], [111.1, 42.6], [109.7, 44.6], [106.9, 47.9]],
+    name: tx('祁县西口', 'West road'), to: tx('库伦', 'Urga'), icon: '🛒', next: 'urga', shares: 2, cap: [2, 2, 2, 2],
+    open: { from: 7, cost: 70, text: tx('多一个卖茶的地方。库伦的蒙古人爱买砖茶。', 'Another market: the Mongols in Urga like brick tea.') },
     troubles: [
       { name: tx('关卡刁难', 'Checkpoint'), text: tx('杀虎口的守军翻来翻去，不打点就不放行。', 'The guards at Shahukou search everything and won’t let you pass without a gift.') },
       { name: tx('车轴断了', 'Broken axles'), text: tx('路烂，几辆大车趴在半道，货没人看。', 'On a bad road several carts have broken down, and nobody is watching the goods.') },
     ],
-    about: tx('从祁县往北过大同，出长城的杀虎口，到归化城（今内蒙古呼和浩特）。茶在那里卖给走草原的商队。', 'North from Qixian past Datong, through the Great Wall at Shahukou, to Guihua, today’s Hohhot in Inner Mongolia. Traders there take the tea out to the steppe.'),
-    history: tx('史实：归化城的大商号大盛魁拿砖茶、布匹去草原换牲口。有记载说，一块砖茶能抵一只小羊。', 'History: Dashengkui, the great trading house of Guihua, took brick tea and cloth to the steppe and came back with livestock. By one account a brick of tea was worth a lamb.'),
+    about: tx('从祁县坐大车往北，出长城的杀虎口，到归化城（今内蒙古呼和浩特）换骆驼，穿过戈壁到库伦（今蒙古国乌兰巴托）。', 'By cart north from Qixian, through the Great Wall at Shahukou, to Guihua, today’s Hohhot in Inner Mongolia. Then by camel over the Gobi to Urga, today’s Ulaanbaatar in Mongolia.'),
+    history: tx('史实：归化城的大商号大盛魁拿砖茶、布匹去草原换牲口。', 'History: Dashengkui, the great trading house of Guihua, took brick tea and cloth to the steppe and came back with livestock.'),
+  },
+  {
+    at: [118, 27.7], way: [[118.3, 27], [118.2, 26.6], [118.8, 26.3], [119.3, 26.05]],
+    name: tx('闽江', 'Min river'), to: tx('福州', 'Fuzhou'), icon: '🛶', next: 'fuzhou', shares: 0, cap: [2, 2, 2, 1],
+    open: { from: 5, cost: 60, text: tx('武夷茶就近卖给洋船，当季就能收钱。', 'Sell Wuyi tea to foreign ships nearby and get paid the same season.') },
+    troubles: [
+      { name: tx('急流', 'Fast water'), text: tx('闽江上游水急，船要贴着石头走。', 'The upper Min runs fast, and boats pass close to the rocks.') },
+      { name: tx('江匪', 'River bandits'), text: tx('有人趁夜割断缆绳，把船拖走。', 'At night somebody cuts the ropes and tows the boats away.') },
+    ],
+    about: tx('从武夷山顺闽江往下，到海边的福州。路最短，当季就卖掉，不过价钱比恰克图低。', 'Down the Min river from Wuyi to Fuzhou on the coast. The shortest road: tea sells the same season, but for less than in Kyakhta.'),
+    history: tx('史实：太平军断了北边的茶路那几年，美国的旗昌洋行到福州设点，就近收茶。', 'History: in the years when the Taiping army cut the tea road north, the American firm Russell & Co. set up in Fuzhou to buy close to the tea.'),
   },
 ];
-/** Seasons from buying a load to selling it: every tea passes three points. */
+/** Seasons from buying a load to selling it: three points on the way north, one down the Min river. */
 export const TRIP = 3;
 
 export type ManagerId = 'cheng' | 'guo' | 'bater' | 'duan';
@@ -157,26 +191,26 @@ export interface Manager {
 }
 export const MANAGERS: Record<ManagerId, Manager> = {
   cheng: {
-    id: 'cheng', from: 1, name: tx('程水生', 'Cheng Shuisheng'), plus: [4, 3, 1, 4, 1], skills: ['⛵ +4', '🐴 +3'],
-    good: [tx('⛵ 武夷山、安化的船运：每季多运 4 担。', '⛵ Boats from Wuyi and Anhua: 4 more loads a season.'), tx('🐴 汉口：先走汉水，他也熟，多运 3 担。', '🐴 Hankou: the road starts on the Han river, which he knows. 3 more loads.')],
+    id: 'cheng', from: 1, name: tx('程水生', 'Cheng Shuisheng'), plus: [4, 3, 1, 4, 1, 4], skills: ['⛵🛶 +4', '🐴 +3'],
+    good: [tx('⛵🛶 武夷山、安化、闽江的船运：每季多运 4 担。', '⛵🛶 Boats from Wuyi and Anhua and on the Min river: 4 more loads a season.'), tx('🐴 汉口：先走汉水，他也熟，多运 3 担。', '🐴 Hankou: the road starts on the Han river, which he knows. 3 more loads.')],
     bio: tx('江西河口镇的船工，从小在水上长大，认得每一处浅滩。', 'A boatman from Hekou in Jiangxi. He grew up on the water and knows every shoal.'),
     history: tx('史实：河口镇是茶叶换船的大码头，江边挤满了货栈和船。', 'History: Hekou was a great port where tea changed boats, its bank packed with warehouses.'),
   },
   guo: {
-    id: 'guo', from: 1, name: tx('郭铁锁', 'Guo Tiesuo'), plus: [1, 4, 3, 1, 4], skills: ['🐴🛒 +4', '🐫 +3'],
+    id: 'guo', from: 1, name: tx('郭铁锁', 'Guo Tiesuo'), plus: [1, 4, 3, 1, 4, 1], skills: ['🐴🛒 +4', '🐫 +3'],
     good: [tx('🐴🛒 汉口的骡马、西口的大车：每季多运 4 担。', '🐴🛒 Mules from Hankou and carts on the west road: 4 more loads a season.'), tx('🐫 祁县：到张家口那段要用大车，多运 3 担。', '🐫 Qixian: the stretch to Zhangjiakou goes by cart. 3 more loads.')],
     bio: tx('山西祁县人，赶了二十年大车，一听声音就知道哪根车轴要断。', 'From Qixian in Shanxi. After twenty years of driving carts he can hear which axle is about to go.'),
     history: tx('史实：晋商外派的伙计按规矩不带家眷，要好几年才能回一次家。', 'History: Shanxi merchants’ staff were sent out without their families and went home only once in several years.'),
   },
   bater: {
-    id: 'bater', from: 9, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 4], skills: ['🐫 +5', '🛒 +4'],
-    good: [tx('🐫 祁县的驼队：每季多运 5 担。', '🐫 Camels from Qixian: 5 more loads a season.'), tx('🛒 西口：归化城的路他常走，多运 4 担。', '🛒 West road: he often goes to Guihua. 4 more loads.')],
+    id: 'bater', from: 9, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 4, 1], skills: ['🐫 +5', '🛒 +4'],
+    good: [tx('🐫 祁县的驼队：每季多运 5 担。', '🐫 Camels from Qixian: 5 more loads a season.'), tx('🛒 西口：去库伦的路他常走，多运 4 担。', '🛒 West road: he often goes to Urga. 4 more loads.')],
     bio: tx('蒙古驼队的领队，在库伦（今乌兰巴托）长大，闻得出要变天。', 'A Mongol caravan leader raised in Urga, today’s Ulaanbaatar. He can smell a change of weather.'),
     history: tx('史实：茶叶生意最旺的时候，每年有几十万峰骆驼在张家口和库伦之间来往。', 'History: at the height of the tea trade, hundreds of thousands of camels went between Zhangjiakou and Urga each year.'),
   },
   duan: {
-    id: 'duan', from: 13, name: tx('段明远', 'Duan Mingyuan'), plus: [3, 3, 3, 3, 3], skills: [tx('都 +3', 'all +3'), '💰 +10%'], sells: 0.1,
-    good: [tx('不管派到哪里：每季多运 3 担。', 'Anywhere: 3 more loads a season.'), tx('💰 在祁县或西口：会谈价，从那里运去卖的茶，卖价高 10%。', '💰 At Qixian or on the west road: he bargains well, and tea sent to market from there sells for 10% more.')],
+    id: 'duan', from: 13, name: tx('段明远', 'Duan Mingyuan'), plus: [3, 3, 3, 3, 3, 3], skills: [tx('都 +3', 'all +3'), '💰 +10%'], sells: 0.1,
+    good: [tx('不管派到哪里：每季多运 3 担。', 'Anywhere: 3 more loads a season.'), tx('💰 在祁县、西口或闽江：会谈价，从那里运去卖的茶，卖价高 10%。', '💰 At Qixian, on the west road or on the Min river: he bargains well, and tea sent to market from there sells for 10% more.')],
     bio: tx('山西太谷票号的账房，会算账也会说话，到哪儿都能搭上手。', 'A bookkeeper from a Taigu remittance house in Shanxi. Good with numbers and people, he is useful anywhere.'),
     history: tx('史实：票号替商人汇银子，路上不用再押送现银。', 'History: remittance houses moved merchants’ money on paper, so silver no longer had to travel under guard.'),
   },
@@ -204,22 +238,22 @@ export const ERAS: Era[] = [
   },
   {
     from: 5, icon: '⚔️', title: tx('茶路断了', 'The tea road is cut'),
-    line: tx('武夷山的茶出不来。安化的茶还能走。', 'Wuyi tea can’t get out. Anhua tea still can.'),
-    body: tx('太平军打到长江，武夷山这条路停运。要接着买茶，就得开安化那条路。', 'The Taiping army has reached the Yangtze and the Wuyi road is closed. To go on buying tea, open the road to Anhua.'),
+    line: tx('武夷山往北不通。开安化，或改卖福州。', 'No way north from Wuyi. Open Anhua, or sell in Fuzhou.'),
+    body: tx('太平军打到长江，武夷山往北停运。可以开安化的路买砖茶，也可以开闽江，把武夷茶卖到福州。', 'The Taiping army has reached the Yangtze, and nothing goes north from Wuyi. Open the road to Anhua for brick tea, or the Min river to sell Wuyi tea in Fuzhou.'),
     rumour: tx('听说太平军往长江来了，武夷山的茶下一季怕是出不来。可以先开安化的路。', 'Word is the Taiping army is nearing the Yangtze. Next season Wuyi tea may not get out. You could open the Anhua road first.'),
     history: tx('史实：太平军控制长江中下游后，福建茶北上的路断了，晋商改到湖南、湖北买茶，还出钱种茶、加工。', 'History: when the Taiping army held the middle and lower Yangtze, Fujian tea could not go north. Shanxi merchants turned to Hunan and Hubei and paid for planting and processing there.'),
   },
   {
     from: 9, icon: '🛶', title: tx('茶路重开', 'The road reopens'),
-    line: tx('武夷山的路又通了，两边都能进货。', 'The Wuyi road is open again. Buy from both places.'),
+    line: tx('武夷山往北又通了，两边都能进货。', 'The Wuyi road is open again. Buy from both places.'),
     body: tx('武夷山的路又通了，武夷茶卖得最贵。货多了，留心别堵在汉口和祁县。', 'The Wuyi road is open again, and its tea sells for the most. With more tea coming, watch for jams at Hankou and Qixian.'),
     rumour: tx('南边传来消息，武夷山的路下一季能通。', 'News from the south: the Wuyi road should open next season.'),
     history: tx('史实：恰克图原先只许以货换货，商人拿茶换毛皮和呢绒。这几年俄国才放开用银钱买茶。', 'History: Kyakhta had been a barter market where tea was swapped for furs and woollens. Only in these years did Russia allow tea to be bought with money.'),
   },
   {
     from: 13, icon: '🏭', title: tx('俄商到汉口', 'Russians in Hankou'),
-    line: tx('恰克图茶价跌了 25%，归化城没跌。', 'Tea in Kyakhta is down 25%. Guihua has not fallen.'),
-    body: tx('俄国商人自己到汉口办茶，恰克图茶价跌 25%。归化城的价钱没变。', 'Russian merchants now buy tea in Hankou themselves. Prices in Kyakhta fall 25%. Guihua still pays the same.'),
+    line: tx('恰克图茶价跌了 25%，别处没跌。', 'Tea in Kyakhta is down 25%. Nowhere else.'),
+    body: tx('俄国商人自己到汉口办茶，恰克图茶价跌 25%。库伦和福州的价钱没变。', 'Russian merchants now buy tea in Hankou themselves. Prices in Kyakhta fall 25%. Urga and Fuzhou pay the same as before.'),
     rumour: tx('俄国商人自己去汉口了，下一季恰克图茶价要跌。', 'Russian merchants have gone to Hankou. Next season tea prices in Kyakhta will fall.'),
     history: tx('史实：俄国商人在汉口开了砖茶厂，后来用上蒸汽机。茶从长江走海路去俄国，草原上的老路慢慢冷清。', 'History: Russian merchants opened brick tea factories in Hankou and later ran them on steam. Tea went to Russia by river and sea, and the old road over the steppe grew quiet.'),
   },
@@ -229,8 +263,8 @@ export const CHEAP_FROM = 13;
 export const CHEAP = 0.75;
 
 export const RATINGS = [
-  { min: 1750, name: tx('茶路大东家', 'Master of the Tea Road'), text: tx('从武夷山到恰克图，提起你的字号，人人都知道。', 'From Wuyi to Kyakhta, everyone knows the name of your house.') },
-  { min: 1250, name: tx('殷实茶庄', 'Solid tea house'), text: tx('几位掌柜分到了红利，都说明年还跟着你干。', 'Your managers got their share of the profit and want to stay on.') },
-  { min: 700, name: tx('小有赚头', 'A small profit'), text: tx('账上有盈余。要是早点看出哪里最堵，还能多赚些。', 'The books are in the black. Spot the worst jam sooner and there is more to earn.') },
+  { min: 2300, name: tx('茶路大东家', 'Master of the Tea Road'), text: tx('从武夷山到恰克图，提起你的字号，人人都知道。', 'From Wuyi to Kyakhta, everyone knows the name of your house.') },
+  { min: 1600, name: tx('殷实茶庄', 'Solid tea house'), text: tx('几位掌柜分到了红利，都说明年还跟着你干。', 'Your managers got their share of the profit and want to stay on.') },
+  { min: 1000, name: tx('小有赚头', 'A small profit'), text: tx('账上有盈余。要是早点看出哪里最堵，还能多赚些。', 'The books are in the black. Spot the worst jam sooner and there is more to earn.') },
   { min: 0, name: tx('白忙一场', 'All for little'), text: tx('茶堵在路上，银子也堵在路上。换个派法再试试。', 'The tea got stuck, and so did the money. Try posting people differently.') },
 ];

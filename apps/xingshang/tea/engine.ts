@@ -1,5 +1,5 @@
 import {
-  CHEAP, CHEAP_FROM, ERAS, FIRST_COST, HARVEST, LEFTOVER, MANAGER_IDS, MANAGERS, MARKET_IDS, MARKETS, POINTS, PRICE_DROP, RELIEF, SEASONS, START_MONEY, SHORT, SHORT_SEASONS, TEAS, TEA_IDS, TRIP, WAGE, WAR,
+  CHEAP, CHEAP_FROM, ERAS, FIRST_COST, HARVEST, LEFTOVER, MANAGER_IDS, MANAGERS, MARKET_IDS, MARKETS, POINTS, RELIEF, SEASONS, START_MONEY, SHORT, SHORT_SEASONS, TEAS, TEA_IDS, TRIP, WAGE, WAR,
   type ManagerId, type MarketId, type Season, type TeaId,
 } from './data';
 
@@ -34,6 +34,8 @@ export interface Game {
   buy: Load;
   /** Where each manager is meant to work this season. */
   posts: Partial<Record<ManagerId, number>>;
+  /** Where two roads leave a town: what the player sends down the second one this season, by that road. Without it the tea is shared out by itself. */
+  split: Partial<Record<number, Load>>;
   /** Where they were last season; nobody travels to a first post. */
   was: Partial<Record<ManagerId, number>>;
   troubles: Trouble[];
@@ -76,12 +78,33 @@ function drawTroubles(seed: number, season: number, stock: Load[], open: number[
 export function newGame(seed: number): Game {
   const stock = POINTS.map(none);
   const open = POINTS.map((_, i) => i).filter((i) => !POINTS[i].open);
-  return { seed, season: 1, money: START_MONEY, open, stock, buy: none(), posts: {}, was: {}, troubles: drawTroubles(seed, 1, stock, open), era: 1, reports: [], leftover: 0 };
+  return { seed, season: 1, money: START_MONEY, open, stock, buy: none(), posts: {}, split: {}, was: {}, troubles: drawTroubles(seed, 1, stock, open), era: 1, reports: [], leftover: 0 };
+}
+
+/** A game saved before there were three markets: Guihua was where Urga is now, and nothing led to Fuzhou. */
+export function upgrade(g: Game): Game {
+  if (g.split) return g;
+  const nil = { load: none(), income: 0 };
+  const all = <T>(l: T[], fresh: () => T) => POINTS.map((_, i) => l[i] ?? fresh());
+  return {
+    ...g,
+    split: {},
+    stock: all(g.stock, none),
+    reports: g.reports.map((r) => {
+      const old = r.sold as Partial<Record<string, Report['sold'][MarketId]>>;
+      return { ...r, moved: all(r.moved, none), lost: all(r.lost, none), sold: { kyakhta: old.kyakhta ?? nil, urga: old.guihua ?? nil, fuzhou: nil } };
+    }),
+  };
 }
 
 /** Two roads meet when one leads into the other, or both start or end in the same town. */
-const townOf = (i: number) => POINTS[i].shares ?? i;
-const near = (a: number, b: number) => townOf(a) === townOf(b) || POINTS[a].next === townOf(b) || POINTS[b].next === townOf(a) || POINTS[a].next === POINTS[b].next;
+export const townOf = (i: number) => POINTS[i].shares ?? i;
+/** The second road out of a town, once it is open. */
+export const secondOf = (g: Pick<Game, 'open'>, town: number) => g.open.find((i) => POINTS[i].shares === town);
+const near = (a: number, b: number) => {
+  const [p, q] = [townOf(a), townOf(b)];
+  return p === q || POINTS[p].next === q || POINTS[q].next === p || POINTS[p].next === POINTS[q].next;
+};
 
 /** What a load of this tea costs to buy this season, in steps of 2. */
 export function costOf(g: Game, t: TeaId, season = g.season) {
@@ -138,8 +161,7 @@ export function capacity(g: Game, at: number) {
 export function waiting(g: Game, at: number): Load {
   const first = POINTS[at].shares;
   if (first !== undefined) {
-    const [w, m] = [waiting(g, first), moving(g, first)];
-    return { wuyi: w.wuyi - m.wuyi, hu: w.hu - m.hu };
+    return minus(waiting(g, first), moving(g, first));
   }
   const l = { ...g.stock[at] };
   for (const t of TEA_IDS) if (TEAS[t].from === at) l[t] += g.buy[t];
@@ -147,13 +169,43 @@ export function waiting(g: Game, at: number): Load {
 }
 
 /** Each further load sold in a market brings less. */
-const fall = (n: number) => Math.max(0.2, 1 - PRICE_DROP * n);
+const fall = (k: MarketId, n: number) => Math.max(0.2, 1 - MARKETS[k].drop * n);
+/** What these loads bring in one market this season. */
+export function incomeOf(g: Game, k: MarketId, load: Load) {
+  let n = 0;
+  let sum = 0;
+  for (const t of TEA_IDS) for (let i = 0; i < load[t]; i++) sum += Math.round(sellPrice(g, t, k) * fall(k, n++));
+  return sum;
+}
 
-/** Two roads to market out of one town: load after load takes the one that pays more. A road with unguarded trouble counts half. */
+/** As much as fits, one tea after the other. */
+function fill(from: Load, cap: number, order: TeaId[] = TEA_IDS): Load {
+  const out = none();
+  for (const t of order) out[t] = Math.min(from[t], cap - size(out));
+  return out;
+}
+const minus = (a: Load, b: Load): Load => ({ wuyi: a.wuyi - b.wuyi, hu: a.hu - b.hu });
+
+/** What goes down each of two roads out of a town. */
 function share(g: Game, at: number, second: number): Record<number, Load> {
+  const all = waiting(g, at);
+  const own = g.split[second];
+  if (own) {
+    const there = fill({ wuyi: Math.min(own.wuyi, all.wuyi), hu: Math.min(own.hu, all.hu) }, capacity(g, second));
+    return { [at]: fill(minus(all, there), capacity(g, at)), [second]: there };
+  }
+  if (typeof POINTS[at].next === 'string') return shareByPrice(g, at, second);
+  // The long road pays best, as long as the tea still arrives; the other one takes what is left.
+  const [a, b] = inTime(g.season) ? [at, second] : [second, at];
+  const first = fill(all, capacity(g, a));
+  return { [a]: first, [b]: fill(minus(all, first), capacity(g, b)) } as Record<number, Load>;
+}
+
+/** Two roads to market: load after load takes the one that pays more. A road with unguarded trouble counts half. */
+function shareByPrice(g: Game, at: number, second: number): Record<number, Load> {
   const rest = waiting(g, at);
   const out = { [at]: none(), [second]: none() };
-  const roads = MARKET_IDS.map((k) => {
+  const roads = MARKET_IDS.filter((k) => MARKETS[k].via === at || MARKETS[k].via === second).map((k) => {
     const via = MARKETS[k].via;
     return { k, via, cap: capacity(g, via), part: g.troubles.some((t) => t.at === via) && !workingAt(g, via) ? 0.5 : 1 };
   });
@@ -164,7 +216,7 @@ function share(g: Game, at: number, second: number): Record<number, Load> {
       const n = size(out[r.via]);
       if (n >= r.cap) continue;
       for (const t of TEA_IDS) {
-        const pay = rest[t] > 0 ? sellPrice(g, t, r.k) * fall(n) * r.part : 0;
+        const pay = rest[t] > 0 ? sellPrice(g, t, r.k) * fall(r.k, n) * r.part : 0;
         if (pay > most) [best, most] = [{ t, via: r.via }, pay];
       }
     }
@@ -177,12 +229,21 @@ function share(g: Game, at: number, second: number): Record<number, Load> {
 /** What will set off this season: the dearer tea first. */
 export function moving(g: Game, at: number): Load {
   const town = townOf(at);
-  const second = POINTS.findIndex((p) => p.shares === town);
-  if (g.open.includes(second)) return share(g, town, second)[at];
-  const w = waiting(g, at);
-  const cap = capacity(g, at);
-  const wuyi = Math.min(w.wuyi, cap);
-  return { wuyi, hu: Math.min(w.hu, cap - wuyi) };
+  const second = secondOf(g, town);
+  if (second !== undefined) return share(g, town, second)[at];
+  return POINTS[at].shares === undefined ? fill(waiting(g, at), capacity(g, at)) : none();
+}
+
+/** Moves one load at a fork to the second road, or back to the first. */
+export function divert(g: Game, second: number, t: TeaId, n: 1 | -1): Game {
+  const now = moving(g, second);
+  if (n > 0 ? now[t] >= waiting(g, townOf(second))[t] || size(now) >= capacity(g, second) : now[t] < 1) return g;
+  return { ...g, split: { ...g.split, [second]: { ...now, [t]: now[t] + n } } };
+}
+export function autoSplit(g: Game, second: number): Game {
+  const split = { ...g.split };
+  delete split[second];
+  return { ...g, split };
 }
 
 /** Half of what passes an unguarded trouble is lost, rounded up; the cheaper tea first. */
@@ -196,8 +257,8 @@ export function losing(g: Game, at: number): Load {
 
 /** Tea that will still be here after the season sets off, by every road out of town. */
 export function left(g: Game, at: number) {
-  const second = POINTS.findIndex((p) => p.shares === at);
-  return size(waiting(g, at)) - size(moving(g, at)) - (second < 0 ? 0 : size(moving(g, second)));
+  const second = secondOf(g, at);
+  return size(waiting(g, at)) - size(moving(g, at)) - (second === undefined ? 0 : size(moving(g, second)));
 }
 
 /** The point where the most tea will be left behind, if any. */
@@ -206,14 +267,16 @@ export function worst(g: Game) {
   let most = 0;
   for (const i of g.open) {
     const n = left(g, i);
-    if (n > most && !closed(g.season, i) && POINTS[i].shares === undefined) [at, most] = [i, n];
+    if (n > most && (!closed(g.season, i) || secondOf(g, i) !== undefined) && POINTS[i].shares === undefined) [at, most] = [i, n];
   }
   return at;
 }
 
-/** Whether tea bought now could still be sold. */
+/** Whether tea bought now could still be sold at the end of the long road. */
 export const inTime = (season: number) => season + TRIP - 1 <= SEASONS;
-export const onSale = (g: Game, t: TeaId) => HARVEST[t][seasonOf(g.season)] > 0 && inTime(g.season) && g.open.includes(TEAS[t].from) && !closed(g.season, TEAS[t].from) && (shortOf(g.seed, g.season) !== t || (t === 'hu' && g.fresh === g.season));
+/** Whether tea bought at a place can get out and be sold: north, or down the Min river. */
+const wayOut = (g: Game, at: number) => (inTime(g.season) && !closed(g.season, at)) || secondOf(g, at) !== undefined;
+export const onSale = (g: Game, t: TeaId) => HARVEST[t][seasonOf(g.season)] > 0 && g.open.includes(TEAS[t].from) && wayOut(g, TEAS[t].from) && (shortOf(g.seed, g.season) !== t || (t === 'hu' && g.fresh === g.season));
 /** How many more loads of this tea can be bought this season. */
 export function canBuy(g: Game, t: TeaId) {
   if (!onSale(g, t)) return 0;
@@ -238,7 +301,8 @@ export function post(g: Game, m: ManagerId, at: number): Game {
   return { ...g, posts };
 }
 
-export const priceOf = (season: number, t: TeaId, market: MarketId) => Math.round(MARKETS[market].price[t] * (market === 'kyakhta' && season >= CHEAP_FROM ? CHEAP : 1));
+export const priceOf = (season: number, t: TeaId, market: MarketId) =>
+  Math.round((MARKETS[market].price[t] ?? 0) * (MARKETS[market].seasons?.[seasonOf(season)] ?? 1) * (market === 'kyakhta' && season >= CHEAP_FROM ? CHEAP : 1));
 
 /** What a load fetches this season, with whoever is posted where it sets off. */
 export function sellPrice(g: Game, t: TeaId, market: MarketId) {
@@ -260,11 +324,8 @@ export function run(g: Game): Game {
   const sold = {} as Report['sold'];
   for (const k of MARKET_IDS) {
     const from = MARKETS[k].via;
-    const load = { wuyi: moved[from].wuyi - lost[from].wuyi, hu: moved[from].hu - lost[from].hu };
-    let n = 0;
-    let income = 0;
-    for (const t of TEA_IDS) for (let i = 0; i < load[t]; i++) income += Math.round(sellPrice(g, t, k) * fall(n++));
-    sold[k] = { load, income };
+    const load = minus(moved[from], lost[from]);
+    sold[k] = { load, income: incomeOf(g, k, load) };
   }
   const income = MARKET_IDS.reduce((a, k) => a + sold[k].income, 0);
   const bought = spent(g);
@@ -275,7 +336,7 @@ export function run(g: Game): Game {
   const ended = season > SEASONS;
   const tea = stock.reduce((a, l) => a + size(l), 0);
   // Nothing on the road and too little to start again: also when only the closed road is left to buy from.
-  const need = TEAS.wuyi.cost[1] + (closed(season, 0) && !g.open.includes(3) ? POINTS[3].open!.cost : 0);
+  const need = TEAS.wuyi.cost[1] + (closed(season, 0) && !g.open.includes(3) && !g.open.includes(5) ? POINTS[3].open!.cost : 0);
   const relief = !ended && !tea && money < need && inTime(season) ? RELIEF : 0;
   const leftover = ended ? tea * LEFTOVER : 0;
   return {
@@ -284,6 +345,7 @@ export function run(g: Game): Game {
     money: money + relief + leftover,
     stock,
     buy: none(),
+    split: {},
     was: { ...g.posts },
     troubles: ended ? [] : drawTroubles(g.seed, season, stock, g.open),
     reports: [...g.reports, { season: g.season, moved, lost, sold, income, bought, wages, relief }],
