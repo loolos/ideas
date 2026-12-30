@@ -203,13 +203,13 @@ export const MANAGERS: Record<ManagerId, Manager> = {
     history: tx('史实：晋商外派的伙计按规矩不带家眷，要好几年才能回一次家。', 'History: Shanxi merchants’ staff were sent out without their families and went home only once in several years.'),
   },
   bater: {
-    id: 'bater', from: 9, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 4, 1], skills: ['🐫 +5', '🛒 +4'],
+    id: 'bater', from: 6, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 4, 1], skills: ['🐫 +5', '🛒 +4'],
     good: [tx('🐫 祁县的驼队：每季多运 5 担。', '🐫 Camels from Qixian: 5 more loads a season.'), tx('🛒 西口：去库伦的路他常走，多运 4 担。', '🛒 West road: he often goes to Urga. 4 more loads.')],
     bio: tx('蒙古驼队的领队，在库伦（今乌兰巴托）长大，闻得出要变天。', 'A Mongol caravan leader raised in Urga, today’s Ulaanbaatar. He can smell a change of weather.'),
     history: tx('史实：茶叶生意最旺的时候，每年有几十万峰骆驼在张家口和库伦之间来往。', 'History: at the height of the tea trade, hundreds of thousands of camels went between Zhangjiakou and Urga each year.'),
   },
   duan: {
-    id: 'duan', from: 13, name: tx('段明远', 'Duan Mingyuan'), plus: [3, 3, 3, 3, 3, 3], skills: [tx('都 +3', 'all +3'), '💰 +10%'], sells: 0.1,
+    id: 'duan', from: 10, name: tx('段明远', 'Duan Mingyuan'), plus: [3, 3, 3, 3, 3, 3], skills: [tx('都 +3', 'all +3'), '💰 +10%'], sells: 0.1,
     good: [tx('不管派到哪里：每季多运 3 担。', 'Anywhere: 3 more loads a season.'), tx('💰 在祁县、西口或闽江：会谈价，从那里运去卖的茶，卖价高 10%。', '💰 At Qixian, on the west road or on the Min river: he bargains well, and tea sent to market from there sells for 10% more.')],
     bio: tx('山西太谷票号的账房，会算账也会说话，到哪儿都能搭上手。', 'A bookkeeper from a Taigu remittance house in Shanxi. Good with numbers and people, he is useful anywhere.'),
     history: tx('史实：票号替商人汇银子，路上不用再押送现银。', 'History: remittance houses moved merchants’ money on paper, so silver no longer had to travel under guard.'),
