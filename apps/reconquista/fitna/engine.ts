@@ -54,7 +54,7 @@ export const ATTACK = 2;
 /** The walls of an attacked side, and the points that take a city of his. */
 export const THEIR = { wall: 2, need: 10 };
 /** The same for a city of the player. */
-export const OWN = { wall: 4, need: 14 };
+export const OWN = { wall: 3, need: 14 };
 /** The two fronts between the sides: steps from the middle to either end, the walls there, the points that take a city. */
 export const FRONT = { half: 4, wall: 2, need: 7, dice: 4 };
 /** Favour: how much there is at most and at first, from where a side leaves the player alone, and below which he fights him in earnest. */
