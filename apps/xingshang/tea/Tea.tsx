@@ -18,7 +18,7 @@ const ratingOf = (n: number) => RATINGS.find((r) => n >= r.min)!;
 export default function Tea({ storage, tabs, started, setStarted }: { storage: AppStorage; tabs: ReactNode; started: boolean; setStarted: (v: boolean) => void }) {
   const [saved, setGame] = usePersistentState<Game | null>(storage, 'tea-game-v2', null);
   const game = useMemo(() => saved && upgrade(saved), [saved]);
-  const [best, setBest] = usePersistentState<Best | null>(storage, 'tea-best-v2', null);
+  const [best, setBest] = usePersistentState<Best | null>(storage, 'tea-best-v3', null);
   // The last season is still being shown on the road.
   const [showing, setShowing] = useState(false);
 
@@ -125,7 +125,7 @@ function End({ game, best, onRestart, onHome }: { game: Game; best: Best | null;
       <div className="xs-situ">
         <b>{tx('后来', 'Later')}</b>
         <div>{tx('俄商的茶走长江和海路，再后来有了火车。草原上的驼铃一年比一年少，山西茶庄一家接一家关了门。', 'Russian tea went by river and sea, and later by rail. Each year fewer camel bells rang on the steppe, and one by one the Shanxi tea houses closed.')}</div>
-        <div className="xs-small xs-muted">{ERAS[3].history}</div>
+        <div className="xs-small xs-muted">{ERAS[ERAS.length - 1].history}</div>
       </div>
       {best && <p className="xs-muted">{tx(`最好成绩：${best.money} 两（${best.rating}）。`, `Best: ${best.money} taels (${best.rating}).`)}</p>}
       <p className="xs-muted">{tx(`评级：${RATINGS.filter((r) => r.min).map((r) => `${r.min} 以上${r.name}`).join('，')}。`, `Ratings: ${RATINGS.filter((r) => r.min).map((r) => `${r.min}+ ${r.name}`).join(', ')}.`)}</p>

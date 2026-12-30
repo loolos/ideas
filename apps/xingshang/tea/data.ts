@@ -5,7 +5,7 @@ import { tx } from '../../../shared/i18n';
  * Every point sends its tea on at the same time. The road starts with three points; more can be opened. Money is in taels (两), tea in loads (担, a counting unit only).
  */
 
-export const SEASONS = 16;
+export const SEASONS = 24;
 export const START_MONEY = 320;
 /** In the first season Wuyi tea always costs this. */
 export const FIRST_COST = 20;
@@ -42,10 +42,10 @@ export const TEA_IDS: TeaId[] = ['wuyi', 'hu'];
 export const HARVEST: Record<TeaId, [number, number, number, number]> = { wuyi: [6, 5, 4, 0], hu: [6, 5, 4, 3] };
 
 /** Once both can be open, one place or the other has nothing to sell now and then: how many seasons each, out of these. */
-export const SHORT_SEASONS = [9, 10, 11, 13, 14];
+export const SHORT_SEASONS = [9, 10, 11, 13, 14, 17, 18, 19, 21, 22];
 export const SHORT: Record<TeaId, { times: number; now: string; next: string }> = {
-  wuyi: { times: 2, now: tx('武夷山雨水太多，这季没茶可买。', 'Too much rain in Wuyi: no tea to buy this season.'), next: tx('武夷山连着下雨，下一季怕是没茶可买。', 'It keeps raining in Wuyi. Next season there may be no tea to buy.') },
-  hu: { times: 1, now: tx('安化闹虫，这季没茶可买。', 'Insects in Anhua: no tea to buy this season.'), next: tx('安化的茶园闹虫，下一季怕是没茶可买。', 'Insects are in the Anhua gardens. Next season there may be no tea to buy.') },
+  wuyi: { times: 3, now: tx('武夷山雨水太多，这季没茶可买。', 'Too much rain in Wuyi: no tea to buy this season.'), next: tx('武夷山连着下雨，下一季怕是没茶可买。', 'It keeps raining in Wuyi. Next season there may be no tea to buy.') },
+  hu: { times: 2, now: tx('安化闹虫，这季没茶可买。', 'Insects in Anhua: no tea to buy this season.'), next: tx('安化的茶园闹虫，下一季怕是没茶可买。', 'Insects are in the Anhua gardens. Next season there may be no tea to buy.') },
 };
 
 export type MarketId = 'kyakhta' | 'urga' | 'fuzhou';
@@ -172,7 +172,7 @@ export const POINTS: Point[] = [
 /** Seasons from buying a load to selling it: three points on the way north, one down the Min river. */
 export const TRIP = 3;
 
-export type ManagerId = 'cheng' | 'guo' | 'bater' | 'duan';
+export type ManagerId = 'cheng' | 'guo' | 'weng' | 'bater' | 'duan';
 export interface Manager {
   id: ManagerId;
   name: string;
@@ -202,6 +202,12 @@ export const MANAGERS: Record<ManagerId, Manager> = {
     bio: tx('山西祁县人，赶了二十年大车，一听声音就知道哪根车轴要断。', 'From Qixian in Shanxi. After twenty years of driving carts he can hear which axle is about to go.'),
     history: tx('史实：晋商外派的伙计按规矩不带家眷，要好几年才能回一次家。', 'History: Shanxi merchants’ staff were sent out without their families and went home only once in several years.'),
   },
+  weng: {
+    id: 'weng', from: 4, name: tx('翁水妹', 'Weng Shuimei'), plus: [4, 1, 1, 4, 1, 5], skills: ['🛶 +5', '⛵ +4'],
+    good: [tx('🛶 闽江：从小在这条江上划船，每季多运 5 担。', '🛶 Min river: she has rowed here since she was small. 5 more loads a season.'), tx('⛵ 武夷山、安化的船运：每季多运 4 担。', '⛵ Boats from Wuyi and Anhua: 4 more loads a season.')],
+    bio: tx('福州闽江上的船家女，一家人吃住都在船上，再急的水也敢下桨。', 'From a boat family on the Min river in Fuzhou, who eat and sleep aboard. No water is too fast for her oar.'),
+    history: tx('史实：福州的疍民世代住在闽江下游的舢板上，江就是他们的家。', 'History: the Tanka of Fuzhou lived for generations on sampans on the lower Min river. The river was their home.'),
+  },
   bater: {
     id: 'bater', from: 9, name: tx('巴特尔', 'Bater'), plus: [1, 1, 5, 1, 4, 1], skills: ['🐫 +5', '🛒 +4'],
     good: [tx('🐫 祁县的驼队：每季多运 5 担。', '🐫 Camels from Qixian: 5 more loads a season.'), tx('🛒 西口：去库伦的路他常走，多运 4 担。', '🛒 West road: he often goes to Urga. 4 more loads.')],
@@ -215,7 +221,7 @@ export const MANAGERS: Record<ManagerId, Manager> = {
     history: tx('史实：票号替商人汇银子，路上不用再押送现银。', 'History: remittance houses moved merchants’ money on paper, so silver no longer had to travel under guard.'),
   },
 };
-export const MANAGER_IDS: ManagerId[] = ['cheng', 'guo', 'bater', 'duan'];
+export const MANAGER_IDS: ManagerId[] = ['cheng', 'guo', 'weng', 'bater', 'duan'];
 
 export interface Era {
   from: number;
@@ -257,14 +263,32 @@ export const ERAS: Era[] = [
     rumour: tx('俄国商人自己去汉口了，下一季恰克图茶价要跌。', 'Russian merchants have gone to Hankou. Next season tea prices in Kyakhta will fall.'),
     history: tx('史实：俄国商人在汉口开了砖茶厂，后来用上蒸汽机。茶从长江走海路去俄国，草原上的老路慢慢冷清。', 'History: Russian merchants opened brick tea factories in Hankou and later ran them on steam. Tea went to Russia by river and sea, and the old road over the steppe grew quiet.'),
   },
+  {
+    from: 17, icon: '🚢', title: tx('运河通了', 'The canal opens'),
+    line: tx('福州茶价涨了 20%，恰克图还是低。', 'Tea in Fuzhou is up 20%. Kyakhta stays low.'),
+    body: tx('苏伊士运河通航，汽船去欧洲近了一大截。福州抢茶的洋船更多，茶价涨 20%。', 'The Suez Canal is open, and steamers have a far shorter way to Europe. More ships want tea in Fuzhou, and prices there rise 20%.'),
+    rumour: tx('洋人说运河快通了，下一季福州茶价要涨。', 'Foreigners say the canal is about to open. Next season tea prices in Fuzhou will rise.'),
+    history: tx('史实：苏伊士运河让去伦敦的路少了约六千公里。汽船又快又稳，抢茶的帆船渐渐改运别的货。', 'History: the Suez Canal cut about 6,000 km from the way to London. Steamers were fast and safe, and the tea clippers had to look for other work.'),
+  },
+  {
+    from: 21, icon: '⚓', title: tx('茶走海路去俄国', 'Tea goes to Russia by sea'),
+    line: tx('恰克图茶价只剩六成，库伦、福州照旧。', 'Kyakhta pays only 60% of the old price. Urga and Fuzhou are unchanged.'),
+    body: tx('汉口的茶装汽船从海上去俄国，恰克图茶价只剩原来的六成。看看哪边卖得更好，再分货。', 'Tea from Hankou now goes to Russia by steamer, and Kyakhta pays only 60% of the old price. See who pays more before you share out the tea.'),
+    rumour: tx('汉口的茶要坐船去俄国了，下一季恰克图茶价还要跌。', 'Tea from Hankou will go to Russia by ship. Next season prices in Kyakhta will fall again.'),
+    history: tx('史实：运河通航后，汉口的茶坐船到黑海边的敖德萨（今属乌克兰），再运进俄国。', 'History: once the canal was open, tea from Hankou went by ship to Odessa on the Black Sea, today in Ukraine, and on into Russia.'),
+  },
 ];
 export const WAR = { from: 5, until: 8 };
-export const CHEAP_FROM = 13;
-export const CHEAP = 0.75;
+/** Prices of a market from a season on, against what it paid at first; the last that has begun counts. */
+export const SHIFTS: { market: MarketId; from: number; by: number }[] = [
+  { market: 'kyakhta', from: 13, by: 0.75 },
+  { market: 'fuzhou', from: 17, by: 1.2 },
+  { market: 'kyakhta', from: 21, by: 0.6 },
+];
 
 export const RATINGS = [
-  { min: 2300, name: tx('茶路大东家', 'Master of the Tea Road'), text: tx('从武夷山到恰克图，提起你的字号，人人都知道。', 'From Wuyi to Kyakhta, everyone knows the name of your house.') },
-  { min: 1600, name: tx('殷实茶庄', 'Solid tea house'), text: tx('几位掌柜分到了红利，都说明年还跟着你干。', 'Your managers got their share of the profit and want to stay on.') },
-  { min: 1000, name: tx('小有赚头', 'A small profit'), text: tx('账上有盈余。要是早点看出哪里最堵，还能多赚些。', 'The books are in the black. Spot the worst jam sooner and there is more to earn.') },
+  { min: 3600, name: tx('茶路大东家', 'Master of the Tea Road'), text: tx('从武夷山到恰克图，提起你的字号，人人都知道。', 'From Wuyi to Kyakhta, everyone knows the name of your house.') },
+  { min: 2600, name: tx('殷实茶庄', 'Solid tea house'), text: tx('几位掌柜分到了红利，都说明年还跟着你干。', 'Your managers got their share of the profit and want to stay on.') },
+  { min: 1500, name: tx('小有赚头', 'A small profit'), text: tx('账上有盈余。要是早点看出哪里最堵，还能多赚些。', 'The books are in the black. Spot the worst jam sooner and there is more to earn.') },
   { min: 0, name: tx('白忙一场', 'All for little'), text: tx('茶堵在路上，银子也堵在路上。换个派法再试试。', 'The tea got stuck, and so did the money. Try posting people differently.') },
 ];

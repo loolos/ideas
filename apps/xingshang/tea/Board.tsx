@@ -18,7 +18,10 @@ import { teaGuides } from './guides';
 const RUN_MS = 2600;
 /** Right after a season ends a second tap of a double tap must not start the next one. */
 const CALM_MS = 600;
-const COLORS: Record<ManagerId, string> = { cheng: '#bcd8e2', guo: '#e6cfa6', bater: '#e8bfae', duan: '#c9cfe6' };
+const COLORS: Record<ManagerId, string> = { cheng: '#bcd8e2', guo: '#e6cfa6', weng: '#c5e0cc', bater: '#e8bfae', duan: '#c9cfe6' };
+
+/** Five in a row leave no room for a full name in English. */
+const shortName = (m: ManagerId, crew: number) => (crew > 4 ? MANAGERS[m].name.split(' ')[0] : MANAGERS[m].name);
 
 function Face({ id, size: s = 40 }: { id: ManagerId; size?: number }) {
   return (
@@ -196,7 +199,7 @@ export function Board({ game, storage, onChange, onShow }: { game: Game; storage
             onClick={() => setSel(sel === m ? null : m)}
           >
             <Face id={m} size={crew.length > 2 ? 26 : 34} />
-            <span className="xt-hand__name">{MANAGERS[m].name}</span>
+            <span className="xt-hand__name">{shortName(m, crew.length)}</span>
             <span className="xt-hand__skill">{MANAGERS[m].skills.map((s) => <span key={s}>{s}</span>)}</span>
           </button>
         ))}
@@ -413,7 +416,7 @@ function AboutSheet({ about, game: g, onChange, onClose }: { about: About; game:
                 onClose();
               }}>
                 <Face id={m} size={34} />
-                <span className="xt-hand__name">{MANAGERS[m].name}</span>
+                <span className="xt-hand__name">{shortName(m, team(g.season).length)}</span>
                 <span className={travelling(plan, m) ? 'xt-hand__skill xs-bad' : 'xt-hand__skill'}>{travelling(plan, m) ? tx('太远', 'too far') : tx(`能运 ${capacity(plan, at)}`, `sends ${capacity(plan, at)}`)}</span>
               </button>
             );
