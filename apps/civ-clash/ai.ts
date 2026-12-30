@@ -54,7 +54,7 @@ export class Computer {
     const strength = (side: typeof me) => side.buildings.reduce((n, b) => n + (building(b.k).trains ? building(b.k).cost / LEVELS.every[b.lv - 1] : 0), 0);
     const troops = CIVS[me.civ].builds.filter((k) => building(k).trains);
     const mine = strength(me), theirs = plan.blind ? mine : strength(foe);
-    const behind = theirs > mine + 60;
+    const behind = theirs > mine + 120;
     const total = me.buildings.length - 1;
 
     if (count('market') < plan.markets && total >= 1 && !behind && (count('market') + 1) * 1.4 <= total + 0.5) return { build: 'market' };
@@ -77,7 +77,7 @@ export class Computer {
       const def = unit(building(k).trains!);
       let w = [3, 2, 2][i] / (1 + count(k) * 0.35);
       // Early on, or when outnumbered, soldiers now beat a dear building later.
-      if (building(k).cost > 150 && (total < 4 || behind)) w *= 0.25;
+      if (building(k).cost > 300 && (total < 4 || behind)) w *= 0.25;
       if (total < 2 && i > 0) w *= 0.3;
       for (const [tag, m] of Object.entries(def.vs ?? {})) w *= 1 + ((seen[tag as Tag] ?? 0) / (all || 1)) * (m - 1) * 1.5;
       return w;

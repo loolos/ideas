@@ -71,14 +71,14 @@ export interface BuildingDef {
 
 export const BUILDINGS = {
   city: { name: tx('主城', 'City'), cost: 0, hp: 2400, size: [7, 9], shot: { dmg: 16, range: 9, every: 2 } },
-  market: { name: tx('市场', 'Market'), cost: 100, hp: 400, size: [3, 3], income: 5 },
-  tower: { name: tx('箭塔', 'Tower'), cost: 150, hp: 450, size: [2, 2], shot: { dmg: 14, range: 10, every: 2 } },
-  legion: { name: tx('步兵营', 'Barracks'), cost: 100, hp: 600, size: [4, 5], trains: 'legion', every: 16 },
-  velite: { name: tx('标枪营', 'Javelins'), cost: 100, hp: 500, size: [3, 4], trains: 'velite', every: 16 },
-  equite: { name: tx('马厩', 'Stable'), cost: 120, hp: 500, size: [4, 6], trains: 'equite', every: 20 },
-  libyan: { name: tx('长枪营', 'Spears'), cost: 100, hp: 600, size: [4, 5], trains: 'libyan', every: 16 },
-  slinger: { name: tx('投石营', 'Slingers'), cost: 100, hp: 500, size: [3, 4], trains: 'slinger', every: 16 },
-  elephant: { name: tx('象栏', 'Elephants'), cost: 200, hp: 600, size: [5, 6], trains: 'elephant', every: 42 },
+  market: { name: tx('市场', 'Market'), cost: 200, hp: 400, size: [3, 3], income: 7 },
+  tower: { name: tx('箭塔', 'Tower'), cost: 300, hp: 450, size: [2, 2], shot: { dmg: 14, range: 10, every: 2 } },
+  legion: { name: tx('步兵营', 'Barracks'), cost: 200, hp: 600, size: [4, 5], trains: 'legion', every: 16 },
+  velite: { name: tx('标枪营', 'Javelins'), cost: 200, hp: 500, size: [3, 4], trains: 'velite', every: 16 },
+  equite: { name: tx('马厩', 'Stable'), cost: 240, hp: 500, size: [4, 6], trains: 'equite', every: 20 },
+  libyan: { name: tx('长枪营', 'Spears'), cost: 200, hp: 600, size: [4, 5], trains: 'libyan', every: 16 },
+  slinger: { name: tx('投石营', 'Slingers'), cost: 200, hp: 500, size: [3, 4], trains: 'slinger', every: 16 },
+  elephant: { name: tx('象栏', 'Elephants'), cost: 400, hp: 600, size: [5, 6], trains: 'elephant', every: 42 },
 } satisfies Record<string, BuildingDef>;
 
 export type BuildingId = keyof typeof BUILDINGS;
@@ -136,7 +136,7 @@ export const RULES = {
 };
 
 /** Points at the time limit: health left in the city, worth of enemies killed, buildings razed. */
-export const SCORE = { cityHp: 24, killWorth: 500, razed: 5 };
+export const SCORE = { cityHp: 24, killWorth: 1000, razed: 5 };
 
 /** Coins the computer earns, compared with the player. */
 export const DIFFICULTY = {
