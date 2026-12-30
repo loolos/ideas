@@ -168,6 +168,19 @@
   touch-action: manipulation;
 }
 
+/* Four levels do not fit side by side on a small phone */
+@media (max-width: 379px) {
+  .rq-cover__levels:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rq-cover__levels:has(> :nth-child(4)) button {
+    max-width: none;
+    white-space: normal;
+  }
+}
+
 .rq-cover__levels button:disabled {
   border-style: dashed;
   opacity: 0.7;
@@ -2949,4 +2962,641 @@
 .rq-out--sign .rq-gauge__mark {
   color: inherit;
   fill: currentColor;
+}
+
+/* Level 4: the caliphate at war with itself. Córdoba is green, the Berbers brown-red, the player's Castile gold; land and dice match. */
+.rq-app--fitna {
+  --rq-berbers: #a5492e;
+  --rq-berbers-ink: #93391f;
+  --rq-taken: #e0ad2f;
+  --rq-good: #7a5605;
+  --rq-mine-ink: #7a5605;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rq-app--fitna {
+    --rq-berbers-ink: #f0a184;
+    --rq-good: #f0cb6c;
+    --rq-mine-ink: #f0cb6c;
+  }
+}
+
+.rq-app--fitna .rq-die {
+  border: 2px solid #a5760c;
+  background: #ffdf8d;
+}
+
+.rq-app--fitna .rq-die--bond {
+  border: 3px solid #7a4d00;
+  background: #ffe9ad;
+}
+
+.rq-app--fitna .rq-foe--berbers {
+  background: #a5492e !important;
+}
+
+.rq-hex--cordoba {
+  fill: #5f9e6b;
+}
+
+.rq-hex--berbers {
+  fill: #c0664a;
+}
+
+.rq-hex--other {
+  fill: #a9a59b;
+  opacity: 0.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rq-hex--cordoba {
+    fill: #3f7d4d;
+  }
+
+  .rq-hex--berbers {
+    fill: #9c4a30;
+  }
+
+  .rq-hex--castile {
+    fill: #bd9430;
+  }
+
+  .rq-hex--other {
+    fill: #6f6f6c;
+  }
+}
+
+.rq-app--fitna .rq-city--castile path {
+  fill: #6e4d04;
+}
+
+.rq-app--fitna .rq-city--berbers path {
+  fill: #5c1f0f;
+}
+
+.rq-app--fitna .rq-city__ring--foe {
+  stroke: #ff5a3c;
+}
+
+.rq-app--fitna .rq-float {
+  stroke: #6e4d04;
+}
+
+.rq-app--fitna .rq-float--bad {
+  stroke: #9d2a1e;
+}
+
+.rq-app--fitna .rq-road--war {
+  stroke-width: 5;
+}
+
+.rq-road--war .cordoba {
+  stroke: #14502a;
+}
+
+.rq-road--war .berbers {
+  stroke: #7c2611;
+}
+
+.rq-thrust {
+  fill: none;
+  stroke: #ffe08a;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 8;
+}
+
+.rq-won {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 10px;
+  font-weight: 700;
+}
+
+.rq-won svg {
+  width: 18px;
+  height: 15px;
+  fill: #b98616;
+}
+
+/* The two fronts between the sides: small, and nothing to touch */
+.rq-wars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 6px;
+}
+
+.rq-war {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 6px 4px;
+  border: 1.5px dashed var(--ui-border);
+  border-radius: 10px;
+}
+
+.rq-war__names,
+.rq-war__dice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.rq-war .cordoba {
+  --side: #3c8a53;
+}
+
+.rq-war .berbers {
+  --side: #b5563a;
+}
+
+.rq-war__names .cordoba {
+  color: var(--rq-foe-ink);
+}
+
+.rq-war__names .berbers {
+  color: var(--rq-berbers-ink);
+}
+
+.rq-war__steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.rq-war__steps i {
+  flex: 1;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--side);
+  transition: background 0.3s;
+}
+
+.rq-war__steps i.next {
+  background: repeating-linear-gradient(45deg, #3c8a53 0 3px, #b5563a 3px 6px);
+}
+
+.rq-war .rq-gauge {
+  height: 14px;
+}
+
+.rq-war .rq-gauge span {
+  text-align: center;
+  line-height: 14px;
+}
+
+.rq-war .rq-gauge__mark {
+  top: 0;
+  height: 14px;
+}
+
+.rq-war--active {
+  border-color: var(--rq-gold);
+  background: color-mix(in srgb, var(--rq-gold) 18%, transparent);
+}
+
+.rq-app--fitna .rq-gauge--cordoba i {
+  background: #6cb582;
+}
+
+.rq-app--fitna .rq-gauge--cordoba u {
+  background: repeating-linear-gradient(45deg, #9bd0aa 0 4px, #cbe8d3 4px 8px);
+}
+
+.rq-app--fitna .rq-gauge--berbers i {
+  background: #e08d70;
+}
+
+.rq-app--fitna .rq-gauge--berbers u {
+  background: repeating-linear-gradient(45deg, #ecb09a 0 4px, #f8dcd1 4px 8px);
+}
+
+.rq-foerow {
+  display: flex;
+  gap: 2px;
+  min-height: 16px;
+}
+
+.rq-foerow .rq-foe {
+  width: 20px;
+  height: 20px;
+}
+
+.rq-war .rq-foerow .rq-foe {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+@media (max-width: 350px) {
+  .rq-war .rq-foerow {
+    gap: 1px;
+  }
+
+  .rq-war {
+    padding-inline: 4px;
+  }
+}
+
+/* A card for each side */
+.rq-fronts--sides {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 182px;
+}
+
+.rq-front--side {
+  justify-content: space-between;
+  gap: 2px;
+  padding: 4px 6px 5px;
+}
+
+.rq-front--side h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.rq-front--cordoba h3 {
+  color: var(--rq-foe-ink);
+}
+
+.rq-front--berbers h3,
+.rq-front--berbers .rq-score .foe {
+  color: var(--rq-berbers-ink);
+}
+
+.rq-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rq-stock > svg {
+  width: 15px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.rq-stock .rq-foe {
+  width: 15px;
+  height: 15px;
+  margin-left: 4px;
+  border-radius: 4px;
+}
+
+.rq-side__clash {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 24px;
+}
+
+.rq-side__clash .rq-foerow {
+  margin-right: auto;
+}
+
+.rq-side__clash .rq-score {
+  gap: 2px;
+  height: 22px;
+  font-size: 17px;
+}
+
+.rq-side__clash .rq-score b {
+  min-width: 0;
+}
+
+.rq-side__clash .rq-score b.win {
+  font-size: 19px;
+}
+
+.rq-side__clash .rq-wall {
+  gap: 0;
+  padding: 0 3px;
+  line-height: 18px;
+}
+
+.rq-front--side .rq-gauge span {
+  padding-left: 22px;
+}
+
+@media (max-width: 350px) {
+  .rq-side__clash {
+    gap: 2px;
+  }
+
+  .rq-side__clash .rq-wall svg {
+    display: none;
+  }
+
+  .rq-side__clash .rq-foerow {
+    gap: 1px;
+  }
+
+  .rq-side__clash .rq-foe {
+    width: 18px;
+    height: 18px;
+  }
+
+  .rq-side__clash .rq-score,
+  .rq-side__clash .rq-score b.win {
+    font-size: 15px;
+  }
+
+  .rq-side__clash .rq-score {
+    gap: 1px;
+  }
+
+  .rq-side__clash .rq-wall {
+    padding: 0 2px;
+  }
+}
+
+.rq-app--fitna .rq-wall--mine {
+  background: #8a6209;
+}
+
+.rq-front--side .rq-out {
+  min-height: 24px;
+}
+
+/* Favour */
+.rq-favour {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 20px;
+}
+
+.rq-hands {
+  flex: none;
+  width: 22px;
+  height: 16px;
+  fill: #f3cfa6;
+  stroke: #5a3a1a;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.rq-hands path + path {
+  fill: none;
+}
+
+.rq-favour__pips {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+}
+
+.rq-favour__pips i {
+  display: grid;
+  flex: 1;
+  max-width: 17px;
+  height: 16px;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--ui-border);
+}
+
+.rq-favour__pips i.on {
+  background: #ecb93a;
+}
+
+.rq-favour__pips i.less {
+  background: repeating-linear-gradient(45deg, #ecb93a 0 3px, #d9604a 3px 6px);
+}
+
+.rq-favour__pips i.more {
+  background: repeating-linear-gradient(45deg, #ecb93a 0 3px, var(--ui-border) 3px 6px);
+}
+
+.rq-favour__pips svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--ui-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.rq-favour__pips svg[viewBox^='-7'] {
+  fill: var(--ui-text);
+  stroke: none;
+}
+
+.rq-favour__pips .on svg {
+  stroke: #33291a;
+}
+
+.rq-favour__pips .on svg[viewBox^='-7'] {
+  fill: #33291a;
+  stroke: none;
+}
+
+.rq-favour__pips .bar {
+  stroke: #c9382b;
+}
+
+.rq-favour__war {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 5px;
+  background: #c9382b;
+}
+
+.rq-favour__war svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.rq-favour em {
+  min-width: 18px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rq-favour .good {
+  color: var(--rq-good);
+}
+
+.rq-favour .bad {
+  color: var(--rq-bad);
+}
+
+.rq-front--cool {
+  border-color: var(--rq-bad);
+  background: color-mix(in srgb, var(--rq-bad) 14%, var(--ui-surface));
+}
+
+.rq-front--cool .rq-favour {
+  animation: rq-pop 0.4s ease-out;
+}
+
+/* Pictures of the first months */
+.rq-app--fitna .rq-lesson__arrow {
+  stroke: #6b5a3a;
+}
+
+.rq-app--fitna .rq-lesson text {
+  fill: #7a5605;
+}
+
+.rq-app--fitna .rq-lesson .rq-lesson__bad {
+  fill: #b8392c;
+}
+
+.rq-lesson__city.cordoba {
+  fill: #2f7d4a;
+}
+
+.rq-lesson__city.berbers {
+  fill: #a5492e;
+}
+
+.rq-lesson__city.castile {
+  fill: #d79f1e;
+}
+
+.rq-lesson__pip {
+  fill: #ddd2b8;
+}
+
+.rq-lesson__pip.on {
+  fill: #e6b02c;
+}
+
+.rq-lesson__truce {
+  fill: none;
+  stroke: #33291a;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.rq-lesson__truce .bar {
+  stroke: #c9382b;
+}
+
+.rq-lesson__cross,
+.rq-lesson__tick {
+  fill: none;
+  stroke: #c9382b;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.rq-lesson__tick {
+  stroke: #2f7d4a;
+}
+
+.rq-app--fitna .rq-goal.rq-goal--cities:not(.rq-goal--text) {
+  justify-content: center;
+  background: #f6e4b4;
+}
+
+.rq-goal.rq-goal--cities svg {
+  fill: #b98616;
+}
+
+.rq-app--fitna .rq-goal--text {
+  background: #f8ebc8;
+}
+
+/* A city as a gift */
+.rq-given__hands .rq-hands {
+  width: 62px;
+  height: 44px;
+  animation: rq-banner 0.35s ease-out backwards;
+}
+
+.rq-given .rq-fallen__row {
+  gap: 26px;
+}
+
+.rq-given__city {
+  position: relative;
+  width: 58px;
+  height: 58px;
+}
+
+.rq-given__city > svg:first-child {
+  width: 58px;
+  height: 58px;
+  animation: rq-turn-gold 0.5s 0.8s ease-in-out both;
+}
+
+.rq-given__city--cordoba {
+  --side: #3f9a5c;
+}
+
+.rq-given__city--berbers {
+  --side: #c0563a;
+}
+
+.rq-given__flag {
+  position: absolute;
+  left: 20px;
+  top: -12px;
+  width: 32px;
+  height: 40px;
+  stroke: #fff3d6;
+  stroke-width: 1.6;
+}
+
+.rq-given__flag.old {
+  fill: var(--side);
+  animation: rq-lower 0.4s 0.5s ease-in both;
+}
+
+.rq-given__flag.new {
+  fill: #f0c14a;
+  animation: rq-hoist 0.4s 0.9s ease-out backwards;
+}
+
+.rq-given__die {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 800;
+  animation: rq-hoist 0.3s 1.25s ease-out backwards;
+}
+
+.rq-given.rq-fallen b {
+  color: #ffe08a;
+}
+
+@keyframes rq-turn-gold {
+  from {
+    fill: var(--side);
+  }
+  to {
+    fill: #f0c14a;
+  }
+}
+
+@keyframes rq-lower {
+  to {
+    opacity: 0;
+    transform: translateY(20px);
+  }
 }

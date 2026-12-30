@@ -63,6 +63,41 @@ export function Cover({ art, children, levels, level, onLevel, modes, action, pr
   );
 }
 
+/** Two armies face each other over the plain, green against red, and a small gold banner watches from a hill. */
+export function TwoBanners() {
+  const flag = (x: number, y: number, size: number, fill: string, back: boolean) => (
+    <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${back ? -size : size} ${size})`}>
+      <path d="M0 0V-70" stroke="#2a1d1b" strokeWidth="3" strokeLinecap="round" />
+      <path d="M0-69C14-75 26-61 44-68L38-54 44-40C26-34 14-48 0-41Z" fill={fill} />
+      <path d="M-14 26C-14 8-8 0 0 0S14 8 14 26Z" fill="#33282a" />
+      <circle cy="-8" r="8" fill="#33282a" />
+    </g>
+  );
+  return (
+    <svg className="rq-cover__art" viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="rq-smoke" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#54364a" />
+          <stop offset="0.6" stopColor="#c9734f" />
+          <stop offset="1" stopColor="#f3c07a" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="300" fill="url(#rq-smoke)" />
+      {/* The palace burns between them */}
+      <path d="M118 236V196H128V204H136V196H146V176H156C156 160 164 152 172 148V140H176V148C184 152 192 160 192 176H204V196H214V204H222V196H232V236Z" fill="#6d3f3c" />
+      <path d="M178 176C172 160 184 156 180 138 194 148 200 164 192 176ZM140 196C136 186 144 182 142 170 152 178 156 188 150 196Z" fill="#ffd27a" />
+      <path d="M186 138C170 118 200 104 182 82S196 46 176 22C214 40 200 66 210 84S204 118 200 140Z" fill="#3b2735" opacity="0.5" />
+      <path d="M0 244C70 228 130 240 190 234S300 226 360 240V640H0Z" fill="#8a5a3e" />
+      <path d="M0 300C90 284 220 312 360 290V640H0Z" fill="#6d4433" />
+      {([[34, 262, 0.62], [84, 268, 0.68], [30, 312, 0.95], [98, 318, 1]] as const).map(([x, y, s]) => flag(x, y, s, '#3f8f58', false))}
+      {([[330, 258, 0.62], [278, 266, 0.68], [334, 308, 0.95], [264, 316, 1]] as const).map(([x, y, s]) => flag(x, y, s, '#b5563a', true))}
+      <path d="M40 470C90 392 140 372 182 370S280 398 330 470L360 640H0Z" fill="#402a28" />
+      {flag(178, 372, 1.05, '#f0c14a', false)}
+      <path d="M0 440C100 420 260 424 360 440V640H0Z" fill="#2b1d22" />
+    </svg>
+  );
+}
+
 /** The sun goes dark over Simancas and the river, with the caliph's tents on the near bank. */
 export function Eclipse() {
   const tents: [number, number, number][] = [
