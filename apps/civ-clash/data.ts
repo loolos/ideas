@@ -30,23 +30,23 @@ export const UNITS = {
     note: tx('正面最耐打的步兵', 'The toughest foot soldier'),
   },
   velite: {
-    name: tx('标枪兵', 'Velite'), tag: 'rng', hp: 55, dmg: 8, range: 6, speed: 1, every: 2, siege: 0.5, vs: { ele: 3 },
+    name: tx('标枪兵', 'Velite'), tag: 'rng', hp: 55, dmg: 6.5, range: 6, speed: 1, every: 2, siege: 0.5, vs: { ele: 3 },
     note: tx('射程 6，对战象伤害 ×3', 'Range 6, ×3 damage to elephants'),
   },
   equite: {
-    name: tx('骑兵', 'Cavalry'), tag: 'cav', hp: 140, dmg: 18, range: 1, speed: 2, every: 2, siege: 1, vs: { rng: 2 },
+    name: tx('骑兵', 'Cavalry'), tag: 'cav', hp: 170, dmg: 20, range: 1, speed: 2, every: 2, siege: 1, vs: { rng: 2 },
     note: tx('跑得快，对远程兵伤害 ×2', 'Fast, ×2 damage to ranged troops'),
   },
   libyan: {
-    name: tx('长枪兵', 'Spearman'), tag: 'inf', hp: 112, dmg: 11.5, range: 1, speed: 1, every: 2, siege: 1.4, vs: { cav: 2 },
+    name: tx('长枪兵', 'Spearman'), tag: 'inf', hp: 117, dmg: 12, range: 1, speed: 1, every: 2, siege: 1.4, vs: { cav: 2 },
     note: tx('对骑兵伤害 ×2', '×2 damage to cavalry'),
   },
   slinger: {
-    name: tx('投石手', 'Slinger'), tag: 'rng', hp: 60, dmg: 9.5, range: 7, speed: 1, every: 2, siege: 0.5,
+    name: tx('投石手', 'Slinger'), tag: 'rng', hp: 60, dmg: 7.3, range: 7, speed: 1, every: 2, siege: 0.5,
     note: tx('射程 7，全场最远', 'Range 7, the longest'),
   },
   elephant: {
-    name: tx('战象', 'Elephant'), tag: 'ele', hp: 540, dmg: 34, range: 1, speed: 1, every: 3, siege: 2.5, splash: 2,
+    name: tx('战象', 'Elephant'), tag: 'ele', hp: 600, dmg: 36, range: 1, speed: 1, every: 3, siege: 2.5, splash: 2,
     note: tx('一次打 3 个，拆建筑 ×2.5', 'Hits 3 at once, ×2.5 to buildings'),
   },
 } satisfies Record<string, UnitDef>;
@@ -126,8 +126,8 @@ export const RULES = {
   /** Coins at each payday, and turns between paydays. */
   income: 5,
   payday: 5,
-  /** Most soldiers a side can have on the field. */
-  cap: 40,
+  /** Most soldiers a side can have on the field: high enough that nine battles in ten never reach it. */
+  cap: 150,
   /** Soldiers walk towards enemies they see within this many cells. */
   sight: 8,
   /** The battle ends on this turn; the higher score wins. */
