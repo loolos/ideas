@@ -77,7 +77,7 @@ export const SIMANCAS_WON = 'simancas-won';
 export const SIMANCAS_HINTS = 'simancas-hints-v2';
 
 /** The third level: hold the Duero together with two allies who have dice and a will of their own. */
-export function Simancas({ hard, onHome, onHard }: { hard: boolean; onHome: () => void; onHard: () => void }) {
+export function Simancas({ hard, onHome, onNext, onHard }: { hard: boolean; onHome: () => void; onNext: () => void; onHard: () => void }) {
   const [saved, setGame] = usePersistentState<Game>(storage, simancasSave(hard), newGame(undefined, hard));
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   const [seen, setSeen] = usePersistentState<string[]>(storage, SIMANCAS_HINTS, []);
@@ -358,6 +358,11 @@ export function Simancas({ hard, onHome, onHard }: { hard: boolean; onHome: () =
           <button type="button" className="rq-btn" onClick={onHome}>
             {tx('选关', 'Choose a level')}
           </button>
+          {game.result === 'won' && (
+            <button type="button" className="rq-btn" onClick={onNext}>
+              {tx('下一关：两虎相争', 'Next level: civil war')}
+            </button>
+          )}
           <button type="button" className={`rq-btn${harder ? '' : ' rq-btn--main'}`} onClick={start}>
             {tx('再来一局', 'Play again')}
           </button>
