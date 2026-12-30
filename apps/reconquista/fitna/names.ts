@@ -15,6 +15,6 @@ export const CITY: Record<CityId, string> = {
   alcala: tx('阿尔卡拉', 'Alcalá'),
   calatrava: tx('卡拉特拉瓦', 'Calatrava'),
   jaen: tx('哈恩', 'Jaén'),
-  malaga: tx('马拉加', 'Málaga'),
+  merida: tx('梅里达', 'Mérida'),
   algeciras: tx('阿尔赫西拉斯', 'Algeciras'),
 };

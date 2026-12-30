@@ -46,8 +46,8 @@ export const STORY: { name: string; year: string; text: string }[] = [
     name: tx('游戏里的简化', 'What the game simplifies'),
     year: '',
     text: tx(
-      '真正打仗的地方没有这么整齐的战线。哈恩、马拉加、巴伦西亚归哪一派是按地理分的，柏柏尔人也没有真的送过城；桑乔也没有打到这么南。',
-      'The real war had no such tidy fronts. Jaén, Málaga and Valencia are given to a side by geography, the Berbers never really gave a city away, and Sancho did not conquer this far south.',
+      '真正打仗的地方没有这么整齐的战线。为了让两派各自连成一片，托莱多划给了柏柏尔人，其实它跟着穆罕默德二世；哈恩、梅里达、巴伦西亚也是按地理分的。柏柏尔人没有真的送过城；桑乔也没有打到这么南。',
+      'The real war had no such tidy fronts. To keep the land of each side in one piece, Toledo is given to the Berbers, though it stood by Muhammad II; Jaén, Mérida and Valencia are also placed by geography. The Berbers never really gave a city away, and Sancho did not conquer this far south.',
     ),
   },
 ];

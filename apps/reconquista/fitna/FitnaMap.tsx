@@ -18,13 +18,16 @@ const VIEW = (() => {
 })();
 
 /** Lands that keep out of this war: León, Navarre, the counts in the east, Zaragoza and the west. */
-const OTHERS: XY[] = ([[-5.57, 42.6], [-7.9, 42.6], [-1.64, 42.6], [2.0, 41.9], [0.6, 42.2], [-0.9, 41.65], [-6.4, 40.6], [-8.2, 40.2], [-7.0, 38.8], [-9.1, 38.7], [-8.0, 37.2]] as XY[]).map((p) => project(...p));
+const OTHERS: XY[] = ([[-5.57, 42.6], [-7.9, 42.6], [-1.64, 42.6], [2.0, 41.9], [0.6, 42.2], [-0.9, 41.65], [-6.4, 40.6], [-8.2, 40.2], [-8.0, 38.7], [-9.1, 38.7], [-8.0, 37.2]] as XY[]).map((p) => project(...p));
+
+/** The land of Algeciras reaches up the Guadalquivir, so that it meets the land of Mérida. */
+const SEATS: { city: CityId; at: XY }[] = [...IDS.map((city) => ({ city, at: AT[city] })), { city: 'algeciras', at: project(-6.0, 37.3) }];
 
 /** Every hexagon belongs to the nearest city and has the colour of its owner. */
 const CELLS = (geo.cells as XY[]).map(([x, y]) => {
   const far = ([a, b]: XY) => Math.hypot(a - x, b - y);
-  const city = IDS.reduce((a, b) => (far(AT[b]) < far(AT[a]) ? b : a));
-  return { x, y, city: far(AT[city]) <= Math.min(...OTHERS.map(far)) ? city : null };
+  const seat = SEATS.reduce((a, b) => (far(b.at) < far(a.at) ? b : a));
+  return { x, y, city: far(seat.at) <= Math.min(...OTHERS.map(far)) ? seat.city : null };
 });
 const hexPath = (() => {
   const r = geo.hex + 0.15;
@@ -46,7 +49,7 @@ const Land = memo(function Land({ owners }: { owners: string }) {
 });
 
 /** On which side of a city its name stands, so that names keep apart. */
-const NAME: Partial<Record<CityId, 'left' | 'right'>> = { medinaceli: 'right', alcala: 'left', toledo: 'left', calatrava: 'right', cordoba: 'left', jaen: 'right', malaga: 'right', algeciras: 'left', valencia: 'right', tortosa: 'right', burgos: 'right' };
+const NAME: Partial<Record<CityId, 'left' | 'right'>> = { medinaceli: 'right', alcala: 'left', toledo: 'left', calatrava: 'right', cordoba: 'left', jaen: 'right', merida: 'left', algeciras: 'left', valencia: 'right', tortosa: 'right', burgos: 'right' };
 const castle = 'M-6,5V-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5Z';
 
 function Place({ id, at: [x, y], owner, ring, foe }: { id: CityId; at: XY; owner: Owner; ring: number; foe?: boolean }) {

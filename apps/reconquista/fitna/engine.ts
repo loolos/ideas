@@ -12,7 +12,7 @@ export type SlotId = SideId | 'economy';
 export const SIDES: SideId[] = ['cordoba', 'berbers'];
 export const rivalOf = (id: SideId): SideId => (id === 'cordoba' ? 'berbers' : 'cordoba');
 
-export type CityId = 'burgos' | 'medinaceli' | 'toledo' | 'tortosa' | 'valencia' | 'cordoba' | 'alcala' | 'calatrava' | 'jaen' | 'malaga' | 'algeciras';
+export type CityId = 'burgos' | 'medinaceli' | 'toledo' | 'tortosa' | 'valencia' | 'cordoba' | 'alcala' | 'calatrava' | 'jaen' | 'merida' | 'algeciras';
 /** Where the cities lie, as longitude and latitude. */
 export const PLACES: Record<CityId, [number, number]> = {
   burgos: [-3.7, 42.34],
@@ -24,13 +24,13 @@ export const PLACES: Record<CityId, [number, number]> = {
   alcala: [-3.36, 40.48],
   calatrava: [-3.83, 39.07],
   jaen: [-3.79, 37.77],
-  malaga: [-4.42, 36.72],
+  merida: [-6.34, 38.92],
   algeciras: [-5.45, 36.13],
 };
 const FIRST: Record<Owner, CityId[]> = {
   castile: ['burgos'],
-  cordoba: ['medinaceli', 'toledo', 'tortosa', 'valencia', 'cordoba'],
-  berbers: ['alcala', 'calatrava', 'jaen', 'malaga', 'algeciras'],
+  cordoba: ['medinaceli', 'tortosa', 'valencia', 'jaen', 'cordoba'],
+  berbers: ['alcala', 'toledo', 'calatrava', 'merida', 'algeciras'],
 };
 
 export type Upgrade = 'bond' | 'guard';
@@ -307,7 +307,7 @@ export function newGame(rng: Rng = Math.random): Game {
     bought: false,
     owner: Object.fromEntries(Object.entries(FIRST).flatMap(([who, list]) => list.map((c) => [c, who]))) as Game['owner'],
     sides: { cordoba: side(), berbers: side() },
-    fronts: [front('toledo', 'calatrava'), front('cordoba', 'jaen')],
+    fronts: [front('jaen', 'calatrava'), front('cordoba', 'algeciras')],
     result: null,
   };
   rollMonth(g, rng);

@@ -66,7 +66,7 @@ import { CITY, SIDE } from './names';
 import { isFought, isTold, scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 
-export const FITNA_SAVE = 'fitna-v1';
+export const FITNA_SAVE = 'fitna-v2';
 export const FITNA_HINTS = 'fitna-hints-v1';
 const KINDS: Upgrade[] = ['bond', 'guard'];
 
