@@ -181,6 +181,24 @@
   }
 }
 
+.rq-cover__levels:has(> :nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.rq-cover__levels:has(> :nth-child(5)) button {
+  grid-column: span 2;
+  max-width: none;
+  padding: 3px;
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+/* Two in the second row, in the middle */
+.rq-cover__levels:has(> :nth-child(5)) button:nth-child(4) {
+  grid-column: 2 / span 2;
+}
+
 .rq-cover__levels button:disabled {
   border-style: dashed;
   opacity: 0.7;
@@ -3618,5 +3636,682 @@
   to {
     opacity: 0;
     transform: translateY(20px);
+  }
+}
+
+/* Level 5: Castile is gold, the taifas green, the Almoravids black. The nearer they are, the darker it gets. */
+.rq-app--toledo {
+  --rq-black: #16141a;
+}
+
+.rq-app--toledo .rq-stage {
+  min-height: 110px;
+  flex-basis: 110px;
+}
+
+.rq-app--toledo .rq-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgb(20 4 8 / 0.92), rgb(70 10 14 / 0.5) 35%, transparent 75%);
+  opacity: 0;
+  transition: opacity 1.2s;
+  pointer-events: none;
+}
+
+.rq-app--omen .rq-stage::after {
+  opacity: 0.35;
+}
+
+.rq-app--near .rq-stage::after {
+  opacity: 0.6;
+  animation: rq-dread 2.4s ease-in-out infinite alternate;
+}
+
+.rq-app--host .rq-stage::after {
+  opacity: 0.55;
+  background: radial-gradient(ellipse at 50% 30%, transparent 25%, rgb(50 6 10 / 0.6) 75%, rgb(12 4 8 / 0.95));
+  animation: rq-dread 1.3s ease-in-out infinite alternate;
+}
+
+.rq-app--toledo .rq-hint,
+.rq-app--toledo .rq-foes {
+  z-index: 2;
+}
+
+@keyframes rq-dread {
+  to {
+    opacity: 0.9;
+  }
+}
+
+.rq-app--host {
+  --rq-sea: #59636d;
+  background: linear-gradient(#2a1418, #17131a);
+}
+
+.rq-app--host .rq-hand,
+.rq-app--host .rq-foot {
+  background: none;
+}
+
+.rq-hex--taifa {
+  fill: #5f9e6b;
+}
+
+.rq-hex--south {
+  fill: #a3c4a0;
+}
+
+.rq-hex--almoravid {
+  fill: #221f27;
+  transition: fill 0.7s;
+}
+
+.rq-app--toledo .rq-foe--almoravid {
+  background: #16141a !important;
+  box-shadow: inset 0 0 0 1px #a33a2c;
+}
+
+.rq-foe--almoravid svg {
+  fill: #ffd9c9;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rq-hex--taifa {
+    fill: #3f7d4d;
+  }
+
+  .rq-hex--south {
+    fill: #6a8a69;
+  }
+
+  .rq-hex--almoravid {
+    fill: #0c0b0f;
+  }
+}
+
+.rq-city--almoravid path {
+  fill: #000 !important;
+}
+
+.rq-city--almoravid text {
+  fill: #ffb9a4;
+  stroke: #16141a;
+}
+
+.rq-city--prize path {
+  transform: scale(1.5);
+}
+
+.rq-road--march .rest {
+  stroke: #6b5a3a;
+  stroke-width: 2.5;
+  stroke-dasharray: 3 5;
+  opacity: 0.7;
+}
+
+.rq-road--march .done {
+  stroke: #ffd257;
+  stroke-width: 6;
+}
+
+.rq-horde path {
+  fill: none;
+  stroke: #0d0b10;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.rq-horde .rest {
+  stroke: #7d1f17;
+  stroke-width: 2;
+  stroke-dasharray: 2 6;
+}
+
+.rq-horde .done {
+  stroke-width: 10;
+}
+
+.rq-horde rect {
+  fill: #0d0b10;
+  stroke: #ff5a3c;
+  stroke-width: 1.5;
+}
+
+.rq-horde text {
+  fill: #fff;
+  font: 700 12px var(--ui-font);
+  text-anchor: middle;
+}
+
+.rq-sail {
+  animation: rq-bob 1.6s ease-in-out infinite alternate;
+}
+
+.rq-sail path {
+  fill: #0b0a0d;
+  stroke: #a33a2c;
+  stroke-width: 0.6;
+}
+
+@keyframes rq-bob {
+  from {
+    transform: translateY(-1.5px) rotate(-3deg);
+  }
+
+  to {
+    transform: translateY(1.5px) rotate(3deg);
+  }
+}
+
+/* The countdown */
+.rq-doom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-top: -6px;
+  padding: 0 8px;
+  background: #211b22;
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rq-doom__bar {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #57505a;
+}
+
+.rq-doom__bar i,
+.rq-doom__bar u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #a02a1e;
+  transition: width 0.8s ease-in;
+}
+
+.rq-doom__bar u {
+  background: repeating-linear-gradient(45deg, #d9604a 0 4px, #8d3a30 4px 8px);
+}
+
+.rq-doom__bar span {
+  position: absolute;
+  inset: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  text-shadow: 0 0 3px #000;
+}
+
+.rq-ship {
+  width: 24px;
+  height: 22px;
+  flex: none;
+  fill: #000;
+  stroke: #ff7a5e;
+  stroke-width: 1.4;
+}
+
+.rq-doom--near {
+  animation: rq-alarm 0.9s ease-in-out infinite alternate;
+}
+
+.rq-doom--jump {
+  animation: rq-quake 0.5s linear 2;
+}
+
+.rq-doom--jump .rq-ship {
+  animation: rq-loom 1.4s ease-out;
+}
+
+@keyframes rq-alarm {
+  to {
+    background: #6b1710;
+  }
+}
+
+@keyframes rq-quake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes rq-loom {
+  40% {
+    transform: scale(1.9) translateX(-6px);
+  }
+}
+
+.rq-doom--stand {
+  justify-content: center;
+}
+
+.rq-doom--stand > svg:first-child {
+  width: 20px;
+  height: 17px;
+  fill: #f0cb6c;
+}
+
+.rq-banner {
+  width: 18px;
+  height: 21px;
+  fill: #57505a;
+  stroke: #8a828c;
+  stroke-width: 1.6;
+}
+
+.rq-banner.on {
+  fill: #f0c03e;
+  stroke: #a5760c;
+  animation: rq-hoist 0.5s ease-out;
+}
+
+/* The four cities, then Toledo above the three routes */
+.rq-fronts--taifas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 122px;
+}
+
+.rq-siege {
+  display: grid;
+  gap: 6px;
+  padding: 0 6px;
+}
+
+.rq-siege__routes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rq-front--city {
+  height: 122px;
+}
+
+.rq-front--city.rq-front--route {
+  padding-inline: 3px;
+}
+
+.rq-front--city h3 {
+  min-height: 20px;
+  gap: 2px;
+}
+
+.rq-front--city h3 .rq-out {
+  width: auto;
+  min-height: 20px;
+  padding: 0 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rq-front--city .rq-front__dice {
+  padding: 0;
+}
+
+.rq-front--prize {
+  border-color: #c08a12;
+}
+
+.rq-front--won {
+  background: color-mix(in srgb, #ffd257 28%, var(--ui-surface));
+}
+
+.rq-front--black {
+  background: #242028;
+  color: #ffb9a4;
+}
+
+.rq-tribute {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--rq-castile-ink);
+  font-size: 13px;
+}
+
+.rq-front__won {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  color: var(--rq-castile-ink);
+}
+
+.rq-front__won > svg {
+  width: 30px;
+  height: 26px;
+  fill: #b98616;
+}
+
+.rq-front__won .rq-die {
+  width: 24px;
+  height: 24px;
+  cursor: default;
+}
+
+.rq-front__open {
+  display: grid;
+  height: 40px;
+  margin: 0;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rq-front--route .rq-foe {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px;
+}
+
+.rq-front--route .rq-foerow {
+  gap: 1px;
+}
+
+.rq-front--route .rq-side__clash {
+  position: relative;
+  height: 22px;
+}
+
+.rq-front--route .rq-score {
+  display: none;
+}
+
+.rq-front--toledo .rq-foe {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.rq-front--toledo .rq-foerow--many {
+  gap: 1px;
+}
+
+.rq-front--toledo .rq-foerow--many .rq-foe {
+  width: 15px;
+  height: 15px;
+}
+
+.rq-app--toledo .rq-score {
+  align-items: center;
+}
+
+.rq-app--toledo .rq-war__steps .on {
+  --side: #d9a521;
+}
+
+.rq-app--toledo .rq-war__steps .off {
+  --side: color-mix(in srgb, #3c8a53 45%, var(--ui-border));
+}
+
+.rq-app--toledo .rq-war__steps--host .on {
+  --side: #16141a;
+}
+
+.rq-app--toledo .rq-war__steps--host .off {
+  --side: #b9a994;
+}
+
+.rq-app--toledo .rq-war__steps--host .next {
+  background: repeating-linear-gradient(45deg, #16141a 0 3px, #d9604a 3px 6px);
+}
+
+.rq-war__steps--host svg {
+  width: 13px;
+  height: 11px;
+  flex: none;
+  fill: #b98616;
+}
+
+.rq-app--toledo .rq-gauge--almoravid i {
+  background: #d9604a;
+}
+
+.rq-app--toledo .rq-gauge--almoravid u {
+  background: repeating-linear-gradient(45deg, #ee9c86 0 4px, #f8cdbf 4px 8px);
+}
+
+/* The landing takes the whole screen */
+.rq-landing {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  overflow: hidden;
+  background: #120a0e;
+  color: #ffd9c9;
+  animation: rq-dusk 0.9s ease-in;
+}
+
+.rq-landing__sea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rq-landing__fleet {
+  animation: rq-fleet 2.2s 0.5s ease-out both;
+}
+
+.rq-landing__dice {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 290px;
+}
+
+.rq-landing__dice .rq-foe {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #c2412f, 0 6px 18px #000 !important;
+  animation: rq-crash 0.28s ease-in both;
+}
+
+.rq-landing b {
+  position: relative;
+  font-size: 26px;
+  text-shadow: 0 2px 12px #000;
+  animation: rq-dusk 0.5s 4s both;
+}
+
+@keyframes rq-dusk {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rq-fleet {
+  from {
+    opacity: 0;
+    transform: translateY(170px);
+  }
+}
+
+@keyframes rq-crash {
+  from {
+    opacity: 0;
+    transform: translateY(-260px) scale(2.4) rotate(70deg);
+  }
+
+  80% {
+    opacity: 1;
+    transform: scale(0.86);
+  }
+}
+
+.rq-more,
+.rq-dawn {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  color: #ffd9c9;
+  font-size: 24px;
+  pointer-events: none;
+}
+
+.rq-more {
+  background: rgb(12 6 10 / 0.55);
+}
+
+.rq-more .rq-foe {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  animation: rq-crash 0.3s ease-in both;
+}
+
+.rq-dawn {
+  flex-direction: column;
+  background: linear-gradient(#ffe9ad, #f0b24a);
+  color: #4a3204;
+}
+
+.rq-dawn svg {
+  position: relative;
+  width: 60px;
+  height: 52px;
+  fill: #7a4d00;
+}
+
+.rq-dawn b {
+  position: relative;
+}
+
+.rq-dawn i {
+  position: absolute;
+  inset: 0;
+  background: #120e14;
+  animation: rq-ebb 2.2s 0.3s ease-in-out both;
+}
+
+@keyframes rq-ebb {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.rq-goal--toledo .rq-banner {
+  width: 20px;
+  height: 24px;
+}
+
+.rq-lesson__doom rect {
+  fill: #ddd2b8;
+}
+
+.rq-lesson__doom .next {
+  fill: #e59a84;
+}
+
+.rq-lesson__doom .on {
+  fill: #a02a1e;
+}
+
+.rq-lesson__die.black rect {
+  fill: #16141a;
+  stroke: #a33a2c;
+}
+
+.rq-lesson__die.black circle {
+  fill: #ffd9c9;
+}
+
+.rq-lesson__black {
+  fill: none;
+  stroke: #16141a;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.rq-lesson__black--dash {
+  stroke-width: 3;
+  stroke-dasharray: 2 8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rq-app--toledo *,
+  .rq-app--toledo .rq-stage::after {
+    animation: none !important;
+  }
+}
+
+.rq-die .rq-die__storm {
+  fill: #a33a2c;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rq-die__storm path {
+  fill: none;
+}
+
+.rq-app--host .rq-foes .rq-foe {
+  background: #16141a;
+  box-shadow: inset 0 0 0 1px #d9604a;
+}
+
+.rq-app--host .rq-foes__bench .rq-foe {
+  background: #5a5058 !important;
+  box-shadow: none;
+}
+
+.rq-front--route .rq-war__steps {
+  gap: 1px;
+}
+
+@media (max-height: 600px) {
+  .rq-app--toledo .rq-stage {
+    min-height: 98px;
+    flex-basis: 98px;
+  }
+}
+
+@media (max-width: 350px) {
+  .rq-front--route .rq-foe {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .rq-front--toledo .rq-foerow--many .rq-foe {
+    width: 13px;
+    height: 13px;
+  }
+
+  .rq-front--city.rq-front--route h3 {
+    font-size: 12px;
+  }
+
+  .rq-front--city h3 .rq-out {
+    padding: 0 2px;
   }
 }

@@ -81,7 +81,7 @@ const shown = (g: Game, sides: SideId[]): Shown =>
   });
 
 /** The fourth level: a small county between the two halves of a broken caliphate. */
-export function Fitna({ onHome }: { onHome: () => void }) {
+export function Fitna({ onHome, onNext }: { onHome: () => void; onNext: () => void }) {
   const [saved, setGame] = usePersistentState<Game>(storage, FITNA_SAVE, newGame());
   const [settings, setSettings] = usePersistentState(storage, 'settings', firstSettings);
   const [seen, setSeen] = usePersistentState<string[]>(storage, FITNA_HINTS, []);
@@ -314,7 +314,7 @@ export function Fitna({ onHome }: { onHome: () => void }) {
       {play && <button type="button" className="rq-skipper" onClick={skip} aria-label={tx('跳过动画', 'Skip the animation')} />}
       {dragDie && drag && <GhostDie ref={ghost} face={dragDie.face} bond={dragDie.upgrade === 'bond'} guard={dragDie.upgrade === 'guard'} twice={dragDie.twice} x={drag.x} y={drag.y} />}
 
-      {!play && game.result && <End game={game} onHome={onHome} onAgain={start} />}
+      {!play && game.result && <End game={game} onHome={onHome} onNext={onNext} onAgain={start} />}
 
       {shop && (
         <Sheet onClose={() => setShop(false)}>
@@ -439,7 +439,7 @@ function History() {
 }
 
 /** The last card: how it went and, below three stars, how to do better. */
-function End({ game, onHome, onAgain }: { game: Game; onHome: () => void; onAgain: () => void }) {
+function End({ game, onHome, onNext, onAgain }: { game: Game; onHome: () => void; onNext: () => void; onAgain: () => void }) {
   const win = game.result === 'won';
   return (
     <Sheet>
@@ -474,6 +474,11 @@ function End({ game, onHome, onAgain }: { game: Game; onHome: () => void; onAgai
       <button type="button" className="rq-btn" onClick={onHome}>
         {tx('选关', 'Choose a level')}
       </button>
+      {win && (
+        <button type="button" className="rq-btn" onClick={onNext}>
+          {tx('下一关：托莱多', 'Next level: Toledo')}
+        </button>
+      )}
       <button type="button" className="rq-btn rq-btn--main" onClick={onAgain}>
         {tx('再来一局', 'Play again')}
       </button>
