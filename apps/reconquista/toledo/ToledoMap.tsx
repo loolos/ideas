@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../../shared/i18n';
 import geo from '../geo/geo.json';
-import { BUFFERS, CITIES, COUNTDOWN, HOLD, PLACES, TAIFA, gate, owns, roadLength, routeEnd, type CityId, type Game, type Outcome, type Place } from './engine';
+import { BUFFERS, CITIES, COUNTDOWN, HOLD, PLACES, TAIFA, before, gate, owns, roadLength, routeEnd, type CityId, type Game, type Outcome, type Place } from './engine';
 import { CITY } from './names';
 import { isBlack } from './settle';
 
@@ -122,16 +122,20 @@ export function ToledoMap({ game, results }: Props) {
                 const g = gate(r);
                 const head = pos <= g ? between('algeciras', r, 0.06 + 0.84 * (pos / g)) : between(r, 'toledo', 0.1 + 0.76 * ((pos - g) / (routeEnd(r) - g)));
                 const via = px(AT[r]);
+                // The armies before Toledo fight as one and share a badge.
+                const count = dice.length || (before(game, 'toledo')[0] === r ? game.storm.length : 0);
                 // Armies in the same place stand side by side.
                 const aside = pos === 0 || pos >= routeEnd(r) ? { badajoz: -23, cordoba: 0, valencia: 23 }[r] : 0;
                 return (
                   <g key={r} className="rq-horde">
                     <path className="rest" d={`M${px(AT.algeciras)}L${via}L${px(AT.toledo)}`} />
                     <path className="done" d={`M${px(AT.algeciras)}${pos > g ? `L${via}` : ''}L${head}`} />
-                    <g transform={`translate(${head[0] + aside},${head[1] + (aside || pos === 0 || pos >= routeEnd(r) ? 14 : 0)})`}>
-                      <rect x={-11} y={-9} width={22} height={18} rx={5} />
-                      <text y={4.5}>{dice.length || '…'}</text>
-                    </g>
+                    {count > 0 && (
+                      <g transform={`translate(${head[0] + aside},${head[1] + (aside || pos === 0 || pos >= routeEnd(r) ? 14 : 0)})`}>
+                        <rect x={-11} y={-9} width={22} height={18} rx={5} />
+                        <text y={4.5}>{count}</text>
+                      </g>
+                    )}
                   </g>
                 );
               })}

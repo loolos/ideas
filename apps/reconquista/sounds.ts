@@ -133,11 +133,11 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, t: number, id: S
       // Silence, horns, then the dice crash down one by one and the drums set in.
       tones(73, { at: 0.5, length: 1.6, volume: 0.34, type: 'sawtooth', to: 71 });
       tones(110, { at: 1, length: 1.3, volume: 0.24, type: 'sawtooth', to: 104 });
-      for (let i = 0; i < 13; i++) {
+      for (let i = 0; i < 15; i++) {
         noises(260, { at: 2.25 + i * 0.14, length: 0.16, volume: 1.2, to: 110 });
         tones(82, { at: 2.25 + i * 0.14, length: 0.22, volume: 0.8, to: 36 });
       }
-      return [4.3, 4.6, 4.9, 5.05, 5.2].forEach((at) => tones(75, { at, length: 0.5, volume: 1, to: 34 }));
+      return [4.55, 4.8, 5, 5.15, 5.3].forEach((at) => tones(75, { at, length: 0.5, volume: 1, to: 34 }));
     case 'tramp':
       // Thousands of feet.
       return [0, 0.17, 0.34, 0.51, 0.68, 0.85].forEach((at) => {

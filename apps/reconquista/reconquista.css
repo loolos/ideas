@@ -3934,8 +3934,7 @@
 
 .rq-siege__routes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
 }
 
 .rq-front--city {
@@ -3943,7 +3942,7 @@
 }
 
 .rq-front--city.rq-front--route {
-  padding-inline: 3px;
+  padding-inline: 2px;
 }
 
 .rq-front--city h3 {
@@ -3961,6 +3960,23 @@
 
 .rq-front--city .rq-front__dice {
   padding: 0;
+}
+
+/* Three squares in a third of a phone: when they do not fit side by side they overlap a little. */
+.rq-front--route {
+  container-type: inline-size;
+}
+
+.rq-front--route .rq-front__dice {
+  gap: 0;
+}
+
+.rq-front--route .rq-front__dice > * + * {
+  margin-left: min(4px, calc((100cqw - 120px) / 2));
+}
+
+.rq-front--route .rq-square {
+  background: var(--ui-surface);
 }
 
 .rq-front--prize {
@@ -4036,15 +4052,6 @@
   width: 18px;
   height: 18px;
   border-radius: 4px;
-}
-
-.rq-front--toledo .rq-foerow--many {
-  gap: 1px;
-}
-
-.rq-front--toledo .rq-foerow--many .rq-foe {
-  width: 15px;
-  height: 15px;
 }
 
 .rq-app--toledo .rq-score {
@@ -4134,7 +4141,7 @@
   position: relative;
   font-size: 26px;
   text-shadow: 0 2px 12px #000;
-  animation: rq-dusk 0.5s 4s both;
+  animation: rq-dusk 0.5s 4.3s both;
 }
 
 @keyframes rq-dusk {

@@ -35,7 +35,7 @@ export interface Die {
 
 export const DICE = 3;
 /** Each level of an upgrade adds this much, where it counts. */
-export const UPGRADE = { price: 6, adds: 2, most: { storm: 2, guard: 3 } };
+export const UPGRADE = { price: 6, adds: 2, most: { storm: 2, guard: 2 } };
 /** Turns a storm die into a guard die of the same level. */
 export const REFIT = 3;
 /** The dice that can be bought in the whole game. */
@@ -52,19 +52,19 @@ export const TAIFA: Record<CityId, { dice: number; wall: number; need: number }>
 /** What a taifa pays every month it is left in peace. */
 export const TRIBUTE = 2;
 export const COUNTDOWN = { full: 30, month: 1, city: 8 };
-/** The Almoravids: dice when they land, new ones every month, and at most on each route. */
-export const HOST = { first: 13, more: 2, route: 5 };
+/** The Almoravids: dice when they land, new ones every month, and at most on a route or before a city on it, and before Toledo. */
+export const HOST = { first: 15, more: 2, route: 4, toledo: 8 };
 /** Cities of the player in the second half: room for dice, the wall, the points that take them. */
 export const HOLD: Record<CityId, { room: number; wall: number; need: number }> = {
-  toledo: { room: 5, wall: 2, need: 34 },
-  badajoz: { room: 2, wall: 0, need: 4 },
-  cordoba: { room: 2, wall: 0, need: 4 },
-  valencia: { room: 2, wall: 0, need: 4 },
+  toledo: { room: 5, wall: 2, need: 10 },
+  badajoz: { room: 3, wall: 0, need: 4 },
+  cordoba: { room: 3, wall: 0, need: 4 },
+  valencia: { room: 3, wall: 0, need: 4 },
 };
 /** Toledo has to hold for so many months. */
 export const STAND = 5;
 /** Siege points against Toledo at the end, at most, for three and for two stars. */
-export const STARS = [12, 24] as const;
+export const STARS = [2, 5] as const;
 /** A step of a road is about this many km. */
 export const STEP = 60;
 
@@ -90,6 +90,8 @@ export interface Game {
   threat: Record<CityId, number>;
   routes: Record<BufferId, Route>;
   host: number;
+  /** Dice of all the armies before Toledo together; those armies have none of their own. */
+  storm: number[];
   /** Dice of the host that find no room this month. */
   idle: number[];
   /** Months that Toledo has held. */
@@ -136,8 +138,7 @@ export const mine = (g: Game, c: CityId) => sum(inSlot(g, c).map((d) => d.face +
 /** The dice against the player at a city: the taifa's, or those of the armies before it, or on the way to it. */
 export function foes(g: Game, c: CityId): number[] {
   if (g.phase === 'taifas') return g.roads[c].dice;
-  const here = c === 'toledo' ? before(g, c) : BUFFERS.filter((r) => r === c);
-  return here.flatMap((r) => g.routes[r].dice).sort((a, b) => b - a);
+  return c === 'toledo' ? g.storm : g.routes[c].dice;
 }
 export const theirs = (g: Game, c: CityId) => sum(foes(g, c));
 export const pays = (g: Game, c: CityId) => g.phase === 'taifas' && !owns(g, c) && !inSlot(g, c).length;
@@ -219,13 +220,17 @@ function rollMonth(g: Game, rng: Rng) {
   }
   for (const c of CITIES) g.roads[c].dice = g.phase === 'taifas' && !owns(g, c) ? rolls(TAIFA[c].dice, rng) : [];
   if (g.phase === 'taifas') return;
-  // The best dice go to the front, shared out evenly, the middle route first.
+  // Best dice first, one after the other to each place that has room: Toledo, once an army is there, and every army elsewhere.
   const all = rolls(g.host, rng);
-  const order: BufferId[] = ['cordoba', 'badajoz', 'valencia'];
   for (const r of BUFFERS) g.routes[r].dice = [];
-  const fit = Math.min(all.length, HOST.route * BUFFERS.length);
-  for (let i = 0; i < fit; i++) g.routes[order[i % 3]].dice.push(all[i]);
-  g.idle = all.slice(fit);
+  g.storm = [];
+  const there = before(g, 'toledo');
+  const places = [
+    ...(there.length ? [{ dice: g.storm, room: HOST.toledo }] : []),
+    ...(['cordoba', 'badajoz', 'valencia'] as const).filter((r) => !there.includes(r)).map((r) => ({ dice: g.routes[r].dice, room: HOST.route })),
+  ];
+  while (all.length && places.some((p) => p.dice.length < p.room)) for (const p of places) if (all.length && p.dice.length < p.room) p.dice.push(all.shift()!);
+  g.idle = all;
 }
 
 export function newGame(rng: Rng = Math.random): Game {
@@ -243,6 +248,7 @@ export function newGame(rng: Rng = Math.random): Game {
     threat: each(() => 0),
     routes: { badajoz: { dice: [], pos: 0 }, cordoba: { dice: [], pos: 0 }, valencia: { dice: [], pos: 0 } },
     host: 0,
+    storm: [],
     idle: [],
     held: 0,
     result: null,
