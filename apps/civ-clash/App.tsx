@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tx } from '../../shared/i18n';
 import { AppShell, Button } from '../../shared/ui';
 import { Battle, loadSaved, storage } from './battle';
-import { building, gunOf, CIV_IDS, CIVS, DIFFICULTY, LEVELS, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type Difficulty } from './data';
+import { building, gunOf, CIV_IDS, CIVS, DIFFICULTY, LEVELS, maxLevel, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type Difficulty } from './data';
 import { trainTime, upgradeCost, type Building } from './engine';
 import { drawBadge, drawUnit } from './sprites';
 import { View } from './view';
@@ -93,6 +93,8 @@ function Rules() {
         <li>{tx(`每 ${RULES.secondsPerTurn} 秒一回合。士兵看见 ${RULES.sight} 格内的敌人就盯住打，先打兵再打建筑；打不到就靠近或绕路，没目标就冲主城。`, `A turn takes ${RULES.secondsPerTurn} s. Soldiers stick to an enemy within ${RULES.sight} cells, troops before buildings, and walk up or round to reach it. With none in sight they head for the city.`)}</li>
         <li>{tx(`每方最多 ${RULES.cap} 个兵。满了兵营就等着，有人阵亡再出。`, `Up to ${RULES.cap} soldiers a side. When full, barracks wait for a loss.`)}</li>
         <li>{tx('建筑可以放在自己区域的任何一格，但不能把自己人堵死。', 'Build on any cell of your zone, as long as nobody gets walled in.')}</li>
+        <li>{tx(`市场最多 ${building('market').limit} 个，每个能升到 ${maxLevel('market')} 级。每种兵营最多 2 座，箭塔不限，都是最高 3 级。`, `Up to ${building('market').limit} markets, each up to level ${maxLevel('market')}. Up to 2 of each barracks, any number of towers; these stop at level 3.`)}</li>
+        <li>{tx(`受损的建筑会慢慢恢复，每秒约 ${num((RULES.repair / RULES.secondsPerTurn) * 100)}%。`, `Damaged buildings slowly mend, about ${num((RULES.repair / RULES.secondsPerTurn) * 100)}% a second.`)}</li>
         <li>{tx(`约 ${minutes} 分钟后还没分胜负，就比得分：主城每 ${SCORE.cityHp} 点生命 1 分，每杀 5 个普通兵约 1 分，每拆一座建筑 ${SCORE.razed} 分。`, `No winner after about ${minutes} minutes? Compare scores: 1 point per ${SCORE.cityHp} city health, about 1 per 5 ordinary kills, ${SCORE.razed} per building razed.`)}</li>
         <li>{tx('难度只改变对手的收入：简单八成，困难多四分之一。', 'Difficulty only changes the enemy’s income: 80% on easy, 125% on hard.')}</li>
       </ul>
@@ -293,13 +295,17 @@ function Cards({ battle }: { battle: Battle }) {
     <>
       <Purse battle={battle} />
       <div className="cc-cards">
-        {CIVS[civ].builds.map((k) => (
-          <button key={k} type="button" className={`cc-card${gold < building(k).cost ? ' cc-card--poor' : ''}`} onPointerDown={(e) => { e.currentTarget.releasePointerCapture(e.pointerId); battle.hold(k); }} onClick={() => battle.choose(k)}>
+        {CIVS[civ].builds.map((k) => {
+          const { limit, cost } = building(k), maxed = battle.game.maxed(0, k);
+          return (
+          <button key={k} type="button" className={`cc-card${!maxed && gold < cost ? ' cc-card--poor' : ''}`} onPointerDown={(e) => { e.currentTarget.releasePointerCapture(e.pointerId); battle.hold(k); }} onClick={() => battle.choose(k)}>
             <Pic k={k} civ={civ} size={34} soldier />
             <span>{building(k).name}</span>
-            <b>{building(k).cost}</b>
+            <span className="cc-card__count">{limit ? `${battle.me.buildings.filter((b) => b.k === k).length}/${limit}` : tx('不限', 'No limit')}</span>
+            <b>{maxed ? tx('升级', 'Raise') : cost}</b>
           </button>
-        ))}
+          );
+        })}
       </div>
     </>
   );

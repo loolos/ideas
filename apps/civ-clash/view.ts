@@ -240,7 +240,17 @@ export class View {
       c.strokeRect(x - 1, y - 1, w + 2, h + 2);
     }
     // Level pips, training progress, health.
-    for (let i = 1; i < b.lv; i++) {
+    // Past level 3 the dots no longer fit: a number instead.
+    if (b.lv > 3) {
+      c.font = 'bold 12px system-ui, sans-serif';
+      c.textAlign = 'right';
+      c.textBaseline = 'top';
+      c.lineWidth = 3;
+      c.strokeStyle = '#2b2118';
+      c.strokeText(String(b.lv), x + w - 1, y);
+      c.fillStyle = '#ffd84a';
+      c.fillText(String(b.lv), x + w - 1, y);
+    } else for (let i = 1; i < b.lv; i++) {
       c.fillStyle = '#ffd84a';
       c.beginPath();
       c.arc(x + w - 4 - (i - 1) * 6, y + 4, 2.4, 0, Math.PI * 2);

@@ -1,6 +1,6 @@
 // The rules, with no drawing and no clock: step() plays one turn. The same start and the same
 // orders always give the same battle, so the balance script can play thousands of them.
-import { building, CITY, gunOf, LEVELS, MAX_LEVEL, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type UnitId } from './data';
+import { building, CITY, gunOf, LEVELS, maxLevel, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type UnitId } from './data';
 import { groundOf, H, W, ZONE, type MapId } from './maps';
 
 export type Side = 0 | 1;
@@ -91,7 +91,7 @@ const firstStep = new Int16Array(W * H);
 const queue = new Int16Array(W * H);
 let search = 0;
 
-export const upgradeCost = (b: Building) => (b.lv >= MAX_LEVEL ? null : b.k === 'city' ? CITY.cost[b.lv] : building(b.k).cost * LEVELS.cost[b.lv]);
+export const upgradeCost = (b: Building) => (b.lv >= maxLevel(b.k) ? null : b.k === 'city' ? CITY.cost[b.lv] : building(b.k).cost * (b.k === 'market' ? LEVELS.marketCost : LEVELS.cost)[b.lv]);
 
 /** Turns this building needs for one soldier. */
 export const trainTime = (k: BuildingId, lv: number) => (building(k).every ?? 0) * LEVELS.every[lv - 1];
@@ -152,6 +152,11 @@ export class Game {
 
   // ---- building ----
 
+  /** Whether this side already has as many of these as it may. */
+  maxed(s: Side, k: BuildingId): boolean {
+    return this.sides[s].buildings.filter((b) => b.k === k).length >= (building(k).limit ?? Infinity);
+  }
+
   /** Why a building cannot stand here, or null when it can. Price is not part of it. */
   blocked(s: Side, k: BuildingId, x: number, y: number): null | 'zone' | 'taken' | 'soldiers' | 'trapped' {
     const [w, h] = building(k).size;
@@ -179,7 +184,7 @@ export class Game {
     const side = this.sides[s];
     if (o.do === 'build') {
       const cost = building(o.k).cost;
-      if (o.k === 'city' || side.gold < cost || this.blocked(s, o.k, o.x, o.y)) return false;
+      if (o.k === 'city' || side.gold < cost || this.maxed(s, o.k) || this.blocked(s, o.k, o.x, o.y)) return false;
       side.gold -= cost;
       this.add(s, o.k, o.x, o.y);
       return true;
@@ -274,6 +279,7 @@ export class Game {
       const side = this.sides[s];
       if (turn % RULES.payday === 0) side.gold += this.incomeOf(s);
       for (const b of side.buildings) {
+        if (b.hp < b.max) b.hp = Math.min(b.max, b.hp + b.max * RULES.repair);
         const k = trainable(b.k);
         if (!k) continue;
         const need = trainTime(b.k, b.lv);

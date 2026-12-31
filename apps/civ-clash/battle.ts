@@ -23,7 +23,7 @@ export class Battle {
   readonly game: Game;
   readonly difficulty: Difficulty;
   paused = false;
-  speed: 1 | 2 = 1;
+  speed: 1 | 2 | 4 = 1;
   ghost: Ghost | null = null;
   picked: number | null = null;
   tip: string | null = null;
@@ -131,7 +131,7 @@ export class Battle {
     this.changed();
   }
   toggleSpeed() {
-    this.speed = this.speed === 1 ? 2 : 1;
+    this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
     this.changed();
   }
 
@@ -143,6 +143,13 @@ export class Battle {
 
   /** Starts placing at a free spot near the middle: soldiers and towers in front, markets behind. */
   choose(k: BuildingId) {
+    // No more of these may be built: open the one to upgrade next.
+    if (this.game.maxed(0, k)) {
+      this.ghost = null;
+      this.picked = this.me.buildings.filter((b) => b.k === k).sort((a, b) => a.lv - b.lv)[0].id;
+      this.changed();
+      return;
+    }
     const [w, h] = building(k).size;
     const spots: [number, number, number][] = [];
     for (let x = 0; x <= ZONE - w; x++) {
@@ -161,7 +168,7 @@ export class Battle {
     this.ghost = { k, x, y, ok: !this.game.blocked(0, k, x, y) };
   }
   hold(k: BuildingId) {
-    this.held = k;
+    this.held = this.game.maxed(0, k) ? null : k;
   }
   release() {
     this.held = null;
