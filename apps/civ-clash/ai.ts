@@ -13,6 +13,8 @@ export interface Plan {
   blind?: boolean;
   /** Buildings before upgrades start. */
   upgradeAt: number;
+  /** Upgrades markets before anything else. */
+  greedy?: boolean;
 }
 export const NORMAL: Plan = { markets: 4, towers: 1, upgradeAt: 8 };
 
@@ -57,17 +59,24 @@ export class Computer {
     const behind = theirs > mine + 120;
     const total = me.buildings.length - 1;
 
-    if (count('market') < plan.markets && total >= 1 && !behind && (count('market') + 1) * 1.4 <= total + 0.5) return { build: 'market' };
+    if (count('market') < plan.markets && !g.maxed(s, 'market') && total >= 1 && !behind && (count('market') + 1) * 1.4 <= total + 0.5) return { build: 'market' };
     // Soldiers at the gates: a tower helps at once.
     const pressed = !plan.blind && foe.units.filter((u) => (s === 0 ? u.x < ZONE + 20 : u.x >= W - ZONE - 20)).length > me.units.length * 0.6 + 2;
     const city = me.buildings.find((b) => b.k === 'city');
     if (pressed && city && upgradeCost(city) !== null && this.rnd() < 0.5) return { upgrade: 'city' };
     if (count('tower') < plan.towers + (pressed ? 2 : 0) && (total >= 4 || pressed)) return { build: 'tower' };
-    if (total >= plan.upgradeAt && this.rnd() < 0.6) {
-      const c = me.buildings.filter((b) => upgradeCost(b) !== null && (building(b.k).trains || this.rnd() < 0.3));
-      if (c.length) return { upgrade: c[Math.floor(this.rnd() * c.length)].k };
+    const open = (plan.only === undefined ? troops : [troops[plan.only]]).filter((k) => !g.maxed(s, k));
+    if (plan.greedy && total >= 2) {
+      const m = me.buildings.filter((b) => b.k === 'market' && upgradeCost(b) !== null);
+      if (m.length) return { upgrade: 'market' };
     }
-    if (plan.only !== undefined) return { build: troops[plan.only] };
+    if (!open.length || (total >= plan.upgradeAt && this.rnd() < 0.6)) {
+      const can = me.buildings.filter((b) => upgradeCost(b) !== null);
+      const c = can.filter((b) => building(b.k).trains || this.rnd() < 0.3);
+      if (c.length) return { upgrade: c[Math.floor(this.rnd() * c.length)].k };
+      if (!open.length) return can.length ? { upgrade: can[0].k } : { build: 'tower' };
+    }
+    if (plan.only !== undefined) return { build: open[0] };
 
     // Weigh each kind of soldier by how well it does against what the enemy fields.
     const seen: Partial<Record<Tag, number>> = {};
@@ -76,6 +85,7 @@ export class Computer {
       for (const b of foe.buildings) { const t = building(b.k).trains; if (t) { const c = building(b.k).cost; seen[unit(t).tag] = (seen[unit(t).tag] ?? 0) + c; all += c; } }
     }
     const weights = troops.map((k, i) => {
+      if (!open.includes(k)) return 0;
       const def = unit(building(k).trains!);
       let w = [3, 2, 2][i] / (1 + count(k) * 0.35);
       // Early on, or when outnumbered, soldiers now beat a dear building later.
@@ -85,7 +95,7 @@ export class Computer {
       return w;
     });
     let r = this.rnd() * weights.reduce((a, b) => a + b, 0);
-    return { build: troops[Math.max(0, weights.findIndex((w) => (r -= w) < 0))] };
+    return { build: troops[weights.findIndex((w) => (r -= w) < 0)] ?? open[0] };
   }
 
   /** A free spot: markets at the back, the rest nearer the front, with a lane left around it. */

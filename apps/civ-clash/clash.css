@@ -280,6 +280,9 @@
 .cc-card b {
   font-size: 0.85rem;
 }
+.cc-card__count {
+  color: var(--ui-muted, inherit);
+}
 .cc-card--poor canvas,
 .cc-card--poor span {
   opacity: 0.5;

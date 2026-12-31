@@ -72,6 +72,10 @@ export interface BuildingDef {
   /** Trains this unit, one every `every` turns. */
   trains?: UnitId;
   every?: number;
+  /** Most of these a side may have at once. */
+  limit?: number;
+  /** Highest level, when it is not the usual 3. */
+  levels?: number;
   /** Extra coins at each payday. */
   income?: number;
   /** Shoots at soldiers. */
@@ -80,14 +84,14 @@ export interface BuildingDef {
 
 export const BUILDINGS = {
   city: { name: tx('主城', 'City'), cost: 0, hp: 1400, size: [7, 9], shot: { dmg: 8, range: 10, every: 3, blast: 4 } },
-  market: { name: tx('市场', 'Market'), cost: 200, hp: 400, size: [3, 3], income: 7 },
+  market: { name: tx('市场', 'Market'), cost: 200, hp: 400, size: [3, 3], income: 7, limit: 5, levels: 6 },
   tower: { name: tx('箭塔', 'Tower'), cost: 220, hp: 650, size: [2, 2], shot: { dmg: 21, range: 10, every: 2 } },
-  legion: { name: tx('步兵营', 'Barracks'), cost: 200, hp: 600, size: [4, 5], trains: 'legion', every: 16 },
-  velite: { name: tx('标枪营', 'Javelins'), cost: 200, hp: 500, size: [3, 4], trains: 'velite', every: 16 },
-  equite: { name: tx('马厩', 'Stable'), cost: 240, hp: 500, size: [4, 6], trains: 'equite', every: 20 },
-  libyan: { name: tx('长枪营', 'Spears'), cost: 200, hp: 600, size: [4, 5], trains: 'libyan', every: 16 },
-  slinger: { name: tx('投石营', 'Slingers'), cost: 200, hp: 500, size: [3, 4], trains: 'slinger', every: 16 },
-  elephant: { name: tx('象栏', 'Elephants'), cost: 400, hp: 600, size: [5, 6], trains: 'elephant', every: 42 },
+  legion: { name: tx('步兵营', 'Barracks'), cost: 200, hp: 600, size: [4, 5], trains: 'legion', every: 16, limit: 2 },
+  velite: { name: tx('标枪营', 'Javelins'), cost: 200, hp: 500, size: [3, 4], trains: 'velite', every: 16, limit: 2 },
+  equite: { name: tx('马厩', 'Stable'), cost: 240, hp: 500, size: [4, 6], trains: 'equite', every: 20, limit: 2 },
+  libyan: { name: tx('长枪营', 'Spears'), cost: 200, hp: 600, size: [4, 5], trains: 'libyan', every: 16, limit: 2 },
+  slinger: { name: tx('投石营', 'Slingers'), cost: 200, hp: 500, size: [3, 4], trains: 'slinger', every: 16, limit: 2 },
+  elephant: { name: tx('象栏', 'Elephants'), cost: 400, hp: 600, size: [5, 6], trains: 'elephant', every: 42, limit: 2 },
 } satisfies Record<string, BuildingDef>;
 
 export type BuildingId = keyof typeof BUILDINGS;
@@ -118,16 +122,20 @@ export const CIVS: Record<CivId, CivDef> = {
 };
 export const CIV_IDS = Object.keys(CIVS) as CivId[];
 
-/** Per level (1, 2, 3). */
-export const MAX_LEVEL = 3;
+/** Most buildings stop at level 3; markets, of which a side may have only a few, go on. */
+export const maxLevel = (k: BuildingId) => building(k).levels ?? 3;
+
+/** Per level, from level 1. */
 export const LEVELS = {
   /** Price of reaching the level, as a share of the building's cost. */
-  cost: [0, 1, 1.5],
+  cost: [0, 3, 6],
+  /** The same for markets: steeper, so that nobody can afford the top level of everything. */
+  marketCost: [0, 1.5, 2.5, 3.5, 4.5, 5.5],
   every: [1, 0.8, 0.65],
   /** Health and attack of new soldiers, and a tower's attack. */
   power: [1, 1.25, 1.55],
-  hp: [1, 1.3, 1.6],
-  income: [1, 1.75, 2.5],
+  hp: [1, 1.3, 1.6, 1.9, 2.2, 2.5],
+  income: [1, 1.75, 2.5, 3.25, 4, 4.75],
 };
 
 /** The city upgrades only its defence: light damage over a wide area, reaching farther and firing more often. */
@@ -152,12 +160,14 @@ export const RULES = {
   income: 5,
   payday: 5,
   /** Most soldiers a side can have on the field: high enough that nine battles in ten never reach it. */
-  cap: 200,
+  cap: 300,
   /** Soldiers walk towards enemies they see within this many cells. */
   sight: 8,
   /** The battle ends on this turn; the higher score wins. */
-  limit: 1000,
+  limit: 1800,
   secondsPerTurn: 0.5,
+  /** Share of its full health every building regains each turn. */
+  repair: 0.002,
 };
 
 /** Points at the time limit: health left in the city, worth of enemies killed, buildings razed. */
