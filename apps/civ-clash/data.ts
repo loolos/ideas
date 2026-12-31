@@ -171,7 +171,7 @@ export const RULES = {
 };
 
 /** Points at the time limit: health left in the city, worth of enemies killed, buildings razed. */
-export const SCORE = { cityHp: 14, killWorth: 1000, razed: 5 };
+export const SCORE = { cityHp: 21, killWorth: 1000, razed: 5 };
 
 /** Coins the computer earns, compared with the player. */
 export const DIFFICULTY = {
