@@ -1,6 +1,6 @@
 // The rules, with no drawing and no clock: step() plays one turn. The same start and the same
 // orders always give the same battle, so the balance script can play thousands of them.
-import { building, LEVELS, MAX_LEVEL, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type UnitId } from './data';
+import { building, CITY, gunOf, LEVELS, MAX_LEVEL, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type UnitId } from './data';
 import { groundOf, H, W, ZONE, type MapId } from './maps';
 
 export type Side = 0 | 1;
@@ -59,7 +59,7 @@ export type Order =
   | { do: 'upgrade'; id: number };
 
 /** What happened in the last turn, for drawing. Coordinates are cell centres. */
-export interface Shot { from: [number, number]; to: [number, number]; ranged: boolean; s: Side; by: number; hit: number }
+export interface Shot { from: [number, number]; to: [number, number]; ranged: boolean; s: Side; by: number; hit: number; blast?: number }
 
 export interface GameState {
   map: MapId;
@@ -91,7 +91,7 @@ const firstStep = new Int16Array(W * H);
 const queue = new Int16Array(W * H);
 let search = 0;
 
-export const upgradeCost = (b: Building) => (b.lv >= MAX_LEVEL || b.k === 'city' ? null : building(b.k).cost * LEVELS.cost[b.lv]);
+export const upgradeCost = (b: Building) => (b.lv >= MAX_LEVEL ? null : b.k === 'city' ? CITY.cost[b.lv] : building(b.k).cost * LEVELS.cost[b.lv]);
 
 /** Turns this building needs for one soldier. */
 export const trainTime = (k: BuildingId, lv: number) => (building(k).every ?? 0) * LEVELS.every[lv - 1];
@@ -189,6 +189,7 @@ export class Game {
     if (!b || cost == null || side.gold < cost) return false;
     side.gold -= cost;
     b.lv++;
+    if (b.k === 'city') return true;
     const max = Math.round(building(b.k).hp * LEVELS.hp[b.lv - 1]);
     b.hp += max - b.max;
     b.max = max;
@@ -350,15 +351,16 @@ export class Game {
         if (def.splash) for (const v of this.beside(foe).slice(0, def.splash)) hits.push([v, u.dmg]);
       }
       for (const b of side.buildings) {
-        const gun = building(b.k).shot;
+        const gun = gunOf(b.k, b.lv);
         if (!gun) continue;
         if (b.cd > 0) b.cd--;
         if (b.cd > 0) continue;
         const foe = this.nearest(b.s, gun.range, b.x, b.y, b.w, b.h);
         if (!foe) continue;
         b.cd = gun.every;
-        hits.push([foe, gun.dmg * LEVELS.power[b.lv - 1]]);
-        this.shots.push({ from: [b.x + (b.w - 1) / 2, b.y + (b.h - 1) / 2], to: [foe.x, foe.y], ranged: true, s: b.s, by: b.id, hit: foe.id });
+        if (gun.blast) for (const v of this.sides[other(b.s)].units) { if (apart(v, foe) <= gun.blast) hits.push([v, gun.dmg]); }
+        else hits.push([foe, gun.dmg]);
+        this.shots.push({ from: [b.x + (b.w - 1) / 2, b.y + (b.h - 1) / 2], to: [foe.x, foe.y], ranged: true, s: b.s, by: b.id, hit: foe.id, blast: gun.blast });
       }
     }
     for (const [t, d] of hits) t.hp -= d;

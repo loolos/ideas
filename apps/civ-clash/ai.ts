@@ -60,6 +60,8 @@ export class Computer {
     if (count('market') < plan.markets && total >= 1 && !behind && (count('market') + 1) * 1.4 <= total + 0.5) return { build: 'market' };
     // Soldiers at the gates: a tower helps at once.
     const pressed = !plan.blind && foe.units.filter((u) => (s === 0 ? u.x < ZONE + 20 : u.x >= W - ZONE - 20)).length > me.units.length * 0.6 + 2;
+    const city = me.buildings.find((b) => b.k === 'city');
+    if (pressed && city && upgradeCost(city) !== null && this.rnd() < 0.5) return { upgrade: 'city' };
     if (count('tower') < plan.towers + (pressed ? 2 : 0) && (total >= 4 || pressed)) return { build: 'tower' };
     if (total >= plan.upgradeAt && this.rnd() < 0.6) {
       const c = me.buildings.filter((b) => upgradeCost(b) !== null && (building(b.k).trains || this.rnd() < 0.3));

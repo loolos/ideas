@@ -17,7 +17,7 @@ export function loadSaved(): Saved | null {
   return s && s.state?.sides && !s.state.over ? s : null;
 }
 
-type TipId = 'build' | 'market' | 'counter' | 'upgrade' | 'full';
+type TipId = 'build' | 'market' | 'counter' | 'upgrade' | 'full' | 'city';
 
 export class Battle {
   readonly game: Game;
@@ -40,6 +40,7 @@ export class Battle {
   private listeners = new Set<() => void>();
   private tipsSeen = new Set(storage.get<TipId[]>('tips', []));
   private tipUntil = 0;
+  private tipAbout: TipId | null = null;
   private lastHit: [number, number] = [-99, -99];
 
   constructor(from: { civ: CivId; difficulty: Difficulty } | Saved) {
@@ -212,7 +213,9 @@ export class Battle {
     if (!on) this.tip = null;
     this.changed();
   }
+  /** A tap on the hint about the city also opens the city: the hint can lie right over it. */
   closeTip() {
+    if (this.tipAbout === 'city' && !this.ghost) this.picked = this.me.buildings.find((b) => b.k === 'city')?.id ?? null;
     this.tip = null;
     this.changed();
   }
@@ -222,6 +225,7 @@ export class Battle {
     if (this.tip || !this.hints) return;
     const say = (id: TipId, text: string) => {
       this.tip = text;
+      this.tipAbout = id;
       this.tipUntil = turn + 16;
       this.tipsSeen.add(id);
       storage.set('tips', [...this.tipsSeen]);
@@ -248,7 +252,12 @@ export class Battle {
       say('full', tx('兵满了，再造兵营没用。升级兵营，让新兵更强。', 'Your army is full. Upgrade barracks to get stronger soldiers.'));
       return;
     }
-    if (!this.tipsSeen.has('upgrade') && turn > 80 && mine.some((b) => (upgradeCost(b) ?? Infinity) <= this.me.gold)) {
+    const city = mine.find((b) => b.k === 'city');
+    if (!this.tipsSeen.has('city') && city?.lv === 1 && this.me.gold >= upgradeCost(city)! && this.game.sides[1].units.filter((u) => u.x < ZONE + 20).length > 5) {
+      say('city', tx('敌军压过来了。点主城升级，打得更远更勤。', 'They are closing in. Tap your city to upgrade its defence.'));
+      return;
+    }
+    if (!this.tipsSeen.has('upgrade') && turn > 80 && mine.some((b) => trainable(b.k) && (upgradeCost(b) ?? Infinity) <= this.me.gold)) {
       say('upgrade', tx('点自己的建筑可以升级，出兵更快，新兵更强。', 'Tap your own building to upgrade it: faster and stronger soldiers.'));
     }
   }

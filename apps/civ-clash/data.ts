@@ -54,6 +54,15 @@ export const UNITS = {
 export type UnitId = keyof typeof UNITS;
 export const unit = (k: UnitId): UnitDef => UNITS[k];
 
+export interface Gun {
+  dmg: number;
+  range: number;
+  /** Turns between shots. */
+  every: number;
+  /** Hurts every enemy within this many cells of the one it hits. */
+  blast?: number;
+}
+
 export interface BuildingDef {
   name: string;
   cost: number;
@@ -66,11 +75,11 @@ export interface BuildingDef {
   /** Extra coins at each payday. */
   income?: number;
   /** Shoots at soldiers. */
-  shot?: { dmg: number; range: number; every: number };
+  shot?: Gun;
 }
 
 export const BUILDINGS = {
-  city: { name: tx('主城', 'City'), cost: 0, hp: 1400, size: [7, 9], shot: { dmg: 16, range: 9, every: 2 } },
+  city: { name: tx('主城', 'City'), cost: 0, hp: 1400, size: [7, 9], shot: { dmg: 8, range: 10, every: 3, blast: 4 } },
   market: { name: tx('市场', 'Market'), cost: 200, hp: 400, size: [3, 3], income: 7 },
   tower: { name: tx('箭塔', 'Tower'), cost: 220, hp: 650, size: [2, 2], shot: { dmg: 21, range: 10, every: 2 } },
   legion: { name: tx('步兵营', 'Barracks'), cost: 200, hp: 600, size: [4, 5], trains: 'legion', every: 16 },
@@ -120,6 +129,22 @@ export const LEVELS = {
   hp: [1, 1.3, 1.6],
   income: [1, 1.75, 2.5],
 };
+
+/** The city upgrades only its defence: light damage over a wide area, reaching farther and firing more often. */
+export const CITY = {
+  cost: [0, 300, 450],
+  range: [10, 12, 14],
+  every: [3, 2, 1],
+  blast: [4, 5, 6],
+};
+
+/** How a building shoots at a level, if it does. */
+export function gunOf(k: BuildingId, lv: number): Gun | undefined {
+  const gun = building(k).shot;
+  if (!gun) return undefined;
+  if (k === 'city') return { dmg: gun.dmg, range: CITY.range[lv - 1], every: CITY.every[lv - 1], blast: CITY.blast[lv - 1] };
+  return { ...gun, dmg: gun.dmg * LEVELS.power[lv - 1] };
+}
 
 export const RULES = {
   start: 300,
