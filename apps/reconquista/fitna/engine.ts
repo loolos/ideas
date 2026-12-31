@@ -3,6 +3,7 @@
  * fight for Córdoba: the people of the city and the Berber army. The player is the count of
  * Castile with one city between them, too weak to beat either. Attacking one side earns favour
  * with the other; a side that owes enough leaves Castile alone and in the end gives a city away.
+ * Between any two cities at war lies a road: an army walks it before it can besiege.
  * Dice follow cities, for all three. Five cities win; the level is lost with Burgos, or when one
  * side has no city left and the caliphate is whole again.
  */
@@ -52,11 +53,13 @@ export const DIE_PRICE = 12;
 export const WIDTH = 3;
 export const ATTACK = 2;
 /** The walls of an attacked side, and the points that take a city of his. */
-export const THEIR = { wall: 2, need: 10 };
+export const THEIR = { wall: 2, need: 8 };
 /** The same for a city of the player. */
 export const OWN = { wall: 3, need: 14 };
-/** The two fronts between the sides: steps from the middle to either end, the walls there, the points that take a city. */
-export const FRONT = { half: 4, wall: 2, need: 7, dice: 4 };
+/** The two fronts between the sides: the walls at both ends, the points that take a city. */
+export const FRONT = { wall: 2, need: 9, dice: 4 };
+/** A step of a road is about this many km. Armies start half way, so a road has an even number of steps. */
+export const ROAD = { step: 25, least: 2, most: 5 };
 /** Favour: how much there is at most and at first, from where a side leaves the player alone, and below which he fights him in earnest. */
 export const FAVOUR = { most: 6, first: 2, calm: 4, war: 2, after: 2 };
 /** What attacking costs with the side attacked, and earns with the other: `won` more when the attack gets anywhere. */
@@ -75,7 +78,13 @@ export interface Side {
   favour: number;
   /** His dice against the player this month. */
   dice: number[];
-  /** The player's siege points against his nearest city, and his against the player's. */
+  /** The road between him and the player: the city at either end, and the steps from the middle to them. */
+  own: CityId;
+  his: CityId;
+  half: number;
+  /** Where the armies stand on it, as steps from the player's city. */
+  pos: number;
+  /** The player's siege points against his city, and his against the player's. */
   siege: number;
   threat: number;
   /** The player attacked him last month. */
@@ -86,6 +95,8 @@ export interface Side {
 export interface Front {
   ends: Record<SideId, CityId>;
   dice: Record<SideId, number[]>;
+  /** Steps from the middle to either city. */
+  half: number;
   /** Steps from the middle; more is towards the Berbers. */
   pos: number;
   /** Siege points of the side that stands before the other's city. */
@@ -120,6 +131,8 @@ export type Outcome =
   | { type: 'besieged'; points: number; falls: boolean }
   /** Siege points melt; `foe`: those of the enemy. */
   | { type: 'ease'; points: number; foe: boolean }
+  /** The armies move along the road; `foe`: the enemy comes closer. */
+  | { type: 'march'; steps: number; foe: boolean }
   | { type: 'hold' }
   /** Nobody is there. */
   | { type: 'quiet' };
@@ -165,13 +178,20 @@ const nearest = (from: CityId[], to: CityId[]) =>
     const d = Math.min(...to.map((t) => apart(c, t)));
     return d < best.d ? { c, d } : best;
   }, { c: from[0], d: Infinity }).c;
-/** The city of a side that the player attacks: the one nearest to his own. */
-export const target = (g: Game, id: SideId) => nearest(citiesOf(g, id), citiesOf(g, 'castile'));
-/** The city of the player that a side attacks. Burgos comes last. */
-export function atRisk(g: Game, id: SideId): CityId {
-  const own = citiesOf(g, 'castile').filter((c) => c !== 'burgos');
-  return own.length ? nearest(own, citiesOf(g, id)) : 'burgos';
+/** Steps from the middle of the road between two cities to either of them. */
+const halfWay = (a: CityId, b: CityId) => Math.max(ROAD.least, Math.min(ROAD.most, Math.round((apart(a, b) * 111) / ROAD.step / 2)));
+/** The road between the player and a side, with the armies half way. Burgos is only its end while the player has nothing else. */
+function road(owner: Game['owner'], id: SideId): Pick<Side, 'own' | 'his' | 'half' | 'pos' | 'siege' | 'threat'> {
+  const of = (who: Owner) => CITY_IDS.filter((c) => owner[c] === who);
+  const rest = of('castile').filter((c) => c !== 'burgos');
+  const own = nearest(rest.length ? rest : ['burgos'], of(id));
+  const his = nearest(of(id), [own]);
+  const half = halfWay(own, his);
+  return { own, his, half, pos: half, siege: 0, threat: 0 };
 }
+/** The player stands before the city of a side, or the side before his. */
+export const atHis = (s: Side) => s.pos === 2 * s.half;
+export const atOwn = (s: Side) => s.pos === 0;
 
 export const inSlot = (g: Game, slot: SlotId | null) => g.dice.filter((d) => d.slot === slot);
 export const room = (slot: SlotId) => (slot === 'economy' ? 1 : WIDTH);
@@ -193,23 +213,32 @@ export function outcome(g: Game, id: SideId): Outcome {
   if (!s.dice.length && !inSlot(g, id).length) return { type: 'quiet' };
   const diff = mine(g, id) - theirs(g, id);
   if (diff > 0) {
-    if (s.threat > 0) return { type: 'ease', points: Math.min(s.threat, diff), foe: true };
-    const points = diff - THEIR.wall;
-    if (attacks(g, id) && points > 0) return { type: 'siege', points, falls: s.siege + points >= THEIR.need };
-    return { type: 'hold' };
+    if (atOwn(s) && s.threat >= diff) return { type: 'ease', points: diff, foe: true };
+    if (attacks(g, id) && atHis(s)) {
+      const points = diff - THEIR.wall;
+      return points > 0 ? { type: 'siege', points, falls: s.siege + points >= THEIR.need } : { type: 'hold' };
+    }
+    // A single die drives him back, but not past the middle.
+    const steps = Math.min(diff - (atOwn(s) ? s.threat : 0), (attacks(g, id) ? 2 : 1) * s.half - s.pos);
+    return steps > 0 ? { type: 'march', steps, foe: false } : { type: 'hold' };
   }
   if (diff < 0) {
-    if (s.siege > 0) return { type: 'ease', points: Math.min(s.siege, -diff), foe: false };
-    const points = -diff - OWN.wall;
-    if (points > 0) return { type: 'besieged', points, falls: s.threat + points >= OWN.need };
+    if (atHis(s) && s.siege >= -diff) return { type: 'ease', points: -diff, foe: false };
+    if (atOwn(s)) {
+      const points = -diff - OWN.wall;
+      return points > 0 ? { type: 'besieged', points, falls: s.threat + points >= OWN.need } : { type: 'hold' };
+    }
+    return { type: 'march', steps: Math.min(-diff - (atHis(s) ? s.siege : 0), s.pos), foe: true };
   }
   return { type: 'hold' };
 }
+/** The attack gets anywhere: closer to his city, or further with the siege. */
+const advances = (o: Outcome) => o.type === 'siege' || (o.type === 'march' && !o.foe);
 
 /** What favour the dice as they lie will bring or cost. */
 export function deed(g: Game, id: SideId) {
   const other = rivalOf(id);
-  const change = (attacks(g, id) ? -DEED.hit : 0) + (attacks(g, other) ? DEED.gain + (outcome(g, other).type === 'siege' ? DEED.won : 0) : 0);
+  const change = (attacks(g, id) ? -DEED.hit : 0) + (attacks(g, other) ? DEED.gain + (advances(outcome(g, other)) ? DEED.won : 0) : 0);
   return Math.max(0, Math.min(FAVOUR.most, g.sides[id].favour + change)) - g.sides[id].favour;
 }
 
@@ -219,12 +248,12 @@ export function war(f: Front): War {
   const by: SideId = diff > 0 ? 'cordoba' : 'berbers';
   const ahead = Math.abs(diff);
   const forward = by === 'cordoba' ? f.pos : -f.pos;
-  if (forward >= FRONT.half) {
+  if (forward >= f.half) {
     const points = ahead - FRONT.wall;
     return points > 0 ? { type: 'siege', by, points, falls: f.siege + points >= FRONT.need } : { type: 'hold' };
   }
-  if (forward <= -FRONT.half && f.siege >= ahead) return { type: 'ease', by, points: ahead };
-  const steps = Math.min(ahead - (forward <= -FRONT.half ? f.siege : 0), FRONT.half - forward);
+  if (forward <= -f.half && f.siege >= ahead) return { type: 'ease', by, points: ahead };
+  const steps = Math.min(ahead - (forward <= -f.half ? f.siege : 0), f.half - forward);
   return { type: 'march', by, steps };
 }
 
@@ -239,6 +268,7 @@ function meet(g: Game, taken: Front[]): Front['ends'] {
   const cordoba = nearest(free('cordoba'), berbers);
   return { cordoba, berbers: nearest(berbers, [cordoba]) };
 }
+const front = (ends: Front['ends']): Front => ({ ends, dice: { cordoba: [], berbers: [] }, half: halfWay(ends.cordoba, ends.berbers), pos: 0, siege: 0 });
 /** A front whose city has changed hands starts again half way between two others. */
 function redraw(g: Game) {
   if (SIDES.some((id) => !citiesOf(g, id).length)) return;
@@ -246,10 +276,17 @@ function redraw(g: Game) {
   const kept = g.fronts.filter(holds);
   g.fronts = g.fronts.map((f) => {
     if (holds(f)) return f;
-    const next: Front = { ends: meet(g, kept), dice: { cordoba: [], berbers: [] }, pos: 0, siege: 0 };
+    const next = front(meet(g, kept));
     kept.push(next);
     return next;
   });
+  for (const id of SIDES) {
+    const s = g.sides[id];
+    const held = g.owner[s.own] === 'castile' && g.owner[s.his] === id;
+    // He turns away from Burgos to another city of the player's, unless the player is on the way to his.
+    const turns = s.own === 'burgos' && won(g) > 0 && s.pos <= s.half;
+    if (!held || turns) Object.assign(s, road(g.owner, id));
+  }
 }
 
 /** Each side shares out his dice: one or more against the player, the others where the war is hottest. */
@@ -260,9 +297,9 @@ function deploy(g: Game, id: SideId, rng: Rng) {
   const count = [Math.min(s.attacked ? RAID.back : s.favour >= FAVOUR.calm ? 0 : RAID.first, Math.max(0, n - 2)), 1, 1];
   const most = [atWar ? RAID.most : count[0], FRONT.dice, FRONT.dice];
   const urgency = (i: number) => {
-    if (i === 0) return 0.6 + s.threat / OWN.need + (won(g) + 1 > Math.min(...SIDES.map((o) => citiesOf(g, o).length)) ? 0.5 : 0);
+    if (i === 0) return 0.6 + s.threat / OWN.need + Math.max(0, s.half - s.pos) / s.half / 4 + (won(g) + 1 > Math.min(...SIDES.map((o) => citiesOf(g, o).length)) ? 0.5 : 0);
     const f = g.fronts[i - 1];
-    return 0.5 + Math.abs(f.pos) / FRONT.half / 2 + f.siege / FRONT.need;
+    return 0.5 + Math.abs(f.pos) / f.half / 2 + f.siege / FRONT.need;
   };
   for (let left = n - sum(count); left > 0; left--) {
     const free = [0, 1, 2].filter((i) => count[i] < most[i]);
@@ -297,17 +334,17 @@ function rollMonth(g: Game, rng: Rng) {
 }
 
 export function newGame(rng: Rng = Math.random): Game {
-  const side = (): Side => ({ favour: FAVOUR.first, dice: [], siege: 0, threat: 0, attacked: false });
-  const front = (cordoba: CityId, berbers: CityId): Front => ({ ends: { cordoba, berbers }, dice: { cordoba: [], berbers: [] }, pos: 0, siege: 0 });
+  const owner = Object.fromEntries(Object.entries(FIRST).flatMap(([who, list]) => list.map((c) => [c, who]))) as Game['owner'];
+  const side = (id: SideId): Side => ({ favour: FAVOUR.first, dice: [], attacked: false, ...road(owner, id) });
   const g: Game = {
     month: 1,
     nextId: 0,
     dice: [],
     gold: 0,
     bought: false,
-    owner: Object.fromEntries(Object.entries(FIRST).flatMap(([who, list]) => list.map((c) => [c, who]))) as Game['owner'],
-    sides: { cordoba: side(), berbers: side() },
-    fronts: [front('jaen', 'calatrava'), front('cordoba', 'algeciras')],
+    owner,
+    sides: { cordoba: side('cordoba'), berbers: side('berbers') },
+    fronts: [front({ cordoba: 'jaen', berbers: 'calatrava' }), front({ cordoba: 'cordoba', berbers: 'algeciras' })],
     result: null,
   };
   rollMonth(g, rng);
@@ -358,25 +395,17 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
   }
   for (const id of SIDES) {
     const s = g.sides[id];
-    const diff = mine(before, id) - theirs(before, id);
-    // What is left of a win once the enemy's siege has melted goes on as an attack, and the other way round.
-    if (diff > 0) {
-      const eased = Math.min(s.threat, diff);
-      s.threat -= eased;
-      if (attacks(before, id)) s.siege += Math.max(0, diff - eased - THEIR.wall);
-    } else if (diff < 0) {
-      const eased = Math.min(s.siege, -diff);
-      s.siege -= eased;
-      s.threat += Math.max(0, -diff - eased - OWN.wall);
+    const o = lines[id];
+    if (o.type === 'ease') s[o.foe ? 'threat' : 'siege'] -= o.points;
+    if (o.type === 'march') {
+      s.pos += o.foe ? -o.steps : o.steps;
+      s.siege = s.threat = 0;
     }
-    if (s.siege >= THEIR.need) {
-      s.siege = 0;
-      if (citiesOf(g, id).length) take(target(g, id), 'castile', { line: id });
-    }
-    if (s.threat >= OWN.need) {
-      s.threat = 0;
-      take(atRisk(g, id), id, { line: id });
-    }
+    if (o.type === 'siege') s.siege += o.points;
+    if (o.type === 'besieged') s.threat += o.points;
+    if (o.type === 'siege' && o.falls) take(s.his, 'castile', { line: id });
+    // Both sides may storm the same city in one month; the first has it.
+    if (o.type === 'besieged' && o.falls && g.owner[s.own] === 'castile') take(s.own, id, { line: id });
   }
   const union = () => SIDES.some((id) => !citiesOf(g, id).length);
 
@@ -398,7 +427,8 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
   for (const id of SIDES) {
     const s = g.sides[id];
     if (s.favour < FAVOUR.most || citiesOf(g, id).length < SPARE_CITIES || won(g) >= GOAL) continue;
-    const city = target(g, id);
+    // The city at the end of the road, unless it has just changed hands.
+    const city = g.owner[s.his] === id ? s.his : nearest(citiesOf(g, id), citiesOf(g, 'castile'));
     g.owner[city] = 'castile';
     s.favour = FAVOUR.after;
     report.gifts.push({ from: id, city });

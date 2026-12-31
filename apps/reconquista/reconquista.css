@@ -2967,6 +2967,7 @@
 /* Level 4: the caliphate at war with itself. Córdoba is green, the Berbers brown-red, the player's Castile gold; land and dice match. */
 .rq-app--fitna {
   --rq-berbers: #a5492e;
+  --rq-castile-ink: #7a5606;
   --rq-berbers-ink: #93391f;
   --rq-taken: #e0ad2f;
   --rq-good: #7a5605;
@@ -2975,6 +2976,7 @@
 
 @media (prefers-color-scheme: dark) {
   .rq-app--fitna {
+    --rq-castile-ink: #f0cd76;
     --rq-berbers-ink: #f0a184;
     --rq-good: #f0cb6c;
     --rq-mine-ink: #f0cb6c;
@@ -3058,12 +3060,8 @@
   stroke: #7c2611;
 }
 
-.rq-thrust {
-  fill: none;
+.rq-road--war .castile {
   stroke: #ffe08a;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 1 8;
 }
 
 .rq-won {
@@ -3108,11 +3106,15 @@
   white-space: nowrap;
 }
 
-.rq-war .cordoba {
+.rq-war__steps .castile {
+  --side: #c08a12;
+}
+
+.rq-war__steps .cordoba {
   --side: #3c8a53;
 }
 
-.rq-war .berbers {
+.rq-war__steps .berbers {
   --side: #b5563a;
 }
 
@@ -3140,7 +3142,7 @@
 }
 
 .rq-war__steps i.next {
-  background: repeating-linear-gradient(45deg, #3c8a53 0 3px, #b5563a 3px 6px);
+  background: repeating-linear-gradient(45deg, var(--side) 0 3px, #fff 3px 6px);
 }
 
 .rq-war .rq-gauge {
@@ -3208,7 +3210,7 @@
 /* A card for each side */
 .rq-fronts--sides {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 182px;
+  grid-auto-rows: 198px;
 }
 
 .rq-front--side {
@@ -3286,8 +3288,26 @@
   line-height: 18px;
 }
 
+.rq-front--side .rq-war__names {
+  width: 100%;
+  font-weight: 400;
+}
+
+.rq-front--side .rq-war__names .castile {
+  color: var(--rq-castile-ink);
+}
+
 .rq-front--side .rq-gauge span {
-  padding-left: 22px;
+  text-align: center;
+}
+
+.rq-front--side .rq-war__steps {
+  width: 100%;
+  height: 18px;
+}
+
+.rq-front--side .rq-war__steps i {
+  height: 12px;
 }
 
 @media (max-width: 350px) {

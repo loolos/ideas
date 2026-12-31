@@ -31,6 +31,11 @@ export const HINTS: Hint[] = [
   },
   { id: 'union', text: () => '', picture: 'union', when: (g) => g.month === 2 },
   {
+    id: 'road',
+    text: () => tx('先走完路，才能攻城。多几点就前进几格，输了就被推回来。', 'An army walks the road before it besieges. Win by 3 and it goes 3 steps; lose and it is pushed back.'),
+    when: (g) => g.month === 3,
+  },
+  {
     id: 'siege',
     text: () => tx(`你的城被围了！进度满 ${OWN.need} 就丢，放骰子能把它压回去。`, `Your city is under siege! At ${OWN.need} it falls. Dice of yours push it back.`),
     when: (g) => SIDES.some((id) => g.sides[id].threat >= OWN.need / 3),
@@ -53,11 +58,11 @@ export const HINTS: Hint[] = [
   {
     id: 'attack',
     text: () => tx(`放 ${ATTACK} 颗以上才算进攻，会掉人情；只放 1 颗是防守，不得罪人。`, `${ATTACK} dice or more are an attack and cost favour. A single die only defends.`),
-    when: (g) => g.month === 3,
+    when: (g) => g.month === 4,
   },
   {
     id: 'gold',
     text: () => tx(`小点数放经济格换金币，${UPGRADE.price} 金就能升级一颗骰子。`, `Low dice earn gold in the economy; ${UPGRADE.price} gold upgrade a die.`),
-    when: (g) => g.month >= 4,
+    when: (g) => g.month >= 5,
   },
 ];
