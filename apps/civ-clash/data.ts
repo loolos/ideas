@@ -83,7 +83,7 @@ export interface BuildingDef {
 }
 
 export const BUILDINGS = {
-  city: { name: tx('主城', 'City'), cost: 0, hp: 1400, size: [7, 9], shot: { dmg: 8, range: 10, every: 3, blast: 4 } },
+  city: { name: tx('主城', 'City'), cost: 0, hp: 2100, size: [7, 9], shot: { dmg: 8, range: 10, every: 3, blast: 4 } },
   market: { name: tx('市场', 'Market'), cost: 200, hp: 400, size: [3, 3], income: 7, limit: 5, levels: 6 },
   tower: { name: tx('箭塔', 'Tower'), cost: 220, hp: 650, size: [2, 2], shot: { dmg: 21, range: 10, every: 2 } },
   legion: { name: tx('步兵营', 'Barracks'), cost: 200, hp: 600, size: [4, 5], trains: 'legion', every: 16, limit: 2 },
