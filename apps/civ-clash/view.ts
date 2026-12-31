@@ -1,7 +1,7 @@
 // Draws the battle on a canvas. On a tall screen the field stands upright, with the player's
 // side at the bottom, and scrolls; on a wide one the whole field lies flat.
-import { building, CIVS, trainable, type BuildingId, type UnitId } from './data';
-import { trainTime, upgradeCost, type Building, type Game, type Soldier } from './engine';
+import { building, gunOf, CIVS, trainable, type BuildingId, type UnitId } from './data';
+import { trainTime, upgradeCost, type Building, type Game, type Shot, type Soldier } from './engine';
 import { H, ROCK, SEA, W, ZONE } from './maps';
 import { drawBadge, drawUnit, TALL } from './sprites';
 
@@ -134,7 +134,7 @@ export class View {
     }
     if (t < 0.5) {
       for (const s of g.shots) {
-        if (!s.ranged) continue;
+        if (!s.ranged || s.blast) continue;
         const a = this.toScreen(s.from[0] + 0.5, s.from[1] + 0.5), b = this.toScreen(s.to[0] + 0.5, s.to[1] + 0.5);
         const p = t * 2, q = Math.min(1, p + 0.15), lift = (v: number) => Math.sin(v * Math.PI) * this.cell * 1.2;
         c.beginPath();
@@ -145,7 +145,35 @@ export class View {
         c.stroke();
       }
     }
+    for (const s of g.shots) if (s.blast) this.stones(s, s.blast, t);
     if (this.upright) this.strip();
+  }
+
+  /** The city's shot: a handful of loose stones that spread out and patter down all over the area it hurts. */
+  private stones(s: Shot, r: number, t: number) {
+    const { c } = this;
+    const a = this.toScreen(s.from[0] + 0.5, s.from[1] + 0.5);
+    const count = r * 6;
+    for (let i = 0; i < count; i++) {
+      // Even but irregular: the same shot always scatters the same way.
+      const u = (i * 0.7549 + s.to[0] * 0.37 + this.game.state.turn * 0.23) % 1, v = (i * 0.5698 + s.to[1] * 0.41) % 1;
+      const b = this.toScreen(s.to[0] + 0.5 + (u * 2 - 1) * r, s.to[1] + 0.5 + (v * 2 - 1) * r);
+      const p = (t - (i % 5) * 0.04) / 0.55;
+      const size = Math.max(1.3, this.cell * (0.16 + (i % 3) * 0.07));
+      c.beginPath();
+      if (p < 0) continue;
+      if (p < 1) {
+        c.arc(a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p - this.cell * (1 - p) - Math.sin(p * Math.PI) * this.cell * 3, size, 0, Math.PI * 2);
+        c.fillStyle = i % 2 ? '#4a4238' : '#6d6355';
+      } else {
+        const q = Math.min(1, (p - 1) / 0.5);
+        c.globalAlpha = 0.7 * (1 - q);
+        c.arc(b[0], b[1], size * (1 + q * 2), 0, Math.PI * 2);
+        c.fillStyle = '#efe0b8';
+      }
+      c.fill();
+      c.globalAlpha = 1;
+    }
   }
 
   private color(s: 0 | 1) {
@@ -265,7 +293,7 @@ export class View {
   private ring(ghost: Ghost | null, picked: number | null) {
     const b = this.game.sides.flatMap((s) => s.buildings).find((v) => v.id === picked);
     const k = ghost?.k ?? b?.k;
-    const gun = k && building(k).shot;
+    const gun = k && gunOf(k, ghost ? 1 : b!.lv);
     if (!k || !gun) return;
     const at = ghost ?? b!;
     const [w, h] = building(k).size;

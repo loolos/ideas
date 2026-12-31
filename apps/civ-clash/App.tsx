@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { tx } from '../../shared/i18n';
 import { AppShell, Button } from '../../shared/ui';
 import { Battle, loadSaved, storage } from './battle';
-import { building, CIV_IDS, CIVS, DIFFICULTY, LEVELS, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type Difficulty } from './data';
+import { building, gunOf, CIV_IDS, CIVS, DIFFICULTY, LEVELS, RULES, SCORE, trainable, unit, type BuildingId, type CivId, type Difficulty } from './data';
 import { trainTime, upgradeCost, type Building } from './engine';
 import { drawBadge, drawUnit } from './sprites';
 import { View } from './view';
@@ -310,7 +310,9 @@ function effect(k: BuildingId, lv: number): string {
   const def = building(k), u = trainable(k);
   if (u) return tx(`每 ${num(trainTime(k, lv) * RULES.secondsPerTurn)} 秒出 1 个${unit(u).name}`, `1 ${unit(u).name} every ${num(trainTime(k, lv) * RULES.secondsPerTurn)} s`);
   if (def.income) return tx(`每秒多收 ${num((def.income * LEVELS.income[lv - 1]) / (RULES.payday * RULES.secondsPerTurn))} 钱`, `+${num((def.income * LEVELS.income[lv - 1]) / (RULES.payday * RULES.secondsPerTurn))} coins per second`);
-  if (def.shot) return tx(`射程 ${def.shot.range}，每次伤害 ${num(def.shot.dmg * LEVELS.power[lv - 1])}`, `Range ${def.shot.range}, ${num(def.shot.dmg * LEVELS.power[lv - 1])} damage a shot`);
+  const gun = gunOf(k, lv);
+  if (gun?.blast) return tx(`射程 ${gun.range}，每 ${num(gun.every * RULES.secondsPerTurn)} 秒撒一把碎石，${gun.blast} 格内都受 ${num(gun.dmg)} 伤害`, `Range ${gun.range}, stones hit all within ${gun.blast} cells every ${num(gun.every * RULES.secondsPerTurn)} s for ${num(gun.dmg)}`);
+  if (gun) return tx(`射程 ${gun.range}，每次伤害 ${num(gun.dmg)}`, `Range ${gun.range}, ${num(gun.dmg)} damage a shot`);
   return '';
 }
 
@@ -348,7 +350,7 @@ function Details({ battle, b }: { battle: Battle; b: Building }) {
     <div className="cc-panel">
       <Pic k={b.k} civ={battle.game.sides[b.s].civ} size={44} soldier />
       <div className="cc-panel__text">
-        <strong>{b.s === 1 && tx('敌方', 'Enemy ')}{building(b.k).name}{b.k !== 'city' && tx(` ${b.lv} 级`, ` level ${b.lv}`)} · {Math.ceil(b.hp)}/{b.max}</strong>
+        <strong>{b.s === 1 && tx('敌方', 'Enemy ')}{building(b.k).name}{tx(` ${b.lv} 级`, ` level ${b.lv}`)} · {Math.ceil(b.hp)}/{b.max}</strong>
         <span>{effect(b.k, b.lv)}</span>
         {cost !== null
           ? <span className="cc-good">{tx('升级：', 'Next: ')}{effect(b.k, b.lv + 1)}{u && tx(`，新兵强 ${more(LEVELS.power)}%`, `, ${more(LEVELS.power)}% stronger`)}</span>
