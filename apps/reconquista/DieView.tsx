@@ -60,11 +60,21 @@ export function GuardMark() {
   );
 }
 
-/** A die upgraded twice: two chevrons in the other corner. */
-function TwiceMark() {
+/** The mark of a die that fights better before enemy walls: a ram that hits a wall. */
+export function StormMark() {
+  return (
+    <svg className="rq-die__hill rq-die__storm" viewBox="0 0 18 18" aria-hidden="true">
+      <rect x="1" y="1" width="16" height="16" rx="4" />
+      <path d="M4,9H9.5M7,6L10,9L7,12M13.5,4.5V13.5" />
+    </svg>
+  );
+}
+
+/** A die upgraded more than once: a chevron for each level in the other corner. */
+function LevelMark({ n }: { n: number }) {
   return (
     <svg className="rq-die__twice" viewBox="0 0 14 14" aria-hidden="true">
-      <path d="M2.5,7L7,3L11.5,7M2.5,12L7,8L11.5,12" />
+      <path d={n > 2 ? 'M2.5,5L7,1.5L11.5,5M2.5,9L7,5.5L11.5,9M2.5,13L7,9.5L11.5,13' : 'M2.5,7L7,3L11.5,7M2.5,12L7,8L11.5,12'} />
     </svg>
   );
 }
@@ -86,8 +96,12 @@ interface Props {
   aid?: boolean;
   /** Upgraded for defence: a gold edge and a shield. */
   guard?: boolean;
+  /** Upgraded for sieges: a gold edge and a ram. */
+  storm?: boolean;
   /** Upgraded a second time. */
   twice?: boolean;
+  /** How often it was upgraded, where that can be more than twice. */
+  level?: number;
   /** Whose die it is, where several kingdoms play: it has his colour. */
   from?: string;
   /** It will be lost at the end of the month. */
@@ -102,16 +116,16 @@ interface Props {
   onClick: () => void;
 }
 
-const kindOf = ({ bond, hill, aid, guard, from }: Pick<Props, 'bond' | 'hill' | 'aid' | 'guard' | 'from'>) => `${from ? ` rq-die--${from}` : ''}${bond || aid || guard ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}`;
+const kindOf = ({ bond, hill, aid, guard, storm, from }: Pick<Props, 'bond' | 'hill' | 'aid' | 'guard' | 'storm' | 'from'>) => `${from ? ` rq-die--${from}` : ''}${bond || aid || guard || storm ? ' rq-die--bond' : hill ? ' rq-die--hill' : ''}`;
 
-export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, aid, guard, twice, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
+export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hill, aid, guard, storm, twice, level = twice ? 2 : 1, from, doomed, plus, pick, order, onPointerDown, onClick }: Props) {
   return (
     <button
       type="button"
       data-die={id}
-      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${kindOf({ bond, hill, aid, guard, from })}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
+      className={`rq-die${selected ? ' rq-die--sel' : ''}${dragging ? ' rq-die--drag' : ''}${kindOf({ bond, hill, aid, guard, storm, from })}${plus ? ' rq-die--plus' : ''}${doomed ? ' rq-die--doomed' : ''}${pick ? ' rq-die--pick' : pick === false ? ' rq-die--off' : ''}${fresh ? ' rq-new' : roll ? ' rq-die--roll' : ''}`}
       style={{ animationDelay: `${order * 45}ms` }}
-      aria-label={(twice ? tx('升过两次的', 'Twice upgraded: ') : '') + (bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : aid ? tx(`援军骰 ${face}`, `Relief die ${face}`) : guard ? tx(`守城骰 ${face}`, `Guard die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`))}
+      aria-label={(level > 1 ? tx(`${level} 级`, `Level ${level}: `) : '') + (bond ? tx(`升级过的骰子 ${face}`, `Upgraded die ${face}`) : hill ? tx(`山地骰 ${face}`, `Mountain die ${face}`) : aid ? tx(`援军骰 ${face}`, `Relief die ${face}`) : storm ? tx(`攻城骰 ${face}`, `Siege die ${face}`) : guard ? tx(`守城骰 ${face}`, `Guard die ${face}`) : from && from !== 'leon' ? tx(`盟友的骰子 ${face}`, `Ally’s die ${face}`) : tx(`骰子 ${face}`, `Die ${face}`))}
       aria-pressed={selected}
       onPointerDown={onPointerDown}
       onClick={(e) => {
@@ -124,23 +138,25 @@ export function DieButton({ id, face, selected, dragging, roll, fresh, bond, hil
       {aid && <AidMark />}
       {guard && <GuardMark />}
       {bond && <BondMark />}
-      {twice && <TwiceMark />}
+      {storm && <StormMark />}
+      {level > 1 && <LevelMark n={level} />}
       {plus !== undefined && <em>+{plus}</em>}
     </button>
   );
 }
 
 /** The die in the air. It starts at x, y; the drag then moves the element itself, which is smoother than rendering. */
-export function GhostDie({ ref, face, bond, hill, aid, guard, twice, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; aid?: boolean; guard?: boolean; twice?: boolean; from?: string; x: number; y: number }) {
+export function GhostDie({ ref, face, bond, hill, aid, guard, storm, twice, level = twice ? 2 : 1, from, x, y }: { ref: Ref<HTMLDivElement>; face: number; bond?: boolean; hill?: boolean; aid?: boolean; guard?: boolean; storm?: boolean; twice?: boolean; level?: number; from?: string; x: number; y: number }) {
   return (
     <div ref={ref} className="rq-ghost" style={{ transform: `translate(${x}px,${y}px)` }} aria-hidden="true">
-      <span className={`rq-die${kindOf({ bond, hill, aid, guard, from })}`}>
+      <span className={`rq-die${kindOf({ bond, hill, aid, guard, storm, from })}`}>
         <Face face={face} />
         {hill && <HillMark />}
         {aid && <AidMark />}
         {guard && <GuardMark />}
         {bond && <BondMark />}
-        {twice && <TwiceMark />}
+        {storm && <StormMark />}
+      {level > 1 && <LevelMark n={level} />}
       </span>
     </div>
   );

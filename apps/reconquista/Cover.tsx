@@ -63,6 +63,36 @@ export function Cover({ art, children, levels, level, onLevel, modes, action, pr
   );
 }
 
+/** Toledo on its rock, still in the light, and a black fleet that fills the sea below. */
+export function Sails() {
+  const ships: [number, number, number][] = [[52, 318, 0.8], [128, 308, 0.6], [214, 316, 0.75], [306, 310, 0.65], [90, 356, 1.2], [182, 348, 1.05], [280, 360, 1.3], [34, 408, 1.7], [146, 416, 1.9], [250, 420, 2], [334, 412, 1.7]];
+  return (
+    <svg className="rq-cover__art" viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="rq-storm" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2a1520" />
+          <stop offset="0.6" stopColor="#a23a2a" />
+          <stop offset="1" stopColor="#f0a45c" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="300" fill="url(#rq-storm)" />
+      <circle cx="180" cy="188" r="62" fill="#ffd48a" opacity="0.55" />
+      <path d="M70 288C92 232 126 206 180 204S268 232 290 288Z" fill="#6b4630" />
+      <path d="M112 226V196H120V202H128V196H136V178H143V184H150V178H157V150H165V157H172V150H188V157H195V150H203V178H210V184H217V178H224V196H232V202H240V196H248V226C222 208 138 208 112 226Z" fill="#e2b56e" />
+      <path d="M172 212V190A8 8 0 0 1 188 190V212Z" fill="#4a2c20" />
+      <path d="M180 150V120" stroke="#2a1d1b" strokeWidth="2.4" />
+      <path d="M180 120 208 127 180 135Z" fill="#f4cf5a" />
+      <path d="M0 282C70 272 130 288 190 282S300 274 360 282V640H0Z" fill="#3b2b38" />
+      <path d="M0 330C100 320 240 340 360 328V640H0Z" fill="#251b27" />
+      {ships.map(([x, y, s]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+          <path d="M0-24C13-18 18-7 16 4H0ZM-3-18C-11-11-15-4-15 4H-3ZM-20 7H20C18 14 14 17 9 17H-9C-15 17-18 13-20 7Z" fill="#0b090c" stroke="#8d3426" strokeWidth="0.7" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** Two armies face each other over the plain, green against red, and a small gold banner watches from a hill. */
 export function TwoBanners() {
   const flag = (x: number, y: number, size: number, fill: string, back: boolean) => (

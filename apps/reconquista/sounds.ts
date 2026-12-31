@@ -1,6 +1,6 @@
 // Every sound is made from a few notes and bits of noise, so there are no audio files to load.
 
-export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'breach' | 'unpaid' | 'coin' | 'ambush' | 'ambushed' | 'relief' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost';
+export type SoundId = 'roll' | 'clash' | 'advance' | 'retreat' | 'hold' | 'siege' | 'fall' | 'breach' | 'unpaid' | 'coin' | 'ambush' | 'ambushed' | 'relief' | 'place' | 'take' | 'buy' | 'gain' | 'won' | 'lost' | 'drum' | 'omen' | 'landing' | 'tramp' | 'more' | 'dawn';
 
 interface Shape {
   at?: number;
@@ -120,6 +120,39 @@ export function schedule(ctx: BaseAudioContext, out: AudioNode, t: number, id: S
     case 'gain':
       // Something new appears.
       return [784, 988, 1175, 1568].forEach((f, i) => tones(f, { at: i * 0.07, length: i === 3 ? 0.6 : 0.15, volume: 0.2, type: 'triangle' }));
+    case 'drum':
+      // A war drum far away: two dull beats.
+      tones(78, { length: 0.5, volume: 0.5, to: 38 });
+      return tones(72, { at: 0.24, length: 0.6, volume: 0.35, to: 36 });
+    case 'omen':
+      // Over the sea a horn answers, and the drum.
+      tones(98, { length: 1.2, volume: 0.32, type: 'sawtooth', to: 92 });
+      tones(147, { at: 0.35, length: 0.9, volume: 0.18, type: 'sawtooth', to: 139 });
+      return [0, 0.5, 1].forEach((at) => tones(70, { at, length: 0.45, volume: 0.9, to: 34 }));
+    case 'landing':
+      // Silence, horns, then the dice crash down one by one and the drums set in.
+      tones(73, { at: 0.5, length: 1.6, volume: 0.34, type: 'sawtooth', to: 71 });
+      tones(110, { at: 1, length: 1.3, volume: 0.24, type: 'sawtooth', to: 104 });
+      for (let i = 0; i < 13; i++) {
+        noises(260, { at: 2.25 + i * 0.14, length: 0.16, volume: 1.2, to: 110 });
+        tones(82, { at: 2.25 + i * 0.14, length: 0.22, volume: 0.8, to: 36 });
+      }
+      return [4.3, 4.6, 4.9, 5.05, 5.2].forEach((at) => tones(75, { at, length: 0.5, volume: 1, to: 34 }));
+    case 'tramp':
+      // Thousands of feet.
+      return [0, 0.17, 0.34, 0.51, 0.68, 0.85].forEach((at) => {
+        tones(88, { at, length: 0.13, volume: 0.75, to: 45 });
+        noises(380, { at: at + 0.05, length: 0.08, volume: 0.6 });
+      });
+    case 'more':
+      return [0.2, 0.42].forEach((at) => {
+        noises(260, { at, length: 0.18, volume: 1.3, to: 110 });
+        tones(82, { at, length: 0.25, volume: 0.9, to: 36 });
+      });
+    case 'dawn':
+      // The drum fades and a bright chord opens.
+      [0, 0.45, 1].forEach((at, i) => tones(70, { at, length: 0.4, volume: 0.6 - i * 0.2, to: 36 }));
+      return [262, 330, 392, 523].forEach((f, i) => tones(f, { at: 0.9 + i * 0.2, length: 1.4, volume: 0.17, type: 'triangle' }));
     case 'won':
       return [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tones(f, { at: i * 0.13, length: i === 5 ? 1 : 0.25, volume: 0.28, type: 'triangle' }));
     case 'lost':
