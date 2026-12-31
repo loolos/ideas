@@ -412,7 +412,7 @@ function Rules() {
         <li>{tx(`放 ${ATTACK} 到 ${WIDTH} 颗是进攻：城墙 +${THEIR.wall}，多出的点数攒满 ${THEIR.need}，拿下这座城。`, `${ATTACK} or ${WIDTH} dice are an attack: the wall has +${THEIR.wall}, and what you have more adds up. At ${THEIR.need} the city is yours.`)}</li>
         <li>{tx(`只放 1 颗是防守，最多推回到路中间。你在城下时城墙 +${OWN.wall}，挡不住的点数攒满 ${OWN.need} 就丢一座城，最后才轮到布尔戈斯。你多几点就压回几点。`, `A single die defends and drives him back to the middle at most. Your wall has +${OWN.wall}; what gets through adds up, and at ${OWN.need} you lose a city, Burgos last of all. Win by 3 and it drops by 3.`)}</li>
         <li>{tx(`人情 0 到 ${FAVOUR.most}：进攻他 −${DEED.hit}；进攻他的对手 +${DEED.gain}，有进展 +${DEED.gain + DEED.won}。`, `Favour goes from 0 to ${FAVOUR.most}. Attacking a side costs ${DEED.hit} with it and earns ${DEED.gain} with the other, or ${DEED.gain + DEED.won} when you get anywhere.`)}</li>
-        <li>{tx(`到 ${FAVOUR.calm} 他不打你；满 ${FAVOUR.most} 而且他有 ${SPARE_CITIES} 座城以上，就送你一座，人情退回 ${FAVOUR.after}。`, `At ${FAVOUR.calm} he leaves you alone. At ${FAVOUR.most}, if he has ${SPARE_CITIES} cities or more, he gives you one and favour goes back to ${FAVOUR.after}.`)}</li>
+        <li>{tx(`到 ${FAVOUR.calm} 他不打你；满 ${FAVOUR.most} 而且他有 ${SPARE_CITIES} 座城以上，就送你一座，先送他打下来的，人情退回 ${FAVOUR.after}。每派只送一次。`, `At ${FAVOUR.calm} he leaves you alone. At ${FAVOUR.most}, if he has ${SPARE_CITIES} cities or more, he gives you one, best a city he took himself, and favour goes back to ${FAVOUR.after}. Each side gives only once.`)}</li>
         <li>{tx(`平时他用 ${RAID.first} 颗骰子打你。你上个月进攻过他，他就调 ${RAID.back} 颗；人情低于 ${FAVOUR.war}，他看局势最多派 ${RAID.most} 颗。`, `Usually he turns ${RAID.first} die on you, ${RAID.back} in the month after you attacked him, and up to ${RAID.most} when favour is below ${FAVOUR.war}.`)}</li>
         <li>{tx('你的城数（布尔戈斯也算）超过弱的那派时，强的那派每月人情 −1。两派一样多就不扣。', 'Once you have more cities than the weaker side, Burgos included, the stronger side loses 1 favour a month. Equal sides lose none.')}</li>
         <li>{tx(`两派在两条战线互掐：也是从路中间开始，走到城下才攻城，城墙 +${FRONT.wall}，攒满 ${FRONT.need} 就夺城。哪边吃紧他就往哪边多派。`, `The two sides fight on two roads, from the middle to either city, walls +${FRONT.wall}, and at ${FRONT.need} points the city falls. They send more dice where it is tight.`)}</li>
@@ -461,7 +461,7 @@ function End({ game, onHome, onNext, onAgain }: { game: Game; onHome: () => void
           )}
           <p>
             {win
-              ? tx('开头几个月把最大的骰子放进经济，早点升级。然后盯着强的那派打，弱的那派会送城。', 'Put your best die in the economy in the first months and upgrade early. Then keep hitting the stronger side; the weaker one will give you cities.')
+              ? tx('开头几个月把最大的骰子放进经济，早点升级。然后多打强的那派。哪派人情满 6 就送一座城，每派只送一次。', 'Put your best die in the economy in the first months and upgrade early. Then hit the stronger side more often. A side that owes you 6 favour gives you a city, each side only once.')
               : game.why === 'union'
                 ? tx('一派太弱会被吞掉。看城数，打城多的那派，给弱的喘口气。', 'A side that grows too weak is swallowed. Count the cities and attack the side that has more.')
                 : game.why === 'late'
@@ -542,8 +542,8 @@ function WarLine({ front, now, told, active, month }: { front: Front; now: Front
   );
 }
 
-/** Favour as six squares: up to where he fights in earnest, from where he leaves the player alone, and a city at the end. */
-function Favour({ id, value, change }: { id: SideId; value: number; change: number }) {
+/** Favour as six squares: up to where he fights in earnest, from where he leaves the player alone, and a city at the end while he still has one to give. */
+function Favour({ id, value, change, gives }: { id: SideId; value: number; change: number; gives: boolean }) {
   const mood = value >= FAVOUR.calm ? 'calm' : value < FAVOUR.war ? 'war' : 'usual';
   return (
     <div
@@ -556,7 +556,7 @@ function Favour({ id, value, change }: { id: SideId; value: number; change: numb
         {Array.from({ length: FAVOUR.most }, (_, i) => (
           <i key={i} className={`${i < value ? (i >= value + change ? 'on less' : 'on') : i < value + change ? 'more' : ''}${i === FAVOUR.calm - 1 ? ' calm' : ''}`}>
             {i === FAVOUR.calm - 1 && <Truce />}
-            {i === FAVOUR.most - 1 && <Castle />}
+            {i === FAVOUR.most - 1 && gives && <Castle />}
           </i>
         ))}
       </span>
@@ -639,7 +639,7 @@ function SideCard({ id, game, now, phase, told, over, onPut, children }: CardPro
           {diceOf(now, id)}
         </span>
       </h3>
-      <Favour id={id} value={s.favour} change={told || phase === 'result' || now !== game ? 0 : deed(game, id)} />
+      <Favour id={id} gives={!s.gave} value={s.favour} change={told || phase === 'result' || now !== game ? 0 : deed(game, id)} />
       <div className="rq-war__names">
         <b className="castile">{CITY[s.own]}</b>
         <b className={id}>{CITY[s.his]}</b>

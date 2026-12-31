@@ -17,8 +17,8 @@ export function Goal({ onClose }: { onClose: () => void }) {
       <h3>{tx('提示', 'Tips')}</h3>
       <ul>
         <li>{tx('前几个月先攒钱，快撑不住了才放一颗防守。', 'Save gold in the first months and defend only when you must.')}</li>
-        <li>{tx('打强的那派：弱的欠你人情，也不会被吞掉。', 'Attack the stronger side: the weaker one owes you for it and survives.')}</li>
-        <li>{tx(`人情到 ${FAVOUR.calm} 他不打你，满 ${FAVOUR.most} 送你一座城。`, `At ${FAVOUR.calm} favour he leaves you alone, at ${FAVOUR.most} he gives you a city.`)}</li>
+        <li>{tx('多打强的那派，别让弱的被吞掉。', 'Attack the stronger side more often, so the weaker one is not swallowed.')}</li>
+        <li>{tx(`人情到 ${FAVOUR.calm} 他不打你，满 ${FAVOUR.most} 送你一座城，每派只送一次。`, `At ${FAVOUR.calm} favour he leaves you alone, at ${FAVOUR.most} he gives you a city, each side once.`)}</li>
         <li>{tx(`只放 1 颗不算进攻，${ATTACK} 颗以上才会掉人情。`, `One die is no attack; ${ATTACK} or more cost favour.`)}</li>
         <li>{tx('多一座城多一颗骰子，少一座少一颗，三方都一样。', 'A city more is a die more and a city less a die less, for all three.')}</li>
       </ul>

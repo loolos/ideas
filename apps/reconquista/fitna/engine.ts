@@ -72,7 +72,7 @@ export const SPARE_CITIES = 3;
 export const GOAL = 5;
 export const MONTHS = 30;
 /** Win by these months for three and for two stars. */
-export const STARS = [18, 22] as const;
+export const STARS = [21, 25] as const;
 
 export interface Side {
   favour: number;
@@ -89,6 +89,8 @@ export interface Side {
   threat: number;
   /** The player attacked him last month. */
   attacked: boolean;
+  /** He has given his city; there is only one gift from each side. */
+  gave?: boolean;
 }
 
 /** One of the two fronts between the sides, from a city of Córdoba's to one of the Berbers'. */
@@ -426,11 +428,13 @@ export function endMonth(before: Game, rng: Rng = Math.random): { game: Game; re
 
   for (const id of SIDES) {
     const s = g.sides[id];
-    if (s.favour < FAVOUR.most || citiesOf(g, id).length < SPARE_CITIES || won(g) >= GOAL) continue;
-    // The city at the end of the road, unless it has just changed hands.
-    const city = g.owner[s.his] === id ? s.his : nearest(citiesOf(g, id), citiesOf(g, 'castile'));
+    if (s.gave || s.favour < FAVOUR.most || citiesOf(g, id).length < SPARE_CITIES || won(g) >= GOAL) continue;
+    // Best a city he took himself; else the one at the end of the road, unless it has just changed hands.
+    const taken = citiesOf(g, id).filter((c) => !(FIRST[id] as CityId[]).includes(c));
+    const city = taken.length ? nearest(taken, citiesOf(g, 'castile')) : g.owner[s.his] === id ? s.his : nearest(citiesOf(g, id), citiesOf(g, 'castile'));
     g.owner[city] = 'castile';
     s.favour = FAVOUR.after;
+    s.gave = true;
     report.gifts.push({ from: id, city });
   }
 

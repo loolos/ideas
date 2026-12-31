@@ -52,7 +52,7 @@ export const HINTS: Hint[] = [
   },
   {
     id: 'calm',
-    text: () => tx(`人情到 ${FAVOUR.calm}，他不打你了。攒满 ${FAVOUR.most} 还会送城！`, `At ${FAVOUR.calm} favour he leaves you alone. At ${FAVOUR.most} he gives you a city!`),
+    text: () => tx(`人情到 ${FAVOUR.calm}，他不打你了。攒满 ${FAVOUR.most} 送一座城，只送一次！`, `At ${FAVOUR.calm} favour he leaves you alone. At ${FAVOUR.most} he gives you a city, just once!`),
     when: (g) => SIDES.some((id) => g.sides[id].favour >= FAVOUR.calm),
   },
   {
