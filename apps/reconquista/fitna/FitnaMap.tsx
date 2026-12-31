@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { tx } from '../../../shared/i18n';
 import geo from '../geo/geo.json';
-import { FRONT, GOAL, OWN, PLACES, SIDES, THEIR, atRisk, attacks, target, won, type CityId, type Front, type Game, type Outcome, type Owner, type SideId } from './engine';
+import { FRONT, GOAL, OWN, PLACES, SIDES, THEIR, won, type CityId, type Front, type Game, type Outcome, type Owner, type SideId } from './engine';
 import { CITY } from './names';
 
 type XY = [number, number];
@@ -78,7 +78,6 @@ interface Props {
   results: { month: number; items: { side: SideId; city: CityId; outcome: Outcome }[] } | null;
 }
 
-const steps = 2 * FRONT.half;
 /** The lines stop short of the cities at both ends, by this share of the road. */
 const GAP = 0.16;
 
@@ -98,11 +97,20 @@ export function FitnaMap({ game, results }: Props) {
   const ox = (size.w - VIEW.w * sx) / 2 - VIEW.x * sx;
   const oy = -VIEW.y * sy;
   const px = ([x, y]: XY): XY => [ox + x * sx, oy + y * sy];
-  const road = (f: Front, step: number): XY => {
-    const [ax, ay] = px(AT[f.ends.cordoba]);
-    const [bx, by] = px(AT[f.ends.berbers]);
-    const t = GAP + (1 - 2 * GAP) * (step / steps);
-    return [ax + t * (bx - ax), ay + t * (by - ay)];
+  /** A road between two cities: two lines that meet where the armies stand, as a share of the way. */
+  const road = (from: CityId, to: CityId, at: number, [mine, theirs]: [string, string]) => {
+    const [ax, ay] = px(AT[from]);
+    const [bx, by] = px(AT[to]);
+    const point = (share: number) => {
+      const t = GAP + (1 - 2 * GAP) * share;
+      return `${ax + t * (bx - ax)},${ay + t * (by - ay)}`;
+    };
+    return (
+      <g key={`${from}-${to}-${theirs}`}>
+        <path d={`M${point(0)}L${point(at)}`} className={mine} />
+        <path d={`M${point(1)}L${point(at)}`} className={theirs} />
+      </g>
+    );
   };
 
   /** Siege rings: of the player, of the sides against the player, and of the sides against each other. */
@@ -110,8 +118,8 @@ export function FitnaMap({ game, results }: Props) {
   for (const f of game.fronts) if (f.siege > 0) rings[f.pos > 0 ? f.ends.berbers : f.ends.cordoba] = { share: f.siege / FRONT.need, foe: true };
   for (const id of SIDES) {
     const s = game.sides[id];
-    if (s.siege > 0 && Object.values(game.owner).includes(id)) rings[target(game, id)] = { share: s.siege / THEIR.need };
-    if (s.threat > 0 && game.owner.burgos === 'castile') rings[atRisk(game, id)] = { share: s.threat / OWN.need, foe: true };
+    if (s.siege > 0 && game.owner[s.his] === id) rings[s.his] = { share: s.siege / THEIR.need };
+    if (s.threat > 0 && game.owner[s.own] === 'castile') rings[s.own] = { share: s.threat / OWN.need, foe: true };
   }
   const alive = (f: Front) => SIDES.every((id) => game.owner[f.ends[id]] === id);
   return (
@@ -123,25 +131,12 @@ export function FitnaMap({ game, results }: Props) {
               <Land owners={IDS.map((c) => game.owner[c]).join(' ')} />
             </g>
             <g className="rq-road rq-road--war">
-              {game.fronts.filter(alive).map((f) =>
-                SIDES.map((id) => {
-                  // Two lines that meet where the armies stand: the roads are too short on a phone for single steps.
-                  const meet = FRONT.half + f.pos;
-                  const [ax, ay] = road(f, id === 'cordoba' ? 0 : steps);
-                  const [bx, by] = road(f, meet);
-                  return <path key={`${f.ends.cordoba}-${f.ends.berbers}-${id}`} d={`M${ax},${ay}L${bx},${by}`} className={id} />;
-                }),
-              )}
+              {game.fronts.filter(alive).map((f) => road(f.ends.cordoba, f.ends.berbers, 0.5 + f.pos / f.half / 2, ['cordoba', 'berbers']))}
+              {/* A city may have changed hands this month: then its road is gone. */}
+              {SIDES.map((id) => ({ id, s: game.sides[id] }))
+                .filter(({ id, s }) => game.owner[s.own] === 'castile' && game.owner[s.his] === id)
+                .map(({ id, s }) => road(s.own, s.his, s.pos / s.half / 2, ['castile', id]))}
             </g>
-            {/* Somebody may have just lost his last city: then an attack has no start or no aim. */}
-            {SIDES.filter((id) => attacks(game, id) && [id, 'castile'].every((o) => (Object.values(game.owner) as string[]).includes(o))).map((id) => {
-              const city = target(game, id);
-              const from = IDS.filter((c) => game.owner[c] === 'castile').reduce((a, b) => (Math.hypot(AT[b][0] - AT[city][0], AT[b][1] - AT[city][1]) < Math.hypot(AT[a][0] - AT[city][0], AT[a][1] - AT[city][1]) ? b : a));
-              const [ax, ay] = px(AT[from]);
-              const [bx, by] = px(AT[city]);
-              const at = (t: number) => `${ax + t * (bx - ax)},${ay + t * (by - ay)}`;
-              return <path key={id} d={`M${at(0.25)}L${at(0.72)}`} className="rq-thrust" />;
-            })}
             {IDS.map((c) => (
               <Place key={c} id={c} at={px(AT[c])} owner={game.owner[c]} ring={rings[c]?.share ?? 0} foe={rings[c]?.foe} />
             ))}

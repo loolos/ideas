@@ -22,6 +22,7 @@ function soundOf(o: Outcome): SoundId {
   if (o.type === 'siege') return o.falls ? 'fall' : 'siege';
   if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
   if (o.type === 'ease') return o.foe ? 'advance' : 'retreat';
+  if (o.type === 'march') return o.foe ? 'retreat' : 'advance';
   return 'hold';
 }
 
@@ -60,7 +61,7 @@ export function scene(play: Play): Game {
     return {
       ...before.sides[id],
       favour: settled ? after.sides[id].favour : before.sides[id].favour + (begun ? deed(before, id) : 0),
-      ...(isTold(play, id) && { siege: after.sides[id].siege, threat: after.sides[id].threat }),
+      ...(isTold(play, id) && { pos: after.sides[id].pos, siege: after.sides[id].siege, threat: after.sides[id].threat }),
     };
   };
   return {

@@ -17,13 +17,15 @@ import {
   MONTHS,
   OWN,
   RAID,
+  ROAD,
   SIDES,
   SPARE_CITIES,
   STARS,
   THEIR,
   UPGRADE,
   WIDTH,
-  atRisk,
+  atHis,
+  atOwn,
   attacks,
   buyDie,
   canBuy,
@@ -42,7 +44,6 @@ import {
   outcome,
   place,
   room,
-  target,
   theirs,
   upgradeDie,
   war,
@@ -66,7 +67,7 @@ import { CITY, SIDE } from './names';
 import { isFought, isTold, scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 
-export const FITNA_SAVE = 'fitna-v2';
+export const FITNA_SAVE = 'fitna-v3';
 export const FITNA_HINTS = 'fitna-hints-v1';
 const KINDS: Upgrade[] = ['bond', 'guard'];
 
@@ -76,7 +77,7 @@ const shown = (g: Game, sides: SideId[]): Shown =>
   sides.map((side) => {
     const o = outcome(g, side);
     const own = o.type === 'besieged' || (o.type === 'ease' && o.foe);
-    return { side, outcome: o, city: own ? atRisk(g, side) : target(g, side) };
+    return { side, outcome: o, city: own ? g.sides[side].own : g.sides[side].his };
   });
 
 /** The fourth level: a small county between the two halves of a broken caliphate. */
@@ -407,13 +408,14 @@ function Rules() {
       <ul>
         <li>{tx(`${MONTHS} 个月内拿到 ${GOAL} 座城就赢，布尔戈斯不算。布尔戈斯失守，或任何一派没城了，就输。`, `Win ${GOAL} cities within ${MONTHS} months; Burgos does not count. You lose if Burgos falls or either side has no city left.`)}</li>
         <li>{tx('骰子数 = 城数 + 1，三方都一样。多一座城多一颗，少一座少一颗，你少的先是没升级过的。', 'Everyone has one die for each city and one more. A lost city takes a die, one of your plain ones first.')}</li>
-        <li>{tx(`放 ${ATTACK} 到 ${WIDTH} 颗是进攻：城墙 +${THEIR.wall}，多出的点数攒满 ${THEIR.need}，拿下离你最近的城。`, `${ATTACK} or ${WIDTH} dice are an attack: the wall has +${THEIR.wall}, and what you have more adds up. At ${THEIR.need} his nearest city is yours.`)}</li>
-        <li>{tx(`只放 1 颗是防守。你的城墙 +${OWN.wall}，挡不住的点数攒满 ${OWN.need} 就丢一座城，最后才轮到布尔戈斯。你多几点就压回几点。`, `A single die defends. Your wall has +${OWN.wall}; what gets through adds up, and at ${OWN.need} you lose a city, Burgos last of all. Win by 3 and it drops by 3.`)}</li>
-        <li>{tx(`人情 0 到 ${FAVOUR.most}：进攻他 −${DEED.hit}；进攻他的对手 +${DEED.gain}，攻城有进展 +${DEED.gain + DEED.won}。`, `Favour goes from 0 to ${FAVOUR.most}. Attacking a side costs ${DEED.hit} with it and earns ${DEED.gain} with the other, or ${DEED.gain + DEED.won} when your siege advances.`)}</li>
+        <li>{tx(`你和每派之间有一条路，两城越远越长，每格约 ${ROAD.step} 公里。双方从中间开始，多几点就推进几格；到了城下才能攻城。换了城就换一条新路。`, `A road leads to each side, longer between cities further apart: a step is about ${ROAD.step} km. Armies start half way and move as many steps as they win by; only at the city can they besiege. A new city means a new road.`)}</li>
+        <li>{tx(`放 ${ATTACK} 到 ${WIDTH} 颗是进攻：城墙 +${THEIR.wall}，多出的点数攒满 ${THEIR.need}，拿下这座城。`, `${ATTACK} or ${WIDTH} dice are an attack: the wall has +${THEIR.wall}, and what you have more adds up. At ${THEIR.need} the city is yours.`)}</li>
+        <li>{tx(`只放 1 颗是防守，最多推回到路中间。你在城下时城墙 +${OWN.wall}，挡不住的点数攒满 ${OWN.need} 就丢一座城，最后才轮到布尔戈斯。你多几点就压回几点。`, `A single die defends and drives him back to the middle at most. Your wall has +${OWN.wall}; what gets through adds up, and at ${OWN.need} you lose a city, Burgos last of all. Win by 3 and it drops by 3.`)}</li>
+        <li>{tx(`人情 0 到 ${FAVOUR.most}：进攻他 −${DEED.hit}；进攻他的对手 +${DEED.gain}，有进展 +${DEED.gain + DEED.won}。`, `Favour goes from 0 to ${FAVOUR.most}. Attacking a side costs ${DEED.hit} with it and earns ${DEED.gain} with the other, or ${DEED.gain + DEED.won} when you get anywhere.`)}</li>
         <li>{tx(`到 ${FAVOUR.calm} 他不打你；满 ${FAVOUR.most} 而且他有 ${SPARE_CITIES} 座城以上，就送你一座，人情退回 ${FAVOUR.after}。`, `At ${FAVOUR.calm} he leaves you alone. At ${FAVOUR.most}, if he has ${SPARE_CITIES} cities or more, he gives you one and favour goes back to ${FAVOUR.after}.`)}</li>
         <li>{tx(`平时他用 ${RAID.first} 颗骰子打你。你上个月进攻过他，他就调 ${RAID.back} 颗；人情低于 ${FAVOUR.war}，他看局势最多派 ${RAID.most} 颗。`, `Usually he turns ${RAID.first} die on you, ${RAID.back} in the month after you attacked him, and up to ${RAID.most} when favour is below ${FAVOUR.war}.`)}</li>
         <li>{tx('你的城数（布尔戈斯也算）超过弱的那派时，强的那派每月人情 −1。两派一样多就不扣。', 'Once you have more cities than the weaker side, Burgos included, the stronger side loses 1 favour a month. Equal sides lose none.')}</li>
-        <li>{tx(`两派在两条战线互掐：从中间开始，各 ${FRONT.half} 步到城下，城墙 +${FRONT.wall}，攒满 ${FRONT.need} 就夺城。哪边吃紧他就往哪边多派。`, `The two sides fight on two fronts: ${FRONT.half} steps from the middle to either city, walls +${FRONT.wall}, and at ${FRONT.need} points the city falls. They send more dice where it is tight.`)}</li>
+        <li>{tx(`两派在两条战线互掐：也是从路中间开始，走到城下才攻城，城墙 +${FRONT.wall}，攒满 ${FRONT.need} 就夺城。哪边吃紧他就往哪边多派。`, `The two sides fight on two roads, from the middle to either city, walls +${FRONT.wall}, and at ${FRONT.need} points the city falls. They send more dice where it is tight.`)}</li>
         <li>{tx(`经济格几点得几金。${UPGRADE.price} 金升级一颗骰子，能升两次，第二次只能同一种，变成 +${UPGRADE.more}。${DIE_PRICE} 金买一颗，整局一次。`, `A die in the economy brings its points in gold. ${UPGRADE.price} gold upgrade a die; a second time, in the same way, makes it +${UPGRADE.more}. ${DIE_PRICE} gold buy a die, once in the game.`)}</li>
       </ul>
     </details>
@@ -489,12 +491,21 @@ const FoeDice = ({ of, faces, month }: { of: SideId; faces: number[]; month: num
   </span>
 );
 
+/** A road as squares: how far either end's army has come, and the squares that change hands this month. */
+const Steps = ({ half, at, next, ends }: { half: number; at: number; next: number; ends: [string, string] }) => (
+  <>
+    {Array.from({ length: 2 * half }, (_, i) => (
+      <i key={i} className={`${ends[i < at ? 0 : 1]}${(next > 0 && i >= at && i < at + next) || (i < at && i >= at + next) ? ' next' : ''}`} />
+    ))}
+  </>
+);
+
 /** A front between the two sides, only to look at. */
 function WarLine({ front, now, told, active, month }: { front: Front; now: Front; told: boolean; active: boolean; month: number }) {
   const o = war(front);
   const next = !told && o.type === 'march' ? (o.by === 'cordoba' ? o.steps : -o.steps) : 0;
-  const at = FRONT.half + now.pos;
-  const siege = Math.abs(now.pos) === FRONT.half;
+  const at = front.half + now.pos;
+  const siege = Math.abs(now.pos) === front.half;
   const by: SideId = now.pos > 0 ? 'cordoba' : 'berbers';
   const more = !told && o.type === 'siege' ? o.points : 0;
   const name = `${CITY[front.ends.cordoba]} – ${CITY[front.ends.berbers]}`;
@@ -514,10 +525,8 @@ function WarLine({ front, now, told, active, month }: { front: Front; now: Front
           </span>
         </div>
       ) : (
-        <div className="rq-war__steps" role="img" aria-label={tx(`科尔多瓦派占 ${at} 步，柏柏尔派占 ${2 * FRONT.half - at} 步`, `Cordobans hold ${at} steps, Berbers ${2 * FRONT.half - at}`)}>
-          {Array.from({ length: 2 * FRONT.half }, (_, i) => (
-            <i key={i} className={`${i < at ? 'cordoba' : 'berbers'}${next && (next > 0 ? i >= at && i < at + next : i < at && i >= at + next) ? ' next' : ''}`} />
-          ))}
+        <div className="rq-war__steps" role="img" aria-label={tx(`科尔多瓦派占 ${at} 步，柏柏尔派占 ${2 * front.half - at} 步`, `Cordobans hold ${at} steps, Berbers ${2 * front.half - at}`)}>
+          <Steps half={front.half} at={at} next={next} ends={['cordoba', 'berbers']} />
         </div>
       )}
       <div className="rq-war__dice">
@@ -564,13 +573,15 @@ function outcomeText(o: Outcome) {
       return o.falls ? tx('失守！', 'Lost!') : tx(`被围 +${o.points}`, `Under siege +${o.points}`);
     case 'ease':
       return o.foe ? tx(`解围 −${o.points}`, `Relieved −${o.points}`) : tx(`进度 −${o.points}`, `Siege −${o.points}`);
+    case 'march':
+      return o.foe ? tx(`敌人逼近 ${o.steps} 格`, `Pushed back ${o.steps}`) : tx(`前进 ${o.steps} 格`, `Forward ${o.steps}`);
     case 'hold':
       return tx('守住', 'Hold');
     default:
       return '';
   }
 }
-const toneOf = (o: Outcome) => (o.type === 'siege' ? 'good' : o.type === 'besieged' ? 'bad' : o.type === 'ease' ? (o.foe ? 'good' : 'bad') : 'flat');
+const toneOf = (o: Outcome) => (o.type === 'siege' ? 'good' : o.type === 'besieged' ? 'bad' : o.type === 'ease' ? (o.foe ? 'good' : 'bad') : o.type === 'march' ? (o.foe ? 'bad' : 'good') : 'flat');
 
 interface CardProps {
   id: SideId;
@@ -591,20 +602,20 @@ function SideCard({ id, game, now, phase, told, over, onPut, children }: CardPro
   const s = now.sides[id];
   const o = outcome(game, id);
   const tone = toneOf(o);
-  // Who besieges whom: the siege that goes on, or the one that this month would begin.
-  const held = s.threat > 0 || (s.siege === 0 && o.type === 'besieged' && !told);
+  // Before either city there is a siege, in between a road. A march that ends at a city shows the siege from next month.
+  const held = atOwn(s);
+  const siege = held || atHis(s);
   const points = held ? s.threat : s.siege;
   const need = held ? OWN.need : THEIR.need;
-  const more = !told && (held ? o.type === 'besieged' : o.type === 'siege') && 'points' in o ? o.points : 0;
+  const more = !told && (o.type === 'besieged' || o.type === 'siege') ? o.points : 0;
+  const next = !told && o.type === 'march' ? (o.foe ? -o.steps : o.steps) : 0;
   const cities = citiesOf(now, id).length;
-  const city = held ? atRisk(now, id) : cities ? target(now, id) : null;
   const attack = attacks(game, id);
-  // At most one wall counts: his when the player storms it, the player's when he does. A sally that
-  // breaks a siege, on either side, meets no wall. The score holds the wall that counts.
-  const { siege, threat } = game.sides[id];
+  // A wall counts only for the side that stands behind it. The score holds the wall that counts.
+  const start = game.sides[id];
   const [m, t] = [mine(game, id), theirs(game, id)];
-  const hisWall = attack && m >= t && !threat ? THEIR.wall : 0;
-  const myWall = t > 0 && !siege && (t > m || (!attack && (t === m || !threat))) ? OWN.wall : 0;
+  const hisWall = attack && atHis(start) && m >= t ? THEIR.wall : 0;
+  const myWall = atOwn(start) && t > 0 && t >= m ? OWN.wall : 0;
   const text = outcomeText(o);
   return (
     <section
@@ -624,14 +635,24 @@ function SideCard({ id, game, now, phase, told, over, onPut, children }: CardPro
         </span>
       </h3>
       <Favour id={id} value={s.favour} change={told || phase === 'result' || now !== game ? 0 : deed(game, id)} />
-      <div className={`rq-gauge${held ? ` rq-gauge--${id}` : ''}`} role="img" aria-label={`${city ? CITY[city] : ''} ${points}/${need}`}>
-        {more > 0 && <u style={{ width: `${Math.min(100, ((points + more) / need) * 100)}%` }} />}
-        <i style={{ width: `${Math.min(100, (points / need) * 100)}%` }} />
-        <SiegeMark held={held} />
-        <span>
-          {city && CITY[city]} {Math.min(points, need)}/{need}
-        </span>
+      <div className="rq-war__names">
+        <b className="castile">{CITY[s.own]}</b>
+        <b className={id}>{CITY[s.his]}</b>
       </div>
+      {siege ? (
+        <div className={`rq-gauge${held ? ` rq-gauge--${id}` : ''}`} role="img" aria-label={`${CITY[held ? s.own : s.his]} ${points}/${need}`}>
+          {more > 0 && <u style={{ width: `${Math.min(100, ((points + more) / need) * 100)}%` }} />}
+          <i style={{ width: `${Math.min(100, (points / need) * 100)}%` }} />
+          <SiegeMark held={held} />
+          <span>
+            {Math.min(points, need)}/{need}
+          </span>
+        </div>
+      ) : (
+        <div className="rq-war__steps" role="img" aria-label={tx(`你走了 ${s.pos} 格，离${CITY[s.his]}还有 ${2 * s.half - s.pos} 格`, `${s.pos} steps from ${CITY[s.own]}, ${2 * s.half - s.pos} from ${CITY[s.his]}`)}>
+          <Steps half={s.half} at={s.pos} next={next} ends={['castile', id]} />
+        </div>
+      )}
       <div className="rq-side__clash">
         <FoeDice of={id} faces={game.sides[id].dice} month={game.month} />
         {hisWall > 0 && (
