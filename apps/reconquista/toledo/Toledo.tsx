@@ -65,7 +65,7 @@ import { isBlack, isTold, scene, summary, tell, type Play } from './settle';
 import { STORY } from './story';
 import { ToledoMap } from './ToledoMap';
 
-export const TOLEDO_SAVE = 'toledo-v1';
+export const TOLEDO_SAVE = 'toledo-v2';
 export const TOLEDO_HINTS = 'toledo-hints-v1';
 /** What gold does to a die. */
 type Work = Upgrade | 'refit';
@@ -279,7 +279,8 @@ export function Toledo({ onHome }: { onHome: () => void }) {
       {host ? (
         <div className="rq-siege">
           {card('toledo', 'toledo')}
-          <div className="rq-siege__routes">{BUFFERS.map((r) => card(r, 'route'))}</div>
+          {/* A city that must be held needs room for its three squares; a road only passed is narrower. */}
+          <div className="rq-siege__routes" style={{ gridTemplateColumns: BUFFERS.map((r) => `minmax(0, ${owns(game, r) ? 1 : 0.75}fr)`).join(' ') }}>{BUFFERS.map((r) => card(r, 'route'))}</div>
         </div>
       ) : (
         <div className="rq-fronts rq-fronts--taifas">{CITIES.map((c) => card(c, 'taifa'))}</div>
@@ -434,7 +435,7 @@ function Rules() {
         <li>{tx(`没被你打、也没被拿下的泰法，每月各交 ${TRIBUTE} 金，大军登陆后不再交。`, `Each taifa you neither attack nor hold pays ${TRIBUTE} gold a month, until the army lands.`)}</li>
         <li>{tx(`到每座城都有一条路，每格约 ${STEP} 公里，从离它最近的己方城出发。多几点前进几格，少几点退几格。`, `A road leads to every city from your nearest one; a step is about ${STEP} km. You move as many steps as you win or lose by.`)}</li>
         <li>{tx(`到城下才能攻城。托莱多城墙 +${TAIFA.toledo.wall}，攒满 ${TAIFA.toledo.need} 拿下；其他三城 +${TAIFA.cordoba.wall}，攒满 ${TAIFA.cordoba.need}。输了进度不掉。`, `At the walls you besiege. Toledo has a wall of +${TAIFA.toledo.wall} and falls at ${TAIFA.toledo.need}; the others have +${TAIFA.cordoba.wall} and fall at ${TAIFA.cordoba.need}. A lost month costs no progress.`)}</li>
-        <li>{tx(`大军登陆时 ${HOST.first} 颗骰子，每月 +${HOST.more}，平分三路，每路最多 ${HOST.route} 颗，大的先上。`, `The army lands with ${HOST.first} dice, ${HOST.more} more each month, shared between three routes, at most ${HOST.route} on each, the best first.`)}</li>
+        <li>{tx(`大军登陆时 ${HOST.first} 颗骰子，每月 +${HOST.more}，分三路。每路、每座缓冲城最多上 ${HOST.route} 颗，几路合围托莱多一共最多 ${HOST.toledo} 颗。大点数先上，其余在旁边等。`, `The army lands with ${HOST.first} dice, ${HOST.more} more each month, on three routes. At most ${HOST.route} fight on a route or at a city on it, and at most ${HOST.toledo} at Toledo, however many armies are there. The best go first, the rest wait.`)}</li>
         <li>{tx('每路每月按点数前进。路上有你的城，要先攻下；没有就直奔托莱多。', 'An army moves as many steps as its points. A city of yours on its route has to fall first; without one it makes straight for Toledo.')}</li>
         <li>{tx(`托莱多放 ${HOLD.toledo.room} 颗，城墙 +${HOLD.toledo.wall}，攒满 ${HOLD.toledo.need} 失守。缓冲城放 ${HOLD.cordoba.room} 颗，没有城墙，满 ${HOLD.cordoba.need} 失守。你多几点就压回几点。`, `Toledo holds ${HOLD.toledo.room} dice behind a wall of +${HOLD.toledo.wall} and falls at ${HOLD.toledo.need}. The other cities hold ${HOLD.cordoba.room}, have no wall and fall at ${HOLD.cordoba.need}. Win by 3 and the siege drops by 3.`)}</li>
         <li>{tx(`敌人还没到城下，放在缓冲城的骰子也能拖慢那一路。`, `Dice in a city slow the army on its route even before it arrives.`)}</li>
@@ -619,12 +620,14 @@ function CityCard({ id, kind, game, now, phase, told, over, onPut, children }: C
             </div>
           )}
           <div className="rq-side__clash">
-            <span className={`rq-foerow${enemy.length > 10 ? ' rq-foerow--many' : ''}`} role="img" aria-label={enemy.length ? tx(`敌人的骰子 ${enemy.join('、')}`, `Enemy dice ${enemy.join(', ')}`) : tx('还没有敌人', 'No enemy yet')}>
+            <span className="rq-foerow" role="img" aria-label={enemy.length ? tx(`敌人的骰子 ${enemy.join('、')}`, `Enemy dice ${enemy.join(', ')}`) : tx('还没有敌人', 'No enemy yet')}>
               {enemy.map((face, i) => (
                 <span key={`${game.month}-${i}`} className={`rq-foe${kind === 'taifa' ? '' : ' rq-foe--almoravid'}`}>
                   <Face face={face} />
                 </span>
               ))}
+              {/* His free places show how many he can send at most. */}
+              {enemy.length > 0 && kind !== 'taifa' && Array.from({ length: Math.max(0, (kind === 'toledo' ? HOST.toledo : HOST.route) - enemy.length) }, (_, i) => <span key={`free-${i}`} className="rq-foe rq-foe--empty" />)}
             </span>
             {(kind !== 'route' || own) && (
               <span className="rq-score" role="img" aria-label={tx(`我方 ${m + myWall}，敌方 ${t + hisWall}`, `You ${m + myWall}, enemy ${t + hisWall}`)}>
@@ -644,7 +647,7 @@ function CityCard({ id, kind, game, now, phase, told, over, onPut, children }: C
               </span>
             )}
           </div>
-          {room(game, id) > 0 ? <div className="rq-front__dice">{children}</div> : <p className="rq-front__open">{lost ? tx('已失守', 'Lost') : tx('直奔托莱多', 'Straight to Toledo')}</p>}
+          {room(game, id) > 0 ? <div className="rq-front__dice">{children}</div> : <p className="rq-front__open">{buffer && arrived(now, buffer) ? tx('已到托莱多', 'At Toledo') : lost ? tx('已失守', 'Lost') : tx('直奔托莱多', 'Straight to Toledo')}</p>}
         </>
       )}
     </section>
