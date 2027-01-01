@@ -1,9 +1,10 @@
 import { bopomofo } from './bopomofo';
 import { hiragana, katakana } from './kana';
-import type { Deck } from './types';
+import { spanish } from './spanish';
+import type { Deck, VerbForm } from './types';
 
 /** Every deck the app offers. Add new ones here. */
-export const decks: Deck[] = [hiragana, katakana, bopomofo];
+export const decks: Deck[] = [hiragana, katakana, bopomofo, spanish];
 
 /** A card flattened to the two faces being drilled. */
 export interface Item {
@@ -18,6 +19,7 @@ export interface Item {
   /** Items with the same key have the same reading and never share a question or a board. */
   sound: string;
   lookalikes: Set<string>;
+  form?: VerbForm;
 }
 
 function flatten(deck: Deck): Item[] {
@@ -33,8 +35,9 @@ function flatten(deck: Deck): Item[] {
       back: card.text[back.key],
       frontLang: front.lang,
       backLang: back.lang,
-      sound: card.text[back.key].split(' (')[0],
+      sound: card.sound ?? card.text[back.key].split(' (')[0],
       lookalikes: new Set(deck.lookalikes.filter((s) => s.includes(symbol)).flat()),
+      form: card.form,
     };
   });
 }

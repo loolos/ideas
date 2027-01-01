@@ -4,15 +4,15 @@ import { allItems, decks, type Item } from './decks';
 import { clearMastery, markKnown, recOf, unfamiliarity, WEAK, type Dir } from './mastery';
 import { Bar, Face, Pair } from './parts';
 
-const look = (e: number | undefined) => {
+export const look = (e: number | undefined) => {
   if (e === undefined) return 'new';
   if (e >= 0.5) return 'weak';
   return e >= WEAK ? 'learning' : 'known';
 };
 
-function Score({ item, dir }: { item: Item; dir: Dir }) {
+export function Score({ item, dir, label }: { item: Item; dir: Dir; label?: string }) {
   const rec = recOf(item.id, dir);
-  const from = <Face item={item} side={dir} />;
+  const from = label ?? <Face item={item} side={dir} />;
   return (
     <span>
       {tx('看', 'From')} {from}{tx('：', ': ')}
@@ -27,13 +27,14 @@ export function Table({ first, onBack }: { first: string; onBack: () => void }) 
   const [open, setOpen] = useState<Item>();
   const [sure, setSure] = useState(false);
   const [, refresh] = useState(0);
+  const signs = decks.filter((d) => !d.verbs);
   const deck = decks.find((d) => d.id === deckId)!;
   return (
     <div className="cd-app">
       <Bar title={tx('熟练度', 'Progress')} onBack={onBack} />
       <main className="cd-scroll">
         <div className="cd-segment">
-          {decks.map((d) => (
+          {signs.map((d) => (
             <button type="button" key={d.id} aria-pressed={d.id === deckId} onClick={() => { setDeckId(d.id); setOpen(undefined); }}>
               {d.name}
             </button>

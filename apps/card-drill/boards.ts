@@ -25,6 +25,9 @@ type Boards = Partial<Record<BoardId, Entry[]>>;
 export const mixOf = (groups: string[]) =>
   decks.filter((d) => groups.some((g) => g.startsWith(`${d.id}/`))).map((d) => d.id).join('+');
 
+/** Verbs are never mixed with other decks. */
+export const isVerbs = (mix: string) => decks.some((d) => d.id === mix && d.verbs);
+
 export const mixName = (mix: string) =>
   mix.split('+').map((id) => decks.find((d) => d.id === id)?.name ?? id).join(' + ');
 
