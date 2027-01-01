@@ -153,6 +153,8 @@ export type Outcome =
   /** The enemy gains siege points, or loses some. */
   | { type: 'besieged'; points: number; falls: boolean }
   | { type: 'ease'; points: number }
+  /** The siege of the player loses points. */
+  | { type: 'slip'; points: number }
   | { type: 'hold' }
   | { type: 'quiet' };
 
@@ -160,19 +162,24 @@ export type Outcome =
 export function outcome(g: Game, c: CityId): Outcome {
   const diff = mine(g, c) - theirs(g, c);
   if (g.phase === 'taifas') {
-    if (owns(g, c) || !inSlot(g, c).length) return { type: 'quiet' };
+    if (owns(g, c)) return { type: 'quiet' };
     const { pos, siege } = g.roads[c];
-    const left = roadLength(g, c) - pos;
-    if (diff > 0 && left > 0) return { type: 'march', steps: Math.min(diff, left), back: false };
-    if (diff > TAIFA[c].wall) return { type: 'siege', points: diff - TAIFA[c].wall, falls: siege + diff - TAIFA[c].wall >= TAIFA[c].need };
-    // He does not come out to fight: a lost month before the walls costs nothing.
-    if (diff < 0 && left > 0 && pos > 0) return { type: 'march', steps: Math.min(-diff, pos), back: true };
+    if (atWalls(g, c)) {
+      // The wall always counts, and the siege moves by the difference, also in a month without an attack.
+      const points = diff - TAIFA[c].wall;
+      if (points > 0) return { type: 'siege', points, falls: siege + points >= TAIFA[c].need };
+      if (points < 0 && siege > 0) return { type: 'slip', points: Math.min(-points, siege) };
+      return { type: inSlot(g, c).length ? 'hold' : 'quiet' };
+    }
+    if (!inSlot(g, c).length) return { type: 'quiet' };
+    if (diff > 0) return { type: 'march', steps: Math.min(diff, roadLength(g, c) - pos), back: false };
+    if (diff < 0 && pos > 0) return { type: 'march', steps: Math.min(-diff, pos), back: true };
     return { type: 'hold' };
   }
   if (!owns(g, c) || !before(g, c).length) return { type: 'quiet' };
   const points = -diff - HOLD[c].wall;
   if (points > 0) return { type: 'besieged', points, falls: g.threat[c] + points >= HOLD[c].need };
-  if (diff > 0 && g.threat[c] > 0) return { type: 'ease', points: Math.min(diff, g.threat[c]) };
+  if (points < 0 && g.threat[c] > 0) return { type: 'ease', points: Math.min(-points, g.threat[c]) };
   return { type: 'hold' };
 }
 
@@ -308,6 +315,7 @@ export function endMonth(from: Game, rng: Rng = Math.random): { game: Game; repo
     if (o.type === 'besieged') g.threat[c] += o.points;
     if (o.type === 'besieged' && o.falls) lost.push(c);
     if (o.type === 'ease') g.threat[c] -= o.points;
+    if (o.type === 'slip') road.siege -= o.points;
   }
   for (const r of BUFFERS) g.routes[r].pos += moves[r];
   // An army that storms a city with points to spare marches on at once.
