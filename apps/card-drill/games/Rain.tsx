@@ -69,7 +69,7 @@ class RainEngine extends Engine {
     if (!lanes.length) return;
     const dir = this.picker.dir();
     const busy = new Set(this.drops.map((d) => d.item.sound));
-    const item = this.picker.next(dir, busy);
+    const item = this.picker.next(dir, busy, this.drops.map((d) => d.item));
     if (!item) return;
     const lane = lanes[Math.floor(Math.random() * lanes.length)];
     this.drops.push({ key: this.keys++, item, dir, lane, y: 0, missed: false });

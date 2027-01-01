@@ -8,6 +8,7 @@ import type { GameId, GameProps, Result } from './engine';
 import { Choice } from './games/Choice';
 import { Match } from './games/Match';
 import { Rain } from './games/Rain';
+import { Siege, SiegeHelp } from './games/Siege';
 import { Tiles } from './games/Tiles';
 import { confetti, FxLayer } from './fx';
 import { storage, weakest, type DirSetting } from './mastery';
@@ -25,6 +26,7 @@ interface Game {
   hintId: string;
   hint: string;
   Play: ComponentType<GameProps>;
+  Help?: ComponentType;
 }
 
 const games: Game[] = [
@@ -43,6 +45,10 @@ const games: Game[] = [
   {
     id: 'rain', hintId: 'rain-points', name: tx('单词雨', 'Rain'), about: tx('3 条命，越来越密', '3 lives, ever denser'), Play: Rain,
     hint: tx('落地前点出答案。卡片越来越密，连击越高，每张分越多。', 'Tap the answer before a card lands. They come ever faster; combos earn more points.'),
+  },
+  {
+    id: 'siege', hintId: 'siege', name: tx('守城战', 'Siege'), about: tx('90 秒起，难一点', '90 s and up, harder'), Play: Siege, Help: SiegeHelp,
+    hint: tx('敌人从上面来，按顺序点出读音消灭它。金色的有增益。', 'Enemies come from above. Tap their sounds in order. Golden ones carry gifts.'),
   },
 ];
 
@@ -110,6 +116,7 @@ function Screens() {
             <button type="button" className="ui-btn ui-btn--primary cd-big" onClick={() => setSeen([...seen, game.hintId])}>
               {tx('开始', 'Start')}
             </button>
+            {game.Help && <game.Help />}
           </main>
         )}
       </div>
@@ -124,12 +131,15 @@ function Screens() {
         <Bar title={game.name} onBack={home} />
         <main className="cd-scroll">
           {place === 0 && entriesOf(board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
+          {game.id === 'siege' && (
+            <p className="cd-record">{result.cleared ? tx('守住了！', 'You held the walls!') : tx('城破了', 'The walls fell')}</p>
+          )}
           {board && timed(board) && !result.cleared && (
             <p className="cd-none">{tx('60 秒内没完成，这局不进排行榜。', 'Not finished in 60 seconds, so this round is not ranked.')}</p>
           )}
           <dl className="cd-numbers">
             {result.points !== undefined && <div><dt>{tx('得分', 'Points')}</dt><dd>{result.points}</dd></div>}
-            <div><dt>{game.id === 'rain' ? tx('消除', 'Cleared') : tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
+            <div><dt>{game.id === 'rain' ? tx('消除', 'Cleared') : game.id === 'siege' ? tx('读对', 'Sounds') : tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
             {result.points === undefined && <div><dt>{tx('正确率', 'Accuracy')}</dt><dd>{total ? Math.round((result.right / total) * 100) : 0}%</dd></div>}
             <div>
               {timed(game.id)

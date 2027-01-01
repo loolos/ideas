@@ -4,6 +4,7 @@ import { Engine, useEngine, useKeys, type GameProps } from '../engine';
 import { storage, type Dir } from '../mastery';
 import { Face, other, Pair, Status } from '../parts';
 import { distractors, shuffle } from '../picker';
+import { sounds } from '../sounds';
 
 /** Right answers needed. A miss does not count, so guessing is slower than thinking. */
 const ROUND = 15;
@@ -37,6 +38,7 @@ class ChoiceEngine extends Engine {
     if (this.picked || !option || this.done) return;
     this.picked = option;
     if (option === this.item) {
+      sounds.correct();
       const took = this.seconds - this.shownAt;
       this.hit(this.item, this.dir, option.id, took > this.usual * 2 ? 'slow' : 'right');
       this.usual = this.usual * 0.9 + Math.min(took, 10) * 0.1;
@@ -53,7 +55,10 @@ class ChoiceEngine extends Engine {
   next() {
     if (!this.picked) return;
     if (this.right >= this.total) this.finish();
-    else this.ask();
+    else {
+      this.ask();
+      sounds.ask();
+    }
     this.changed();
   }
 }

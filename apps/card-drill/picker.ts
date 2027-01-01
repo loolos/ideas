@@ -8,6 +8,8 @@ const WEAK_SHARE = 0.7;
 /** New cards come in deck order: the next few of every chosen deck are candidates. */
 const NEW_PER_DECK = 3;
 const MIN_ACTIVE = 8;
+/** How often a card joins because it looks like one that is already on the screen. */
+const LOOKALIKE_SHARE = 0.45;
 /** A card stays away for this many questions after it was asked. */
 const GAP = 3;
 
@@ -54,8 +56,8 @@ export class Picker {
     return [...seen, ...fresh];
   }
 
-  /** The next card. `busy` are readings already on the screen. */
-  next(dir: Dir, busy: Set<string> = new Set()): Item | undefined {
+  /** The next card. `busy` are readings already on the screen, `near` the cards there. */
+  next(dir: Dir, busy: Set<string> = new Set(), near: Item[] = []): Item | undefined {
     this.turn++;
     const free = (i: Item) => !busy.has(i.sound);
     const due = this.again.find((a) => a.due <= this.turn && free(a.item));
@@ -69,6 +71,10 @@ export class Picker {
     const rested = list.filter((i) => !this.recent.includes(i.id));
     if (rested.length) list = rested;
     else list = [list.reduce((a, b) => (this.recent.indexOf(a.id) < this.recent.indexOf(b.id) ? a : b))];
+
+    // シ beside ツ: telling them apart is the hard part, so they often come together.
+    const twins = list.filter((i) => near.some((n) => n.deck === i.deck && n.lookalikes.has(i.front)));
+    if (twins.length && Math.random() < LOOKALIKE_SHARE) return this.take(weighted(twins, () => 1));
 
     const fresh = list.filter((i) => !recOf(i.id, dir));
     const met = list.filter((i) => recOf(i.id, dir));
@@ -98,11 +104,11 @@ export class Picker {
   }
 
   /** Up to `count` cards with different readings, for a board. */
-  board(count: number, dir: Dir, busy: Set<string> = new Set()): Item[] {
+  board(count: number, dir: Dir, busy: Set<string> = new Set(), near: Item[] = []): Item[] {
     const out: Item[] = [];
     const sounds = new Set(busy);
     while (out.length < count) {
-      const item = this.next(dir, sounds);
+      const item = this.next(dir, sounds, [...near, ...out]);
       if (!item) break;
       out.push(item);
       sounds.add(item.sound);
@@ -124,7 +130,7 @@ export function distractors(item: Item, pool: Item[], count: number, busy: Set<s
     }
   };
   const same = pool.filter((i) => i.deck === item.deck);
-  add(same.filter((i) => item.lookalikes.has(i.front)), Math.ceil(count * 0.6));
+  add(same.filter((i) => item.lookalikes.has(i.front)), count);
   add(same.filter((i) => i.row === item.row), count - 1);
   add(same, count);
   add(allItems.filter((i) => i.deck === item.deck), count);

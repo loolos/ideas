@@ -18,6 +18,7 @@ export function Ranking({ id, mark = -1 }: { id: BoardId; mark?: number }) {
           <b>{i + 1}</b>
           <span>
             {scoreText(id, e.score)}
+            {id === 'siege' && <small>{tx(`读对 ${e.right} 个音`, `${e.right} sounds`)}</small>}
             {id === 'rain' && <small>{tx(`消除 ${e.right} 张`, `${e.right} cards`)}</small>}
           </span>
           <time>{i === mark ? tx('这一局', 'This round') : day(e.at)}</time>

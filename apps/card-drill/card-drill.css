@@ -706,3 +706,119 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* Siege */
+.cd-gamebtn--siege {
+  --tone: #7a5fc0;
+  grid-column: 1 / -1;
+  min-height: 72px;
+}
+
+.cd-answers--8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cd-field.is-slow {
+  background: color-mix(in srgb, #4aa3df 14%, transparent);
+}
+
+.cd-enemy {
+  position: absolute;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.cd-enemy svg {
+  flex-shrink: 0;
+  margin-bottom: -2px;
+  overflow: visible;
+}
+
+.cd-signs {
+  width: 100%;
+  height: 36px;
+  border: 2px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 1.35rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cd-signs > span {
+  padding: 2px 1px;
+  border-bottom: 3px solid transparent;
+}
+
+.cd-signs .is-read {
+  opacity: 0.3;
+}
+
+.cd-signs .is-next {
+  border-color: var(--cd-warn);
+}
+
+.cd-enemy.is-word .cd-signs { border-color: #9b86c9; }
+.cd-enemy.is-squad .cd-signs { border-color: #d98a6a; }
+.cd-enemy.is-ghost .cd-signs { border-style: dashed; border-color: #6fa7af; }
+
+.cd-enemy.is-gift .cd-signs {
+  border-color: #f2b632;
+  background: color-mix(in srgb, #f2b632 25%, var(--ui-surface));
+}
+
+.cd-enemy.is-aimed {
+  z-index: 2;
+}
+
+.cd-enemy.is-aimed .cd-signs {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-warn) 55%, transparent);
+}
+
+.cd-enemy.is-bad .cd-signs {
+  background: color-mix(in srgb, var(--cd-bad) 20%, var(--ui-surface));
+}
+
+.cd-lesson--word {
+  font-size: 1.05rem;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+.cd-help {
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.cd-help ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cd-help li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.cd-help svg {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.cd-hint:has(details[open]) {
+  justify-content: flex-start;
+  overflow-y: auto;
+}

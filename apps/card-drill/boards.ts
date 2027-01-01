@@ -6,7 +6,7 @@ import { storage } from './mastery';
 export type BoardId = GameId | 'tiles-down';
 
 export interface Entry {
-  /** Quiz and tiles: seconds, less is better. Rain: points. Match: pairs. */
+  /** Quiz and tiles: seconds, less is better. Rain and siege: points. Match: pairs. */
   score: number;
   right: number;
   seconds: number;
@@ -55,7 +55,7 @@ export function enter(id: BoardId, result: Result): number {
 
 export function scoreText(id: BoardId, score: number): string {
   if (timed(id)) return tx(`${score.toFixed(1)} 秒`, `${score.toFixed(1)} s`);
-  if (id === 'rain') return tx(`${score} 分`, `${score} points`);
+  if (id === 'rain' || id === 'siege') return tx(`${score} 分`, `${score} points`);
   return tx(`${score} 对`, `${score} pairs`);
 }
 

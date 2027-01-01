@@ -1,5 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import type { Card, Deck } from './types';
+import { hiraganaWords, katakanaWords } from './words';
 
 // Hepburn romanization. Each line: row id, then "kana reading" pairs in hiragana.
 const SEION = `
@@ -74,6 +75,7 @@ export const hiragana: Deck = {
   groups,
   cards: cards('hira', (s) => s),
   lookalikes: split(`あお ぬめ わねれ るろ きさち はほけ いり こに つし うら たな しも すむ くへ まほ ${VOICED}`),
+  words: hiraganaWords,
 };
 
 export const katakana: Deck = {
@@ -85,4 +87,5 @@ export const katakana: Deck = {
   lookalikes: split(
     `シツ ソンリノ クケタ ワウフ コユヨロ ヌスメ ナメ チテ アマ ルレ ヒセ ラヲフ ホオ エユ カヤ サセ ${VOICED.split(' ').map(toKatakana).join(' ')}`,
   ),
+  words: katakanaWords,
 };
