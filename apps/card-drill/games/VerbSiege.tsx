@@ -99,9 +99,13 @@ export class VerbSiegeEngine extends SiegeEngine {
       if (spots.length) this.buttons[spots[Math.floor(Math.random() * spots.length)]] = p;
     };
     if (!this.buttons.some((b) => b.sound === piece.sound)) put(piece);
-    const taken = new Set([...needed, ...this.buttons.map((b) => b.sound)]);
-    const [trap] = traps(piece, this.props.around, taken, 1);
+    const trap = this.trap(piece);
     if (trap) put(trap);
+  }
+
+  protected trap(item: Item): Piece | undefined {
+    const taken = new Set([...this.needed(), ...this.buttons.map((b) => b.sound)]);
+    return traps(item as Piece, this.props.around, taken, 1)[0];
   }
 
   protected wave(wanted: Kind): Wave | undefined {
@@ -156,7 +160,7 @@ export function VerbSiegeHelp() {
       <ul>
         {rows.map(([kind, text]) => <li key={kind}><Figure kind={kind} />{text}</li>)}
       </ul>
-      <p>{tx('es、sé 这样的短词只点一下。打到一半也能改打别的，点它的词干就行。', 'Short forms such as es or sé take one tap. Tap the stem of another enemy to switch to it at any time.')}</p>
+      <p>{tx('灰色的太高，还打不到；开始能打最下面 2 个，慢慢加到 4 个，增益随时能打。es、sé 这样的短词只点一下。打到一半也能改打别的，点它的词干就行。', 'Grey ones are still too high: you can hit the lowest 2, later up to 4, and gifts at any time. Short forms such as es or sé take one tap. Tap the stem of another enemy to switch to it at any time.')}</p>
     </details>
   );
 }
