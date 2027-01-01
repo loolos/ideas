@@ -434,7 +434,7 @@ function Rules() {
         <li>{tx('拿下一座城多一颗骰子，丢一座少一颗，先少没升级过的。', 'A city taken is a die more, a city lost a die less, a plain one first.')}</li>
         <li>{tx(`没被你打、也没被拿下的泰法，每月各交 ${TRIBUTE} 金，大军登陆后不再交。`, `Each taifa you neither attack nor hold pays ${TRIBUTE} gold a month, until the army lands.`)}</li>
         <li>{tx(`到每座城都有一条路，每格约 ${STEP} 公里，从离它最近的己方城出发。多几点前进几格，少几点退几格。`, `A road leads to every city from your nearest one; a step is about ${STEP} km. You move as many steps as you win or lose by.`)}</li>
-        <li>{tx(`到城下才能攻城。托莱多城墙 +${TAIFA.toledo.wall}，攒满 ${TAIFA.toledo.need} 拿下；其他三城 +${TAIFA.cordoba.wall}，攒满 ${TAIFA.cordoba.need}。输了进度不掉。`, `At the walls you besiege. Toledo has a wall of +${TAIFA.toledo.wall} and falls at ${TAIFA.toledo.need}; the others have +${TAIFA.cordoba.wall} and fall at ${TAIFA.cordoba.need}. A lost month costs no progress.`)}</li>
+        <li>{tx(`到城下才能攻城。托莱多城墙 +${TAIFA.toledo.wall}，攒满 ${TAIFA.toledo.need} 拿下；其他三城 +${TAIFA.cordoba.wall}，攒满 ${TAIFA.cordoba.need}。城墙一直算；点数不如他，或者没放骰子，差几点进度就退几点。`, `At the walls you besiege. Toledo has a wall of +${TAIFA.toledo.wall} and falls at ${TAIFA.toledo.need}; the others have +${TAIFA.cordoba.wall} and fall at ${TAIFA.cordoba.need}. The wall always counts: with fewer points than he has, or no dice at all, the siege drops by the difference.`)}</li>
         <li>{tx(`大军登陆时 ${HOST.first} 颗骰子，每月 +${HOST.more}，分三路。每路、每座缓冲城最多上 ${HOST.route} 颗，几路合围托莱多一共最多 ${HOST.toledo} 颗。大点数先上，其余在旁边等。`, `The army lands with ${HOST.first} dice, ${HOST.more} more each month, on three routes. At most ${HOST.route} fight on a route or at a city on it, and at most ${HOST.toledo} at Toledo, however many armies are there. The best go first, the rest wait.`)}</li>
         <li>{tx('每路每月按点数前进。路上有你的城，要先攻下；没有就直奔托莱多。', 'An army moves as many steps as its points. A city of yours on its route has to fall first; without one it makes straight for Toledo.')}</li>
         <li>{tx(`托莱多放 ${HOLD.toledo.room} 颗，城墙 +${HOLD.toledo.wall}，攒满 ${HOLD.toledo.need} 失守。缓冲城放 ${HOLD.cordoba.room} 颗，没有城墙，满 ${HOLD.cordoba.need} 失守。你多几点就压回几点。`, `Toledo holds ${HOLD.toledo.room} dice behind a wall of +${HOLD.toledo.wall} and falls at ${HOLD.toledo.need}. The other cities hold ${HOLD.cordoba.room}, have no wall and fall at ${HOLD.cordoba.need}. Win by 3 and the siege drops by 3.`)}</li>
@@ -514,6 +514,7 @@ function outcomeText(o: Outcome) {
     case 'besieged':
       return o.falls ? tx('失守！', 'Lost!') : `+${o.points}`;
     case 'ease':
+    case 'slip':
       return `−${o.points}`;
     case 'march':
       return o.back ? tx(`退 ${o.steps} 格`, `Back ${o.steps}`) : tx(`进 ${o.steps} 格`, `Go ${o.steps}`);
@@ -523,7 +524,7 @@ function outcomeText(o: Outcome) {
       return '';
   }
 }
-const toneOf = (o: Outcome) => (o.type === 'siege' || o.type === 'ease' ? 'good' : o.type === 'besieged' ? 'bad' : o.type === 'march' ? (o.back ? 'bad' : 'good') : 'flat');
+const toneOf = (o: Outcome) => (o.type === 'siege' || o.type === 'ease' ? 'good' : o.type === 'besieged' || o.type === 'slip' ? 'bad' : o.type === 'march' ? (o.back ? 'bad' : 'good') : 'flat');
 
 interface CardProps {
   id: CityId;
@@ -554,18 +555,19 @@ function CityCard({ id, kind, game, now, phase, told, over, onPut, children }: C
   const need = kind === 'taifa' ? TAIFA[id].need : HOLD[id].need;
   const points = kind === 'taifa' ? now.roads[id].siege : now.threat[id];
   const more = !told && (o.type === 'siege' || o.type === 'besieged') ? o.points : 0;
+  const less = !told && (o.type === 'slip' || o.type === 'ease') ? o.points : 0;
   const length = route && buffer ? (own ? gate(buffer) : routeEnd(buffer)) : roadLength(now, id);
   const at = route ? route.pos : now.roads[id].pos;
   const next = told ? 0 : route && buffer ? advance(game, buffer) : o.type === 'march' ? (o.back ? -o.steps : o.steps) : 0;
 
   const enemy = foes(game, id);
   const [m, t] = [mine(game, id), sum(enemy)];
-  // A wall counts only for the side that stands behind it. The score holds the wall that counts.
-  const hisWall = kind === 'taifa' && siege && m > 0 && m >= t ? TAIFA[id].wall : 0;
-  const myWall = besieged && t >= m && t > 0 ? HOLD[id].wall : 0;
+  // At the walls the score always holds the wall, and the siege moves by the difference.
+  const hisWall = siege ? TAIFA[id].wall : 0;
+  const myWall = besieged && t > 0 ? HOLD[id].wall : 0;
   const lost = kind === 'route' && isBlack(now, id);
   const text = outcomeText(o);
-  const sign = (o.type === 'siege' || o.type === 'besieged' || o.type === 'ease') && !('falls' in o && o.falls);
+  const sign = (o.type === 'siege' || o.type === 'besieged' || o.type === 'ease' || o.type === 'slip') && !('falls' in o && o.falls);
   const won = kind === 'taifa' && own;
   return (
     <section
@@ -602,6 +604,7 @@ function CityCard({ id, kind, game, now, phase, told, over, onPut, children }: C
             <div className={`rq-gauge${besieged ? ' rq-gauge--almoravid' : ''}`} role="img" aria-label={`${CITY[id]} ${points}/${need}`}>
               {more > 0 && <u style={{ width: `${Math.min(100, ((points + more) / need) * 100)}%` }} />}
               <i style={{ width: `${Math.min(100, (points / need) * 100)}%` }} />
+              {less > 0 && <s style={{ left: `${((points - less) / need) * 100}%`, width: `${(less / need) * 100}%` }} />}
               <SiegeMark held={besieged} />
               <span>
                 {Math.min(points, need)}/{need}

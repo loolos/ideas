@@ -23,6 +23,7 @@ function soundOf(o: Outcome): SoundId {
   if (o.type === 'siege') return o.falls ? 'fall' : 'siege';
   if (o.type === 'besieged') return o.falls ? 'breach' : 'siege';
   if (o.type === 'march') return o.back ? 'retreat' : 'advance';
+  if (o.type === 'slip') return 'retreat';
   return o.type === 'ease' ? 'advance' : 'hold';
 }
 

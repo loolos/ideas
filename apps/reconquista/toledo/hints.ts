@@ -1,5 +1,5 @@
 import { tx } from '../../../shared/i18n';
-import { BUFFERS, CITIES, COUNTDOWN, HOLD, STAND, UPGRADE, atWalls, before, owns, type Game } from './engine';
+import { BUFFERS, CITIES, COUNTDOWN, HOLD, STAND, UPGRADE, atWalls, before, outcome, owns, type Game } from './engine';
 import { CITY } from './names';
 
 export interface Hint {
@@ -44,6 +44,11 @@ export const HINTS: Hint[] = [
     id: 'storm',
     text: () => tx('到城下了！点数要高过城墙，多出的攒成攻城进度。', 'At the walls! Points beyond the wall add up until the city falls.'),
     when: (g) => g.phase === 'taifas' && CITIES.some((c) => !owns(g, c) && atWalls(g, c)),
+  },
+  {
+    id: 'slip',
+    text: () => tx('围城别停：点数低于他加城墙，差几点进度就退几点。', 'Keep the siege up: fall short of his dice and wall by 3 and it drops by 3.'),
+    when: (g) => CITIES.some((c) => outcome(g, c).type === 'slip'),
   },
   {
     id: 'taken',

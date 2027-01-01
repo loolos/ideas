@@ -63,6 +63,7 @@ const LEFT: Place[] = ['badajoz', 'cordoba', 'leon'];
 function floatText(o: Outcome): { text: string; good: boolean } | null {
   if (o.type === 'siege') return { text: `+${o.points}`, good: true };
   if (o.type === 'besieged') return { text: `−${o.points}`, good: false };
+  if (o.type === 'slip') return { text: `−${o.points}`, good: false };
   return o.type === 'ease' ? { text: `+${o.points}`, good: true } : null;
 }
 
