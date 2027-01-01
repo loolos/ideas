@@ -11,6 +11,8 @@ import { sounds } from '../sounds';
 const LIVES = 5;
 /** Eight buttons: two rows of four, and room for every sound on the field. */
 export const BUTTONS = 8;
+/** How many of the lowest enemies can be hit: 2 at first, one more every 30 s, up to 4. */
+const liveAt = (seconds: number) => Math.min(4, 2 + Math.floor(seconds / 30));
 const START_SECONDS = 90;
 const MAX_SECONDS = 180;
 const TIME_BONUS = 15;
@@ -40,6 +42,8 @@ export interface Enemy {
   x: number;
   width: number;
   y: number;
+  /** Low enough to be hit; gifts always are. The sounds of the others are not on the buttons yet. */
+  live: boolean;
   /** Ghosts: seconds the signs stay visible. */
   visible: number;
   /** The sign that is due was tapped wrongly. */
@@ -120,9 +124,9 @@ export class SiegeEngine extends Engine {
     return e.signs.slice(e.done);
   }
 
-  /** Every sound still to be read. They must all be on the buttons at any time. */
-  protected needed(): Set<string> {
-    return new Set(this.enemies.flatMap((e) => this.rest(e).map((i) => i.sound)));
+  /** Every sound still to be read on the field. New enemies only come while these fit on the buttons. */
+  protected needed(from = this.enemies): Set<string> {
+    return new Set(from.flatMap((e) => this.rest(e).map((i) => i.sound)));
   }
 
   protected widthOf(signs: Item[]) {
@@ -152,17 +156,44 @@ export class SiegeEngine extends Engine {
     for (let i = 0; i < 14; i++) {
       const spot = { x: Math.random(), width };
       if (near.some((e) => this.overlaps(e, spot))) continue;
-      const needed = this.needed();
       const given = this.given(kind, signs);
-      const due = signs.slice(given);
-      for (const item of due) this.offer(item, new Set([...needed, ...due.map((s) => s.sound)]));
       this.enemies.push({
-        ...spot, key: this.keys++, kind, signs, word, given, done: given, y: 0, hurt: false, spoiled: false,
+        ...spot, key: this.keys++, kind, signs, word, given, done: given, y: 0, hurt: false, spoiled: false, live: false,
         visible: kind === 'ghost' ? this.glimpse(signs) : Infinity,
       });
+      this.promote();
+      this.hide(this.enemies[this.enemies.length - 1]);
       return true;
     }
     return false;
+  }
+
+  /** Makes gifts and the lowest enemies live and puts their sounds on the buttons. */
+  private promote() {
+    const low = this.enemies.filter((e) => !isGift(e.kind)).sort((a, b) => b.y - a.y).slice(0, liveAt(this.seconds));
+    for (const e of this.enemies) {
+      if (e.live || !(isGift(e.kind) || low.includes(e))) continue;
+      e.live = true;
+      const needed = this.needed(this.enemies.filter((x) => x.live));
+      for (const item of this.rest(e)) this.offer(item, needed);
+    }
+  }
+
+  /** The sounds of an enemy that is still too high should not be on the buttons. */
+  private hide(e: Enemy) {
+    if (e.live) return;
+    const needed = this.needed(this.enemies.filter((x) => x.live));
+    for (const item of this.rest(e)) {
+      const at = this.buttons.findIndex((b) => b.sound === item.sound);
+      const trap = at >= 0 && !needed.has(item.sound) && this.trap(item);
+      if (trap) this.buttons[at] = trap;
+    }
+  }
+
+  /** A wrong answer that is neither on a button nor needed by anyone on the field. */
+  protected trap(item: Item): Item | undefined {
+    const taken = new Set([...this.needed(), ...this.buttons.map((b) => b.sound)]);
+    return distractors(item, this.props.around, 1, taken)[0];
   }
 
   /** Puts `item` on a button nobody needs; all others keep their place. */
@@ -241,7 +272,7 @@ export class SiegeEngine extends Engine {
     // From the lowest up, so that nobody runs into the one in front.
     const order = [...this.enemies].sort((a, b) => b.y - a.y);
     order.forEach((e, n) => {
-      e.visible -= dt;
+      if (e.live) e.visible -= dt;
       const old = e.y;
       e.y += (dt * pace * this.pace) / fallSeconds(this.seconds, e.signs.length);
       for (const front of order.slice(0, n)) {
@@ -265,6 +296,7 @@ export class SiegeEngine extends Engine {
     this.wait -= dt * pace;
     if (!this.enemies.length) this.wait = Math.min(this.wait, 0.4);
     if (!this.done && this.wait <= 0) this.spawn();
+    this.promote();
     this.changed();
   }
 
@@ -279,7 +311,7 @@ export class SiegeEngine extends Engine {
   }
 
   lock(e: Enemy) {
-    if (this.done || !this.enemies.includes(e)) return;
+    if (this.done || !e.live || !this.enemies.includes(e)) return;
     this.locked = e;
     sounds.select();
     this.changed();
@@ -288,7 +320,8 @@ export class SiegeEngine extends Engine {
   tap(index: number) {
     const sound = this.buttons[index]?.sound;
     if (sound === undefined || this.done || !this.enemies.length) return;
-    const byHeight = [...this.enemies].sort((a, b) => b.y - a.y);
+    const byHeight = this.enemies.filter((e) => e.live).sort((a, b) => b.y - a.y);
+    if (!byHeight.length) return;
     const due = (e: Enemy) => this.rest(e)[0].sound === sound;
     // Half-way through one enemy, the start of another one means: that one first.
     const target = this.locked && due(this.locked) ? this.locked : this.twin(sound, byHeight) ?? byHeight.find(due);
@@ -352,6 +385,7 @@ export class SiegeEngine extends Engine {
       rise(`enemy${e.key}`, `+${extra}`);
     }
     this.remove(e);
+    this.promote();
   }
 
   private teach(word: WordItem) {
@@ -430,7 +464,7 @@ export function SiegeHelp() {
       <ul>
         {rows.map(([kind, text]) => <li key={kind}><Figure kind={kind} />{text}</li>)}
       </ul>
-      <p>{tx('点错连击归零。打到一半也能改打别的，点它的开头就行。增益跑掉不扣命。', 'A wrong tap ends the combo. Tap the start of another enemy to switch to it at any time. Missed gifts cost no life.')}</p>
+      <p>{tx('灰色的太高，还打不到；开始能打最下面 2 个，慢慢加到 4 个，增益随时能打。点错连击归零。打到一半也能改打别的，点它的开头就行。增益跑掉不扣命。', 'Grey ones are still too high: you can hit the lowest 2, later up to 4, and gifts at any time. A wrong tap ends the combo. Tap the start of another enemy to switch to it at any time. Missed gifts cost no life.')}</p>
     </details>
   );
 }
@@ -488,7 +522,7 @@ export function SiegeField({ g, signs, button, height = 60 }: FieldProps) {
             key={e.key}
             data-fx={`enemy${e.key}`}
             tabIndex={-1}
-            className={`cd-enemy is-${isGift(e.kind) ? 'gift' : e.kind}${e === g.locked ? ' is-aimed' : ''}${e.hurt ? ' is-bad' : ''}`}
+            className={`cd-enemy is-${isGift(e.kind) ? 'gift' : e.kind}${e === g.locked ? ' is-aimed' : ''}${e.hurt ? ' is-bad' : ''}${e.live ? '' : ' is-far'}`}
             style={{ width: e.width, height, left: `calc(${e.x} * (100% - ${e.width}px))`, top: `calc(${e.y} * (100% - ${height + 2}px))` }}
             onPointerDown={() => g.lock(e)}
           >

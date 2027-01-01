@@ -49,8 +49,8 @@ const games: Game[] = [
     hint: tx('落地前点出答案，只能消最下面几张。连击越高，分越多。', 'Tap the answer before a card lands. Only the lowest few count; combos earn more.'),
   },
   {
-    id: 'siege', hintId: 'siege', name: tx('守城战', 'Siege'), about: tx('90 秒起，难一点', '90 s and up, harder'), Play: Siege, Help: SiegeHelp,
-    hint: tx('敌人从上面来，按顺序点出读音消灭它。金色的有增益。', 'Enemies come from above. Tap their sounds in order. Golden ones carry gifts.'),
+    id: 'siege', hintId: 'siege-low', name: tx('守城战', 'Siege'), about: tx('90 秒起，难一点', '90 s and up, harder'), Play: Siege, Help: SiegeHelp,
+    hint: tx('按顺序点出读音消灭敌人，先打最下面几个。金色增益随时能打。', 'Tap the sounds of an enemy in order, the lowest few first. Golden gifts can be hit any time.'),
   },
 ];
 
@@ -59,8 +59,8 @@ const verbGames: Game[] = games.flatMap((g) => {
   if (g.id === 'match' || g.id === 'tiles') return [];
   if (g.id !== 'siege') return [g];
   return [{
-    ...g, hintId: 'siege-verbs', Play: VerbSiege, Help: VerbSiegeHelp,
-    hint: tx('看敌人头上的英文，先点词干，再点词尾，拼出西语。', 'Read the English, then tap the stem and the ending to build the Spanish form.'),
+    ...g, hintId: 'siege-verbs-low', Play: VerbSiege, Help: VerbSiegeHelp,
+    hint: tx('看英文，先点词干再点词尾。先打最下面几个，金色增益随时能打。', 'Read the English, tap the stem, then the ending. Lowest few first; golden gifts any time.'),
   }];
 });
 
