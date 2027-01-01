@@ -141,8 +141,8 @@ export const LEVELS = {
 /** The city upgrades only its defence: light damage over a wide area, reaching farther and firing more often. */
 export const CITY = {
   cost: [0, 300, 450],
-  range: [10, 12, 14],
-  every: [3, 2, 1],
+  range: [10, 11, 12],
+  every: [3, 3, 2],
   blast: [4, 5, 6],
 };
 
