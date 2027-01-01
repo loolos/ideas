@@ -76,16 +76,16 @@ export function Bar({ title, onBack }: { title: ReactNode; onBack?: () => void }
 }
 
 /** The line above a game: progress, seconds left and combo, with the time as a bar below. */
-export function Status({ left, time, combo }: { left: ReactNode; time: number; combo: number }) {
+export function Status({ left, time, full = ROUND_SECONDS, combo }: { left: ReactNode; time: number; full?: number; combo: number }) {
   const hurry = time <= 10 ? ' is-hurry' : '';
   return (
     <div className="cd-status">
       <span>{left}</span>
-      <span className={`cd-time${hurry}`}>{tx(`${time} 秒`, `${time} s`)}</span>
+      <span className={`cd-time${hurry}`} data-fx="time">{tx(`${time} 秒`, `${time} s`)}</span>
       {/* A new key restarts the little jump of the number. */}
       <span key={combo} className={combo >= 5 ? 'cd-combo cd-combo--hot' : 'cd-combo'}>{tx('连击', 'Combo')} {combo}</span>
       <div className={`cd-progress${hurry}`}>
-        <i style={{ width: `${(time / ROUND_SECONDS) * 100}%` }} />
+        <i style={{ width: `${Math.min(1, time / full) * 100}%` }} />
       </div>
     </div>
   );

@@ -17,6 +17,8 @@ export interface Result {
   best: number;
   missed: Item[];
   seconds: number;
+  /** Only games with a score of their own. */
+  points?: number;
   /** Finished before the time ran out (and, in the rain, alive). */
   cleared: boolean;
 }
@@ -41,8 +43,11 @@ export abstract class Engine {
   right = 0;
   wrong = 0;
   seconds = 0;
+  /** When the round ends. Games may move it, but never past ROUND_SECONDS. */
+  protected limit = ROUND_SECONDS;
   done = false;
   private cleared = true;
+  protected points: number | undefined;
   private missedItems = new Map<string, Item>();
   private listeners = new Set<() => void>();
   private version = 0;
@@ -55,7 +60,7 @@ export abstract class Engine {
 
   /** Whole seconds left in the round. */
   get timeLeft() {
-    return Math.ceil(ROUND_SECONDS - this.seconds);
+    return Math.ceil(this.limit - this.seconds);
   }
 
   subscribe = (fn: () => void) => {
@@ -89,13 +94,13 @@ export abstract class Engine {
       last = now;
       if (!this.done) {
         const before = this.timeLeft;
-        this.seconds = Math.min(ROUND_SECONDS, this.seconds + dt);
+        this.seconds = Math.min(this.limit, this.seconds + dt);
         this.step(dt);
         if (this.timeLeft !== before) {
           if (this.timeLeft <= 5 && this.timeLeft > 0) sounds.tick();
           this.changed();
         }
-        if (this.seconds >= ROUND_SECONDS) this.finish(false);
+        if (this.seconds >= this.limit) this.finish(false);
       }
       this.clock = requestAnimationFrame(frame);
     };
@@ -146,6 +151,7 @@ export abstract class Engine {
         best: this.best,
         missed: [...this.missedItems.values()],
         seconds: this.seconds,
+        points: this.points,
         cleared: this.cleared,
       }),
     );

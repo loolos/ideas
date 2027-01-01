@@ -3,19 +3,28 @@ import { tx } from '../../../shared/i18n';
 import type { Item } from '../decks';
 import { Engine, useEngine, useKeys, type GameProps } from '../engine';
 import type { Dir } from '../mastery';
-import { shake } from '../fx';
+import { rise, shake } from '../fx';
 import { Face, other, Pair, Status } from '../parts';
 import { distractors } from '../picker';
 import { sounds } from '../sounds';
 
 const LIVES = 3;
 const LANES = 4;
-const MAX_DROPS = 4;
+/** One less than the buttons, so there is always a button free for the next answer. */
+const MAX_DROPS = 5;
 const BUTTONS = 6;
 
 /** Seconds a card takes to fall: 12% less per level, one level every 5 in a row. */
 const fallTime = (level: number) => Math.max(3, 7 * 0.88 ** level);
 const TOP_LEVEL = 7;
+
+/** Seconds between two cards: from 2.4 down to 0.6 after a minute. This is what ends most rounds. */
+const gapAt = (seconds: number) => 2.4 * 0.25 ** (seconds / 60);
+/** A lane is free again once its last card has come down this far. */
+const CLEAR = 0.3;
+
+/** 10 points a card, 5 more for every 5 in a row, at most 50. */
+const pointsFor = (combo: number) => Math.min(50, 10 + 5 * Math.floor(combo / 5));
 
 interface Drop {
   key: number;
@@ -35,6 +44,7 @@ interface Answer {
 class RainEngine extends Engine {
   drops: Drop[] = [];
   answers: Answer[] = [];
+  points = 0;
   lives = LIVES;
   level = 0;
   /** Button that was just tapped wrongly. */
@@ -54,16 +64,17 @@ class RainEngine extends Engine {
   }
 
   private spawn() {
+    const used = this.drops.filter((d) => d.y < CLEAR).map((d) => d.lane);
+    const lanes = [...Array(LANES).keys()].filter((l) => !used.includes(l));
+    if (!lanes.length) return;
     const dir = this.picker.dir();
     const busy = new Set(this.drops.map((d) => d.item.sound));
     const item = this.picker.next(dir, busy);
     if (!item) return;
-    const used = this.drops.map((d) => d.lane);
-    const lanes = [...Array(LANES).keys()].filter((l) => !used.includes(l));
     const lane = lanes[Math.floor(Math.random() * lanes.length)];
     this.drops.push({ key: this.keys++, item, dir, lane, y: 0, missed: false });
     this.offer({ item, side: other(dir) }, busy);
-    this.wait = fallTime(this.level) / 3;
+    this.wait = gapAt(this.seconds);
   }
 
   /** Puts the answer on a button. All other buttons stay where they are. */
@@ -132,6 +143,9 @@ class RainEngine extends Engine {
     if (target) {
       this.drops = this.drops.filter((d) => d !== target);
       this.hit(target.item, target.dir, `drop${target.key}`, target.missed ? undefined : 'right');
+      const points = pointsFor(this.combo);
+      this.points += points;
+      rise(`drop${target.key}`, `+${points}`);
       if (this.combo % 5 === 0) this.level = Math.min(TOP_LEVEL, this.level + 1);
       // An empty sky refills at once, with a short breath.
       if (!this.drops.length) this.wait = Math.min(this.wait, 0.3);
@@ -169,6 +183,7 @@ export function Rain(props: GameProps) {
         combo={g.combo}
       />
       <div className="cd-sky">
+        <div className="cd-points">{g.points}{tx(' 分', ' pts')}</div>
         {g.level > 0 && <div className="cd-speed">{tx('速度', 'Speed')} {g.level + 1}</div>}
         {g.drops.map((d) => (
           <div

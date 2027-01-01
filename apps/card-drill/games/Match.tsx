@@ -2,11 +2,19 @@ import { tx } from '../../../shared/i18n';
 import type { Item } from '../decks';
 import { Engine, useEngine, type GameProps } from '../engine';
 import type { Dir } from '../mastery';
+import { rise } from '../fx';
 import { Face, other, Status } from '../parts';
 import { shuffle } from '../picker';
 import { sounds } from '../sounds';
 
 const ROWS = 5;
+const START_SECONDS = 30;
+/**
+ * From the second pair in a row on, every pair adds time, each time a tenth less than
+ * before. All bonuses together stay below 3 / 0.1 = 30 s, so a round never reaches 60 s.
+ */
+const FIRST_BONUS = 3;
+const SHRINK = 0.9;
 
 interface Slot {
   key: number;
@@ -16,6 +24,8 @@ interface Slot {
 type Column = (Slot | null)[];
 
 class MatchEngine extends Engine {
+  protected limit = START_SECONDS;
+  private bonus = FIRST_BONUS;
   /** Direction of the left column. */
   dir: Dir = this.picker.dir();
   columns: [Column, Column] = [Array(ROWS).fill(null), Array(ROWS).fill(null)];
@@ -61,6 +71,12 @@ class MatchEngine extends Engine {
     if (start.item.sound === slot.item.sound) {
       pair.forEach((s) => (s.state = 'hit'));
       this.hit(start.item, this.side(first.col), String(slot.key), 'half');
+      if (this.combo >= 2) {
+        this.limit += this.bonus;
+        rise('time', `+${this.bonus.toFixed(1)}`);
+        sounds.bonus();
+        this.bonus *= SHRINK;
+      }
       this.later(260, () => {
         this.columns = this.columns.map((c) => c.map((s) => (s && pair.includes(s) ? null : s))) as [Column, Column];
         this.refill();
@@ -78,7 +94,7 @@ export function Match(props: GameProps) {
   const g = useEngine(() => new MatchEngine(props));
   return (
     <div className="cd-game">
-      <Status left={tx(`${g.right} 对`, `${g.right} pairs`)} time={g.timeLeft} combo={g.combo} />
+      <Status left={tx(`${g.right} 对`, `${g.right} pairs`)} time={g.timeLeft} full={START_SECONDS} combo={g.combo} />
       <div className="cd-columns">
         {g.columns.map((column, col) => (
           <div key={col} className="cd-column">
