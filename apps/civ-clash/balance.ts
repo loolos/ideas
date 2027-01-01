@@ -5,12 +5,11 @@ import { Game } from './engine';
 
 export const PLANS: Record<string, Plan> = {
   normal: NORMAL,
-  rush: { markets: 0, towers: 0, upgradeAt: 12 },
-  econ: { markets: 7, towers: 1, upgradeAt: 9 },
-  greedy: { markets: 5, towers: 1, upgradeAt: 6, greedy: true },
+  rush: { markets: 0, towers: 0 },
+  greedy: { markets: 5, towers: 1, greedy: true },
   notower: { ...NORMAL, towers: 0 },
   towers: { ...NORMAL, towers: 4 },
-  turtle: { markets: 4, towers: 6, upgradeAt: 9 },
+  turtle: { markets: 4, towers: 6 },
   only0: { ...NORMAL, only: 0 },
   only1: { ...NORMAL, only: 1 },
   only2: { ...NORMAL, only: 2 },

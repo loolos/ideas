@@ -26,7 +26,7 @@ export interface UnitDef {
 
 export const UNITS = {
   legion: {
-    name: tx('军团步兵', 'Legionary'), tag: 'inf', hp: 126, dmg: 12.5, range: 1, speed: 1, every: 2, siege: 2.7,
+    name: tx('军团步兵', 'Legionary'), tag: 'inf', hp: 140, dmg: 12.5, range: 1, speed: 1, every: 2, siege: 2.7,
     note: tx('正面最耐打的步兵', 'The toughest foot soldier'),
   },
   velite: {
@@ -42,7 +42,7 @@ export const UNITS = {
     note: tx('对骑兵伤害 ×2', '×2 damage to cavalry'),
   },
   slinger: {
-    name: tx('投石手', 'Slinger'), tag: 'rng', hp: 60, dmg: 8.3, range: 7, speed: 1, every: 2, siege: 0.8,
+    name: tx('投石手', 'Slinger'), tag: 'rng', hp: 60, dmg: 7.6, range: 7, speed: 1, every: 2, siege: 0.8,
     note: tx('射程 7，全场最远', 'Range 7, the longest'),
   },
   elephant: {

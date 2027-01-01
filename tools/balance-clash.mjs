@@ -12,7 +12,7 @@ if (process.send) {
   process.send(null);
 } else {
   const jobs = [['rome', 'carthage', 'normal', 'normal'], ['rome', 'rome', 'normal', 'normal'], ['carthage', 'carthage', 'normal', 'normal']];
-  for (const p of ['rush', 'econ', 'turtle', 'only0', 'only1', 'only2']) jobs.push(['rome', 'carthage', p, 'normal'], ['carthage', 'rome', p, 'normal']);
+  for (const p of ['rush', 'greedy', 'turtle', 'only0', 'only1', 'only2']) jobs.push(['rome', 'carthage', p, 'normal'], ['carthage', 'rome', p, 'normal']);
   const only = process.argv[3]?.split(',');
   if (only) jobs.splice(0, jobs.length, ...jobs.filter((j) => only.includes(j[2])));
   for (let i = Math.min(availableParallelism(), jobs.length); i > 0; i--) {
