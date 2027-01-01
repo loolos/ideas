@@ -5,11 +5,11 @@ import { storage, type Dir } from '../mastery';
 import { Face, other, Pair, Status } from '../parts';
 import { distractors, shuffle } from '../picker';
 
+/** Right answers needed. A miss does not count, so guessing is slower than thinking. */
 const ROUND = 15;
 
 class ChoiceEngine extends Engine {
   total = Math.min(ROUND, Math.max(6, this.props.pool.length * 3));
-  asked = 0;
   dir: Dir = 'f';
   item!: Item;
   options: Item[] = [];
@@ -26,7 +26,6 @@ class ChoiceEngine extends Engine {
   protected step() {}
 
   private ask() {
-    this.asked++;
     this.picked = undefined;
     this.dir = this.picker.dir();
     this.item = this.picker.next(this.dir)!;
@@ -42,7 +41,9 @@ class ChoiceEngine extends Engine {
       this.hit(this.item, this.dir, option.id, took > this.usual * 2 ? 'slow' : 'right');
       this.usual = this.usual * 0.9 + Math.min(took, 10) * 0.1;
       storage.set('usual', this.usual);
-      this.later(350, () => this.next());
+      // The clock stops with the last answer, not after the little pause.
+      if (this.right >= this.total) this.finish();
+      else this.later(350, () => this.next());
     } else {
       this.miss(this.item, this.dir);
     }
@@ -51,7 +52,7 @@ class ChoiceEngine extends Engine {
 
   next() {
     if (!this.picked) return;
-    if (this.asked >= this.total) this.finish();
+    if (this.right >= this.total) this.finish();
     else this.ask();
     this.changed();
   }
@@ -68,7 +69,7 @@ export function Choice(props: GameProps) {
   };
   return (
     <div className="cd-game">
-      <Status left={`${g.asked} / ${g.total}`} time={g.timeLeft} combo={g.combo} />
+      <Status left={tx(`答对 ${g.right} / ${g.total}`, `${g.right} / ${g.total} right`)} time={g.timeLeft} combo={g.combo} />
       <div className="cd-question">
         <Face item={g.item} side={g.dir} />
       </div>

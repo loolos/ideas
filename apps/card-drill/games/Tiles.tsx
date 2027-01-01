@@ -34,6 +34,11 @@ class TilesEngine extends Engine {
     return this.tiles.filter((t) => t.state === '' || t.state === 'bad').length / 2;
   }
 
+  start() {
+    super.start();
+    sounds.deal();
+  }
+
   protected step() {}
 
   tap(tile: Tile) {
@@ -42,7 +47,7 @@ class TilesEngine extends Engine {
     if (!first || first === tile || (first.side === tile.side && !this.hidden)) {
       // In face-down mode a tile that was turned stays turned until the second one.
       this.selected = first === tile && !this.hidden ? undefined : tile;
-      sounds.select();
+      sounds.flip();
       this.changed();
       return;
     }
@@ -60,6 +65,7 @@ class TilesEngine extends Engine {
       this.miss(first.item, first.side, !this.hidden);
       this.waiting = this.hidden;
       this.later(this.hidden ? 900 : 350, () => {
+        if (this.hidden) sounds.flipBack();
         pair.forEach((t) => (t.state = t.state === 'bad' ? '' : t.state));
         this.waiting = false;
       });

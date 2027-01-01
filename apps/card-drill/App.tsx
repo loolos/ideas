@@ -1,6 +1,8 @@
 import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import { usePersistentState } from '../../shared/storage';
+import { Boards, Ranking } from './Board';
+import { bestText, enter, entriesOf, timed, type BoardId } from './boards';
 import { allItems, decks, itemsIn, type Item } from './decks';
 import type { GameId, GameProps, Result } from './engine';
 import { Choice } from './games/Choice';
@@ -19,48 +21,41 @@ interface Game {
   id: GameId;
   name: string;
   about: string;
-  /** Shown once, before the first round. */
+  /** Shown once, before the first round. A new id shows a changed hint again. */
+  hintId: string;
   hint: string;
   Play: ComponentType<GameProps>;
 }
 
 const games: Game[] = [
   {
-    id: 'choice', name: tx('单选题', 'Quiz'), about: tx('15 题', '15 questions'), Play: Choice,
-    hint: tx('看上面的字，在下面选出对应的。答错的过几题会再出现。', 'Pick the match for the big sign. What you miss comes back soon.'),
+    id: 'choice', hintId: 'choice-15', name: tx('单选题', 'Quiz'), about: tx('答对 15 题', '15 right answers'), Play: Choice,
+    hint: tx('在下面选出对应的，比谁更快答对 15 题。答错不算数。', 'Pick the match for the big sign. Be fast: 15 right answers, misses do not count.'),
   },
   {
-    id: 'match', name: tx('对对碰', 'Match'), about: tx('60 秒', '60 seconds'), Play: Match,
-    hint: tx('左右各点一个，配成一对就消失。60 秒内配得越多越好。', 'Tap one on each side to make a pair. Clear as many as you can in 60 seconds.'),
+    id: 'match', hintId: 'match-30', name: tx('对对碰', 'Match'), about: tx('30 秒起，连对加时', '30 s, combos add time'), Play: Match,
+    hint: tx('左右各点一个配成对。连续配对会加时间，但越加越少。', 'Tap one on each side to make a pair. Pairs in a row add time, less and less of it.'),
   },
   {
-    id: 'tiles', name: tx('翻牌', 'Tiles'), about: tx('清空 8 对', 'Clear 8 pairs'), Play: Tiles,
+    id: 'tiles', hintId: 'tiles', name: tx('翻牌', 'Tiles'), about: tx('清空 8 对', 'Clear 8 pairs'), Play: Tiles,
     hint: tx('点中对应的两张牌，它们就会消失。60 秒内清空。', 'Tap two tiles that belong together and they vanish. Clear all in 60 seconds.'),
   },
   {
-    id: 'rain', name: tx('单词雨', 'Rain'), about: tx('60 秒，3 条命', '60 s, 3 lives'), Play: Rain,
-    hint: tx('在卡片落地前点出答案。连击越高，落得越快。', 'Tap the answer before a card lands. The longer your combo, the faster they fall.'),
+    id: 'rain', hintId: 'rain-points', name: tx('单词雨', 'Rain'), about: tx('3 条命，越来越密', '3 lives, ever denser'), Play: Rain,
+    hint: tx('落地前点出答案。卡片越来越密，连击越高，每张分越多。', 'Tap the answer before a card lands. They come ever faster; combos earn more points.'),
   },
 ];
 
 type View =
   | { at: 'home' }
   | { at: 'table' }
+  | { at: 'boards' }
   | { at: 'play'; game: Game; only?: Item[] }
-  | { at: 'result'; game: Game; result: Result; record: boolean };
+  | { at: 'result'; game: Game; result: Result; board?: BoardId; place: number };
 
 const firstGroup = (deckId: string) => `${deckId}/${decks.find((d) => d.id === deckId)!.groups[0].id}`;
 
-/** The number worth beating in each game. Tiles: fewer seconds is better. */
-const scoreOf = (game: GameId, r: Result) =>
-  ({ choice: r.right, match: r.right, rain: r.right, tiles: Math.max(1, Math.round(r.seconds)) })[game];
-const bestText = (game: GameId, n: number) =>
-  ({
-    choice: tx(`最好 ${n} 对`, `Best: ${n} right`),
-    match: tx(`最好 ${n} 对`, `Best: ${n} pairs`),
-    tiles: tx(`最快 ${n} 秒`, `Best: ${n} s`),
-    rain: tx(`最好 ${n} 张`, `Best: ${n} cards`),
-  })[game];
+const boardOf = (id: GameId): BoardId => (id === 'tiles' && storage.get('faceDown', false) ? 'tiles-down' : id);
 
 export function App() {
   return (
@@ -74,8 +69,7 @@ export function App() {
 function Screens() {
   const [savedGroups, setGroups] = usePersistentState<string[]>(storage, 'groups', [firstGroup('hiragana')]);
   const [dir, setDir] = usePersistentState<DirSetting>(storage, 'dir', 'f');
-  const [seen, setSeen] = usePersistentState<GameId[]>(storage, 'hints', []);
-  const [bests, setBests] = usePersistentState<Partial<Record<GameId, number>>>(storage, 'bests', {});
+  const [seen, setSeen] = usePersistentState<string[]>(storage, 'hints', []);
   const [view, setView] = useState<View>({ at: 'home' });
   // A deck may drop or rename a group later; never end up with nothing to ask.
   const groups = useMemo(() => {
@@ -88,30 +82,32 @@ function Screens() {
 
   if (view.at === 'table') return <Table first={pool[0].deck} onBack={home} />;
 
+  if (view.at === 'boards') {
+    const names = games.map((g): [BoardId, string] => [g.id, g.name]);
+    names.splice(3, 0, ['tiles-down', tx('翻牌（盖牌）', 'Tiles, face down')]);
+    return <Boards names={names} onBack={home} />;
+  }
+
   if (view.at === 'play') {
     const { game, only } = view;
     const done = (result: Result) => {
-      const score = scoreOf(game.id, result);
-      const old = bests[game.id];
-      // Extra practice and the other tile mode are different games; no records there.
-      const counts = !only && !(game.id === 'tiles' && (!result.cleared || storage.get('faceDown', false)));
-      const record = counts && score > 0 && (old === undefined || (game.id === 'tiles' ? score < old : score > old));
-      if (record) setBests({ ...bests, [game.id]: score });
-      const beaten = record && old !== undefined;
-      const good = beaten || (score > 0 && result.right >= result.wrong * 4);
+      // Practising misses is a different, easier round: it does not count.
+      const board = only ? undefined : boardOf(game.id);
+      const place = board ? enter(board, result) : -1;
+      const good = place === 0 || (result.right > 0 && result.right >= result.wrong * 4);
       sounds.end(good);
       if (good) confetti();
-      setView({ at: 'result', game, result, record: beaten });
+      setView({ at: 'result', game, result, board, place });
     };
     return (
       <div className="cd-app">
-        <Bar title={only ? tx('练错的', 'Practise misses') : game.name} onBack={home} />
-        {seen.includes(game.id) ? (
+        <Bar title={only ? tx('练错的', 'Practise misses') : <>{game.name} <small className="cd-best">{bestText(boardOf(game.id))}</small></>} onBack={home} />
+        {seen.includes(game.hintId) ? (
           <game.Play pool={only ?? pool} around={pool} dir={dir} onDone={done} />
         ) : (
           <main className="cd-hint">
             <p>{game.hint}</p>
-            <button type="button" className="ui-btn ui-btn--primary cd-big" onClick={() => setSeen([...seen, game.id])}>
+            <button type="button" className="ui-btn ui-btn--primary cd-big" onClick={() => setSeen([...seen, game.hintId])}>
               {tx('开始', 'Start')}
             </button>
           </main>
@@ -121,19 +117,23 @@ function Screens() {
   }
 
   if (view.at === 'result') {
-    const { game, result, record } = view;
+    const { game, result, board, place } = view;
     const total = result.right + result.wrong;
     return (
       <div className="cd-app">
         <Bar title={game.name} onBack={home} />
         <main className="cd-scroll">
-          {record && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
+          {place === 0 && entriesOf(board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
+          {board && timed(board) && !result.cleared && (
+            <p className="cd-none">{tx('60 秒内没完成，这局不进排行榜。', 'Not finished in 60 seconds, so this round is not ranked.')}</p>
+          )}
           <dl className="cd-numbers">
-            <div><dt>{tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
-            <div><dt>{tx('正确率', 'Accuracy')}</dt><dd>{total ? Math.round((result.right / total) * 100) : 0}%</dd></div>
+            {result.points !== undefined && <div><dt>{tx('得分', 'Points')}</dt><dd>{result.points}</dd></div>}
+            <div><dt>{game.id === 'rain' ? tx('消除', 'Cleared') : tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
+            {result.points === undefined && <div><dt>{tx('正确率', 'Accuracy')}</dt><dd>{total ? Math.round((result.right / total) * 100) : 0}%</dd></div>}
             <div>
-              {game.id === 'tiles'
-                ? <><dt>{tx('用时', 'Time')}</dt><dd>{Math.round(result.seconds)}{tx(' 秒', ' s')}</dd></>
+              {timed(game.id)
+                ? <><dt>{tx('用时', 'Time')}</dt><dd>{result.seconds.toFixed(1)}{tx(' 秒', ' s')}</dd></>
                 : <><dt>{tx('最高连击', 'Best combo')}</dt><dd>{result.best}</dd></>}
             </div>
           </dl>
@@ -155,6 +155,12 @@ function Screens() {
           >
             {tx('再来一局', 'Play again')}
           </button>
+          {board && (
+            <section>
+              <h2 className="cd-label">{tx('排行榜', 'Best rounds')}</h2>
+              <Ranking id={board} mark={place} />
+            </section>
+          )}
         </main>
       </div>
     );
@@ -222,13 +228,18 @@ function Screens() {
           {games.map((g) => (
             <button type="button" key={g.id} className={`cd-gamebtn cd-gamebtn--${g.id}`} onClick={() => play(g)}>
               <strong>{g.name}</strong>
-              <span>{bests[g.id] === undefined ? g.about : bestText(g.id, bests[g.id]!)}</span>
+              <span>{bestText(g.id) ?? g.about}</span>
             </button>
           ))}
         </div>
         <button type="button" className="cd-weak" onClick={() => setView({ at: 'table' })}>
           <span className="cd-weak__label">{weak.length ? tx('最该练的', 'Needs practice') : tx('熟练度', 'Progress')}</span>
           <span className="cd-weak__list">{weak.map((i) => <Face key={i.id} item={i} side="f" />)}</span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <button type="button" className="cd-weak" onClick={() => setView({ at: 'boards' })}>
+          <span className="cd-weak__label">{tx('排行榜', 'Best rounds')}</span>
+          <span className="cd-weak__list" />
           <span aria-hidden="true">›</span>
         </button>
       </main>

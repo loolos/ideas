@@ -642,3 +642,67 @@
 .cd-detail .ui-btn {
   flex-shrink: 0;
 }
+
+.cd-best {
+  margin-left: 6px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+
+.cd-none {
+  margin: 10px 0 0;
+  color: var(--ui-muted);
+}
+
+.cd-ranking {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-ranking li {
+  display: flex;
+  gap: 14px;
+  padding: 8px 14px;
+}
+
+.cd-ranking li + li {
+  border-top: 1px solid var(--ui-border);
+}
+
+.cd-ranking li:first-child b {
+  color: var(--cd-warn);
+}
+
+.cd-ranking .is-mark {
+  background: color-mix(in srgb, var(--cd-warn) 18%, var(--ui-surface));
+}
+
+.cd-ranking span {
+  flex: 1;
+}
+
+.cd-ranking time {
+  font-size: 0.85rem;
+  color: var(--ui-muted);
+}
+
+.cd-ranking small {
+  margin-left: 10px;
+  font-size: 0.85rem;
+  color: var(--ui-muted);
+}
+
+.cd-points {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

@@ -55,6 +55,12 @@ export function shout(text: string) {
   add([{ x: innerWidth / 2, y: innerHeight * 0.36, vx: 0, vy: -50, size: 34, spin: 0, color: '#e08a12', life: 0.9, total: 0.9, text }]);
 }
 
+/** Small words that rise from an element, e.g. extra time. */
+export function rise(key: string, text: string) {
+  const at = middle(key);
+  if (at) add([{ x: at.x, y: at.y + 34, vx: 0, vy: -26, size: 20, spin: 0, color: '#2f8a4c', life: 0.8, total: 0.8, text }]);
+}
+
 export function confetti() {
   add(
     Array.from({ length: 70 }, () => {
