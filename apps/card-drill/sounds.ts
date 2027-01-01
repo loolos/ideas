@@ -32,24 +32,49 @@ function play(make: (audio: AudioContext, out: AudioNode) => void) {
   try {
     const audio = open();
     if (audio.state === 'running') make(audio, out!);
-    else void audio.resume().then(() => make(audio, out!), () => undefined);
+    else {
+      // Without a touch the resume can hang; a sound that comes late is worse than none.
+      const asked = performance.now();
+      void audio.resume().then(() => {
+        if (audio === ctx && performance.now() - asked < 300) make(audio, out!);
+      }, () => undefined);
+    }
   } catch {
     // No audio on this device: the game works without it.
   }
 }
 
-if (typeof document !== 'undefined') {
-  // Browsers only allow sound after a touch, so the first touch anywhere wakes it up.
-  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-    document.addEventListener(type, () => {
-      if (on && ctx?.state !== 'running') play(() => undefined);
-    }, { capture: true, passive: true });
+/** Drops the audio; the next touch or sound opens a new one. */
+function reset() {
+  void ctx?.close().catch(() => undefined);
+  ctx = undefined;
+}
+
+let lastTouch = 0;
+let lastClock = -1;
+
+/** Browsers only allow sound after a touch, so every touch checks that the audio is alive. */
+function wake() {
+  if (!on) return;
+  const now = performance.now();
+  if (now - lastTouch > 250) {
+    // After coming back to the app, iOS may say "running" while its clock stands still.
+    if (ctx?.state === 'running' && ctx.currentTime === lastClock) reset();
+    lastTouch = now;
+    lastClock = ctx?.currentTime ?? -1;
   }
+  if (ctx?.state !== 'running') play(() => undefined);
+}
+
+if (typeof document !== 'undefined') {
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+    document.addEventListener(type, wake, { capture: true, passive: true });
+  }
+  // Leaving the app kills the audio on iPhones, often for good. Start fresh after it.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden || !ctx) return;
-    void ctx.close().catch(() => undefined);
-    ctx = undefined;
+    if (document.hidden) reset();
   });
+  window.addEventListener('pagehide', reset);
 }
 
 /** A short swish of filtered noise, like a card being turned. */

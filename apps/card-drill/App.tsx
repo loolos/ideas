@@ -43,8 +43,8 @@ const games: Game[] = [
     hint: tx('点中对应的两张牌，它们就会消失。60 秒内清空。', 'Tap two tiles that belong together and they vanish. Clear all in 60 seconds.'),
   },
   {
-    id: 'rain', hintId: 'rain-points', name: tx('单词雨', 'Rain'), about: tx('3 条命，越来越密', '3 lives, ever denser'), Play: Rain,
-    hint: tx('落地前点出答案。卡片越来越密，连击越高，每张分越多。', 'Tap the answer before a card lands. They come ever faster; combos earn more points.'),
+    id: 'rain', hintId: 'rain-low', name: tx('单词雨', 'Rain'), about: tx('3 条命，越来越密', '3 lives, ever denser'), Play: Rain,
+    hint: tx('落地前点出答案，只能消最下面几张。连击越高，分越多。', 'Tap the answer before a card lands. Only the lowest few count; combos earn more.'),
   },
   {
     id: 'siege', hintId: 'siege', name: tx('守城战', 'Siege'), about: tx('90 秒起，难一点', '90 s and up, harder'), Play: Siege, Help: SiegeHelp,

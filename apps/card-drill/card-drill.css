@@ -822,3 +822,9 @@
   justify-content: flex-start;
   overflow-y: auto;
 }
+
+/* Too high to be cleared yet. */
+.cd-drop.is-far {
+  opacity: 0.4;
+  border-style: dashed;
+}
