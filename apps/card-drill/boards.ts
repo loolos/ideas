@@ -1,4 +1,5 @@
 import { tx } from '../../shared/i18n';
+import { decks } from './decks';
 import type { GameId, Result } from './engine';
 import { storage } from './mastery';
 
@@ -20,24 +21,40 @@ export const timed = (id: BoardId) => id === 'choice' || id === 'tiles' || id ==
 
 type Boards = Partial<Record<BoardId, Entry[]>>;
 
-function load(): Boards {
-  const saved = storage.get<Boards | null>('boards', null);
+/** Which decks were mixed, e.g. "hiragana+katakana", always in the order of `decks`. */
+export const mixOf = (groups: string[]) =>
+  decks.filter((d) => groups.some((g) => g.startsWith(`${d.id}/`))).map((d) => d.id).join('+');
+
+export const mixName = (mix: string) =>
+  mix.split('+').map((id) => decks.find((d) => d.id === id)?.name ?? id).join(' + ');
+
+/** Every mix of decks has its own lists: mixed rounds are harder than single ones. */
+function load(): Record<string, Boards> {
+  const saved = storage.get<Record<string, Boards> | null>('boards-by-mix', null);
   if (saved) return saved;
-  // The first release kept one best score per game. The other games had other rules then.
-  const old = storage.get<Partial<Record<GameId, number>>>('bests', {});
-  const boards: Boards = {};
-  if (old.tiles !== undefined) boards.tiles = [{ score: old.tiles, right: 8, seconds: old.tiles, at: Date.now() }];
-  storage.set('boards', boards);
+  // Earlier releases had one list for everything (and before that one best tile time).
+  // They did not note the decks; the ones chosen now are the best guess.
+  const old = storage.get<Boards>('boards', {});
+  const best = storage.get<{ tiles?: number }>('bests', {}).tiles;
+  if (!old.tiles && best !== undefined) old.tiles = [{ score: best, right: 8, seconds: best, at: Date.now() }];
+  const mix = mixOf(storage.get<string[]>('groups', [])) || decks[0].id;
+  const all = Object.keys(old).length ? { [mix]: old } : {};
+  storage.set('boards-by-mix', all);
+  storage.remove('boards');
   storage.remove('bests');
-  return boards;
+  return all;
 }
 
 const boards = load();
 
-export const entriesOf = (id: BoardId): Entry[] => boards[id] ?? [];
+export const entriesOf = (mix: string, id: BoardId): Entry[] => boards[mix]?.[id] ?? [];
+
+/** Mixes that have results, single decks first. */
+export const playedMixes = () =>
+  Object.keys(boards).sort((a, b) => a.split('+').length - b.split('+').length);
 
 /** Adds a finished round. Returns its place (0 = first), or -1 when it is not on the list. */
-export function enter(id: BoardId, result: Result): number {
+export function enter(mix: string, id: BoardId, result: Result): number {
   if (timed(id) ? !result.cleared : result.right === 0) return -1;
   const entry: Entry = {
     score: timed(id) ? Math.round(result.seconds * 10) / 10 : (result.points ?? result.right),
@@ -45,12 +62,13 @@ export function enter(id: BoardId, result: Result): number {
     seconds: result.seconds,
     at: Date.now(),
   };
-  const list = [...entriesOf(id), entry].sort(
+  const list = [...entriesOf(mix, id), entry].sort(
     (a, b) => (timed(id) ? a.score - b.score : b.score - a.score || a.seconds - b.seconds) || a.at - b.at,
   );
-  boards[id] = list.slice(0, SIZE);
-  storage.set('boards', boards);
-  return boards[id].indexOf(entry);
+  const top = list.slice(0, SIZE);
+  boards[mix] = { ...boards[mix], [id]: top };
+  storage.set('boards-by-mix', boards);
+  return top.indexOf(entry);
 }
 
 export function scoreText(id: BoardId, score: number): string {
@@ -59,7 +77,7 @@ export function scoreText(id: BoardId, score: number): string {
   return tx(`${score} 对`, `${score} pairs`);
 }
 
-export function bestText(id: BoardId): string | undefined {
-  const [first] = entriesOf(id);
+export function bestText(mix: string, id: BoardId): string | undefined {
+  const [first] = entriesOf(mix, id);
   return first && `${timed(id) ? tx('最快', 'Best') : tx('最好', 'Best')} ${scoreText(id, first.score)}`;
 }

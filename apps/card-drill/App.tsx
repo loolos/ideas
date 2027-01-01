@@ -2,7 +2,7 @@ import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import { usePersistentState } from '../../shared/storage';
 import { Boards, Ranking } from './Board';
-import { bestText, enter, entriesOf, timed, type BoardId } from './boards';
+import { bestText, enter, entriesOf, mixName, mixOf, timed, type BoardId } from './boards';
 import { allItems, decks, itemsIn, type Item } from './decks';
 import type { GameId, GameProps, Result } from './engine';
 import { Choice } from './games/Choice';
@@ -83,6 +83,7 @@ function Screens() {
     return valid.length ? valid : [firstGroup('hiragana')];
   }, [savedGroups]);
   const pool = useMemo(() => itemsIn(groups), [groups]);
+  const mix = mixOf(groups);
   const home = () => setView({ at: 'home' });
   const play = (game: Game, only?: Item[]) => setView({ at: 'play', game, only });
 
@@ -91,7 +92,7 @@ function Screens() {
   if (view.at === 'boards') {
     const names = games.map((g): [BoardId, string] => [g.id, g.name]);
     names.splice(3, 0, ['tiles-down', tx('翻牌（盖牌）', 'Tiles, face down')]);
-    return <Boards names={names} onBack={home} />;
+    return <Boards mix={mix} names={names} onBack={home} />;
   }
 
   if (view.at === 'play') {
@@ -99,7 +100,7 @@ function Screens() {
     const done = (result: Result) => {
       // Practising misses is a different, easier round: it does not count.
       const board = only ? undefined : boardOf(game.id);
-      const place = board ? enter(board, result) : -1;
+      const place = board ? enter(mix, board, result) : -1;
       const good = place === 0 || (result.right > 0 && result.right >= result.wrong * 4);
       sounds.end(good);
       if (good) confetti();
@@ -107,7 +108,7 @@ function Screens() {
     };
     return (
       <div className="cd-app">
-        <Bar title={only ? tx('练错的', 'Practise misses') : <>{game.name} <small className="cd-best">{bestText(boardOf(game.id))}</small></>} onBack={home} />
+        <Bar title={only ? tx('练错的', 'Practise misses') : <>{game.name} <small className="cd-best">{bestText(mix, boardOf(game.id))}</small></>} onBack={home} />
         {seen.includes(game.hintId) ? (
           <game.Play pool={only ?? pool} around={pool} dir={dir} onDone={done} />
         ) : (
@@ -130,7 +131,7 @@ function Screens() {
       <div className="cd-app">
         <Bar title={game.name} onBack={home} />
         <main className="cd-scroll">
-          {place === 0 && entriesOf(board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
+          {place === 0 && entriesOf(mix, board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
           {game.id === 'siege' && (
             <p className="cd-record">{result.cleared ? tx('守住了！', 'You held the walls!') : tx('城破了', 'The walls fell')}</p>
           )}
@@ -167,8 +168,8 @@ function Screens() {
           </button>
           {board && (
             <section>
-              <h2 className="cd-label">{tx('排行榜', 'Best rounds')}</h2>
-              <Ranking id={board} mark={place} />
+              <h2 className="cd-label">{tx('排行榜', 'Best rounds')} · {mixName(mix)}</h2>
+              <Ranking mix={mix} id={board} mark={place} />
             </section>
           )}
         </main>
@@ -238,7 +239,7 @@ function Screens() {
           {games.map((g) => (
             <button type="button" key={g.id} className={`cd-gamebtn cd-gamebtn--${g.id}`} onClick={() => play(g)}>
               <strong>{g.name}</strong>
-              <span>{bestText(g.id) ?? g.about}</span>
+              <span>{bestText(mix, g.id) ?? g.about}</span>
             </button>
           ))}
         </div>
