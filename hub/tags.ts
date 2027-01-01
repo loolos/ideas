@@ -6,6 +6,7 @@ const NAMES: Record<string, Localized> = {
   history: { en: 'history', zh: '历史' },
   map: { en: 'map', zh: '地图' },
   science: { en: 'science', zh: '科学' },
+  learning: { en: 'learning', zh: '学习' },
   simulation: { en: 'simulation', zh: '模拟' },
   story: { en: 'story', zh: '故事' },
   tool: { en: 'tool', zh: '工具' },
