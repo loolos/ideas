@@ -261,7 +261,7 @@ export class Battle {
     }
     const city = mine.find((b) => b.k === 'city');
     if (!this.tipsSeen.has('city') && city?.lv === 1 && this.me.gold >= upgradeCost(city)! && this.game.sides[1].units.filter((u) => u.x < ZONE + 20).length > 5) {
-      say('city', tx('敌军压过来了。点主城升级，打得更远更勤。', 'They are closing in. Tap your city to upgrade its defence.'));
+      say('city', tx('敌军压过来了。点主城升级，打得更远更广。', 'They are closing in. Tap your city to upgrade its defence.'));
       return;
     }
     if (!this.tipsSeen.has('upgrade') && turn > 80 && mine.some((b) => trainable(b.k) && (upgradeCost(b) ?? Infinity) <= this.me.gold)) {
