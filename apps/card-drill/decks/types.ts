@@ -6,6 +6,17 @@ export interface Face {
   lang: string;
 }
 
+/** Where a conjugated form belongs. */
+export interface VerbForm {
+  verb: string;
+  tense: string;
+  /** 0–5: yo, tú, él, nosotros, vosotros, ellos. */
+  person: number;
+  /** Stem and ending, or the whole form when it cannot be cut. */
+  pieces: string[];
+  irregular: boolean;
+}
+
 export interface Card {
   /** Never change it: progress is saved under this id. */
   id: string;
@@ -14,6 +25,9 @@ export interface Card {
   row: string;
   /** Text per face key. "o (wo)" means: reads o, sometimes written wo. */
   text: Record<string, string>;
+  /** Cards with the same key never meet on a board. Left out: the second face. */
+  sound?: string;
+  form?: VerbForm;
 }
 
 /** A word written with the deck's symbols, for games that read several in a row. */
@@ -37,4 +51,9 @@ export interface Deck {
   /** Strings of symbols that are easy to mix up; used first as wrong answers. */
   lookalikes: string[][];
   words?: Word[];
+  /**
+   * Conjugated verbs: long texts, so they cannot be mixed with other decks, and only the
+   * games with room for them are offered. Every card needs a `form`.
+   */
+  verbs?: boolean;
 }

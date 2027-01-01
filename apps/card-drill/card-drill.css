@@ -828,3 +828,142 @@
   opacity: 0.4;
   border-style: dashed;
 }
+
+/* Verbs: long texts on both sides */
+.is-verbs .cd-question {
+  font-size: clamp(1.9rem, 9vw, 2.8rem);
+  text-align: center;
+}
+
+.is-verbs .cd-face--b {
+  white-space: normal;
+}
+
+.is-verbs .cd-question .cd-face--b small,
+.is-verbs .cd-tile .cd-face--b small,
+.is-verbs .cd-drop .cd-face--b small {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.is-verbs .cd-tile,
+.cd-app.is-verbs button.cd-tile,
+.is-verbs .cd-drop {
+  font-size: 1.1rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.is-verbs .cd-after p {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 1rem;
+}
+
+.is-verbs .cd-drop {
+  width: calc(50% - 6px);
+}
+
+.is-verbs .cd-answers {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 54px;
+}
+
+.is-verbs .cd-answers--8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Stems above, endings below. */
+.is-verbs .cd-answers--8 .cd-tile:nth-child(n + 5) {
+  background: color-mix(in srgb, var(--cd-main) 12%, var(--ui-surface));
+}
+
+.is-verbs .cd-lesson {
+  max-width: 96%;
+  width: max-content;
+  padding: 6px 12px;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.is-verbs .cd-pair {
+  white-space: normal;
+}
+
+.is-verbs .cd-signs {
+  height: 52px;
+  flex-direction: column;
+  gap: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.is-verbs .cd-signs span {
+  padding: 0;
+  border: 0;
+}
+
+.is-verbs .cd-signs small {
+  font-size: 0.8rem;
+}
+
+.is-verbs .cd-signs b {
+  font-size: 0.95rem;
+  color: var(--cd-main);
+}
+
+.is-verbs .cd-missed {
+  flex-direction: column;
+  font-size: 1rem;
+}
+
+.cd-verbs {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+  text-align: center;
+}
+
+.cd-verbs thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+}
+
+.cd-verbs tbody th button {
+  width: 100%;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cd-main);
+  font-weight: 600;
+  text-align: left;
+}
+
+.cd-verbs tbody td {
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-cells--verbs {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.cd-cells--verbs .cd-cell .cd-face--f {
+  font-size: 1.05rem;
+}
+
+.is-verbs .cd-detail strong {
+  font-size: 1.05rem;
+}
+
+.is-verbs .cd-segment button {
+  padding: 6px 2px;
+  font-size: 0.95rem;
+}

@@ -9,8 +9,9 @@ import { distractors } from '../picker';
 import { sounds } from '../sounds';
 
 const LIVES = 3;
-const LANES = 4;
-const MAX_DROPS = 8;
+/** Verbs are long and take longer to read: two wide lanes, and everything at a calmer pace. */
+const SIGNS = { lanes: 4, drops: 8, pace: 1 };
+const VERBS = { lanes: 2, drops: 5, pace: 0.6 };
 /** How many of the lowest cards can be cleared: 2 at first, one more every 20 s, up to 4. */
 const liveAt = (seconds: number) => Math.min(4, 2 + Math.floor(seconds / 20));
 const BUTTONS = 6;
@@ -53,6 +54,7 @@ export class RainEngine extends Engine {
   /** Button that was just tapped wrongly. */
   bad = -1;
   lesson: Item | undefined;
+  readonly size = this.props.pool[0].form ? VERBS : SIGNS;
   private wait = 0;
   private keys = 0;
   private lessons = 0;
@@ -68,7 +70,7 @@ export class RainEngine extends Engine {
 
   private spawn() {
     const used = this.drops.filter((d) => d.y < CLEAR).map((d) => d.lane);
-    const lanes = [...Array(LANES).keys()].filter((l) => !used.includes(l));
+    const lanes = [...Array(this.size.lanes).keys()].filter((l) => !used.includes(l));
     if (!lanes.length) return;
     const dir = this.picker.dir();
     const busy = new Set(this.drops.map((d) => d.item.sound));
@@ -78,7 +80,7 @@ export class RainEngine extends Engine {
     this.drops.push({ key: this.keys++, item, dir, lane, y: 0, live: false, missed: false });
     this.hide(item, dir);
     this.promote();
-    this.wait = gapAt(this.seconds);
+    this.wait = gapAt(this.seconds) / this.size.pace;
   }
 
   /** Makes the lowest cards live and puts their answers on the buttons. */
@@ -143,7 +145,7 @@ export class RainEngine extends Engine {
   }
 
   protected step(dt: number) {
-    for (const d of this.drops) d.y += dt / fallTime(this.level);
+    for (const d of this.drops) d.y += (dt * this.size.pace) / fallTime(this.level);
     for (const d of this.drops.filter((x) => x.y >= 1)) {
       this.drops = this.drops.filter((x) => x !== d);
       this.lives--;
@@ -160,7 +162,7 @@ export class RainEngine extends Engine {
       }
     }
     this.wait -= dt;
-    if (!this.done && this.wait <= 0 && this.drops.length < MAX_DROPS) this.spawn();
+    if (!this.done && this.wait <= 0 && this.drops.length < this.size.drops) this.spawn();
     this.promote();
     this.changed();
   }
@@ -221,7 +223,7 @@ export function Rain(props: GameProps) {
             data-fx={`drop${d.key}`}
             className={`cd-drop${d === low ? ' is-on' : ''}${d.missed ? ' is-bad' : ''}${d.live ? '' : ' is-far'}`}
             style={{
-              left: `${(d.lane * 100) / LANES}%`,
+              left: `${(d.lane * 100) / g.size.lanes}%`,
               // Without motion the card stays put and a bar shows the time left.
               top: still ? '30%' : `calc(${d.y} * (100% - 60px))`,
             }}

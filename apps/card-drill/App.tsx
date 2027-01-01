@@ -2,19 +2,21 @@ import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import { usePersistentState } from '../../shared/storage';
 import { Boards, Ranking } from './Board';
-import { bestText, enter, entriesOf, mixName, mixOf, timed, type BoardId } from './boards';
+import { bestText, enter, entriesOf, isVerbs, mixName, mixOf, timed, type BoardId } from './boards';
 import { allItems, decks, itemsIn, type Item } from './decks';
 import type { GameId, GameProps, Result } from './engine';
 import { Choice } from './games/Choice';
 import { Match } from './games/Match';
 import { Rain } from './games/Rain';
 import { Siege, SiegeHelp } from './games/Siege';
+import { VerbSiege, VerbSiegeHelp } from './games/VerbSiege';
 import { Tiles } from './games/Tiles';
 import { confetti, FxLayer } from './fx';
 import { storage, weakest, type DirSetting } from './mastery';
 import { Bar, Face, Pair } from './parts';
 import { sounds } from './sounds';
 import { Table } from './Table';
+import { VerbTable } from './VerbTable';
 import '../../shared/ui/ui.css';
 import './card-drill.css';
 
@@ -52,6 +54,16 @@ const games: Game[] = [
   },
 ];
 
+/** The games with room for long texts; in the siege, verbs are built from two pieces. */
+const verbGames: Game[] = games.flatMap((g) => {
+  if (g.id === 'match' || g.id === 'tiles') return [];
+  if (g.id !== 'siege') return [g];
+  return [{
+    ...g, hintId: 'siege-verbs', Play: VerbSiege, Help: VerbSiegeHelp,
+    hint: tx('看敌人头上的英文，先点词干，再点词尾，拼出西语。', 'Read the English, then tap the stem and the ending to build the Spanish form.'),
+  }];
+});
+
 type View =
   | { at: 'home' }
   | { at: 'table' }
@@ -84,10 +96,13 @@ function Screens() {
   }, [savedGroups]);
   const pool = useMemo(() => itemsIn(groups), [groups]);
   const mix = mixOf(groups);
+  const verbs = isVerbs(mix);
+  const offered = verbs ? verbGames : games;
+  const look = `cd-app${verbs ? ' is-verbs' : ''}`;
   const home = () => setView({ at: 'home' });
   const play = (game: Game, only?: Item[]) => setView({ at: 'play', game, only });
 
-  if (view.at === 'table') return <Table first={pool[0].deck} onBack={home} />;
+  if (view.at === 'table') return verbs ? <VerbTable onBack={home} /> : <Table first={pool[0].deck} onBack={home} />;
 
   if (view.at === 'boards') {
     const names = games.map((g): [BoardId, string] => [g.id, g.name]);
@@ -107,7 +122,7 @@ function Screens() {
       setView({ at: 'result', game, result, board, place });
     };
     return (
-      <div className="cd-app">
+      <div className={look}>
         <Bar title={only ? tx('练错的', 'Practise misses') : <>{game.name} <small className="cd-best">{bestText(mix, boardOf(game.id))}</small></>} onBack={home} />
         {seen.includes(game.hintId) ? (
           <game.Play pool={only ?? pool} around={pool} dir={dir} onDone={done} />
@@ -128,7 +143,7 @@ function Screens() {
     const { game, result, board, place } = view;
     const total = result.right + result.wrong;
     return (
-      <div className="cd-app">
+      <div className={look}>
         <Bar title={game.name} onBack={home} />
         <main className="cd-scroll">
           {place === 0 && entriesOf(mix, board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
@@ -154,7 +169,7 @@ function Screens() {
               <div className="cd-missed">
                 {result.missed.map((i) => <Pair key={i.id} item={i} />)}
               </div>
-              <button type="button" className="ui-btn ui-btn--primary cd-big" onClick={() => play(games[0], result.missed)}>
+              <button type="button" className="ui-btn ui-btn--primary cd-big" onClick={() => play(offered[0], result.missed)}>
                 {tx('只练错的', 'Practise only these')}
               </button>
             </>
@@ -180,7 +195,9 @@ function Screens() {
   const active = decks.filter((d) => groups.some((g) => g.startsWith(`${d.id}/`)));
   const toggleDeck = (id: string) => {
     const rest = groups.filter((g) => !g.startsWith(`${id}/`));
-    if (rest.length === groups.length) setGroups([...groups, firstGroup(id)]);
+    // Verbs are practised alone, so they replace the other decks and the other way round.
+    const verbDeck = isVerbs(id);
+    if (rest.length === groups.length) setGroups(verbs || verbDeck ? [firstGroup(id)] : [...groups, firstGroup(id)]);
     else if (rest.length) setGroups(rest);
   };
   const toggleGroup = (id: string) => {
@@ -188,17 +205,18 @@ function Screens() {
     if (rest.length === groups.length) setGroups([...groups, id]);
     else if (rest.length) setGroups(rest);
   };
-  const weak = weakest(pool, dir, 6);
+  const weak = weakest(pool, dir, verbs ? 3 : 6);
   const sample = pool[0];
-  const f = <Face item={sample} side="f" />;
-  const b = <Face item={sample} side="b" />;
+  const faces = decks.find((d) => d.id === sample.deck)!.faces;
+  const f = verbs ? faces[0].label : <Face item={sample} side="f" />;
+  const b = verbs ? faces[1].label : <Face item={sample} side="b" />;
   const directions: [DirSetting, ReactNode][] = [
     ['f', <>{f} → {b}</>],
     ['b', <>{b} → {f}</>],
     ['mixed', tx('混合', 'Mixed')],
   ];
   return (
-    <div className="cd-app">
+    <div className={look}>
       <Bar title={tx('字卡雨', 'Card Drill')} />
       <main className="cd-scroll">
         <h2 className="cd-label">{tx('词库（可多选）', 'Decks (pick any)')}</h2>
@@ -236,7 +254,7 @@ function Screens() {
           ))}
         </div>
         <div className="cd-games">
-          {games.map((g) => (
+          {offered.map((g) => (
             <button type="button" key={g.id} className={`cd-gamebtn cd-gamebtn--${g.id}`} onClick={() => play(g)}>
               <strong>{g.name}</strong>
               <span>{bestText(mix, g.id) ?? g.about}</span>
