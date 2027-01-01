@@ -16,6 +16,12 @@ export interface Card {
   text: Record<string, string>;
 }
 
+/** A word written with the deck's symbols, for games that read several in a row. */
+export interface Word {
+  text: string;
+  meaning: string;
+}
+
 /**
  * A set of cards. To add one, write a file like `bopomofo.ts` and list it in `index.ts`;
  * the games need no change. Cards are learned in the order they are listed. A group needs
@@ -30,4 +36,5 @@ export interface Deck {
   cards: Card[];
   /** Strings of symbols that are easy to mix up; used first as wrong answers. */
   lookalikes: string[][];
+  words?: Word[];
 }

@@ -42,3 +42,35 @@ function flatten(deck: Deck): Item[] {
 export const allItems: Item[] = decks.flatMap(flatten);
 
 export const itemsIn = (groups: string[]) => allItems.filter((i) => groups.includes(i.group));
+
+export interface WordItem {
+  text: string;
+  meaning: string;
+  items: Item[];
+}
+
+/** Cuts a word into the deck's symbols, longest first (しゃ is one card, not two). */
+function spell(text: string, items: Item[]): Item[] | undefined {
+  const out: Item[] = [];
+  for (let at = 0; at < text.length; ) {
+    const fits = items.filter((i) => text.startsWith(i.front, at));
+    if (!fits.length) return undefined;
+    const longest = fits.reduce((a, b) => (b.front.length > a.front.length ? b : a));
+    out.push(longest);
+    at += longest.front.length;
+  }
+  return out;
+}
+
+const allWords: WordItem[] = decks.flatMap((deck) =>
+  (deck.words ?? []).flatMap(({ text, meaning }) => {
+    const items = spell(text, allItems.filter((i) => i.deck === deck.id));
+    return items ? [{ text, meaning, items }] : [];
+  }),
+);
+
+/** Words written only with cards of `pool`. */
+export function wordsIn(pool: Item[]): WordItem[] {
+  const ids = new Set(pool.map((i) => i.id));
+  return allWords.filter((w) => w.items.every((i) => ids.has(i.id)));
+}

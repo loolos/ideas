@@ -47,8 +47,8 @@ class MatchEngine extends Engine {
   private refill() {
     const gaps = this.columns.map((c) => shuffle(c.flatMap((s, i) => (s ? [] : [i]))));
     if (gaps[0].length < 2) return;
-    const busy = new Set(this.columns[0].flatMap((s) => (s ? [s.item.sound] : [])));
-    this.picker.board(gaps[0].length, this.dir, busy).forEach((item, n) => {
+    const near = this.columns[0].flatMap((s) => (s ? [s.item] : []));
+    this.picker.board(gaps[0].length, this.dir, new Set(near.map((i) => i.sound)), near).forEach((item, n) => {
       this.columns.forEach((c, col) => {
         c[gaps[col][n]] = { key: this.keys++, item, state: '' };
       });
@@ -61,7 +61,7 @@ class MatchEngine extends Engine {
     const first = this.selected;
     if (!first || first.col === col) {
       this.selected = first?.row === row ? undefined : { col, row };
-      sounds.select();
+      sounds.pick(col);
       this.changed();
       return;
     }
@@ -71,6 +71,7 @@ class MatchEngine extends Engine {
     if (start.item.sound === slot.item.sound) {
       pair.forEach((s) => (s.state = 'hit'));
       this.hit(start.item, this.side(first.col), String(slot.key), 'half');
+      sounds.join();
       if (this.combo >= 2) {
         this.limit += this.bonus;
         rise('time', `+${this.bonus.toFixed(1)}`);

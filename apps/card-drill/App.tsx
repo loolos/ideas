@@ -2,12 +2,13 @@ import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import { usePersistentState } from '../../shared/storage';
 import { Boards, Ranking } from './Board';
-import { bestText, enter, entriesOf, timed, type BoardId } from './boards';
+import { bestText, enter, entriesOf, mixName, mixOf, timed, type BoardId } from './boards';
 import { allItems, decks, itemsIn, type Item } from './decks';
 import type { GameId, GameProps, Result } from './engine';
 import { Choice } from './games/Choice';
 import { Match } from './games/Match';
 import { Rain } from './games/Rain';
+import { Siege, SiegeHelp } from './games/Siege';
 import { Tiles } from './games/Tiles';
 import { confetti, FxLayer } from './fx';
 import { storage, weakest, type DirSetting } from './mastery';
@@ -25,6 +26,7 @@ interface Game {
   hintId: string;
   hint: string;
   Play: ComponentType<GameProps>;
+  Help?: ComponentType;
 }
 
 const games: Game[] = [
@@ -41,8 +43,12 @@ const games: Game[] = [
     hint: tx('点中对应的两张牌，它们就会消失。60 秒内清空。', 'Tap two tiles that belong together and they vanish. Clear all in 60 seconds.'),
   },
   {
-    id: 'rain', hintId: 'rain-points', name: tx('单词雨', 'Rain'), about: tx('3 条命，越来越密', '3 lives, ever denser'), Play: Rain,
-    hint: tx('落地前点出答案。卡片越来越密，连击越高，每张分越多。', 'Tap the answer before a card lands. They come ever faster; combos earn more points.'),
+    id: 'rain', hintId: 'rain-low', name: tx('单词雨', 'Rain'), about: tx('3 条命，越来越密', '3 lives, ever denser'), Play: Rain,
+    hint: tx('落地前点出答案，只能消最下面几张。连击越高，分越多。', 'Tap the answer before a card lands. Only the lowest few count; combos earn more.'),
+  },
+  {
+    id: 'siege', hintId: 'siege', name: tx('守城战', 'Siege'), about: tx('90 秒起，难一点', '90 s and up, harder'), Play: Siege, Help: SiegeHelp,
+    hint: tx('敌人从上面来，按顺序点出读音消灭它。金色的有增益。', 'Enemies come from above. Tap their sounds in order. Golden ones carry gifts.'),
   },
 ];
 
@@ -77,6 +83,7 @@ function Screens() {
     return valid.length ? valid : [firstGroup('hiragana')];
   }, [savedGroups]);
   const pool = useMemo(() => itemsIn(groups), [groups]);
+  const mix = mixOf(groups);
   const home = () => setView({ at: 'home' });
   const play = (game: Game, only?: Item[]) => setView({ at: 'play', game, only });
 
@@ -85,7 +92,7 @@ function Screens() {
   if (view.at === 'boards') {
     const names = games.map((g): [BoardId, string] => [g.id, g.name]);
     names.splice(3, 0, ['tiles-down', tx('翻牌（盖牌）', 'Tiles, face down')]);
-    return <Boards names={names} onBack={home} />;
+    return <Boards mix={mix} names={names} onBack={home} />;
   }
 
   if (view.at === 'play') {
@@ -93,7 +100,7 @@ function Screens() {
     const done = (result: Result) => {
       // Practising misses is a different, easier round: it does not count.
       const board = only ? undefined : boardOf(game.id);
-      const place = board ? enter(board, result) : -1;
+      const place = board ? enter(mix, board, result) : -1;
       const good = place === 0 || (result.right > 0 && result.right >= result.wrong * 4);
       sounds.end(good);
       if (good) confetti();
@@ -101,7 +108,7 @@ function Screens() {
     };
     return (
       <div className="cd-app">
-        <Bar title={only ? tx('练错的', 'Practise misses') : <>{game.name} <small className="cd-best">{bestText(boardOf(game.id))}</small></>} onBack={home} />
+        <Bar title={only ? tx('练错的', 'Practise misses') : <>{game.name} <small className="cd-best">{bestText(mix, boardOf(game.id))}</small></>} onBack={home} />
         {seen.includes(game.hintId) ? (
           <game.Play pool={only ?? pool} around={pool} dir={dir} onDone={done} />
         ) : (
@@ -110,6 +117,7 @@ function Screens() {
             <button type="button" className="ui-btn ui-btn--primary cd-big" onClick={() => setSeen([...seen, game.hintId])}>
               {tx('开始', 'Start')}
             </button>
+            {game.Help && <game.Help />}
           </main>
         )}
       </div>
@@ -123,13 +131,16 @@ function Screens() {
       <div className="cd-app">
         <Bar title={game.name} onBack={home} />
         <main className="cd-scroll">
-          {place === 0 && entriesOf(board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
+          {place === 0 && entriesOf(mix, board!).length > 1 && <p className="cd-record">{tx('新纪录', 'New record')}</p>}
+          {game.id === 'siege' && (
+            <p className="cd-record">{result.cleared ? tx('守住了！', 'You held the walls!') : tx('城破了', 'The walls fell')}</p>
+          )}
           {board && timed(board) && !result.cleared && (
             <p className="cd-none">{tx('60 秒内没完成，这局不进排行榜。', 'Not finished in 60 seconds, so this round is not ranked.')}</p>
           )}
           <dl className="cd-numbers">
             {result.points !== undefined && <div><dt>{tx('得分', 'Points')}</dt><dd>{result.points}</dd></div>}
-            <div><dt>{game.id === 'rain' ? tx('消除', 'Cleared') : tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
+            <div><dt>{game.id === 'rain' ? tx('消除', 'Cleared') : game.id === 'siege' ? tx('读对', 'Sounds') : tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
             {result.points === undefined && <div><dt>{tx('正确率', 'Accuracy')}</dt><dd>{total ? Math.round((result.right / total) * 100) : 0}%</dd></div>}
             <div>
               {timed(game.id)
@@ -157,8 +168,8 @@ function Screens() {
           </button>
           {board && (
             <section>
-              <h2 className="cd-label">{tx('排行榜', 'Best rounds')}</h2>
-              <Ranking id={board} mark={place} />
+              <h2 className="cd-label">{tx('排行榜', 'Best rounds')} · {mixName(mix)}</h2>
+              <Ranking mix={mix} id={board} mark={place} />
             </section>
           )}
         </main>
@@ -228,7 +239,7 @@ function Screens() {
           {games.map((g) => (
             <button type="button" key={g.id} className={`cd-gamebtn cd-gamebtn--${g.id}`} onClick={() => play(g)}>
               <strong>{g.name}</strong>
-              <span>{bestText(g.id) ?? g.about}</span>
+              <span>{bestText(mix, g.id) ?? g.about}</span>
             </button>
           ))}
         </div>

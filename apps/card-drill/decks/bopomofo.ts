@@ -1,5 +1,6 @@
 import { tx } from '../../../shared/i18n';
 import type { Card, Deck } from './types';
+import { bopomofoWords } from './words';
 
 // Readings are Hanyu Pinyin letters; the form used when the sound stands alone is in brackets.
 const INITIALS = `
@@ -46,4 +47,5 @@ export const bopomofo: Deck = {
   lookalikes: 'ㄅㄣㄋ ㄆㄡ ㄇㄈㄩㄥ ㄎㄋ ㄌㄕ ㄐㄢ ㄑㄍ ㄒㄚ ㄓㄗ ㄔㄘ ㄕㄙ ㄓㄔㄕㄖ ㄊㄘㄤ ㄚㄟ ㄛㄜㄝ ㄠㄡㄤ ㄢㄣ ㄤㄥ ㄧㄨㄩ ㄏㄈ'
     .split(' ')
     .map((s) => [...s]),
+  words: bopomofoWords,
 };

@@ -10,8 +10,9 @@ import { sounds } from '../sounds';
 
 const LIVES = 3;
 const LANES = 4;
-/** One less than the buttons, so there is always a button free for the next answer. */
-const MAX_DROPS = 5;
+const MAX_DROPS = 8;
+/** How many of the lowest cards can be cleared: 2 at first, one more every 20 s, up to 4. */
+const liveAt = (seconds: number) => Math.min(4, 2 + Math.floor(seconds / 20));
 const BUTTONS = 6;
 
 /** Seconds a card takes to fall: 12% less per level, one level every 5 in a row. */
@@ -33,6 +34,8 @@ interface Drop {
   lane: number;
   /** 0 at the top, 1 on the ground. */
   y: number;
+  /** Low enough to be cleared. The answers of the others are not on the buttons yet. */
+  live: boolean;
   /** Already answered wrongly: clearing it later proves nothing. */
   missed: boolean;
 }
@@ -41,7 +44,7 @@ interface Answer {
   side: Dir;
 }
 
-class RainEngine extends Engine {
+export class RainEngine extends Engine {
   drops: Drop[] = [];
   answers: Answer[] = [];
   points = 0;
@@ -69,16 +72,46 @@ class RainEngine extends Engine {
     if (!lanes.length) return;
     const dir = this.picker.dir();
     const busy = new Set(this.drops.map((d) => d.item.sound));
-    const item = this.picker.next(dir, busy);
+    const item = this.picker.next(dir, busy, this.drops.map((d) => d.item));
     if (!item) return;
     const lane = lanes[Math.floor(Math.random() * lanes.length)];
-    this.drops.push({ key: this.keys++, item, dir, lane, y: 0, missed: false });
-    this.offer({ item, side: other(dir) }, busy);
+    this.drops.push({ key: this.keys++, item, dir, lane, y: 0, live: false, missed: false });
+    this.hide(item, dir);
+    this.promote();
     this.wait = gapAt(this.seconds);
   }
 
-  /** Puts the answer on a button. All other buttons stay where they are. */
-  private offer(answer: Answer, needed: Set<string>) {
+  /** Makes the lowest cards live and puts their answers on the buttons. */
+  private promote() {
+    // Drops stand in the order they came, and all fall at the same speed.
+    for (const d of this.drops.slice(0, liveAt(this.seconds))) {
+      if (d.live) continue;
+      d.live = true;
+      this.offer({ item: d.item, side: other(d.dir) });
+    }
+  }
+
+  /** Buttons whose sound no live card needs. */
+  private spare() {
+    const needed = new Set(this.drops.filter((d) => d.live).map((d) => d.item.sound));
+    return this.answers.flatMap((a, i) => (needed.has(a.item.sound) ? [] : [i]));
+  }
+
+  /** A wrong answer for `item` that is neither on a button nor the answer of a falling card. */
+  private trap(item: Item) {
+    const taken = [...this.answers.map((a) => a.item.sound), ...this.drops.map((d) => d.item.sound)];
+    return distractors(item, this.props.around, 1, new Set(taken))[0] as Item | undefined;
+  }
+
+  /** The answer of a card that is still too high must not be among the buttons. */
+  private hide(item: Item, dir: Dir) {
+    const at = this.answers.findIndex((a) => a.item.sound === item.sound);
+    const trap = at >= 0 && this.trap(item);
+    if (trap) this.answers[at] = { item: trap, side: other(dir) };
+  }
+
+  /** Puts the answer on a button. All buttons in use stay where they are. */
+  private offer(answer: Answer) {
     if (!this.answers.length) {
       const rest = distractors(answer.item, this.props.around, BUTTONS - 1);
       this.answers = [answer, ...rest.map((item) => ({ item, side: answer.side }))];
@@ -87,18 +120,13 @@ class RainEngine extends Engine {
       return;
     }
     const same = this.answers.findIndex((a) => a.item.sound === answer.item.sound);
-    if (same >= 0) {
-      this.answers[same] = answer;
-      return;
-    }
-    const free = this.answers.flatMap((a, i) => (needed.has(a.item.sound) ? [] : [i]));
-    this.answers[free[Math.floor(Math.random() * free.length)]] = answer;
+    const free = this.spare();
+    this.answers[same >= 0 ? same : free[Math.floor(Math.random() * free.length)]] = answer;
     // Turn one unused button into something easy to mix up with the new card.
-    const spare = free.filter((i) => this.answers[i] !== answer);
-    const shown = new Set(this.answers.map((a) => a.item.sound));
-    const [trap] = distractors(answer.item, this.props.around, 1, shown);
-    if (spare.length && trap) {
-      this.answers[spare[Math.floor(Math.random() * spare.length)]] = { item: trap, side: answer.side };
+    const left = this.spare();
+    const trap = this.trap(answer.item);
+    if (left.length && trap) {
+      this.answers[left[Math.floor(Math.random() * left.length)]] = { item: trap, side: answer.side };
     }
   }
 
@@ -133,13 +161,14 @@ class RainEngine extends Engine {
     }
     this.wait -= dt;
     if (!this.done && this.wait <= 0 && this.drops.length < MAX_DROPS) this.spawn();
+    this.promote();
     this.changed();
   }
 
   tap(index: number) {
     const answer = this.answers[index];
     if (!answer || this.done) return;
-    const target = this.drops.find((d) => d.item.sound === answer.item.sound);
+    const target = this.drops.find((d) => d.live && d.item.sound === answer.item.sound);
     if (target) {
       this.drops = this.drops.filter((d) => d !== target);
       this.hit(target.item, target.dir, `drop${target.key}`, target.missed ? undefined : 'right');
@@ -147,6 +176,7 @@ class RainEngine extends Engine {
       this.points += points;
       rise(`drop${target.key}`, `+${points}`);
       if (this.combo % 5 === 0) this.level = Math.min(TOP_LEVEL, this.level + 1);
+      this.promote();
       // An empty sky refills at once, with a short breath.
       if (!this.drops.length) this.wait = Math.min(this.wait, 0.3);
     } else if (this.lowest) {
@@ -189,7 +219,7 @@ export function Rain(props: GameProps) {
           <div
             key={d.key}
             data-fx={`drop${d.key}`}
-            className={`cd-drop${d === low ? ' is-on' : ''}${d.missed ? ' is-bad' : ''}`}
+            className={`cd-drop${d === low ? ' is-on' : ''}${d.missed ? ' is-bad' : ''}${d.live ? '' : ' is-far'}`}
             style={{
               left: `${(d.lane * 100) / LANES}%`,
               // Without motion the card stays put and a bar shows the time left.

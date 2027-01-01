@@ -6,10 +6,10 @@ import { record, type Dir, type DirSetting, type Outcome } from './mastery';
 import { Picker } from './picker';
 import { sounds } from './sounds';
 
-/** No round of any game lasts longer than this. */
+/** No round lasts longer than this, except in the siege, the long game. */
 export const ROUND_SECONDS = 60;
 
-export type GameId = 'choice' | 'match' | 'tiles' | 'rain';
+export type GameId = 'choice' | 'match' | 'tiles' | 'rain' | 'siege';
 
 export interface Result {
   right: number;
@@ -43,7 +43,7 @@ export abstract class Engine {
   right = 0;
   wrong = 0;
   seconds = 0;
-  /** When the round ends. Games may move it, but never past ROUND_SECONDS. */
+  /** When the round ends. Games may move it. */
   protected limit = ROUND_SECONDS;
   done = false;
   private cleared = true;
@@ -100,11 +100,15 @@ export abstract class Engine {
           if (this.timeLeft <= 5 && this.timeLeft > 0) sounds.tick();
           this.changed();
         }
-        if (this.seconds >= this.limit) this.finish(false);
+        if (this.seconds >= this.limit) this.timeUp();
       }
       this.clock = requestAnimationFrame(frame);
     };
     this.clock = requestAnimationFrame(frame);
+  }
+
+  protected timeUp() {
+    this.finish(false);
   }
 
   stop() {
