@@ -1,10 +1,12 @@
 import { allItems, type Item } from './decks';
 import { recOf, WEAK, type Dir, type DirSetting } from './mastery';
 
-/** Share of questions that go to weak cards; the rest is review. */
+/** Share of questions that go to cards never asked before, while there are any. */
+const NEW_SHARE = 0.4;
+/** Share of the other questions that go to weak cards; the rest is review. */
 const WEAK_SHARE = 0.7;
-/** How many weak cards are learned at once before new ones join. */
-const LEARNING = 5;
+/** New cards come in deck order: the next few of every chosen deck are candidates. */
+const NEW_PER_DECK = 3;
 const MIN_ACTIVE = 8;
 /** A card stays away for this many questions after it was asked. */
 const GAP = 3;
@@ -43,12 +45,13 @@ export class Picker {
     return Math.random() < 0.5 ? 'f' : 'b';
   }
 
-  /** Cards in play: everything met so far plus the next few new ones, in deck order. */
+  /** Cards in play: everything met so far plus the next few new ones of each deck. */
   private active(dir: Dir): Item[] {
     const seen = this.pool.filter((i) => recOf(i.id, dir));
-    const learning = seen.filter((i) => recOf(i.id, dir)!.e >= WEAK).length;
-    const fresh = Math.max(LEARNING - learning, MIN_ACTIVE - seen.length, 0);
-    return [...seen, ...this.pool.filter((i) => !recOf(i.id, dir)).slice(0, fresh)];
+    const decks = [...new Set(this.pool.map((i) => i.deck))];
+    const each = Math.max(NEW_PER_DECK, Math.ceil((MIN_ACTIVE - seen.length) / decks.length));
+    const fresh = decks.flatMap((deck) => this.pool.filter((i) => i.deck === deck && !recOf(i.id, dir)).slice(0, each));
+    return [...seen, ...fresh];
   }
 
   /** The next card. `busy` are readings already on the screen. */
@@ -67,15 +70,19 @@ export class Picker {
     if (rested.length) list = rested;
     else list = [list.reduce((a, b) => (this.recent.indexOf(a.id) < this.recent.indexOf(b.id) ? a : b))];
 
-    const e = (i: Item) => recOf(i.id, dir)?.e ?? 0.5;
-    const weak = list.filter((i) => e(i) >= WEAK);
-    const rest = list.filter((i) => e(i) < WEAK);
+    const fresh = list.filter((i) => !recOf(i.id, dir));
+    const met = list.filter((i) => recOf(i.id, dir));
+    if (fresh.length && (!met.length || Math.random() < NEW_SHARE)) return this.take(weighted(fresh, () => 1));
+
+    const e = (i: Item) => recOf(i.id, dir)!.e;
+    const weak = met.filter((i) => e(i) >= WEAK);
+    const rest = met.filter((i) => e(i) < WEAK);
     const useWeak = weak.length > 0 && (rest.length === 0 || Math.random() < WEAK_SHARE);
     const now = Date.now();
     return this.take(
       useWeak
         ? weighted(weak, e)
-        : weighted(rest, (i) => 1 + Math.min(200, (now - (recOf(i.id, dir)?.t ?? 0)) / 3_600_000)),
+        : weighted(rest, (i) => 1 + Math.min(200, (now - recOf(i.id, dir)!.t) / 3_600_000)),
     );
   }
 
