@@ -37,8 +37,8 @@ const games: Game[] = [
     hint: tx('在下面选出对应的，比谁更快答对 15 题。答错不算数。', 'Pick the match for the big sign. Be fast: 15 right answers, misses do not count.'),
   },
   {
-    id: 'match', hintId: 'match-30', name: tx('对对碰', 'Match'), about: tx('30 秒起，连对加时', '30 s, combos add time'), Play: Match,
-    hint: tx('左右各点一个配成对。连续配对会加时间，但越加越少。', 'Tap one on each side to make a pair. Pairs in a row add time, less and less of it.'),
+    id: 'match', hintId: 'match-twice', name: tx('对对碰', 'Match'), about: tx('30 秒起，连对加时', '30 s, combos add time'), Play: Match,
+    hint: tx('左右各点一个配成对，连对加时间。拖久没配的会亮起，配上算 2 次连击。', 'Tap one on each side to make a pair; combos add time. A pair left too long lights up and counts twice.'),
   },
   {
     id: 'tiles', hintId: 'tiles', name: tx('翻牌', 'Tiles'), about: tx('清空 8 对', 'Clear 8 pairs'), Play: Tiles,
