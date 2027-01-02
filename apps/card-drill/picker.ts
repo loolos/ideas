@@ -12,6 +12,11 @@ const MIN_ACTIVE = 8;
 const LOOKALIKE_SHARE = 0.45;
 /** A card stays away for this many questions after it was asked. */
 const GAP = 3;
+/** A missed card comes back this many times in the same round; another miss starts over. */
+const REPEATS = 2;
+/** With this many misses among the last answers, the round gets easier for a while. */
+const HARD_MISSES = 3;
+const HARD_WINDOW = 6;
 
 export function shuffle<T>(list: T[]): T[] {
   const a = [...list];
@@ -34,8 +39,10 @@ function weighted(items: Item[], weight: (i: Item) => number): Item {
 /** Chooses which card comes next in a round. */
 export class Picker {
   private recent: string[] = [];
-  private again: { item: Item; due: number }[] = [];
+  private again: { item: Item; due: number; left: number }[] = [];
   private turn = 0;
+  private answers: boolean[] = [];
+  private easyNext = true;
 
   constructor(
     readonly pool: Item[],
@@ -45,6 +52,23 @@ export class Picker {
   dir(): Dir {
     if (this.setting !== 'mixed') return this.setting;
     return Math.random() < 0.5 ? 'f' : 'b';
+  }
+
+  /** Every answer, so that the picker notices when it is too hard. */
+  note(right: boolean) {
+    this.answers = [...this.answers, right].slice(-HARD_WINDOW);
+  }
+
+  private get hard() {
+    return this.answers.filter((right) => !right).length >= HARD_MISSES;
+  }
+
+  /** One of the best known cards, to get back on track. Not one that was missed in this round. */
+  private easy(list: Item[], dir: Dir): Item | undefined {
+    const met = list.filter((i) => recOf(i.id, dir) && !this.again.some((a) => a.item === i));
+    const known = met.filter((i) => recOf(i.id, dir)!.e < WEAK);
+    if (known.length) return weighted(known, () => 1);
+    return met.sort((a, b) => recOf(a.id, dir)!.e - recOf(b.id, dir)!.e)[0];
   }
 
   /** Cards in play: everything met so far plus the next few new ones of each deck. */
@@ -60,15 +84,25 @@ export class Picker {
   next(dir: Dir, busy: Set<string> = new Set(), near: Item[] = []): Item | undefined {
     this.turn++;
     const free = (i: Item) => !busy.has(i.sound);
-    const due = this.again.find((a) => a.due <= this.turn && free(a.item));
-    if (due) {
-      this.again = this.again.filter((a) => a !== due);
+    const rests = (i: Item) => !this.recent.includes(i.id);
+    if (this.hard) {
+      // Every other card is one the player knows; between them come the missed ones.
+      this.easyNext = !this.easyNext;
+      const easy = this.easyNext ? undefined : this.easy(this.pool.filter((i) => free(i) && rests(i)), dir);
+      if (easy) return this.take(easy);
+    }
+    const waiting = this.again.filter((a) => free(a.item) && rests(a.item) && (this.hard || a.due <= this.turn));
+    if (waiting.length) {
+      const due = waiting.reduce((a, b) => (b.due < a.due ? b : a));
+      due.left--;
+      due.due = this.turn + 5 + Math.floor(Math.random() * 2);
+      if (due.left <= 0) this.again = this.again.filter((a) => a !== due);
       return this.take(due.item);
     }
     let list = this.active(dir).filter(free);
     if (!list.length) list = this.pool.filter(free);
     if (!list.length) return undefined;
-    const rested = list.filter((i) => !this.recent.includes(i.id));
+    const rested = list.filter(rests);
     if (rested.length) list = rested;
     else list = [list.reduce((a, b) => (this.recent.indexOf(a.id) < this.recent.indexOf(b.id) ? a : b))];
 
@@ -78,7 +112,8 @@ export class Picker {
 
     const fresh = list.filter((i) => !recOf(i.id, dir));
     const met = list.filter((i) => recOf(i.id, dir));
-    if (fresh.length && (!met.length || Math.random() < NEW_SHARE)) return this.take(weighted(fresh, () => 1));
+    // No new cards while the ones at hand are too much already.
+    if (fresh.length && (!met.length || (!this.hard && Math.random() < NEW_SHARE))) return this.take(weighted(fresh, () => 1));
 
     const e = (i: Item) => recOf(i.id, dir)!.e;
     const weak = met.filter((i) => e(i) >= WEAK);
@@ -97,10 +132,10 @@ export class Picker {
     return item;
   }
 
-  /** Ask a missed card again 3 to 5 questions later. */
+  /** Ask a missed card again a few questions later, and once more after that. */
   missed(item: Item) {
-    if (this.again.some((a) => a.item.id === item.id)) return;
-    this.again.push({ item, due: this.turn + 4 + Math.floor(Math.random() * 3) });
+    this.again = this.again.filter((a) => a.item.id !== item.id);
+    this.again.push({ item, left: REPEATS, due: this.turn + 3 + Math.floor(Math.random() * 2) });
   }
 
   /** Up to `count` cards with different readings, for a board. */

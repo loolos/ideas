@@ -125,6 +125,7 @@ export abstract class Engine {
     const before = this.combo;
     this.right++;
     this.combo += worth;
+    this.picker.note(true);
     this.best = Math.max(this.best, this.combo);
     if (outcome) record(item, dir, outcome);
     sounds.hit(this.combo);
@@ -141,6 +142,7 @@ export abstract class Engine {
     sounds.miss();
     if (!learn) return;
     record(item, dir, 'wrong');
+    this.picker.note(false);
     this.picker.missed(item);
     this.missedItems.set(item.id, item);
   }
