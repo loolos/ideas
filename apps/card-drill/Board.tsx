@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { tx } from '../../shared/i18n';
-import { entriesOf, isVerbs, mixName, playedMixes, scoreText, type BoardId } from './boards';
+import { entriesOf, mixName, playedMixes, scoreText, type BoardId } from './boards';
 import { Bar } from './parts';
 
 const day = (at: number) => {
@@ -29,7 +29,7 @@ export function Ranking({ mix, id, mark = -1 }: { mix: string; id: BoardId; mark
   );
 }
 
-export function Boards({ mix: current, names, onBack }: { mix: string; names: [BoardId, string][]; onBack: () => void }) {
+export function Boards({ mix: current, names, onBack }: { mix: string; names: (mix: string) => [BoardId, string][]; onBack: () => void }) {
   const [mix, setMix] = useState(current);
   const played = playedMixes();
   const mixes = played.includes(current) ? played : [current, ...played];
@@ -42,7 +42,7 @@ export function Boards({ mix: current, names, onBack }: { mix: string; names: [B
             <button type="button" key={m} aria-pressed={m === mix} onClick={() => setMix(m)}>{mixName(m)}</button>
           ))}
         </div>
-        {names.filter(([id]) => !isVerbs(mix) || ['choice', 'rain', 'siege'].includes(id)).map(([id, name]) => (
+        {names(mix).map(([id, name]) => (
           <section key={id}>
             <h2 className="cd-label">{name}</h2>
             <Ranking mix={mix} id={id} />

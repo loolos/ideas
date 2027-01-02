@@ -1002,3 +1002,206 @@
 .cd-app .cd-game button {
   touch-action: none;
 }
+
+/* Cannon */
+.is-verbs .cd-gamebtn--siege {
+  grid-column: auto;
+  min-height: 92px;
+}
+
+.cd-gamebtn--cannon {
+  --tone: var(--cd-good);
+}
+
+.cd-cannon {
+  gap: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cd-fruit {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  line-height: 1;
+  border-radius: 50%;
+}
+
+.cd-fruit.is-low {
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--cd-warn) 75%, transparent);
+}
+
+.cd-shots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cd-shots line {
+  stroke: #f2b632;
+  stroke-width: 7px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: cd-shot 0.26s forwards;
+}
+
+@keyframes cd-shot {
+  to { opacity: 0; }
+}
+
+/* Room for two lines of each, so that the cannon never moves. */
+.cd-sentence {
+  height: 88px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+.cd-sentence p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.cd-sentence u {
+  color: var(--cd-main);
+  text-underline-offset: 3px;
+}
+
+.cd-sentence small {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: var(--ui-muted);
+}
+
+.cd-sentence.is-jammed small {
+  color: var(--cd-bad);
+  font-weight: 600;
+}
+
+.cd-app .cd-gun {
+  align-self: center;
+  flex-shrink: 0;
+  width: 150px;
+  height: 66px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  justify-content: center;
+}
+
+.cd-gun i {
+  position: relative;
+  width: 46px;
+  height: 72px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(90deg, #3b4650, #7d8d99 45%, #3b4650);
+  transform-origin: 50% 100%;
+  transition: rotate 0.18s;
+}
+
+.cd-gun i::before {
+  content: '';
+  position: absolute;
+  inset: 0 -6px auto;
+  height: 12px;
+  border-radius: 6px;
+  background: #2b343c;
+}
+
+.cd-gun i.is-firing {
+  animation: cd-recoil 0.25s;
+}
+
+.cd-gun i.is-jammed {
+  background: linear-gradient(90deg, #5d3a31, #b5705c 45%, #5d3a31);
+}
+
+@keyframes cd-recoil {
+  30% { transform: translateY(12px); }
+}
+
+.cd-dial {
+  position: relative;
+  flex-shrink: 0;
+  height: 62px;
+  margin: 0 -16px;
+  border: solid #566b79;
+  border-width: 3px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, #566b79 45%, var(--ui-surface)), var(--ui-surface) 50%, color-mix(in srgb, #566b79 45%, var(--ui-surface)));
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.cd-dial__window {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 50%;
+  width: 114px;
+  transform: translateX(-50%);
+  border: 3px solid var(--cd-main);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cd-main) 14%, var(--ui-surface));
+}
+
+.cd-dial span {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  transition: transform 0.16s ease-out, opacity 0.16s;
+}
+
+.cd-dial.is-held span {
+  transition: none;
+}
+
+.cd-dial .is-loaded {
+  font-weight: 700;
+}
+
+.cd-dial.is-jammed .cd-dial__window {
+  border-color: var(--cd-bad);
+  background: color-mix(in srgb, var(--cd-bad) 20%, var(--ui-surface));
+}
+
+.cd-rounds {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+
+.cd-rounds i {
+  width: 12px;
+  height: 18px;
+  border: 2px solid var(--cd-warn);
+  border-radius: 6px 6px 2px 2px;
+}
+
+.cd-rounds .is-good {
+  background: var(--cd-warn);
+}
+
+.cd-rounds .is-bad {
+  border-color: var(--cd-bad);
+  background: color-mix(in srgb, var(--cd-bad) 40%, transparent);
+}
