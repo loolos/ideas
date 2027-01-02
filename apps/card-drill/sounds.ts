@@ -174,6 +174,24 @@ export const sounds = {
     note(1046, 0.09, 0.09, 'sine', 0.08);
     note(1568, 0.15, 0.14, 'sine', 0.08);
   },
+  /** Cannon: a deep thump with a hiss. */
+  boom() {
+    note(170, 0, 0.3, 'sine', 0.34, 40);
+    swish(1800, 200, 0.28, 0.6);
+  },
+  /** Cannon: metal that does not move. */
+  jam() {
+    note(310, 0, 0.06, 'square', 0.09);
+    note(230, 0.09, 0.12, 'square', 0.09, 170);
+  },
+  /** Cannon: the dial passes a word. */
+  click() {
+    note(1500, 0, 0.03, 'square', 0.05);
+  },
+  /** Cannon: a fruit on the ground. */
+  splat() {
+    swish(700, 180, 0.16, 0.35);
+  },
   tick() {
     note(1200, 0, 0.05, 'square', 0.03);
   },

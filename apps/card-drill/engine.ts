@@ -9,7 +9,7 @@ import { sounds } from './sounds';
 /** No round lasts longer than this, except in the siege, the long game. */
 export const ROUND_SECONDS = 60;
 
-export type GameId = 'choice' | 'match' | 'tiles' | 'rain' | 'siege';
+export type GameId = 'choice' | 'match' | 'tiles' | 'rain' | 'siege' | 'cannon';
 
 export interface Result {
   right: number;

@@ -5,6 +5,7 @@ import { Boards, Ranking } from './Board';
 import { bestText, enter, entriesOf, isVerbs, mixName, mixOf, timed, type BoardId } from './boards';
 import { allItems, decks, itemsIn, type Item } from './decks';
 import type { GameId, GameProps, Result } from './engine';
+import { Cannon } from './games/Cannon';
 import { Choice } from './games/Choice';
 import { Match } from './games/Match';
 import { Rain } from './games/Rain';
@@ -55,10 +56,14 @@ const games: Game[] = [
 ];
 
 /** The games with room for long texts; in the siege, verbs are built from two pieces. */
-const verbGames: Game[] = games.flatMap((g) => {
+const verbGames: Game[] = games.flatMap((g): Game[] => {
   if (g.id === 'match' || g.id === 'tiles') return [];
   if (g.id !== 'siege') return [g];
-  return [{
+  const cannon: Game = {
+    id: 'cannon', hintId: 'cannon', name: tx('变位大炮', 'Cannon'), about: tx('60 秒打蔬果', '60 s of fruit'), Play: Cannon,
+    hint: tx('左右滑转盘，把对的变形转到中间，点炮管开炮。选错会卡壳。', 'Swipe the dial until the right form is in the middle, then tap the cannon. A wrong one jams it.'),
+  };
+  return [cannon, {
     ...g, hintId: 'siege-verbs-low', Play: VerbSiege, Help: VerbSiegeHelp,
     hint: tx('看英文，先点词干再点词尾。先打最下面几个，金色增益随时能打。', 'Read the English, tap the stem, then the ending. Lowest few first; golden gifts any time.'),
   }];
@@ -105,8 +110,11 @@ function Screens() {
   if (view.at === 'table') return verbs ? <VerbTable onBack={home} /> : <Table first={pool[0].deck} onBack={home} />;
 
   if (view.at === 'boards') {
-    const names = games.map((g): [BoardId, string] => [g.id, g.name]);
-    names.splice(3, 0, ['tiles-down', tx('翻牌（盖牌）', 'Tiles, face down')]);
+    const names = (of: string) => {
+      const list = (isVerbs(of) ? verbGames : games).map((g): [BoardId, string] => [g.id, g.name]);
+      if (!isVerbs(of)) list.splice(3, 0, ['tiles-down', tx('翻牌（盖牌）', 'Tiles, face down')]);
+      return list;
+    };
     return <Boards mix={mix} names={names} onBack={home} />;
   }
 
@@ -154,7 +162,7 @@ function Screens() {
             <p className="cd-none">{tx('60 秒内没完成，这局不进排行榜。', 'Not finished in 60 seconds, so this round is not ranked.')}</p>
           )}
           <dl className="cd-numbers">
-            {result.points !== undefined && <div><dt>{tx('得分', 'Points')}</dt><dd>{result.points}</dd></div>}
+            {result.points !== undefined && <div><dt>{game.id === 'cannon' ? tx('打中', 'Hit') : tx('得分', 'Points')}</dt><dd>{result.points}</dd></div>}
             <div><dt>{game.id === 'rain' ? tx('消除', 'Cleared') : game.id === 'siege' ? tx('读对', 'Sounds') : tx('答对', 'Right')}</dt><dd>{result.right}</dd></div>
             {result.points === undefined && <div><dt>{tx('正确率', 'Accuracy')}</dt><dd>{total ? Math.round((result.right / total) * 100) : 0}%</dd></div>}
             <div>

@@ -162,13 +162,20 @@ function forms(name: string, verb: Verb, tense: Tense): { pieces: string[]; irre
   }));
 }
 
-function english(name: string, verb: Verb, tense: Tense, person: number): string {
+/** The English verb for a person, e.g. "used to have". */
+function does(verb: Verb, tense: Tense, person: number): string {
   const [base, third, past] = verb.en;
   const own = verb.english?.[tense];
-  let does = own ?? { present: person === 2 ? third : base, preterite: past, imperfect: `used to ${base}`, future: `will ${base}` }[tense];
-  if (base === 'be' && tense === 'present') does = ['am', 'are', 'is', 'are', 'are', 'are'][person];
-  if (base === 'be' && tense === 'preterite') does = person === 0 || person === 2 ? 'was' : 'were';
-  return `${SUBJECTS[person]} ${does} (${verb.note ? `${name}, ` : ''}${tense})`;
+  if (own) return own;
+  if (base === 'be' && tense === 'present') return ['am', 'are', 'is', 'are', 'are', 'are'][person];
+  if (base === 'be' && tense === 'preterite') return person === 0 || person === 2 ? 'was' : 'were';
+  return { present: person === 2 ? third : base, preterite: past, imperfect: `used to ${base}`, future: `will ${base}` }[tense];
+}
+
+export const phrase = (verb: string, tense: string, person: number) => does(VERBS[verb], tense as Tense, person);
+
+function english(name: string, verb: Verb, tense: Tense, person: number): string {
+  return `${SUBJECTS[person]} ${does(verb, tense, person)} (${verb.note ? `${name}, ` : ''}${tense})`;
 }
 
 const names = Object.keys(VERBS);
