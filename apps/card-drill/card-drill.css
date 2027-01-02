@@ -972,3 +972,27 @@
   opacity: 0.4;
   filter: grayscale(1);
 }
+
+/* A pair left alone for long. Violet, because amber means selected. */
+.cd-tile.is-stale {
+  position: relative;
+  border: 2.5px solid #8a63d2;
+  background: color-mix(in srgb, #8a63d2 20%, var(--ui-surface));
+  animation: cd-glow 1.4s ease-in-out infinite;
+}
+
+.cd-tile.is-stale.is-on {
+  background: color-mix(in srgb, var(--cd-warn) 30%, var(--ui-surface));
+}
+
+.cd-twice {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@keyframes cd-glow {
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, #8a63d2 35%, transparent); }
+}

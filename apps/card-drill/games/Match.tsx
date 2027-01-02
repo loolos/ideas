@@ -15,15 +15,19 @@ const START_SECONDS = 30;
  */
 const FIRST_BONUS = 3;
 const SHRINK = 0.9;
+/** A pair passed over this many times is not known well: it lights up and counts twice. */
+const PASSED = 8;
 
 interface Slot {
   key: number;
   item: Item;
   state: '' | 'hit' | 'bad';
+  /** Other pairs made while this one was on the board. */
+  passed: number;
 }
 type Column = (Slot | null)[];
 
-class MatchEngine extends Engine {
+export class MatchEngine extends Engine {
   protected limit = START_SECONDS;
   private bonus = FIRST_BONUS;
   /** Direction of the left column. */
@@ -50,9 +54,13 @@ class MatchEngine extends Engine {
     const near = this.columns[0].flatMap((s) => (s ? [s.item] : []));
     this.picker.board(gaps[0].length, this.dir, new Set(near.map((i) => i.sound)), near).forEach((item, n) => {
       this.columns.forEach((c, col) => {
-        c[gaps[col][n]] = { key: this.keys++, item, state: '' };
+        c[gaps[col][n]] = { key: this.keys++, item, state: '', passed: 0 };
       });
     });
+  }
+
+  isStale(slot: Slot) {
+    return slot.passed >= PASSED;
   }
 
   tap(col: number, row: number) {
@@ -70,14 +78,24 @@ class MatchEngine extends Engine {
     const pair = [start, slot];
     if (start.item.sound === slot.item.sound) {
       pair.forEach((s) => (s.state = 'hit'));
-      this.hit(start.item, this.side(first.col), String(slot.key), 'half');
+      const stale = this.isStale(start);
+      // Found only after so long: no sign of knowing it, so it stays due for practice.
+      this.hit(start.item, this.side(first.col), String(slot.key), stale ? undefined : 'half', stale ? 2 : 1);
       sounds.join();
-      if (this.combo >= 2) {
-        this.limit += this.bonus;
-        rise('time', `+${this.bonus.toFixed(1)}`);
-        sounds.bonus();
+      if (stale) sounds.gift();
+      // A pair that counts twice also earns the time of two.
+      let extra = 0;
+      for (let n = stale ? 2 : 1; n > 0; n--) {
+        if (this.combo - n + 1 < 2) continue;
+        extra += this.bonus;
         this.bonus *= SHRINK;
       }
+      if (extra) {
+        this.limit += extra;
+        rise('time', `+${extra.toFixed(1)}`);
+        sounds.bonus();
+      }
+      for (const s of this.columns.flat()) if (s && s.state !== 'hit') s.passed++;
       this.later(260, () => {
         this.columns = this.columns.map((c) => c.map((s) => (s && pair.includes(s) ? null : s))) as [Column, Column];
         this.refill();
@@ -105,10 +123,11 @@ export function Match(props: GameProps) {
                   type="button"
                   key={slot.key}
                   data-fx={slot.key}
-                  className={`cd-tile cd-in${g.selected?.col === col && g.selected.row === row ? ' is-on' : ''}${slot.state ? ` is-${slot.state}` : ''}`}
+                  className={`cd-tile cd-in${g.selected?.col === col && g.selected.row === row ? ' is-on' : ''}${slot.state ? ` is-${slot.state}` : ''}${col === 0 && g.isStale(slot) ? ' is-stale' : ''}`}
                   onClick={() => g.tap(col, row)}
                 >
                   <Face item={slot.item} side={g.side(col)} />
+                  {col === 0 && g.isStale(slot) && <span className="cd-twice">×2</span>}
                 </button>
               ) : (
                 <div key={`gap${row}`} className="cd-gap" />

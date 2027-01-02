@@ -119,16 +119,17 @@ export abstract class Engine {
 
   /**
    * `outcome` undefined: counts for the score but says nothing about knowing the card.
-   * `fx` is the `data-fx` of the element that sparks.
+   * `fx` is the `data-fx` of the element that sparks. `worth`: steps the combo goes up.
    */
-  protected hit(item: Item, dir: Dir, fx: string, outcome?: Outcome) {
+  protected hit(item: Item, dir: Dir, fx: string, outcome?: Outcome, worth = 1) {
+    const before = this.combo;
     this.right++;
-    this.combo++;
+    this.combo += worth;
     this.best = Math.max(this.best, this.combo);
     if (outcome) record(item, dir, outcome);
     sounds.hit(this.combo);
     burst(fx, this.combo);
-    if (this.combo % 5 === 0) {
+    if (Math.floor(this.combo / 5) > Math.floor(before / 5)) {
       sounds.combo();
       shout(tx(`${this.combo} 连击！`, `${this.combo} in a row!`));
     }
