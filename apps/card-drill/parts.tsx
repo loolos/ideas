@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { tx } from '../../shared/i18n';
 import type { Item } from './decks';
 import { ROUND_SECONDS } from './engine';
@@ -22,6 +22,20 @@ export function Face({ item, side }: { item: Item; side: Dir }) {
     </span>
   );
 }
+
+/**
+ * Handlers for a game button that reacts when the finger lands. Browsers send no click for
+ * a second finger, so with `onClick` two buttons pressed together would count as one or none.
+ */
+export const press = (act: () => void) => ({
+  onPointerDown: (e: PointerEvent) => {
+    if (e.button === 0) act();
+  },
+  // Enter and Space on a keyboard arrive as a click without a pointer.
+  onClick: (e: MouseEvent) => {
+    if (e.detail === 0) act();
+  },
+});
 
 export const other = (dir: Dir): Dir => (dir === 'f' ? 'b' : 'f');
 

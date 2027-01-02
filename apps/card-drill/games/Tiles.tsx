@@ -3,7 +3,7 @@ import { tx } from '../../../shared/i18n';
 import type { Item } from '../decks';
 import { Engine, useEngine, type GameProps } from '../engine';
 import { storage, type Dir } from '../mastery';
-import { Face, Status } from '../parts';
+import { Face, press, Status } from '../parts';
 import { shuffle } from '../picker';
 import { sounds } from '../sounds';
 
@@ -90,7 +90,7 @@ function Board({ hidden, ...props }: GameProps & { hidden: boolean }) {
               data-fx={i}
               className={`cd-tile${t === g.selected ? ' is-on' : ''}${t.state ? ` is-${t.state}` : ''}${open ? '' : ' is-down'}`}
               aria-label={open ? undefined : tx(`第 ${i + 1} 张，盖着`, `Tile ${i + 1}, face down`)}
-              onClick={() => g.tap(t)}
+              {...press(() => g.tap(t))}
             >
               {open && <Face item={t.item} side={t.side} />}
             </button>

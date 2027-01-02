@@ -996,3 +996,9 @@
 @keyframes cd-glow {
   50% { box-shadow: 0 0 0 5px color-mix(in srgb, #8a63d2 35%, transparent); }
 }
+
+/* Two fingers on the board are two taps, never a zoom. */
+.cd-app .cd-game,
+.cd-app .cd-game button {
+  touch-action: none;
+}

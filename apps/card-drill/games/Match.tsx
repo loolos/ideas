@@ -3,7 +3,7 @@ import type { Item } from '../decks';
 import { Engine, useEngine, type GameProps } from '../engine';
 import type { Dir } from '../mastery';
 import { rise } from '../fx';
-import { Face, other, Status } from '../parts';
+import { Face, other, press, Status } from '../parts';
 import { shuffle } from '../picker';
 import { sounds } from '../sounds';
 
@@ -124,7 +124,7 @@ export function Match(props: GameProps) {
                   key={slot.key}
                   data-fx={slot.key}
                   className={`cd-tile cd-in${g.selected?.col === col && g.selected.row === row ? ' is-on' : ''}${slot.state ? ` is-${slot.state}` : ''}${col === 0 && g.isStale(slot) ? ' is-stale' : ''}`}
-                  onClick={() => g.tap(col, row)}
+                  {...press(() => g.tap(col, row))}
                 >
                   <Face item={slot.item} side={g.side(col)} />
                   {col === 0 && g.isStale(slot) && <span className="cd-twice">×2</span>}

@@ -4,7 +4,7 @@ import type { Item } from '../decks';
 import { Engine, useEngine, useKeys, type GameProps } from '../engine';
 import type { Dir } from '../mastery';
 import { rise, shake } from '../fx';
-import { Face, other, Pair, Status } from '../parts';
+import { Face, other, Pair, press, Status } from '../parts';
 import { distractors } from '../picker';
 import { sounds } from '../sounds';
 
@@ -240,7 +240,7 @@ export function Rain(props: GameProps) {
       </div>
       <div className="cd-answers">
         {g.answers.map((a, i) => (
-          <button type="button" key={i} className={`cd-tile${g.bad === i ? ' is-wrong' : ''}`} onClick={() => g.tap(i)}>
+          <button type="button" key={i} className={`cd-tile${g.bad === i ? ' is-wrong' : ''}`} {...press(() => g.tap(i))}>
             <Face item={a.item} side={a.side} />
           </button>
         ))}
